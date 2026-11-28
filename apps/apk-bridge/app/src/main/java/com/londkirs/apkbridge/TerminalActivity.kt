@@ -159,6 +159,8 @@ class TerminalActivity : BossActivity() {
         subtitle = TextView(this).apply { textSize = 12.5f; setTextColor(HEADER_SUB); maxLines = 1 }
         titles.addView(subtitle)
         header.addView(titles, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        // Mini apps: a grid of apps built on ADB (battery, RAM…), like the phone's app drawer.
+        header.addView(iconButton("🧩") { MiniApps.showLauncher(this) }.apply { contentDescription = tr("מיני־אפליקציות", "Mini apps"); textSize = 19f })
         header.addView(iconButton("⧉") { copyChat() }.apply { contentDescription = tr("העתק שיחה", "Copy chat") })
         header.addView(iconButton("🗑") { confirmClearChat() }.apply { contentDescription = tr("נקה שיחה", "Clear chat"); textSize = 18f })
         header.addView(iconButton("⋮") { menu() })
@@ -772,8 +774,6 @@ class TerminalActivity : BossActivity() {
             contentDescription = tr("קיצור חדש", "New shortcut")
             setOnClickListener { addShortcut(input.text.toString().trim()) }
         })
-        // Mini apps: full screens built on ADB (battery, RAM…).
-        groupChips.addView(chip(tr("🧩 מיני־אפליקציות", "🧩 Mini apps"), accent = true).apply { setOnClickListener { miniApps() } })
         val selected = currentGroup()
         val open = prefs().getBoolean("shortcuts_open", true)
         // Tap a category: its shortcuts open below. Tap the open one again: they fold away (more room for the chat).
@@ -879,15 +879,6 @@ class TerminalActivity : BossActivity() {
                 }
             }
             .setNegativeButton(tr("סגור", "Close"), null)
-            .show()
-    }
-
-    /** The mini apps: screens with charts, details and actions, built on ADB. */
-    private fun miniApps() {
-        val apps = MiniApps.ALL
-        AlertDialog.Builder(this, DIALOG)
-            .setTitle(tr("🧩 מיני־אפליקציות", "🧩 Mini apps"))
-            .setItems(apps.map { it.title() + "\n" + it.description() }.toTypedArray()) { _, i -> startActivity(android.content.Intent(this, apps[i].screen)) }
             .show()
     }
 
