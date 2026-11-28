@@ -1,0 +1,189 @@
+{
+  "app": "barcodia",
+  "package": "com.londkirs.barcodia",
+  "mode": "scenario",
+  "passed": false,
+  "device": {
+    "model": "sdk_gphone64_x86_64",
+    "sdk": "33",
+    "release": "13",
+    "abi": "x86_64",
+    "locale": "",
+    "screen": "1080x2400"
+  },
+  "duration_seconds": 154.3,
+  "crashes": [],
+  "warnings": [],
+  "screens": [],
+  "steps": [
+    {
+      "index": 1,
+      "action": "launch",
+      "detail": "clear_data=True",
+      "status": "passed",
+      "seconds": 5.15,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 2,
+      "action": "wait",
+      "detail": "seconds=3",
+      "status": "passed",
+      "seconds": 3.25,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 3,
+      "action": "tap",
+      "detail": "text='Close app'",
+      "status": "skipped",
+      "seconds": 12.57,
+      "error": "element not found within 10s: text='Close app'",
+      "screenshot": ""
+    },
+    {
+      "index": 4,
+      "action": "tap",
+      "detail": "text='Wait'",
+      "status": "skipped",
+      "seconds": 11.81,
+      "error": "element not found within 10s: text='Wait'",
+      "screenshot": ""
+    },
+    {
+      "index": 5,
+      "action": "tap",
+      "detail": "text='דילוג'",
+      "status": "passed",
+      "seconds": 4.71,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 6,
+      "action": "wait",
+      "detail": "seconds=3",
+      "status": "passed",
+      "seconds": 3.13,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 7,
+      "action": "push",
+      "detail": "src='fixtures/qr-photo.jpg'",
+      "status": "passed",
+      "seconds": 17.13,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 8,
+      "action": "wait",
+      "detail": "seconds=2",
+      "status": "passed",
+      "seconds": 2.14,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 9,
+      "action": "screenshot",
+      "detail": "name='01-scanner'",
+      "status": "passed",
+      "seconds": 2.83,
+      "error": "",
+      "screenshot": "screenshots/001-01-scanner.png"
+    },
+    {
+      "index": 10,
+      "action": "tap",
+      "detail": "text='Close app'",
+      "status": "skipped",
+      "seconds": 10.87,
+      "error": "element not found within 10s: text='Close app'",
+      "screenshot": ""
+    },
+    {
+      "index": 11,
+      "action": "tap",
+      "detail": "text='Wait'",
+      "status": "skipped",
+      "seconds": 10.42,
+      "error": "element not found within 10s: text='Wait'",
+      "screenshot": ""
+    },
+    {
+      "index": 12,
+      "action": "tap",
+      "detail": "text='מתמונה'",
+      "status": "failed",
+      "seconds": 10.37,
+      "error": "element not found within 10s: text='מתמונה'",
+      "screenshot": "screenshots/002-step12-tap-FAILED.png"
+    },
+    {
+      "index": 13,
+      "action": "wait",
+      "detail": "seconds=4",
+      "status": "passed",
+      "seconds": 4.05,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 14,
+      "action": "screenshot",
+      "detail": "name='02-picker'",
+      "status": "passed",
+      "seconds": 2.2,
+      "error": "",
+      "screenshot": "screenshots/003-02-picker.png"
+    },
+    {
+      "index": 15,
+      "action": "dump",
+      "detail": "",
+      "status": "passed",
+      "seconds": 2.0,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 16,
+      "action": "tap",
+      "detail": "desc='Photo taken'",
+      "status": "skipped",
+      "seconds": 12.56,
+      "error": "element not found within 10s: desc='Photo taken'",
+      "screenshot": ""
+    },
+    {
+      "index": 17,
+      "action": "wait_for",
+      "detail": "text='Hello image scan'",
+      "status": "failed",
+      "seconds": 31.15,
+      "error": "element not found within 30s: text='Hello image scan'",
+      "screenshot": "screenshots/004-step17-wait_for-FAILED.png"
+    },
+    {
+      "index": 18,
+      "action": "screenshot",
+      "detail": "name='03-result'",
+      "status": "passed",
+      "seconds": 2.23,
+      "error": "",
+      "screenshot": "screenshots/005-03-result.png"
+    }
+  ],
+  "screenshots": [
+    "001-01-scanner.png",
+    "002-step12-tap-FAILED.png",
+    "003-02-picker.png",
+    "004-step17-wait_for-FAILED.png",
+    "005-03-result.png"
+  ]
+}
