@@ -1,0 +1,31 @@
+name: Inspect agy hub methods
+
+# One-off read-only research: static string search in Google's official Android agy build.
+# Nothing downloaded is executed.
+on:
+  push:
+    branches: [ccr-eb1e9b54-8i1f3k]
+    paths: [".github/workflows/inspect-agy-methods.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Method and field names for listing conversations
+        run: |
+          BASE=https://antigravity-cli-auto-updater-974169037036.us-central1.run.app
+          M=$(curl -fsSL "$BASE/manifests/android_arm64.json")
+          URL=$(echo "$M" | sed -n 's/.*"url"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
+          curl -fsSL -o p.tgz "$URL" && tar -xzf p.tgz antigravity
+          strings -a -n 6 antigravity > s.txt
+          echo "== LanguageServerService methods (Cascade/Trajectory/Conversation)"
+          grep -oE 'LanguageServerService/[A-Za-z]+' s.txt | sort -u | grep -iE 'cascade|trajector|conversation|history|summar|list' | head -120
+          echo "== Get*Cascade* / *Trajector* identifiers"
+          grep -oE '\b(Get|List|Load|Fetch|Delete|Rename)[A-Za-z]*(Cascade|Trajector|Conversation)[A-Za-z]*\b' s.txt | sort | uniq -c | sort -rn | head -80
+          echo "== summary json field names"
+          grep -oE '"?(trajectorySummaries|trajectory_summaries|cascadeSummaries|lastModifiedTime|last_modified_time|createdTime|stepCount|step_count|summary|annotations|lastUserInputTime|workspaces)"?' s.txt | sort | uniq -c | sort -rn | head -40
+          echo "== proto field tags near TrajectorySummary"
+          grep -oE '[A-Za-z_]*[Ss]ummar[A-Za-z_]*' s.txt | sort | uniq -c | sort -rn | head -60
