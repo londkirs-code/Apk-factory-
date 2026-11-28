@@ -1,0 +1,69 @@
+[ok] 01 launch clear_data=True
+[ok] 02 wait_for text='סורקים כל ברקוד'
+[ok] 03 screenshot name='01-onboarding'
+[ok] 04 tap text='הבא'
+[ok] 05 tap text='הבא'
+[ok] 06 tap text='הבא'
+[ok] 07 wait_for text='אופליין ופרטי לגמרי'
+[ok] 08 screenshot name='02-onboarding-last'
+[ok] 09 tap text='מתחילים'
+[ok] 10 wait seconds=3
+[ok] 11 tap text='אישור גישה למצלמה'
+[ok] 12 tap text='Allow'
+[skip] 13 tap text='אישור' element not found within 10s: text='אישור'
+[ok] 14 tap text='While using'
+[skip] 15 tap text='בזמן השימוש' element not found within 10s: text='בזמן השימוש'
+[ok] 16 wait seconds=2
+[ok] 17 screenshot name='03-scan'
+[ok] 18 tap text='יצירה'
+[ok] 19 wait_for text='מה תרצו לקודד'
+[ok] 20 screenshot name='04-create'
+[ok] 21 type class='android.widget.EditText'
+[ok] 22 wait seconds=1
+[ok] 23 screenshot name='05-create-typed'
+[ok] 24 scroll_to text='עיצוב והתאמה'
+[ok] 25 tap text='עיצוב והתאמה'
+[ok] 26 wait seconds=1
+[ok] 27 screenshot name='06-design'
+[ok] 28 swipe direction='down'
+[ok] 29 swipe direction='down'
+[ok] 30 tap text='הברקוד הנפוץ'
+[ok] 31 wait seconds=1
+[ok] 32 screenshot name='07-type-picker'
+[ok] 33 tap text='אצטק'
+[ok] 34 wait seconds=1
+[ok] 35 screenshot name='08-aztec'
+[ok] 36 swipe direction='down'
+[ok] 37 swipe direction='down'
+[ok] 38 tap text='רשת Wi'
+[ok] 39 wait seconds=1
+[ok] 40 screenshot name='09-wifi-template'
+[ok] 41 tap text='טקסט'
+[ok] 42 tap text='שיתוף'
+[ok] 43 wait seconds=2
+[ok] 44 screenshot name='10-share-sheet'
+[ok] 45 back
+[ok] 46 tap text='היסטוריה'
+[ok] 47 wait seconds=1
+[ok] 48 screenshot name='11-history'
+[skip] 49 tap text='Hello Barcodia' element not found within 10s: text='Hello Barcodia'
+[ok] 50 wait seconds=2
+[ok] 51 screenshot name='12-result'
+[ok] 52 back
+[ok] 53 tap text='מדריך'
+[ok] 54 wait seconds=1
+[ok] 55 screenshot name='13-guide'
+[ok] 56 scroll_to text='קוד QR'
+[ok] 57 screenshot name='14-guide-types'
+[ok] 58 tap text='קוד QR'
+[ok] 59 wait seconds=2
+[ok] 60 screenshot name='15-type-info'
+[ok] 61 back
+[ok] 62 tap text='סריקה'
+[skip] 63 tap desc='הגדרות' element not found within 10s: desc='הגדרות'
+[ok] 64 wait seconds=1
+[ok] 65 screenshot name='16-settings'
+[ok] 66 back
+[ok] 67 assert_foreground
+
+Result: PASSED — 67 steps, 17 screenshots, 0 crashes

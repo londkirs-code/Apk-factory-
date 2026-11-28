@@ -1,0 +1,642 @@
+{
+  "app": "barcodia",
+  "package": "com.londkirs.barcodia",
+  "mode": "scenario",
+  "passed": true,
+  "device": {
+    "model": "sdk_gphone64_x86_64",
+    "sdk": "33",
+    "release": "13",
+    "abi": "x86_64",
+    "locale": "",
+    "screen": "1080x2400"
+  },
+  "duration_seconds": 211.3,
+  "crashes": [],
+  "warnings": [],
+  "screens": [],
+  "steps": [
+    {
+      "index": 1,
+      "action": "launch",
+      "detail": "clear_data=True",
+      "status": "passed",
+      "seconds": 5.22,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 2,
+      "action": "wait_for",
+      "detail": "text='סורקים כל ברקוד'",
+      "status": "passed",
+      "seconds": 3.49,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 3,
+      "action": "screenshot",
+      "detail": "name='01-onboarding'",
+      "status": "passed",
+      "seconds": 4.37,
+      "error": "",
+      "screenshot": "screenshots/001-01-onboarding.png"
+    },
+    {
+      "index": 4,
+      "action": "tap",
+      "detail": "text='הבא'",
+      "status": "passed",
+      "seconds": 3.54,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 5,
+      "action": "tap",
+      "detail": "text='הבא'",
+      "status": "passed",
+      "seconds": 3.6,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 6,
+      "action": "tap",
+      "detail": "text='הבא'",
+      "status": "passed",
+      "seconds": 3.42,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 7,
+      "action": "wait_for",
+      "detail": "text='אופליין ופרטי לגמרי'",
+      "status": "passed",
+      "seconds": 2.34,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 8,
+      "action": "screenshot",
+      "detail": "name='02-onboarding-last'",
+      "status": "passed",
+      "seconds": 2.99,
+      "error": "",
+      "screenshot": "screenshots/002-02-onboarding-last.png"
+    },
+    {
+      "index": 9,
+      "action": "tap",
+      "detail": "text='מתחילים'",
+      "status": "passed",
+      "seconds": 4.02,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 10,
+      "action": "wait",
+      "detail": "seconds=3",
+      "status": "passed",
+      "seconds": 3.1,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 11,
+      "action": "tap",
+      "detail": "text='אישור גישה למצלמה'",
+      "status": "passed",
+      "seconds": 4.3,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 12,
+      "action": "tap",
+      "detail": "text='Allow'",
+      "status": "passed",
+      "seconds": 3.58,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 13,
+      "action": "tap",
+      "detail": "text='אישור'",
+      "status": "skipped",
+      "seconds": 11.26,
+      "error": "element not found within 10s: text='אישור'",
+      "screenshot": ""
+    },
+    {
+      "index": 14,
+      "action": "tap",
+      "detail": "text='While using'",
+      "status": "passed",
+      "seconds": 3.46,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 15,
+      "action": "tap",
+      "detail": "text='בזמן השימוש'",
+      "status": "skipped",
+      "seconds": 10.77,
+      "error": "element not found within 10s: text='בזמן השימוש'",
+      "screenshot": ""
+    },
+    {
+      "index": 16,
+      "action": "wait",
+      "detail": "seconds=2",
+      "status": "passed",
+      "seconds": 2.31,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 17,
+      "action": "screenshot",
+      "detail": "name='03-scan'",
+      "status": "passed",
+      "seconds": 2.85,
+      "error": "",
+      "screenshot": "screenshots/003-03-scan.png"
+    },
+    {
+      "index": 18,
+      "action": "tap",
+      "detail": "text='יצירה'",
+      "status": "passed",
+      "seconds": 3.1,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 19,
+      "action": "wait_for",
+      "detail": "text='מה תרצו לקודד'",
+      "status": "passed",
+      "seconds": 2.06,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 20,
+      "action": "screenshot",
+      "detail": "name='04-create'",
+      "status": "passed",
+      "seconds": 2.33,
+      "error": "",
+      "screenshot": "screenshots/004-04-create.png"
+    },
+    {
+      "index": 21,
+      "action": "type",
+      "detail": "class='android.widget.EditText'",
+      "status": "passed",
+      "seconds": 5.77,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 22,
+      "action": "wait",
+      "detail": "seconds=1",
+      "status": "passed",
+      "seconds": 1.2,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 23,
+      "action": "screenshot",
+      "detail": "name='05-create-typed'",
+      "status": "passed",
+      "seconds": 3.15,
+      "error": "",
+      "screenshot": "screenshots/005-05-create-typed.png"
+    },
+    {
+      "index": 24,
+      "action": "scroll_to",
+      "detail": "text='עיצוב והתאמה'",
+      "status": "passed",
+      "seconds": 5.4,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 25,
+      "action": "tap",
+      "detail": "text='עיצוב והתאמה'",
+      "status": "passed",
+      "seconds": 3.06,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 26,
+      "action": "wait",
+      "detail": "seconds=1",
+      "status": "passed",
+      "seconds": 1.06,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 27,
+      "action": "screenshot",
+      "detail": "name='06-design'",
+      "status": "passed",
+      "seconds": 2.33,
+      "error": "",
+      "screenshot": "screenshots/006-06-design.png"
+    },
+    {
+      "index": 28,
+      "action": "swipe",
+      "detail": "direction='down'",
+      "status": "passed",
+      "seconds": 1.31,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 29,
+      "action": "swipe",
+      "detail": "direction='down'",
+      "status": "passed",
+      "seconds": 1.24,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 30,
+      "action": "tap",
+      "detail": "text='הברקוד הנפוץ'",
+      "status": "passed",
+      "seconds": 3.08,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 31,
+      "action": "wait",
+      "detail": "seconds=1",
+      "status": "passed",
+      "seconds": 1.06,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 32,
+      "action": "screenshot",
+      "detail": "name='07-type-picker'",
+      "status": "passed",
+      "seconds": 2.32,
+      "error": "",
+      "screenshot": "screenshots/007-07-type-picker.png"
+    },
+    {
+      "index": 33,
+      "action": "tap",
+      "detail": "text='אצטק'",
+      "status": "passed",
+      "seconds": 3.07,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 34,
+      "action": "wait",
+      "detail": "seconds=1",
+      "status": "passed",
+      "seconds": 1.06,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 35,
+      "action": "screenshot",
+      "detail": "name='08-aztec'",
+      "status": "passed",
+      "seconds": 2.34,
+      "error": "",
+      "screenshot": "screenshots/008-08-aztec.png"
+    },
+    {
+      "index": 36,
+      "action": "swipe",
+      "detail": "direction='down'",
+      "status": "passed",
+      "seconds": 1.32,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 37,
+      "action": "swipe",
+      "detail": "direction='down'",
+      "status": "passed",
+      "seconds": 1.31,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 38,
+      "action": "tap",
+      "detail": "text='רשת Wi'",
+      "status": "passed",
+      "seconds": 3.09,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 39,
+      "action": "wait",
+      "detail": "seconds=1",
+      "status": "passed",
+      "seconds": 1.09,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 40,
+      "action": "screenshot",
+      "detail": "name='09-wifi-template'",
+      "status": "passed",
+      "seconds": 2.39,
+      "error": "",
+      "screenshot": "screenshots/009-09-wifi-template.png"
+    },
+    {
+      "index": 41,
+      "action": "tap",
+      "detail": "text='טקסט'",
+      "status": "passed",
+      "seconds": 3.09,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 42,
+      "action": "tap",
+      "detail": "text='שיתוף'",
+      "status": "passed",
+      "seconds": 3.19,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 43,
+      "action": "wait",
+      "detail": "seconds=2",
+      "status": "passed",
+      "seconds": 2.06,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 44,
+      "action": "screenshot",
+      "detail": "name='10-share-sheet'",
+      "status": "passed",
+      "seconds": 2.32,
+      "error": "",
+      "screenshot": "screenshots/010-10-share-sheet.png"
+    },
+    {
+      "index": 45,
+      "action": "back",
+      "detail": "",
+      "status": "passed",
+      "seconds": 0.89,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 46,
+      "action": "tap",
+      "detail": "text='היסטוריה'",
+      "status": "passed",
+      "seconds": 3.08,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 47,
+      "action": "wait",
+      "detail": "seconds=1",
+      "status": "passed",
+      "seconds": 1.06,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 48,
+      "action": "screenshot",
+      "detail": "name='11-history'",
+      "status": "passed",
+      "seconds": 2.35,
+      "error": "",
+      "screenshot": "screenshots/011-11-history.png"
+    },
+    {
+      "index": 49,
+      "action": "tap",
+      "detail": "text='Hello Barcodia'",
+      "status": "skipped",
+      "seconds": 10.15,
+      "error": "element not found within 10s: text='Hello Barcodia'",
+      "screenshot": ""
+    },
+    {
+      "index": 50,
+      "action": "wait",
+      "detail": "seconds=2",
+      "status": "passed",
+      "seconds": 2.06,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 51,
+      "action": "screenshot",
+      "detail": "name='12-result'",
+      "status": "passed",
+      "seconds": 2.29,
+      "error": "",
+      "screenshot": "screenshots/012-12-result.png"
+    },
+    {
+      "index": 52,
+      "action": "back",
+      "detail": "",
+      "status": "passed",
+      "seconds": 0.88,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 53,
+      "action": "tap",
+      "detail": "text='מדריך'",
+      "status": "passed",
+      "seconds": 3.06,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 54,
+      "action": "wait",
+      "detail": "seconds=1",
+      "status": "passed",
+      "seconds": 1.06,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 55,
+      "action": "screenshot",
+      "detail": "name='13-guide'",
+      "status": "passed",
+      "seconds": 2.36,
+      "error": "",
+      "screenshot": "screenshots/013-13-guide.png"
+    },
+    {
+      "index": 56,
+      "action": "scroll_to",
+      "detail": "text='קוד QR'",
+      "status": "passed",
+      "seconds": 8.44,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 57,
+      "action": "screenshot",
+      "detail": "name='14-guide-types'",
+      "status": "passed",
+      "seconds": 2.29,
+      "error": "",
+      "screenshot": "screenshots/014-14-guide-types.png"
+    },
+    {
+      "index": 58,
+      "action": "tap",
+      "detail": "text='קוד QR'",
+      "status": "passed",
+      "seconds": 3.06,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 59,
+      "action": "wait",
+      "detail": "seconds=2",
+      "status": "passed",
+      "seconds": 2.06,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 60,
+      "action": "screenshot",
+      "detail": "name='15-type-info'",
+      "status": "passed",
+      "seconds": 2.28,
+      "error": "",
+      "screenshot": "screenshots/015-15-type-info.png"
+    },
+    {
+      "index": 61,
+      "action": "back",
+      "detail": "",
+      "status": "passed",
+      "seconds": 0.88,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 62,
+      "action": "tap",
+      "detail": "text='סריקה'",
+      "status": "passed",
+      "seconds": 3.07,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 63,
+      "action": "tap",
+      "detail": "desc='הגדרות'",
+      "status": "skipped",
+      "seconds": 12.64,
+      "error": "element not found within 10s: desc='הגדרות'",
+      "screenshot": ""
+    },
+    {
+      "index": 64,
+      "action": "wait",
+      "detail": "seconds=1",
+      "status": "passed",
+      "seconds": 1.06,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 65,
+      "action": "screenshot",
+      "detail": "name='16-settings'",
+      "status": "passed",
+      "seconds": 2.27,
+      "error": "",
+      "screenshot": "screenshots/016-16-settings.png"
+    },
+    {
+      "index": 66,
+      "action": "back",
+      "detail": "",
+      "status": "passed",
+      "seconds": 0.88,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 67,
+      "action": "assert_foreground",
+      "detail": "",
+      "status": "passed",
+      "seconds": 0.1,
+      "error": "",
+      "screenshot": ""
+    }
+  ],
+  "screenshots": [
+    "001-01-onboarding.png",
+    "002-02-onboarding-last.png",
+    "003-03-scan.png",
+    "004-04-create.png",
+    "005-05-create-typed.png",
+    "006-06-design.png",
+    "007-07-type-picker.png",
+    "008-08-aztec.png",
+    "009-09-wifi-template.png",
+    "010-10-share-sheet.png",
+    "011-11-history.png",
+    "012-12-result.png",
+    "013-13-guide.png",
+    "014-14-guide-types.png",
+    "015-15-type-info.png",
+    "016-16-settings.png",
+    "017-final.png"
+  ]
+}
