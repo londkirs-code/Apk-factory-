@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">ברקודיה</string>
+    <string name="share_target_scan">סריקת ברקוד מהתמונה</string>
+    <string name="share_target_create">יצירת ברקוד</string>
+    <string name="shortcut_scan_short">סריקה</string>
+    <string name="shortcut_scan_long">סריקת ברקוד</string>
+    <string name="shortcut_create_short">יצירה</string>
+    <string name="shortcut_create_long">יצירת ברקוד חדש</string>
+    <string name="shortcut_history_short">היסטוריה</string>
+</resources>
