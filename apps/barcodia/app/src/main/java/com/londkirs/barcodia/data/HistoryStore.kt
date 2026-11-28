@@ -14,7 +14,7 @@ import org.json.JSONArray
 import java.io.File
 
 /** Local-only history persisted as a JSON file in the app's private storage. */
-class HistoryStore(context: Context, private val scope: CoroutineScope) {
+class HistoryStore(private val context: Context, private val scope: CoroutineScope) {
     private val file = File(context.filesDir, "history.json")
     private val mutex = Mutex()
     private val _items = MutableStateFlow<List<HistoryItem>>(emptyList())
@@ -60,23 +60,35 @@ class HistoryStore(context: Context, private val scope: CoroutineScope) {
         persist(next)
     }
 
-    fun add(item: HistoryItem) = update { list ->
-        // Avoid storing the exact same code twice in a row (e.g. repeated scans).
-        val first = list.firstOrNull()
-        if (first != null && first.text == item.text && first.type == item.type &&
-            first.source == item.source && item.timestamp - first.timestamp < 60_000
-        ) {
-            listOf(first.copy(timestamp = item.timestamp)) + list.drop(1)
-        } else listOf(item) + list
+    /** Adds an item and returns the stored entry (a repeated scan of the same code refreshes the previous one). */
+    fun add(item: HistoryItem): HistoryItem {
+        var stored = item
+        update { list ->
+            val first = list.firstOrNull()
+            if (first != null && first.text == item.text && first.type == item.type &&
+                first.source == item.source && item.timestamp - first.timestamp < 60_000
+            ) {
+                stored = first.copy(timestamp = item.timestamp)
+                listOf(stored) + list.drop(1)
+            } else listOf(item) + list
+        }
+        return stored
     }
 
     fun find(id: Long): HistoryItem? = _items.value.firstOrNull { it.id == id }
 
     fun replace(item: HistoryItem) = update { list -> list.map { if (it.id == item.id) item else it } }
 
-    fun remove(id: Long) = update { list -> list.filterNot { it.id == id } }
+    fun remove(id: Long) {
+        update { list -> list.filterNot { it.id == id } }
+        scope.launch(Dispatchers.IO) { com.londkirs.barcodia.core.PhotoStore.delete(context, id) }
+    }
 
     fun restore(item: HistoryItem) = update { list -> (list + item).sortedByDescending { it.timestamp } }
 
-    fun clear(keepFavorites: Boolean) = update { list -> if (keepFavorites) list.filter { it.favorite } else emptyList() }
+    fun clear(keepFavorites: Boolean) {
+        val removed = _items.value.filter { !(keepFavorites && it.favorite) }.map { it.id }
+        update { list -> if (keepFavorites) list.filter { it.favorite } else emptyList() }
+        scope.launch(Dispatchers.IO) { removed.forEach { com.londkirs.barcodia.core.PhotoStore.delete(context, it) } }
+    }
 }

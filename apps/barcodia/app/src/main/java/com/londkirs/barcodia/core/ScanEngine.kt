@@ -31,6 +31,8 @@ class ScanEngine(formats: Set<BarcodeType>, tryHarder: Boolean, forImages: Boole
             this.tryRotate = true
             this.tryInvert = tryHarder || forImages
             this.tryDownscale = true
+            // Linear codes must be confirmed on several scan lines — the main guard against "seeing" barcodes in textures.
+            this.minLineCount = if (forImages || tryHarder) 2 else 3
             this.maxNumberOfSymbols = if (forImages) 16 else 4
         },
     )
@@ -40,6 +42,7 @@ class ScanEngine(formats: Set<BarcodeType>, tryHarder: Boolean, forImages: Boole
         val bytes = r.bytes
         val text = r.text ?: (bytes?.let { String(it, Charsets.ISO_8859_1) } ?: "")
         if (text.isEmpty()) return@mapNotNull null
+        if (!plausible(type, text)) return@mapNotNull null
         ScanHit(
             type = type,
             text = text,
@@ -54,6 +57,16 @@ class ScanEngine(formats: Set<BarcodeType>, tryHarder: Boolean, forImages: Boole
     fun read(bitmap: Bitmap): List<ScanHit> = runCatching {
         convert(reader.read(bitmap, Rect(0, 0, bitmap.width, bitmap.height), 0))
     }.getOrDefault(emptyList())
+
+    /** Rejects typical false positives: very short reads of permissive linear symbologies. */
+    private fun plausible(type: BarcodeType, text: String): Boolean = when (type) {
+        BarcodeType.ITF -> text.length >= 6 && text.length % 2 == 0
+        BarcodeType.CODABAR -> text.trim('A', 'B', 'C', 'D', 'a', 'b', 'c', 'd').length >= 4
+        BarcodeType.CODE_39, BarcodeType.CODE_93 -> text.length >= 3
+        BarcodeType.CODE_128 -> text.length >= 2
+        BarcodeType.DX_FILM_EDGE -> text.length >= 3
+        else -> true
+    }
 
     companion object {
         /** Decodes an image Uri into a reasonably sized, software ARGB bitmap suitable for scanning. */

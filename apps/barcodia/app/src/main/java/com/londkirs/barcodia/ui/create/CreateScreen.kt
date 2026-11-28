@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Check
@@ -144,6 +145,7 @@ fun templateIcon(t: ContentTemplate): ImageVector = when (t) {
     ContentTemplate.PHONE -> Icons.Filled.Phone
     ContentTemplate.GEO -> Icons.Filled.Place
     ContentTemplate.EVENT -> Icons.Filled.Event
+    ContentTemplate.WHATSAPP -> Icons.AutoMirrored.Filled.Chat
     ContentTemplate.NUMBER -> Icons.Filled.Numbers
 }
 
@@ -238,8 +240,9 @@ fun CreateScreen(vm: AppViewModel) {
             Modifier.fillMaxSize().padding(pad).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         ) {
             SectionTitle("1. מה תרצו לקודד?")
-            Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            // All content types visible at once (no hidden sideways scrolling).
+            FlowRow(
+                Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 ContentTemplate.entries.forEach { t ->

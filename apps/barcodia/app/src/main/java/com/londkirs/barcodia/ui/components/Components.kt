@@ -136,6 +136,16 @@ fun actionIcon(a: ContentAction): ImageVector = when (a) {
     is ContentAction.WebSearch -> Icons.Filled.Search
 }
 
+/** Loads the stored camera photo of a scanned item (null when there is none). */
+@Composable
+fun rememberScanPhoto(id: Long, version: Int, maxSide: Int = 1400): Bitmap? {
+    val context = LocalContext.current
+    val state by produceState<Bitmap?>(null, id, version, maxSide) {
+        value = withContext(Dispatchers.IO) { com.londkirs.barcodia.core.PhotoStore.load(context, id, maxSide) }
+    }
+    return state
+}
+
 sealed class Rendered {
     data object Loading : Rendered()
     data class Ok(val bitmap: Bitmap) : Rendered()

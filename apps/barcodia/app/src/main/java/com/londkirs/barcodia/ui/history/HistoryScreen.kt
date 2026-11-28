@@ -70,6 +70,9 @@ import com.londkirs.barcodia.ui.components.AppTopBar
 import com.londkirs.barcodia.ui.components.ConfirmDialog
 import com.londkirs.barcodia.ui.components.IconBadge
 import com.londkirs.barcodia.ui.components.kindIcon
+import com.londkirs.barcodia.ui.components.rememberScanPhoto
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
 import java.util.Calendar
 
 private enum class Filter(val label: String) { ALL("הכול"), SCANNED("נסרקו"), CREATED("נוצרו"), FAVORITES("מועדפים") }
@@ -221,7 +224,15 @@ private fun HistoryRow(vm: AppViewModel, item: HistoryItem) {
             },
     ) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconBadge(
+            val thumb = if (item.source == ItemSource.SCANNED) rememberScanPhoto(item.id, vm.photoVersion, 160) else null
+            if (thumb != null) {
+                androidx.compose.foundation.Image(
+                    bitmap = thumb.asImageBitmap(),
+                    contentDescription = null,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)),
+                )
+            } else IconBadge(
                 kindIcon(parsed.kind),
                 bg = if (item.source == ItemSource.SCANNED) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.tertiaryContainer,
                 tint = if (item.source == ItemSource.SCANNED) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onTertiaryContainer,

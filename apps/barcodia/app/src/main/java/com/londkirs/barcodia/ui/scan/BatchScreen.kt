@@ -118,7 +118,7 @@ fun ImageResultsScreen(vm: AppViewModel, hits: List<ScanHit>) {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                     modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "פתיחת התוצאה") {
-                        vm.push(Overlay.Result(vm.recordScan(hit), fresh = true))
+                        vm.openImageHit(hit)
                     },
                 ) {
                     Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {

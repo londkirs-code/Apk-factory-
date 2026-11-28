@@ -1,12 +1,34 @@
 package com.londkirs.barcodia.data
 
 import android.content.Context
+import com.londkirs.barcodia.core.ContentKind
 import com.londkirs.barcodia.model.BarcodeType
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 enum class ThemeMode(val label: String) { SYSTEM("לפי המערכת"), LIGHT("בהיר"), DARK("כהה") }
+
+/** Screen shown when the app opens. Names match [com.londkirs.barcodia.ui.Tab]. */
+enum class StartScreen(val label: String) { SCAN("סריקה (מצלמה)"), CREATE("יצירה"), HISTORY("היסטוריה"), GUIDE("מדריך") }
+
+/** Content kinds that can be acted on automatically right after a scan, with a short explanation. */
+val AutoActionKinds: List<Pair<ContentKind, String>> = listOf(
+    ContentKind.URL to "קישור — נפתח מיד בדפדפן",
+    ContentKind.WIFI to "Wi‑Fi — מתחבר לרשת מיד",
+    ContentKind.SMS to "SMS — נפתחת הודעה מוכנה, נשאר רק ללחוץ שליחה",
+    ContentKind.PHONE to "טלפון — נפתח החייגן עם המספר",
+    ContentKind.EMAIL to "אימייל — נפתח מייל מוכן לשליחה",
+    ContentKind.CONTACT to "איש קשר — נפתח מסך השמירה באנשי הקשר",
+    ContentKind.EVENT to "אירוע — נפתח מסך ההוספה ליומן",
+    ContentKind.GEO to "מיקום — נפתח במפה",
+)
+
+/** The most common symbologies. Rare linear types cause false detections, so they are off by default. */
+val CommonFormats: Set<BarcodeType> = setOf(
+    BarcodeType.QR_CODE, BarcodeType.DATA_MATRIX, BarcodeType.AZTEC, BarcodeType.PDF_417,
+    BarcodeType.EAN_13, BarcodeType.EAN_8, BarcodeType.UPC_A, BarcodeType.UPC_E, BarcodeType.CODE_128,
+)
 
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
@@ -16,12 +38,22 @@ data class AppSettings(
     val autoCopy: Boolean = false,
     val saveHistory: Boolean = true,
     val keepScreenOn: Boolean = true,
-    val tryHarder: Boolean = true,
+    val tryHarder: Boolean = false,
     val continuousDefault: Boolean = false,
     val confirmLinks: Boolean = true,
-    val enabledFormats: Set<BarcodeType> = BarcodeType.entries.toSet(),
+    val enabledFormats: Set<BarcodeType> = CommonFormats,
     val onboardingDone: Boolean = false,
     val largeControls: Boolean = false,
+    val startScreen: StartScreen = StartScreen.SCAN,
+    /** Only decode inside the on-screen frame (removes most false detections). */
+    val frameOnly: Boolean = true,
+    /** Linear (1D) codes must be read identically twice before they are accepted. */
+    val confirmLinear: Boolean = true,
+    val autoActions: Set<ContentKind> = emptySet(),
+    /** Keep the camera photo of every scanned barcode with its history entry. */
+    val saveScanPhoto: Boolean = true,
+    /** Also copy that photo to the phone's gallery (Pictures/Barcodia). */
+    val photoToGallery: Boolean = false,
 )
 
 class SettingsStore(context: Context) {
@@ -31,9 +63,16 @@ class SettingsStore(context: Context) {
 
     private fun load(): AppSettings {
         val d = AppSettings()
+        // v2: version 1 enabled all 20 symbologies and "try harder", which produced false detections.
+        // Move existing users to the new, safer defaults once.
+        if (prefs.getInt("schema", 1) < 2) {
+            prefs.edit().remove("formats").remove("tryHarder").putInt("schema", 2).apply()
+        }
         val formats = prefs.getStringSet("formats", null)
             ?.mapNotNull { BarcodeType.byName(it) }?.toSet()
             ?.takeIf { it.isNotEmpty() } ?: d.enabledFormats
+        val auto = prefs.getStringSet("autoActions", null)
+            ?.mapNotNull { n -> ContentKind.entries.firstOrNull { it.name == n } }?.toSet() ?: d.autoActions
         return AppSettings(
             themeMode = runCatching { ThemeMode.valueOf(prefs.getString("theme", d.themeMode.name)!!) }.getOrDefault(d.themeMode),
             dynamicColor = prefs.getBoolean("dynamic", d.dynamicColor),
@@ -48,6 +87,12 @@ class SettingsStore(context: Context) {
             enabledFormats = formats,
             onboardingDone = prefs.getBoolean("onboardingDone", d.onboardingDone),
             largeControls = prefs.getBoolean("largeControls", d.largeControls),
+            startScreen = runCatching { StartScreen.valueOf(prefs.getString("startScreen", d.startScreen.name)!!) }.getOrDefault(d.startScreen),
+            frameOnly = prefs.getBoolean("frameOnly", d.frameOnly),
+            confirmLinear = prefs.getBoolean("confirmLinear", d.confirmLinear),
+            autoActions = auto,
+            saveScanPhoto = prefs.getBoolean("saveScanPhoto", d.saveScanPhoto),
+            photoToGallery = prefs.getBoolean("photoToGallery", d.photoToGallery),
         )
     }
 
@@ -68,6 +113,13 @@ class SettingsStore(context: Context) {
             .putStringSet("formats", s.enabledFormats.map { it.name }.toSet())
             .putBoolean("onboardingDone", s.onboardingDone)
             .putBoolean("largeControls", s.largeControls)
+            .putString("startScreen", s.startScreen.name)
+            .putBoolean("frameOnly", s.frameOnly)
+            .putBoolean("confirmLinear", s.confirmLinear)
+            .putStringSet("autoActions", s.autoActions.map { it.name }.toSet())
+            .putBoolean("saveScanPhoto", s.saveScanPhoto)
+            .putBoolean("photoToGallery", s.photoToGallery)
+            .putInt("schema", 2)
             .apply()
     }
 }

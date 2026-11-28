@@ -83,7 +83,8 @@ object ContentParser {
                 add("אתר", host)
                 if (uri.startsWith("http://", ignoreCase = true)) add("אבטחה", "חיבור לא מוצפן (http)")
                 if (parsed.isPossiblyMaliciousURI()) add("אזהרה", "הקישור נראה חשוד — בדקו אותו לפני שפותחים")
-                return ParsedContent(ContentKind.URL, host ?: uri, fields, listOf(ContentAction.OpenUrl(uri)))
+                val headline = if (host == "wa.me" || host == "api.whatsapp.com") "וואטסאפ" else host ?: uri
+                return ParsedContent(ContentKind.URL, headline, fields, listOf(ContentAction.OpenUrl(uri)))
             }
             is WifiParsedResult -> {
                 val enc = parsed.getNetworkEncryption().orEmpty()

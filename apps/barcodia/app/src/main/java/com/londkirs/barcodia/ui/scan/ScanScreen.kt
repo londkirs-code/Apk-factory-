@@ -103,6 +103,7 @@ import com.londkirs.barcodia.core.Feedback
 import com.londkirs.barcodia.core.ScanEngine
 import com.londkirs.barcodia.core.ShareHelper
 import com.londkirs.barcodia.data.AppSettings
+import com.londkirs.barcodia.model.BarcodeCategory
 import com.londkirs.barcodia.ui.AppViewModel
 import com.londkirs.barcodia.ui.Overlay
 import com.londkirs.barcodia.ui.theme.ScanAccent
@@ -232,6 +233,8 @@ private fun LiveScanner(vm: AppViewModel, settings: AppSettings, paused: Boolean
     var front by rememberSaveable { mutableStateOf(false) }
     var lastText by remember { mutableStateOf("") }
     var lastTime by remember { mutableLongStateOf(0L) }
+    var pendingText by remember { mutableStateOf("") }
+    var pendingTime by remember { mutableLongStateOf(0L) }
     var flash by remember { mutableStateOf(false) }
     var announce by remember { mutableStateOf("") }
     var focusPoint by remember { mutableStateOf<Offset?>(null) }
@@ -255,9 +258,12 @@ private fun LiveScanner(vm: AppViewModel, settings: AppSettings, paused: Boolean
             controls = controls,
             onZoomChange = { zoom = it },
             onFocusTap = { x, y -> focusPoint = Offset(x, y) },
-            onHits = { hits ->
+            frameOnly = settings.frameOnly,
+            capturePhoto = settings.saveScanPhoto && settings.saveHistory,
+            onHits = { hits, photo ->
                 val now = System.currentTimeMillis()
-                val hit = hits.first()
+                // Prefer 2D codes (strong error correction) over linear ones in the same frame.
+                val hit = hits.firstOrNull { it.type.category != BarcodeCategory.LINEAR } ?: hits.first()
                 // Debounce identical codes so the same barcode is not handled repeatedly.
                 val window = if (vm.continuous) 2500L else 1500L
                 if (hit.text == lastText && now - lastTime < window) {
@@ -265,13 +271,21 @@ private fun LiveScanner(vm: AppViewModel, settings: AppSettings, paused: Boolean
                     return@CameraPreview
                 }
                 if (!vm.continuous && vm.overlays.isNotEmpty()) return@CameraPreview
+                // Linear barcodes must be read identically twice in a row before they count.
+                if (settings.confirmLinear && hit.type.category == BarcodeCategory.LINEAR) {
+                    if (pendingText != hit.text || now - pendingTime > 1200L) {
+                        pendingText = hit.text; pendingTime = now
+                        return@CameraPreview
+                    }
+                }
+                pendingText = ""
                 lastText = hit.text; lastTime = now
                 feedback.onDetected(settings.vibrate, settings.beep)
                 if (settings.autoCopy) ShareHelper.copyText(context, hit.text)
                 flash = true
                 announce = "נסרק ${hit.type.hebName}"
                 view.announceForAccessibility(announce + ": " + hit.text.take(80))
-                if (vm.continuous) hits.forEach { vm.onLiveScan(it) } else vm.onLiveScan(hit)
+                if (vm.continuous) hits.forEach { vm.onLiveScan(it, photo) } else vm.onLiveScan(hit, photo)
             },
             modifier = Modifier.fillMaxSize(),
         )
@@ -307,6 +321,7 @@ private fun LiveScanner(vm: AppViewModel, settings: AppSettings, paused: Boolean
                 controls.error != null -> controls.error!!
                 vm.busy -> "מחפש ברקוד בתמונה…"
                 vm.continuous -> "סריקה רציפה: כל ברקוד חדש נאסף לרשימה"
+                settings.frameOnly -> "מקמו את הברקוד בתוך המסגרת — הסריקה אוטומטית"
                 else -> "כוונו את המצלמה לברקוד — הסריקה אוטומטית"
             }
             Surface(
@@ -433,7 +448,7 @@ private fun ViewfinderOverlay(flash: Boolean, focusPoint: Offset?, continuous: B
         ) {
             val side = minOf(size.width * 0.74f, size.height * 0.46f)
             val left = (size.width - side) / 2f
-            val top = (size.height - side) / 2.4f
+            val top = (size.height - side) / 2f
             val frame = Rect(left, top, left + side, top + side)
             val radius = 28.dp.toPx()
             // Dim everything outside the frame.

@@ -97,6 +97,13 @@ enum class ContentTemplate(
             FieldSpec("description", "תיאור", FieldKind.MULTILINE),
         ),
     ),
+    WHATSAPP(
+        "וואטסאפ", "פותח שיחת וואטסאפ עם הודעה מוכנה", true,
+        listOf(
+            FieldSpec("number", "מספר טלפון", FieldKind.PHONE, "050-0000000", required = true),
+            FieldSpec("body", "הודעה (רשות)", FieldKind.MULTILINE),
+        ),
+    ),
     NUMBER(
         "מספר / מוצר", "קוד מוצר, מק״ט או מספר — לברקודים קוויים", false,
         listOf(FieldSpec("value", "ערך", FieldKind.TEXT, required = true)),
@@ -204,6 +211,15 @@ object ContentBuilder {
                 if (lon == null || lon < -180 || lon > 180) return BuildResult(null, "קו אורך חייב להיות מספר בין ‎-180‎ ל־180")
                 val label = g("label")
                 BuildResult("geo:$lat,$lon" + if (label.isNotEmpty()) "?q=$lat,$lon(${enc(label)})" else "")
+            }
+            ContentTemplate.WHATSAPP -> {
+                var num = g("number").filter { it.isDigit() }
+                if (num.length < 7) return BuildResult(null, "מספר הטלפון לא תקין")
+                // Local Israeli numbers (05x…) → international format required by WhatsApp links.
+                if (num.startsWith("0") && !num.startsWith("00")) num = "972" + num.drop(1)
+                if (num.startsWith("00")) num = num.drop(2)
+                val body = v["body"].orEmpty().trim()
+                BuildResult("https://wa.me/$num" + if (body.isNotEmpty()) "?text=" + enc(body) else "")
             }
             ContentTemplate.EVENT -> {
                 val start = g("start").toLongOrNull() ?: return BuildResult(null, "יש לבחור מועד התחלה")

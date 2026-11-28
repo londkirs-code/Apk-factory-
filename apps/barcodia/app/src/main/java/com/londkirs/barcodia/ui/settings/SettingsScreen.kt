@@ -62,6 +62,15 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.londkirs.barcodia.data.AppSettings
 import com.londkirs.barcodia.data.ThemeMode
+import com.londkirs.barcodia.data.StartScreen
+import com.londkirs.barcodia.data.AutoActionKinds
+import com.londkirs.barcodia.data.CommonFormats
+import com.londkirs.barcodia.core.ContentKind
+import com.londkirs.barcodia.ui.components.kindIcon
+import androidx.compose.material.icons.filled.CropFree
+import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.Verified
 import com.londkirs.barcodia.model.BarcodeCategory
 import com.londkirs.barcodia.model.BarcodeType
 import com.londkirs.barcodia.ui.AppViewModel
@@ -80,6 +89,59 @@ fun SettingsScreen(vm: AppViewModel) {
         ) {
             SectionTitle("גישה מהירה לסריקה")
             QuickAccessGroup(vm)
+
+            SectionTitle("מסך הפתיחה")
+            Group {
+                Column(Modifier.padding(16.dp)) {
+                    Text("מה יוצג כשפותחים את האפליקציה", style = MaterialTheme.typography.bodyLarge)
+                    Spacer(Modifier.height(6.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        StartScreen.entries.forEach { m ->
+                            FilterChip(selected = s.startScreen == m, onClick = { up { it.copy(startScreen = m) } }, label = { Text(m.label) })
+                        }
+                    }
+                    Text(
+                        "הווידג'ט וכפתור מרכז ההתראות תמיד פותחים ישר את המצלמה.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            SectionTitle("פעולה אוטומטית אחרי סריקה")
+            Text(
+                "מה לעשות מיד כשנסרק ברקוד, בלי ללחוץ על כלום. כבוי = מוצג מסך התוצאה, ואתם מחליטים. (לא פועל בסריקה רציפה)",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 6.dp),
+            )
+            Group {
+                AutoActionKinds.forEachIndexed { i, (kind, label) ->
+                    if (i > 0) Divider()
+                    ToggleRow(kindIcon(kind), kind.label, label, kind in s.autoActions) { v ->
+                        up { it.copy(autoActions = if (v) it.autoActions + kind else it.autoActions - kind) }
+                    }
+                }
+            }
+            if (ContentKind.URL in s.autoActions) {
+                Text(
+                    "שימו לב: קישורים ייפתחו מיד, בלי בדיקה מראש. פתחו רק ברקודים ממקור שאתם סומכים עליו.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+            }
+
+            SectionTitle("צילום הברקוד")
+            Group {
+                ToggleRow(Icons.Filled.PhotoCamera, "שמירת צילום של כל סריקה", "הצילום נשמר עם הברקוד בהיסטוריה (במכשיר בלבד)", s.saveScanPhoto) { v ->
+                    up { it.copy(saveScanPhoto = v) }
+                }
+                Divider()
+                ToggleRow(Icons.Filled.PhotoLibrary, "שמירת הצילום גם בגלריה", "עותק נשמר אוטומטית בתמונות › Barcodia", s.photoToGallery) { v ->
+                    up { it.copy(photoToGallery = v, saveScanPhoto = if (v) true else it.saveScanPhoto) }
+                }
+            }
 
             SectionTitle("מראה")
             Group {
@@ -117,18 +179,23 @@ fun SettingsScreen(vm: AppViewModel) {
                 Divider()
                 ToggleRow(Icons.Filled.ScreenLockPortrait, "מסך דולק בזמן סריקה", "המסך לא ייכבה כשהמצלמה פתוחה", s.keepScreenOn) { v -> up { it.copy(keepScreenOn = v) } }
                 Divider()
-                ToggleRow(Icons.Filled.AutoAwesome, "סריקה מעמיקה", "מזהה גם ברקודים הפוכים (בהיר על כהה), קטנים או פגומים. מעט איטי יותר", s.tryHarder) { v -> up { it.copy(tryHarder = v) } }
+                ToggleRow(Icons.Filled.CropFree, "זיהוי רק בתוך המסגרת", "מתעלם מכל מה שמחוץ לריבוע — מונע זיהויים שגויים (מומלץ)", s.frameOnly) { v -> up { it.copy(frameOnly = v) } }
+                Divider()
+                ToggleRow(Icons.Filled.Verified, "אימות כפול לברקודים קוויים", "ברקוד קווי נקלט רק אחרי שנקרא זהה פעמיים (מומלץ)", s.confirmLinear) { v -> up { it.copy(confirmLinear = v) } }
+                Divider()
+                ToggleRow(Icons.Filled.AutoAwesome, "סריקה מעמיקה", "מזהה גם ברקודים הפוכים, קטנים או פגומים — אבל עלול לזהות דברים שאינם ברקוד", s.tryHarder) { v -> up { it.copy(tryHarder = v) } }
             }
 
             SectionTitle("סוגי ברקוד לזיהוי")
             Text(
-                "כיבוי סוגים שלא צריך מאיץ את הסריקה ומונע זיהויים שגויים. הסריקה מתמונה משתמשת באותה בחירה.",
+                "כברירת מחדל פעילים רק הסוגים הנפוצים. כל סוג נוסף מגדיל את הסיכוי לזיהוי שגוי — הפעילו רק מה שאתם צריכים.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = 6.dp),
             )
             Group {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.End) {
+                FlowRow(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+                    TextButton(onClick = { up { it.copy(enabledFormats = CommonFormats) } }) { Text("נפוצים (מומלץ)") }
                     TextButton(onClick = { up { it.copy(enabledFormats = BarcodeType.entries.toSet()) } }) { Text("הכול") }
                     TextButton(onClick = {
                         up { it.copy(enabledFormats = BarcodeType.entries.filter { t -> t.category != BarcodeCategory.LINEAR }.toSet()) }
@@ -153,7 +220,11 @@ fun SettingsScreen(vm: AppViewModel) {
                         Checkbox(checked = checked, onCheckedChange = null)
                         Spacer(Modifier.size(8.dp))
                         Text(t.hebName, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                        Text(t.category.label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            if (t in CommonFormats) "נפוץ · ${t.category.label}" else t.category.label,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (t in CommonFormats) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
                 Spacer(Modifier.height(6.dp))

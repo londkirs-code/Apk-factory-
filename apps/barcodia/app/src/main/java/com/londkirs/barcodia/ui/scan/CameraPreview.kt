@@ -33,6 +33,27 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
+/** A centred square covering [fraction] of the image's short side (the on-screen frame area). */
+internal fun centerSquare(w: Int, h: Int, fraction: Float): android.graphics.Rect {
+    val side = (minOf(w, h) * fraction).toInt().coerceAtLeast(1)
+    val left = (w - side) / 2
+    val top = (h - side) / 2
+    return android.graphics.Rect(left, top, left + side, top + side)
+}
+
+/** Upright photo of the area around the barcode, from the current camera frame. */
+private fun framePhoto(image: androidx.camera.core.ImageProxy, area: android.graphics.Rect): android.graphics.Bitmap? = runCatching {
+    val bmp = image.toBitmap()
+    val crop = if (bmp.width == image.width && bmp.height == image.height) {
+        android.graphics.Bitmap.createBitmap(bmp, area.left, area.top, area.width(), area.height())
+    } else bmp
+    val rotation = image.imageInfo.rotationDegrees
+    if (rotation == 0) crop else {
+        val m = android.graphics.Matrix().apply { postRotate(rotation.toFloat()) }
+        android.graphics.Bitmap.createBitmap(crop, 0, 0, crop.width, crop.height, m, true)
+    }
+}.getOrNull()
+
 class CameraControls {
     var camera: Camera? by mutableStateOf(null)
     var hasFlash by mutableStateOf(false)
@@ -53,7 +74,9 @@ fun CameraPreview(
     frontCamera: Boolean,
     controls: CameraControls,
     onZoomChange: (Float) -> Unit,
-    onHits: (List<ScanHit>) -> Unit,
+    onHits: (List<ScanHit>, android.graphics.Bitmap?) -> Unit,
+    frameOnly: Boolean = true,
+    capturePhoto: Boolean = true,
     onFocusTap: (Float, Float) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -65,6 +88,10 @@ fun CameraPreview(
     val currentZoom by rememberUpdatedState(zoom)
     val enabled = remember { AtomicBoolean(active) }
     enabled.set(active)
+    val roiOn = remember { AtomicBoolean(frameOnly) }
+    roiOn.set(frameOnly)
+    val photoOn = remember { AtomicBoolean(capturePhoto) }
+    photoOn.set(capturePhoto)
     val engineRef = remember { arrayOf(engine) }
     engineRef[0] = engine
 
@@ -100,9 +127,20 @@ fun CameraPreview(
                 analysis.setAnalyzer(executor) { image ->
                     try {
                         if (enabled.get()) {
+                            val full = android.graphics.Rect(0, 0, image.width, image.height)
+                            val roi = if (roiOn.get()) centerSquare(image.width, image.height, 0.62f) else full
+                            image.setCropRect(roi)
                             val hits = engineRef[0].read(image)
-                            if (hits.isNotEmpty() && enabled.get()) mainHandler.post { currentOnHits(hits) }
+                            if (hits.isNotEmpty() && enabled.get()) {
+                                val photo = if (photoOn.get()) {
+                                    image.setCropRect(full)
+                                    framePhoto(image, centerSquare(image.width, image.height, if (roiOn.get()) 0.8f else 1f))
+                                } else null
+                                mainHandler.post { currentOnHits(hits, photo) }
+                            }
                         }
+                    } catch (e: Exception) {
+                        // A single bad frame must never stop the scanner.
                     } finally {
                         image.close()
                     }

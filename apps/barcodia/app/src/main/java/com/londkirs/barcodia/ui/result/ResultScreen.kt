@@ -76,6 +76,10 @@ import com.londkirs.barcodia.ui.components.ShareSheet
 import com.londkirs.barcodia.ui.components.actionIcon
 import com.londkirs.barcodia.ui.components.kindIcon
 import com.londkirs.barcodia.ui.components.rememberBarcodeBitmap
+import com.londkirs.barcodia.ui.components.rememberScanPhoto
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
 import com.londkirs.barcodia.ui.theme.MonoStyle
 import java.text.DateFormat
 import java.util.Date
@@ -245,6 +249,32 @@ fun ResultScreen(vm: AppViewModel, initial: HistoryItem, fresh: Boolean) {
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
             )
+
+            // Camera photo taken at scan time
+            val photo = rememberScanPhoto(item.id, vm.photoVersion)
+            if (photo != null) {
+                Spacer(Modifier.height(16.dp))
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                    Column(Modifier.padding(16.dp)) {
+                        SectionTitle("הצילום מהסריקה")
+                        androidx.compose.foundation.Image(
+                            bitmap = photo.asImageBitmap(),
+                            contentDescription = "צילום הברקוד כפי שנסרק",
+                            contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                            modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp)
+                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)),
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilledTonalButton(onClick = {
+                                val ok = ShareHelper.saveToGallery(context, photo, "scan")
+                                ShareHelper.toast(context, if (ok) "הצילום נשמר בגלריה" else "השמירה נכשלה")
+                            }) { Text("שמירה בגלריה") }
+                            FilledTonalButton(onClick = { ShareHelper.shareImage(context, photo, "scan", item.text) }) { Text("שיתוף הצילום") }
+                        }
+                    }
+                }
+            }
 
             // Note
             Spacer(Modifier.height(16.dp))

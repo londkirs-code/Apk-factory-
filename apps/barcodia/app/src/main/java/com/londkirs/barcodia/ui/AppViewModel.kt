@@ -1,6 +1,14 @@
 package com.londkirs.barcodia.ui
 
+import android.Manifest
 import android.app.Application
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.os.Build
+import androidx.core.content.ContextCompat
+import com.londkirs.barcodia.core.ContentParser
+import com.londkirs.barcodia.core.PhotoStore
+import com.londkirs.barcodia.core.ShareHelper
 import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -49,7 +57,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val settingsStore = SettingsStore(app)
     val history = HistoryStore(app, viewModelScope)
 
-    var tab by mutableStateOf(Tab.SCAN)
+    var tab by mutableStateOf(Tab.valueOf(settingsStore.settings.value.startScreen.name))
     val overlays = mutableStateListOf<Overlay>()
     var creator by mutableStateOf(CreatorState())
         private set
@@ -125,34 +133,78 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     )
 
     /** Records a scan. Returns the stored (or transient) history item. */
-    fun recordScan(hit: ScanHit): HistoryItem {
-        val item = newItem(hit, ItemSource.SCANNED)
-        if (settings.saveHistory) history.add(item)
+    /** Records a scan (and its camera photo). Returns the stored (or transient) history item. */
+    fun recordScan(hit: ScanHit, photo: Bitmap? = null): HistoryItem {
+        var item = newItem(hit, ItemSource.SCANNED)
+        if (settings.saveHistory) item = history.add(item)
+        if (photo != null && settings.saveHistory && settings.saveScanPhoto) {
+            val id = item.id
+            val app = getApplication<Application>()
+            val toGallery = settings.photoToGallery
+            viewModelScope.launch(Dispatchers.IO) {
+                PhotoStore.save(app, id, photo)
+                if (toGallery && (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ||
+                        ContextCompat.checkSelfPermission(app, Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED)
+                ) {
+                    ShareHelper.saveToGallery(app, PhotoStore.scaleDown(photo, 1400), "scan")
+                }
+                photoVersion++
+            }
+        }
         return item
     }
 
-    fun onLiveScan(hit: ScanHit) {
+    /** Bumped when a photo is written, so screens showing it refresh. */
+    var photoVersion by mutableStateOf(0)
+
+    /** Runs the automatic action chosen in settings for this kind of content (open link, dial, …). */
+    private fun autoAct(item: HistoryItem) {
+        val parsed = ContentParser.parse(item.text, item.type)
+        if (parsed.kind !in settings.autoActions) return
+        val action = parsed.actions.firstOrNull() ?: return
+        ShareHelper.perform(getApplication(), action)
+        toast("${action.label} — בוצע אוטומטית (אפשר לשנות בהגדרות)")
+    }
+
+    fun onLiveScan(hit: ScanHit, photo: Bitmap? = null) {
         if (continuous) {
             if (batch.none { it.text == hit.text && it.type == hit.type }) {
-                batch.add(0, recordScan(hit))
+                batch.add(0, recordScan(hit, photo))
             }
         } else {
-            push(Overlay.Result(recordScan(hit), fresh = true))
+            val item = recordScan(hit, photo)
+            push(Overlay.Result(item, fresh = true))
+            autoAct(item)
         }
     }
+
+    fun openImageHit(hit: ScanHit) {
+        val item = recordScan(hit, lastImage)
+        push(Overlay.Result(item, fresh = true))
+        autoAct(item)
+    }
+
+    /** The last image picked for scanning — kept so the chosen result can be stored with its picture. */
+    private var lastImage: Bitmap? = null
 
     fun scanImage(uri: Uri) {
         viewModelScope.launch {
             busy = true
+            var bmp: Bitmap? = null
             val hits = withContext(Dispatchers.Default) {
-                val bmp = ScanEngine.loadBitmap(getApplication(), uri) ?: return@withContext null
-                ScanEngine(settings.enabledFormats, true, forImages = true).read(bmp)
+                bmp = ScanEngine.loadBitmap(getApplication(), uri) ?: return@withContext null
+                ScanEngine(settings.enabledFormats, true, forImages = true).read(bmp!!)
             }
             busy = false
+            lastImage = bmp
             when {
                 hits == null -> toast("לא הצלחנו לפתוח את התמונה")
-                hits.isEmpty() -> toast("לא נמצא ברקוד בתמונה. נסו תמונה חדה יותר, קרובה יותר או מוארת יותר")
-                hits.size == 1 -> push(Overlay.Result(recordScan(hits[0]), fresh = true))
+                hits.isEmpty() -> toast(
+                    if (settings.enabledFormats.size < BarcodeType.entries.size)
+                        "לא נמצא ברקוד בתמונה. נסו תמונה חדה יותר, או הפעילו סוגי ברקוד נוספים בהגדרות"
+                    else "לא נמצא ברקוד בתמונה. נסו תמונה חדה יותר, קרובה יותר או מוארת יותר",
+                )
+                hits.size == 1 -> openImageHit(hits[0])
                 else -> push(Overlay.ImageResults(hits))
             }
         }
