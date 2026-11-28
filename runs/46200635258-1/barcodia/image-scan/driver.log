@@ -1,0 +1,15 @@
+[ok] 01 launch clear_data=True
+[skip] 02 tap text='דילוג' element not found within 10s: text='דילוג'
+[ok] 03 wait seconds=3
+[ok] 04 push src='fixtures/qr-photo.jpg'
+[ok] 05 wait seconds=2
+[ok] 06 screenshot name='01-scanner'
+[FAIL] 07 tap text='מתמונה' element not found within 10s: text='מתמונה'
+[ok] 08 wait seconds=4
+[ok] 09 screenshot name='02-picker'
+[ok] 10 dump
+[skip] 11 tap desc='Photo taken' element not found within 10s: desc='Photo taken'
+[FAIL] 12 wait_for text='Hello image scan' element not found within 30s: text='Hello image scan'
+[ok] 13 screenshot name='03-result'
+
+Result: FAILED — 13 steps, 5 screenshots, 0 crashes

@@ -1,0 +1,144 @@
+{
+  "app": "barcodia",
+  "package": "com.londkirs.barcodia",
+  "mode": "scenario",
+  "passed": false,
+  "device": {
+    "model": "sdk_gphone64_x86_64",
+    "sdk": "33",
+    "release": "13",
+    "abi": "x86_64",
+    "locale": "",
+    "screen": "1080x2400"
+  },
+  "duration_seconds": 124.9,
+  "crashes": [],
+  "warnings": [],
+  "screens": [],
+  "steps": [
+    {
+      "index": 1,
+      "action": "launch",
+      "detail": "clear_data=True",
+      "status": "passed",
+      "seconds": 5.32,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 2,
+      "action": "tap",
+      "detail": "text='דילוג'",
+      "status": "skipped",
+      "seconds": 10.01,
+      "error": "element not found within 10s: text='דילוג'",
+      "screenshot": ""
+    },
+    {
+      "index": 3,
+      "action": "wait",
+      "detail": "seconds=3",
+      "status": "passed",
+      "seconds": 3.19,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 4,
+      "action": "push",
+      "detail": "src='fixtures/qr-photo.jpg'",
+      "status": "passed",
+      "seconds": 23.67,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 5,
+      "action": "wait",
+      "detail": "seconds=2",
+      "status": "passed",
+      "seconds": 2.23,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 6,
+      "action": "screenshot",
+      "detail": "name='01-scanner'",
+      "status": "passed",
+      "seconds": 4.16,
+      "error": "",
+      "screenshot": "screenshots/001-01-scanner.png"
+    },
+    {
+      "index": 7,
+      "action": "tap",
+      "detail": "text='מתמונה'",
+      "status": "failed",
+      "seconds": 12.22,
+      "error": "element not found within 10s: text='מתמונה'",
+      "screenshot": "screenshots/002-step7-tap-FAILED.png"
+    },
+    {
+      "index": 8,
+      "action": "wait",
+      "detail": "seconds=4",
+      "status": "passed",
+      "seconds": 4.16,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 9,
+      "action": "screenshot",
+      "detail": "name='02-picker'",
+      "status": "passed",
+      "seconds": 3.42,
+      "error": "",
+      "screenshot": "screenshots/003-02-picker.png"
+    },
+    {
+      "index": 10,
+      "action": "dump",
+      "detail": "",
+      "status": "passed",
+      "seconds": 3.13,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 11,
+      "action": "tap",
+      "detail": "desc='Photo taken'",
+      "status": "skipped",
+      "seconds": 11.5,
+      "error": "element not found within 10s: desc='Photo taken'",
+      "screenshot": ""
+    },
+    {
+      "index": 12,
+      "action": "wait_for",
+      "detail": "text='Hello image scan'",
+      "status": "failed",
+      "seconds": 32.55,
+      "error": "element not found within 30s: text='Hello image scan'",
+      "screenshot": "screenshots/004-step12-wait_for-FAILED.png"
+    },
+    {
+      "index": 13,
+      "action": "screenshot",
+      "detail": "name='03-result'",
+      "status": "passed",
+      "seconds": 2.32,
+      "error": "",
+      "screenshot": "screenshots/005-03-result.png"
+    }
+  ],
+  "screenshots": [
+    "001-01-scanner.png",
+    "002-step7-tap-FAILED.png",
+    "003-02-picker.png",
+    "004-step12-wait_for-FAILED.png",
+    "005-03-result.png"
+  ]
+}

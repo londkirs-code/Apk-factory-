@@ -1,0 +1,703 @@
+{
+  "app": "barcodia",
+  "package": "com.londkirs.barcodia",
+  "mode": "scenario",
+  "passed": false,
+  "device": {
+    "model": "sdk_gphone64_x86_64",
+    "sdk": "33",
+    "release": "13",
+    "abi": "x86_64",
+    "locale": "",
+    "screen": "1080x2400"
+  },
+  "duration_seconds": 485.5,
+  "crashes": [],
+  "warnings": [],
+  "screens": [],
+  "steps": [
+    {
+      "index": 1,
+      "action": "launch",
+      "detail": "clear_data=True",
+      "status": "passed",
+      "seconds": 3.32,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 2,
+      "action": "wait_for",
+      "detail": "text='סורקים כל ברקוד'",
+      "status": "failed",
+      "seconds": 21.06,
+      "error": "element not found within 20s: text='סורקים כל ברקוד'",
+      "screenshot": "screenshots/001-step2-wait_for-FAILED.png"
+    },
+    {
+      "index": 3,
+      "action": "screenshot",
+      "detail": "name='01-onboarding'",
+      "status": "passed",
+      "seconds": 2.51,
+      "error": "",
+      "screenshot": "screenshots/002-01-onboarding.png"
+    },
+    {
+      "index": 4,
+      "action": "tap",
+      "detail": "text='הבא'",
+      "status": "failed",
+      "seconds": 10.32,
+      "error": "element not found within 10s: text='הבא'",
+      "screenshot": "screenshots/003-step4-tap-FAILED.png"
+    },
+    {
+      "index": 5,
+      "action": "tap",
+      "detail": "text='הבא'",
+      "status": "failed",
+      "seconds": 10.02,
+      "error": "element not found within 10s: text='הבא'",
+      "screenshot": "screenshots/004-step5-tap-FAILED.png"
+    },
+    {
+      "index": 6,
+      "action": "tap",
+      "detail": "text='הבא'",
+      "status": "failed",
+      "seconds": 12.66,
+      "error": "element not found within 10s: text='הבא'",
+      "screenshot": "screenshots/005-step6-tap-FAILED.png"
+    },
+    {
+      "index": 7,
+      "action": "wait_for",
+      "detail": "text='אופליין ופרטי לגמרי'",
+      "status": "failed",
+      "seconds": 7.34,
+      "error": "element not found within 5s: text='אופליין ופרטי לגמרי'",
+      "screenshot": "screenshots/006-step7-wait_for-FAILED.png"
+    },
+    {
+      "index": 8,
+      "action": "screenshot",
+      "detail": "name='02-onboarding-last'",
+      "status": "passed",
+      "seconds": 2.27,
+      "error": "",
+      "screenshot": "screenshots/007-02-onboarding-last.png"
+    },
+    {
+      "index": 9,
+      "action": "tap",
+      "detail": "text='מתחילים'",
+      "status": "failed",
+      "seconds": 12.65,
+      "error": "element not found within 10s: text='מתחילים'",
+      "screenshot": "screenshots/008-step9-tap-FAILED.png"
+    },
+    {
+      "index": 10,
+      "action": "wait",
+      "detail": "seconds=3",
+      "status": "passed",
+      "seconds": 3.03,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 11,
+      "action": "tap",
+      "detail": "text='אישור גישה למצלמה'",
+      "status": "skipped",
+      "seconds": 12.65,
+      "error": "element not found within 10s: text='אישור גישה למצלמה'",
+      "screenshot": ""
+    },
+    {
+      "index": 12,
+      "action": "tap",
+      "detail": "text='Allow'",
+      "status": "skipped",
+      "seconds": 10.0,
+      "error": "element not found within 10s: text='Allow'",
+      "screenshot": ""
+    },
+    {
+      "index": 13,
+      "action": "tap",
+      "detail": "text='אישור'",
+      "status": "skipped",
+      "seconds": 12.63,
+      "error": "element not found within 10s: text='אישור'",
+      "screenshot": ""
+    },
+    {
+      "index": 14,
+      "action": "tap",
+      "detail": "text='While using'",
+      "status": "skipped",
+      "seconds": 10.03,
+      "error": "element not found within 10s: text='While using'",
+      "screenshot": ""
+    },
+    {
+      "index": 15,
+      "action": "tap",
+      "detail": "text='בזמן השימוש'",
+      "status": "skipped",
+      "seconds": 10.11,
+      "error": "element not found within 10s: text='בזמן השימוש'",
+      "screenshot": ""
+    },
+    {
+      "index": 16,
+      "action": "wait",
+      "detail": "seconds=2",
+      "status": "passed",
+      "seconds": 2.03,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 17,
+      "action": "screenshot",
+      "detail": "name='03-scan'",
+      "status": "passed",
+      "seconds": 2.33,
+      "error": "",
+      "screenshot": "screenshots/009-03-scan.png"
+    },
+    {
+      "index": 18,
+      "action": "tap",
+      "detail": "text='יצירה'",
+      "status": "failed",
+      "seconds": 10.01,
+      "error": "element not found within 10s: text='יצירה'",
+      "screenshot": "screenshots/010-step18-tap-FAILED.png"
+    },
+    {
+      "index": 19,
+      "action": "wait_for",
+      "detail": "text='מה תרצו לקודד'",
+      "status": "failed",
+      "seconds": 9.97,
+      "error": "element not found within 8s: text='מה תרצו לקודד'",
+      "screenshot": "screenshots/011-step19-wait_for-FAILED.png"
+    },
+    {
+      "index": 20,
+      "action": "screenshot",
+      "detail": "name='04-create'",
+      "status": "passed",
+      "seconds": 2.31,
+      "error": "",
+      "screenshot": "screenshots/012-04-create.png"
+    },
+    {
+      "index": 21,
+      "action": "tap",
+      "detail": "text='טקסט'",
+      "status": "failed",
+      "seconds": 12.67,
+      "error": "element not found within 10s: text='טקסט'",
+      "screenshot": "screenshots/013-step21-tap-FAILED.png"
+    },
+    {
+      "index": 22,
+      "action": "type",
+      "detail": "class='android.widget.EditText'",
+      "status": "failed",
+      "seconds": 10.0,
+      "error": "element not found within 10s: class='android.widget.EditText'",
+      "screenshot": "screenshots/014-step22-type-FAILED.png"
+    },
+    {
+      "index": 23,
+      "action": "wait",
+      "detail": "seconds=1",
+      "status": "passed",
+      "seconds": 1.04,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 24,
+      "action": "screenshot",
+      "detail": "name='05-create-typed'",
+      "status": "passed",
+      "seconds": 2.27,
+      "error": "",
+      "screenshot": "screenshots/015-05-create-typed.png"
+    },
+    {
+      "index": 25,
+      "action": "scroll_to",
+      "detail": "text='עיצוב והתאמה'",
+      "status": "skipped",
+      "seconds": 27.14,
+      "error": "not found after scrolling: text='עיצוב והתאמה'",
+      "screenshot": ""
+    },
+    {
+      "index": 26,
+      "action": "tap",
+      "detail": "text='עיצוב והתאמה'",
+      "status": "skipped",
+      "seconds": 12.63,
+      "error": "element not found within 10s: text='עיצוב והתאמה'",
+      "screenshot": ""
+    },
+    {
+      "index": 27,
+      "action": "wait",
+      "detail": "seconds=1",
+      "status": "passed",
+      "seconds": 1.03,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 28,
+      "action": "screenshot",
+      "detail": "name='06-design'",
+      "status": "passed",
+      "seconds": 2.28,
+      "error": "",
+      "screenshot": "screenshots/016-06-design.png"
+    },
+    {
+      "index": 29,
+      "action": "swipe",
+      "detail": "direction='down'",
+      "status": "passed",
+      "seconds": 1.21,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 30,
+      "action": "swipe",
+      "detail": "direction='down'",
+      "status": "passed",
+      "seconds": 1.2,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 31,
+      "action": "tap",
+      "detail": "text='הברקוד הנפוץ'",
+      "status": "skipped",
+      "seconds": 12.68,
+      "error": "element not found within 10s: text='הברקוד הנפוץ'",
+      "screenshot": ""
+    },
+    {
+      "index": 32,
+      "action": "wait",
+      "detail": "seconds=1",
+      "status": "passed",
+      "seconds": 1.03,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 33,
+      "action": "screenshot",
+      "detail": "name='07-type-picker'",
+      "status": "passed",
+      "seconds": 2.29,
+      "error": "",
+      "screenshot": "screenshots/017-07-type-picker.png"
+    },
+    {
+      "index": 34,
+      "action": "tap",
+      "detail": "text='אצטק'",
+      "status": "skipped",
+      "seconds": 12.68,
+      "error": "element not found within 10s: text='אצטק'",
+      "screenshot": ""
+    },
+    {
+      "index": 35,
+      "action": "wait",
+      "detail": "seconds=1",
+      "status": "passed",
+      "seconds": 1.03,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 36,
+      "action": "screenshot",
+      "detail": "name='08-aztec'",
+      "status": "passed",
+      "seconds": 2.3,
+      "error": "",
+      "screenshot": "screenshots/018-08-aztec.png"
+    },
+    {
+      "index": 37,
+      "action": "swipe",
+      "detail": "direction='down'",
+      "status": "passed",
+      "seconds": 1.2,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 38,
+      "action": "swipe",
+      "detail": "direction='down'",
+      "status": "passed",
+      "seconds": 1.21,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 39,
+      "action": "tap",
+      "detail": "text='רשת Wi'",
+      "status": "skipped",
+      "seconds": 10.01,
+      "error": "element not found within 10s: text='רשת Wi'",
+      "screenshot": ""
+    },
+    {
+      "index": 40,
+      "action": "wait",
+      "detail": "seconds=1",
+      "status": "passed",
+      "seconds": 1.04,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 41,
+      "action": "screenshot",
+      "detail": "name='09-wifi-template'",
+      "status": "passed",
+      "seconds": 2.28,
+      "error": "",
+      "screenshot": "screenshots/019-09-wifi-template.png"
+    },
+    {
+      "index": 42,
+      "action": "tap",
+      "detail": "text='עוד 6 סוגים'",
+      "status": "skipped",
+      "seconds": 12.65,
+      "error": "element not found within 10s: text='עוד 6 סוגים'",
+      "screenshot": ""
+    },
+    {
+      "index": 43,
+      "action": "wait",
+      "detail": "seconds=1",
+      "status": "passed",
+      "seconds": 1.04,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 44,
+      "action": "screenshot",
+      "detail": "name='09b-more-types'",
+      "status": "passed",
+      "seconds": 2.31,
+      "error": "",
+      "screenshot": "screenshots/020-09b-more-types.png"
+    },
+    {
+      "index": 45,
+      "action": "tap",
+      "detail": "text='טקסט'",
+      "status": "skipped",
+      "seconds": 10.47,
+      "error": "element not found within 10s: text='טקסט'",
+      "screenshot": ""
+    },
+    {
+      "index": 46,
+      "action": "tap",
+      "detail": "text='שיתוף'",
+      "status": "skipped",
+      "seconds": 10.03,
+      "error": "element not found within 10s: text='שיתוף'",
+      "screenshot": ""
+    },
+    {
+      "index": 47,
+      "action": "wait",
+      "detail": "seconds=2",
+      "status": "passed",
+      "seconds": 2.04,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 48,
+      "action": "screenshot",
+      "detail": "name='10-share-sheet'",
+      "status": "passed",
+      "seconds": 2.35,
+      "error": "",
+      "screenshot": "screenshots/021-10-share-sheet.png"
+    },
+    {
+      "index": 49,
+      "action": "back",
+      "detail": "",
+      "status": "passed",
+      "seconds": 0.88,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 50,
+      "action": "tap",
+      "detail": "text='היסטוריה'",
+      "status": "failed",
+      "seconds": 10.0,
+      "error": "element not found within 10s: text='היסטוריה'",
+      "screenshot": "screenshots/022-step50-tap-FAILED.png"
+    },
+    {
+      "index": 51,
+      "action": "wait",
+      "detail": "seconds=1",
+      "status": "passed",
+      "seconds": 1.03,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 52,
+      "action": "screenshot",
+      "detail": "name='11-history'",
+      "status": "passed",
+      "seconds": 2.3,
+      "error": "",
+      "screenshot": "screenshots/023-11-history.png"
+    },
+    {
+      "index": 53,
+      "action": "tap",
+      "detail": "text='Hello Barcodia'",
+      "status": "skipped",
+      "seconds": 10.03,
+      "error": "element not found within 10s: text='Hello Barcodia'",
+      "screenshot": ""
+    },
+    {
+      "index": 54,
+      "action": "wait",
+      "detail": "seconds=2",
+      "status": "passed",
+      "seconds": 2.04,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 55,
+      "action": "screenshot",
+      "detail": "name='12-result'",
+      "status": "passed",
+      "seconds": 2.48,
+      "error": "",
+      "screenshot": "screenshots/024-12-result.png"
+    },
+    {
+      "index": 56,
+      "action": "back",
+      "detail": "",
+      "status": "passed",
+      "seconds": 0.85,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 57,
+      "action": "tap",
+      "detail": "text='מדריך'",
+      "status": "failed",
+      "seconds": 10.03,
+      "error": "element not found within 10s: text='מדריך'",
+      "screenshot": "screenshots/025-step57-tap-FAILED.png"
+    },
+    {
+      "index": 58,
+      "action": "wait",
+      "detail": "seconds=1",
+      "status": "passed",
+      "seconds": 1.04,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 59,
+      "action": "screenshot",
+      "detail": "name='13-guide'",
+      "status": "passed",
+      "seconds": 2.27,
+      "error": "",
+      "screenshot": "screenshots/026-13-guide.png"
+    },
+    {
+      "index": 60,
+      "action": "scroll_to",
+      "detail": "text='קוד QR'",
+      "status": "skipped",
+      "seconds": 27.28,
+      "error": "not found after scrolling: text='קוד QR'",
+      "screenshot": ""
+    },
+    {
+      "index": 61,
+      "action": "screenshot",
+      "detail": "name='14-guide-types'",
+      "status": "passed",
+      "seconds": 2.27,
+      "error": "",
+      "screenshot": "screenshots/027-14-guide-types.png"
+    },
+    {
+      "index": 62,
+      "action": "tap",
+      "detail": "text='קוד QR'",
+      "status": "skipped",
+      "seconds": 12.68,
+      "error": "element not found within 10s: text='קוד QR'",
+      "screenshot": ""
+    },
+    {
+      "index": 63,
+      "action": "wait",
+      "detail": "seconds=2",
+      "status": "passed",
+      "seconds": 2.04,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 64,
+      "action": "screenshot",
+      "detail": "name='15-type-info'",
+      "status": "passed",
+      "seconds": 2.28,
+      "error": "",
+      "screenshot": "screenshots/028-15-type-info.png"
+    },
+    {
+      "index": 65,
+      "action": "back",
+      "detail": "",
+      "status": "passed",
+      "seconds": 0.85,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 66,
+      "action": "tap",
+      "detail": "text='סריקה'",
+      "status": "failed",
+      "seconds": 12.67,
+      "error": "element not found within 10s: text='סריקה'",
+      "screenshot": "screenshots/029-step66-tap-FAILED.png"
+    },
+    {
+      "index": 67,
+      "action": "tap",
+      "detail": "desc='הגדרות'",
+      "status": "skipped",
+      "seconds": 12.61,
+      "error": "element not found within 10s: desc='הגדרות'",
+      "screenshot": ""
+    },
+    {
+      "index": 68,
+      "action": "wait",
+      "detail": "seconds=1",
+      "status": "passed",
+      "seconds": 1.04,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 69,
+      "action": "screenshot",
+      "detail": "name='16-settings'",
+      "status": "passed",
+      "seconds": 2.32,
+      "error": "",
+      "screenshot": "screenshots/030-16-settings.png"
+    },
+    {
+      "index": 70,
+      "action": "back",
+      "detail": "",
+      "status": "passed",
+      "seconds": 0.86,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 71,
+      "action": "screenshot",
+      "detail": "name='17-settings-quick-access'",
+      "status": "passed",
+      "seconds": 2.26,
+      "error": "",
+      "screenshot": "screenshots/031-17-settings-quick-access.png"
+    },
+    {
+      "index": 72,
+      "action": "assert_foreground",
+      "detail": "",
+      "status": "failed",
+      "seconds": 0.04,
+      "error": "foreground app is com.google.android.apps.nexuslauncher, expected com.londkirs.barcodia",
+      "screenshot": "screenshots/032-step72-assert_foreground-FAILED.png"
+    }
+  ],
+  "screenshots": [
+    "001-step2-wait_for-FAILED.png",
+    "002-01-onboarding.png",
+    "003-step4-tap-FAILED.png",
+    "004-step5-tap-FAILED.png",
+    "005-step6-tap-FAILED.png",
+    "006-step7-wait_for-FAILED.png",
+    "007-02-onboarding-last.png",
+    "008-step9-tap-FAILED.png",
+    "009-03-scan.png",
+    "010-step18-tap-FAILED.png",
+    "011-step19-wait_for-FAILED.png",
+    "012-04-create.png",
+    "013-step21-tap-FAILED.png",
+    "014-step22-type-FAILED.png",
+    "015-05-create-typed.png",
+    "016-06-design.png",
+    "017-07-type-picker.png",
+    "018-08-aztec.png",
+    "019-09-wifi-template.png",
+    "020-09b-more-types.png",
+    "021-10-share-sheet.png",
+    "022-step50-tap-FAILED.png",
+    "023-11-history.png",
+    "024-12-result.png",
+    "025-step57-tap-FAILED.png",
+    "026-13-guide.png",
+    "027-14-guide-types.png",
+    "028-15-type-info.png",
+    "029-step66-tap-FAILED.png",
+    "030-16-settings.png",
+    "031-17-settings-quick-access.png",
+    "032-step72-assert_foreground-FAILED.png",
+    "033-final.png"
+  ]
+}

@@ -1,0 +1,767 @@
+--------- beginning of main
+11-28 23:30:14.111 12472 12472 D nativeloader: Configuring classloader-namespace for other apk /system/framework/com.android.location.provider.jar. target_sdk_version=33, uses_libraries=ALL, library_path=/product/priv-app/PrebuiltGmsCore/lib/x86_64:/product/priv-app/PrebuiltGmsCore/PrebuiltGmsCore.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.google.android.gms
+11-28 23:30:14.112 12472 12472 D nativeloader: Configuring classloader-namespace for other apk /system_ext/framework/androidx.window.extensions.jar. target_sdk_version=33, uses_libraries=ALL, library_path=/product/priv-app/PrebuiltGmsCore/lib/x86_64:/product/priv-app/PrebuiltGmsCore/PrebuiltGmsCore.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.google.android.gms
+11-28 23:30:14.113 12472 12472 D nativeloader: Configuring classloader-namespace for other apk /system_ext/framework/androidx.window.sidecar.jar. target_sdk_version=33, uses_libraries=ALL, library_path=/product/priv-app/PrebuiltGmsCore/lib/x86_64:/product/priv-app/PrebuiltGmsCore/PrebuiltGmsCore.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.google.android.gms
+11-28 23:30:14.130 12472 12472 D nativeloader: Configuring vendor-classloader-namespace for unbundled product apk /product/priv-app/PrebuiltGmsCore/PrebuiltGmsCore.apk. target_sdk_version=33, uses_libraries=, library_path=/product/priv-app/PrebuiltGmsCore/lib/x86_64:/product/priv-app/PrebuiltGmsCore/PrebuiltGmsCore.apk!/lib/x86_64:/product/lib64:/system/product/lib64, permitted_path=/data:/mnt/expand:/data/user/0/com.google.android.gms:/product/lib64:/system/product/lib64
+--------- beginning of system
+11-28 23:30:14.137   486   517 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.londkirs.barcodia/com.londkirs.barcodia.widget.QuickActionsWidget} won't be persisted.
+11-28 23:30:14.137   486   517 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.londkirs.barcodia/com.londkirs.barcodia.widget.FavoriteCodeWidget} won't be persisted.
+11-28 23:30:14.140 12472 12472 V GraphicsEnvironment: ANGLE Developer option for 'com.google.android.gms' set to: 'default'
+11-28 23:30:14.140 12472 12472 V GraphicsEnvironment: ANGLE GameManagerService for com.google.android.gms: false
+11-28 23:30:14.140 12472 12472 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+11-28 23:30:14.142 12421 12498 W .apps.wellbeing: Accessing hidden field Ljava/util/Collections$SynchronizedCollection;->mutex:Ljava/lang/Object; (max-target-o, reflection, denied)
+11-28 23:30:14.142 12421 12498 W .apps.wellbeing: Accessing hidden method Ljava/util/Collections$SynchronizedSet;-><init>(Ljava/util/Set;Ljava/lang/Object;)V (max-target-o, reflection, denied)
+11-28 23:30:14.142 12421 12498 W .apps.wellbeing: Accessing hidden method Ljava/util/Collections$SynchronizedCollection;-><init>(Ljava/util/Collection;Ljava/lang/Object;)V (max-target-o, reflection, denied)
+11-28 23:30:14.145 12472 12472 D NetworkSecurityConfig: Using Network Security Config from resource network_security_config debugBuild: false
+11-28 23:30:14.169 12472 12472 D NetworkSecurityConfig: Using Network Security Config from resource network_security_config debugBuild: false
+11-28 23:30:14.173   486   540 E VerityUtils: Failed to measure fs-verity, errno 1: /data/app/~~FVz1_prr9uIROoMME481pA==/com.londkirs.barcodia-JeFgPFtkOlvFHvhN1GCxPQ==/base.apk
+11-28 23:30:14.177  7092  7199 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.gms componentName=null serviceId=30
+11-28 23:30:14.201  7092  8222 I Icing   : Usage reports ok 0, Failed Usage reports 0, indexed 0, rejected 0
+11-28 23:30:14.285  1026  1888 D EGL_emulation: app_time_stats: avg=736.44ms min=350.13ms max=1122.76ms count=2
+11-28 23:30:14.349 12421 12457 W DynamiteModule: Local module descriptor class for com.google.android.gms.googlecertificates not found.
+11-28 23:30:14.354 12472 12472 W ProviderHelper: Unknown dynamite feature providerinstaller.dynamite
+11-28 23:30:14.355 12421 12457 W ziparchive: Unable to open '/data/user_de/0/com.google.android.gms/app_chimera/m/00000002/DynamiteLoader.dm': No such file or directory
+11-28 23:30:14.355 12421 12457 W ziparchive: Unable to open '/data/user_de/0/com.google.android.gms/app_chimera/m/00000002/DynamiteLoader.dm': No such file or directory
+11-28 23:30:14.356 12472 12472 I DynamiteModule: Considering local module com.google.android.gms.providerinstaller.dynamite:1 and remote module com.google.android.gms.providerinstaller.dynamite:0
+11-28 23:30:14.356 12472 12472 I DynamiteModule: Selected local version of com.google.android.gms.providerinstaller.dynamite
+11-28 23:30:14.360 12421 12457 I DynamiteModule: Considering local module com.google.android.gms.googlecertificates:0 and remote module com.google.android.gms.googlecertificates:7
+11-28 23:30:14.360 12421 12457 I DynamiteModule: Selected remote version of com.google.android.gms.googlecertificates, version >= 7
+11-28 23:30:14.362   486  1655 D CompatibilityChangeReporter: Compat change id reported: 161145287; UID 10117; state: DISABLED
+11-28 23:30:14.374 12472 12472 V NativeCrypto: Registering com/google/android/gms/org/conscrypt/NativeCrypto's 295 native methods...
+11-28 23:30:14.376 12421 12457 W ziparchive: Unable to open '/data/user_de/0/com.google.android.gms/app_chimera/m/00000005/GoogleCertificates.dm': No such file or directory
+11-28 23:30:14.376 12421 12457 W ziparchive: Unable to open '/data/user_de/0/com.google.android.gms/app_chimera/m/00000005/GoogleCertificates.dm': No such file or directory
+11-28 23:30:14.382   486  1605 E AppOps  : Bad call made by uid 10117. Package "com.google.android.gms" does not belong to uid 10117.
+11-28 23:30:14.386   486  1605 E AppOps  : Bad call made by uid 10117. Package "com.google.android.gms" does not belong to uid 10117.
+11-28 23:30:14.387   486  1605 E AppOps  : Bad call made by uid 10117. Package "com.google.android.gms" does not belong to uid 10117.
+11-28 23:30:14.403 12472 12472 I ProviderInstaller: Installed default security provider GmsCore_OpenSSL
+11-28 23:30:14.413  7092  8222 I Icing   : Usage reports ok 0, Failed Usage reports 0, indexed 0, rejected 0
+11-28 23:30:14.426 12524 12524 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-28 23:30:14.427 12472 12472 D CompatibilityChangeReporter: Compat change id reported: 183155436; UID 10119; state: ENABLED
+11-28 23:30:14.428 12472 12472 I GmsApplication: [gms_startup_benchmark] Static start time (ms): 690395, Startup latency (ms): 257, Is system user: true
+11-28 23:30:14.429 12472 12472 I cuir    : Primes not initialized, returning default (no-op) Primes instance which will ignore all calls. Please call Primes.initialize(...) before using any Primes API.
+11-28 23:30:14.429 12524 12524 I AndroidRuntime: Using default boot image
+11-28 23:30:14.429 12524 12524 I AndroidRuntime: Leaving lock profiling enabled
+11-28 23:30:14.430 12524 12524 I app_process: Core platform API reporting enabled, enforcing=false
+11-28 23:30:14.430 12524 12524 I app_process: Using CollectorTypeCC GC.
+11-28 23:30:14.447 12472 12535 I Watchcat: Started
+11-28 23:30:14.461  7092  8222 I Icing   : Indexing com.google.android.gms-apps from com.google.android.gms
+11-28 23:30:14.461 12472 12535 I GMS_MM_Logger: Start time: 265361
+11-28 23:30:14.464 12472 12535 I GMS_MM_Logger: Started.
+11-28 23:30:14.489 12472 12487 D nativeloader: Configuring classloader-namespace for other apk . target_sdk_version=33, uses_libraries=ALL, library_path=, permitted_path=/data:/mnt/expand
+11-28 23:30:14.500 12524 12524 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+11-28 23:30:14.500 12524 12524 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt70l.dat
+11-28 23:30:14.507 12524 12524 W app_process: Unexpected CPU variant for x86: x86_64.
+11-28 23:30:14.507 12524 12524 W app_process: Known variants: atom, sandybridge, silvermont, kabylake, default
+11-28 23:30:14.514  7092  8222 I Icing   : Indexing done com.google.android.gms-apps
+11-28 23:30:14.528 12524 12524 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+11-28 23:30:14.529 12524 12524 W Monkey  : args: [-p, com.londkirs.barcodia, -c, android.intent.category.LAUNCHER, 1]
+11-28 23:30:14.529 12524 12524 W Monkey  :  arg: "-p"
+11-28 23:30:14.530 12524 12524 W Monkey  :  arg: "com.londkirs.barcodia"
+11-28 23:30:14.530 12524 12524 W Monkey  :  arg: "-c"
+11-28 23:30:14.530 12524 12524 W Monkey  :  arg: "android.intent.category.LAUNCHER"
+11-28 23:30:14.530 12524 12524 W Monkey  :  arg: "1"
+11-28 23:30:14.531 12524 12524 W Monkey  : data="com.londkirs.barcodia"
+11-28 23:30:14.531 12524 12524 W Monkey  : data="android.intent.category.LAUNCHER"
+11-28 23:30:14.533   285 12551 I resolv  : GetAddrInfoHandler::run: {100 786532 100 983140 10119 0}
+11-28 23:30:14.534 12472 12487 D TrafficStats: tagSocket(84) with statsTag=0x1809, statsUid=-1
+11-28 23:30:14.563   486   518 W BroadcastQueue: Skipping deliver [background] BroadcastRecord{9f3ce6a u-1 android.net.conn.CONNECTIVITY_CHANGE} to ReceiverList{5af5f5b 12524 (unknown name)/2000/u-1 remote:fb7430c}: process gone or crashing
+11-28 23:30:14.574 12472 12487 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+11-28 23:30:14.574 12472 12487 W libc    : Access denied finding property "service.adb.tls.port"
+11-28 23:30:14.563 12472 12472 W binder:12472_2: type=1400 audit(0.0:70): avc: denied { read } for name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=269 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+11-28 23:30:14.580   486   833 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.londkirs.barcodia/.MainActivity} from uid 2000
+11-28 23:30:14.571 12472 12472 W binder:12472_2: type=1400 audit(0.0:71): avc: denied { read } for name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=61 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+11-28 23:30:14.593   486   833 D CompatibilityChangeReporter: Compat change id reported: 265464455; UID 10174; state: DISABLED
+11-28 23:30:14.593   486   833 D CompatibilityChangeReporter: Compat change id reported: 265452344; UID 10174; state: DISABLED
+11-28 23:30:14.595   486   833 D CompatibilityChangeReporter: Compat change id reported: 266124927; UID 10174; state: DISABLED
+11-28 23:30:14.596   486   833 D CompatibilityChangeReporter: Compat change id reported: 265451093; UID 10174; state: DISABLED
+11-28 23:30:14.596   486   833 D CompatibilityChangeReporter: Compat change id reported: 265456536; UID 10174; state: DISABLED
+11-28 23:30:14.596   486   833 D CompatibilityChangeReporter: Compat change id reported: 255940284; UID 10174; state: DISABLED
+11-28 23:30:14.597   486   833 D CompatibilityChangeReporter: Compat change id reported: 236283604; UID 10174; state: DISABLED
+11-28 23:30:14.597   486   833 D CompatibilityChangeReporter: Compat change id reported: 263959004; UID 10174; state: DISABLED
+11-28 23:30:14.598   486   833 D CompatibilityChangeReporter: Compat change id reported: 264304459; UID 10174; state: DISABLED
+11-28 23:30:14.598   486   833 D CompatibilityChangeReporter: Compat change id reported: 264301586; UID 10174; state: DISABLED
+11-28 23:30:14.598   486   833 D CompatibilityChangeReporter: Compat change id reported: 254631730; UID 10174; state: DISABLED
+11-28 23:30:14.598   486   833 D CompatibilityChangeReporter: Compat change id reported: 273509367; UID 10174; state: DISABLED
+11-28 23:30:14.598   486   833 D CompatibilityChangeReporter: Compat change id reported: 263259275; UID 10174; state: DISABLED
+11-28 23:30:14.600   486   833 D CompatibilityChangeReporter: Compat change id reported: 194480991; UID 10174; state: ENABLED
+11-28 23:30:14.602   486   833 D CompatibilityChangeReporter: Compat change id reported: 174042980; UID 10174; state: DISABLED
+11-28 23:30:14.606  7041  7277 W GmsUrlRequestImpl: Content-Type header is overwritten.
+11-28 23:30:14.609   486   833 D CompatibilityChangeReporter: Compat change id reported: 184838306; UID 10174; state: DISABLED
+11-28 23:30:14.609   486   833 D CompatibilityChangeReporter: Compat change id reported: 185004937; UID 10174; state: DISABLED
+11-28 23:30:14.611   486   833 D CompatibilityChangeReporter: Compat change id reported: 205907456; UID 10174; state: ENABLED
+11-28 23:30:14.621   285 12554 I resolv  : GetAddrInfoHandler::run: {100 786532 100 983140 10119 0}
+11-28 23:30:14.622   285 12556 I resolv  : res_nmkquery: (QUERY, IN, A)
+11-28 23:30:14.622   285 12556 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7e664bdab270
+11-28 23:30:14.622   285 12556 I resolv  : doQuery: rcode=0, ancount=8, return value=168
+11-28 23:30:14.623   285 12555 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+11-28 23:30:14.623   285 12555 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7e665bdb44d0
+11-28 23:30:14.624   285 12555 I resolv  : doQuery: rcode=0, ancount=8, return value=264
+11-28 23:30:14.638  7041  7318 D TrafficStats: tagSocket(163) with statsTag=0x401, statsUid=10119
+11-28 23:30:14.647   486   833 D CompatibilityChangeReporter: Compat change id reported: 194833441; UID 10174; state: ENABLED
+11-28 23:30:14.647 12524 12524 I Monkey  : Events injected: 1
+11-28 23:30:14.648   486   510 D CompatibilityChangeReporter: Compat change id reported: 135634846; UID 10174; state: DISABLED
+11-28 23:30:14.653   486   519 D CompatibilityChangeReporter: Compat change id reported: 143937733; UID 10174; state: ENABLED
+11-28 23:30:14.662   763   822 W Parcel  : Expecting binder but got null!
+11-28 23:30:14.669   763   809 D SplashScreenView: Build android.window.SplashScreenView{235dfa1 V.E...... ......ID 0,0-0,0}
+11-28 23:30:14.669   763   809 D SplashScreenView: Icon: view: android.widget.ImageView{29975c6 V.ED..... ......I. 0,0-0,0 #10204dd android:id/splashscreen_icon_view} drawable: com.android.wm.shell.startingsurface.SplashscreenIconDrawableFactory$ImmobileIconDrawable@a5da987 size: 420
+11-28 23:30:14.669   763   809 D SplashScreenView: Branding: view: android.view.View{8f280b4 G.ED..... ......I. 0,0-0,0 #10204dc android:id/splashscreen_branding_view} drawable: null size w: 0 h: 0
+11-28 23:30:14.675   289   289 D Zygote  : Forked child process 12557
+11-28 23:30:14.675   486   519 I ActivityManager: Start proc 12557:com.londkirs.barcodia/u0a174 for next-top-activity {com.londkirs.barcodia/com.londkirs.barcodia.MainActivity}
+11-28 23:30:14.681  1026  1026 D MainContentCaptureSession: Flushing 20 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=FULL
+11-28 23:30:14.683   486   833 D CoreBackPreview: Window{729270e u0 Splash Screen com.londkirs.barcodia}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@8d4a61a, mPriority=0}
+11-28 23:30:14.683 12524 12524 I Monkey  : ## Network stats: elapsed time=101ms (0ms mobile, 0ms wifi, 101ms not connected)
+11-28 23:30:14.698 12557 12557 I ndkirs.barcodia: Late-enabling -Xcheck:jni
+11-28 23:30:14.699 12524 12524 I app_process: System.exit called, status: 0
+11-28 23:30:14.699 12524 12524 I AndroidRuntime: VM exiting with result code 0.
+11-28 23:30:14.717   486   819 W Binder  : Caught a RuntimeException from the binder stub implementation.
+11-28 23:30:14.717   486   819 W Binder  : java.lang.ArrayIndexOutOfBoundsException: Array index out of range: 0
+11-28 23:30:14.717   486   819 W Binder  : 	at android.util.ArraySet.valueAt(ArraySet.java:422)
+11-28 23:30:14.717   486   819 W Binder  : 	at com.android.server.contentcapture.ContentCapturePerUserService$ContentCaptureServiceRemoteCallback.updateContentCaptureOptions(ContentCapturePerUserService.java:733)
+11-28 23:30:14.717   486   819 W Binder  : 	at com.android.server.contentcapture.ContentCapturePerUserService$ContentCaptureServiceRemoteCallback.setContentCaptureWhitelist(ContentCapturePerUserService.java:646)
+11-28 23:30:14.717   486   819 W Binder  : 	at android.service.contentcapture.IContentCaptureServiceCallback$Stub.onTransact(IContentCaptureServiceCallback.java:115)
+11-28 23:30:14.717   486   819 W Binder  : 	at android.os.Binder.execTransactInternal(Binder.java:1285)
+11-28 23:30:14.717   486   819 W Binder  : 	at android.os.Binder.execTransact(Binder.java:1244)
+11-28 23:30:14.729 12421 12522 D CompatibilityChangeReporter: Compat change id reported: 160794467; UID 10117; state: ENABLED
+11-28 23:30:14.771  7041  7277 W GLSUser : [AppCertManager] Exception while requesting key: 
+11-28 23:30:14.771  7041  7277 W GLSUser : java.util.concurrent.ExecutionException: avvw: Parse Proto Exception.
+11-28 23:30:14.771  7041  7277 W GLSUser : 	at dlnv.s(:com.google.android.gms@231818047@23.18.18 (190800-535401451):3)
+11-28 23:30:14.771  7041  7277 W GLSUser : 	at dlnv.get(:com.google.android.gms@231818047@23.18.18 (190800-535401451):7)
+11-28 23:30:14.771  7041  7277 W GLSUser : 	at oub.b(:com.google.android.gms@231818047@23.18.18 (190800-535401451):78)
+11-28 23:30:14.771  7041  7277 W GLSUser : 	at otz.b(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+11-28 23:30:14.771  7041  7277 W GLSUser : 	at otu.a(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+11-28 23:30:14.771  7041  7277 W GLSUser : 	at otx.a(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+11-28 23:30:14.771  7041  7277 W GLSUser : 	at lzq.call(:com.google.android.gms@231818047@23.18.18 (190800-535401451):14)
+11-28 23:30:14.771  7041  7277 W GLSUser : 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+11-28 23:30:14.771  7041  7277 W GLSUser : 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+11-28 23:30:14.771  7041  7277 W GLSUser : 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):7)
+11-28 23:30:14.771  7041  7277 W GLSUser : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+11-28 23:30:14.771  7041  7277 W GLSUser : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+11-28 23:30:14.771  7041  7277 W GLSUser : 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+11-28 23:30:14.771  7041  7277 W GLSUser : 	at java.lang.Thread.run(Thread.java:1012)
+11-28 23:30:14.771  7041  7277 W GLSUser : Caused by: avvw: Parse Proto Exception.
+11-28 23:30:14.771  7041  7277 W GLSUser : 	at avwn.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):5)
+11-28 23:30:14.771  7041  7277 W GLSUser : 	at avxk.onSucceeded(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+11-28 23:30:14.771  7041  7277 W GLSUser : 	at jf.onSucceeded(:com.google.android.gms.dynamite_cronetdynamite@231818047@23.18.18 (190800-0):0)
+11-28 23:30:14.771  7041  7277 W GLSUser : 	at ie.run(:com.google.android.gms.dynamite_cronetdynamite@231818047@23.18.18 (190800-0):4)
+11-28 23:30:14.771  7041  7277 W GLSUser : 	... 6 more
+11-28 23:30:14.771  7041  7277 W GLSUser : Caused by: dzfz: Protocol message contained an invalid tag (zero).
+11-28 23:30:14.771  7041  7277 W GLSUser : 	at dzdb.k(:com.google.android.gms@231818047@23.18.18 (190800-535401451):13)
+11-28 23:30:14.771  7041  7277 W GLSUser : 	at dzha.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):47)
+11-28 23:30:14.771  7041  7277 W GLSUser : 	at dzha.h(:com.google.android.gms@231818047@23.18.18 (190800-535401451):45)
+11-28 23:30:14.771  7041  7277 W GLSUser : 	at dzfd.A(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+11-28 23:30:14.771  7041  7277 W GLSUser : 	at dzex.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+11-28 23:30:14.771  7041  7277 W GLSUser : 	at dzcx.d(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+11-28 23:30:14.771  7041  7277 W GLSUser : 	at dzcx.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+11-28 23:30:14.771  7041  7277 W GLSUser : 	at dzcx.n(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+11-28 23:30:14.771  7041  7277 W GLSUser : 	at avwn.h(:com.google.android.gms@231818047@23.18.18 (190800-535401451):7)
+11-28 23:30:14.771  7041  7277 W GLSUser : 	at avwn.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+11-28 23:30:14.771  7041  7277 W GLSUser : 	... 9 more
+11-28 23:30:14.775  1677  1677 I GsaVoiceInteractionSrv: Handling ACTION_STOP_HOTWORD
+11-28 23:30:14.798  1677  2262 E HwDetectorWithState: a: 3
+11-28 23:30:14.808  7041 12436 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.auth.account.be.legacy.AuthCronService finished executing. cause:4 result: 3 elapsed_millis: 1133 uptime_millis: 1133 exec_start_elapsed_seconds: 689 [CONTEXT service_id=218 ]
+11-28 23:30:14.857   367   381 W TransactionTracing: Could not find layer handle 0x7a5b508051d0
+11-28 23:30:14.858   367   381 W TransactionTracing: Could not find layer handle 0x7a5b507fcdd0
+11-28 23:30:14.858   367   381 W TransactionTracing: Could not find layer handle 0x7a5b508051d0
+11-28 23:30:14.858   367   381 W TransactionTracing: Could not find layer handle 0x7a5b508051d0
+11-28 23:30:14.858   367   381 W TransactionTracing: Could not find layer handle 0x7a5b507fcdd0
+11-28 23:30:14.858   367   381 W TransactionTracing: Could not find layer handle 0x7a5b507fcdd0
+11-28 23:30:14.889  1026  1026 D MainContentCaptureSession: Flushing 2 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_TREE_APPEARING
+11-28 23:30:14.895  1026  1026 D MainContentCaptureSession: Flushing 2 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_TREE_APPEARED
+11-28 23:30:14.958   367   381 W TransactionTracing: Could not find layer handle 0x7a5b508029b0
+11-28 23:30:14.963   367   381 W TransactionTracing: Could not find layer handle 0x7a5b508029b0
+11-28 23:30:14.963   367   381 W TransactionTracing: Could not find layer handle 0x7a5b508029b0
+11-28 23:30:14.963   367   381 W TransactionTracing: Could not find layer handle 0x7a5b508029b0
+11-28 23:30:15.091 12557 12557 I ndkirs.barcodia: Using CollectorTypeCC GC.
+11-28 23:30:15.095 12557 12557 W ndkirs.barcodia: Unexpected CPU variant for x86: x86_64.
+11-28 23:30:15.095 12557 12557 W ndkirs.barcodia: Known variants: atom, sandybridge, silvermont, kabylake, default
+11-28 23:30:15.108   390   407 I adbd    : jdwp connection from 12557
+11-28 23:30:15.246 12557 12557 D CompatibilityChangeReporter: Compat change id reported: 171979766; UID 10174; state: ENABLED
+11-28 23:30:15.247   763   822 D EGL_emulation: app_time_stats: avg=242829.08ms min=51.30ms max=485606.84ms count=2
+11-28 23:30:15.251 12557 12557 W ziparchive: Unable to open '/data/app/~~FVz1_prr9uIROoMME481pA==/com.londkirs.barcodia-JeFgPFtkOlvFHvhN1GCxPQ==/base.dm': No such file or directory
+11-28 23:30:15.251 12557 12557 W ziparchive: Unable to open '/data/app/~~FVz1_prr9uIROoMME481pA==/com.londkirs.barcodia-JeFgPFtkOlvFHvhN1GCxPQ==/base.dm': No such file or directory
+11-28 23:30:15.330   367   381 W TransactionTracing: Could not find layer handle 0x7a5b508051d0
+11-28 23:30:15.715 12557 12557 D nativeloader: Configuring classloader-namespace for other apk /data/app/~~FVz1_prr9uIROoMME481pA==/com.londkirs.barcodia-JeFgPFtkOlvFHvhN1GCxPQ==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~FVz1_prr9uIROoMME481pA==/com.londkirs.barcodia-JeFgPFtkOlvFHvhN1GCxPQ==/lib/x86_64:/data/app/~~FVz1_prr9uIROoMME481pA==/com.londkirs.barcodia-JeFgPFtkOlvFHvhN1GCxPQ==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.londkirs.barcodia
+11-28 23:30:15.720 12557 12557 V GraphicsEnvironment: ANGLE Developer option for 'com.londkirs.barcodia' set to: 'default'
+11-28 23:30:15.721 12557 12557 V GraphicsEnvironment: ANGLE GameManagerService for com.londkirs.barcodia: false
+11-28 23:30:15.721 12557 12557 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+11-28 23:30:15.722 12557 12557 D NetworkSecurityConfig: No Network Security Config specified, using platform default
+11-28 23:30:15.723 12557 12557 D NetworkSecurityConfig: No Network Security Config specified, using platform default
+11-28 23:30:15.756 12557 12576 D libEGL  : loaded /vendor/lib64/egl/libEGL_emulation.so
+11-28 23:30:15.757 12557 12576 D libEGL  : loaded /vendor/lib64/egl/libGLESv1_CM_emulation.so
+11-28 23:30:15.759 12557 12576 D libEGL  : loaded /vendor/lib64/egl/libGLESv2_emulation.so
+11-28 23:30:15.822 12557 12557 D CompatibilityChangeReporter: Compat change id reported: 237531167; UID 10174; state: DISABLED
+11-28 23:30:15.829 12557 12574 W Parcel  : Expecting binder but got null!
+11-28 23:30:15.834   486   833 D CoreBackPreview: Window{9fcd52b u0 com.londkirs.barcodia/com.londkirs.barcodia.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@16321, mPriority=0}
+11-28 23:30:15.851  7041 12436 I AlarmManager: setExactAndAllowWhileIdle [name: GCM_HB_ALARM type: 2 triggerAtMillis: 1252075]
+11-28 23:30:15.851   486   833 D CompatibilityChangeReporter: Compat change id reported: 171306433; UID 10119; state: ENABLED
+11-28 23:30:15.851   486   833 D CompatibilityChangeReporter: Compat change id reported: 218533173; UID 10119; state: ENABLED
+11-28 23:30:15.855  7041 12436 I AlarmManager: setExactAndAllowWhileIdle [name: GCM_HB_ALARM type: 2 triggerAtMillis: 1252080]
+11-28 23:30:16.057 12557 12557 W ndkirs.barcodia: Method boolean androidx.compose.runtime.snapshots.SnapshotStateList.conditionalUpdate(boolean, kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+11-28 23:30:16.057 12557 12557 W ndkirs.barcodia: Common causes for lock verification issues are non-optimized dex code
+11-28 23:30:16.057 12557 12557 W ndkirs.barcodia: and incorrect proguard optimizations.
+11-28 23:30:16.058 12557 12557 W ndkirs.barcodia: Method boolean androidx.compose.runtime.snapshots.SnapshotStateList.conditionalUpdate$default(androidx.compose.runtime.snapshots.SnapshotStateList, boolean, kotlin.jvm.functions.Function1, int, java.lang.Object) failed lock verification and will run slower.
+11-28 23:30:16.058 12557 12557 W ndkirs.barcodia: Method java.lang.Object androidx.compose.runtime.snapshots.SnapshotStateList.mutate(kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+11-28 23:30:16.058 12557 12557 W ndkirs.barcodia: Method void androidx.compose.runtime.snapshots.SnapshotStateList.update(boolean, kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+11-28 23:30:16.059 12557 12557 W ndkirs.barcodia: Method void androidx.compose.runtime.snapshots.SnapshotStateList.update$default(androidx.compose.runtime.snapshots.SnapshotStateList, boolean, kotlin.jvm.functions.Function1, int, java.lang.Object) failed lock verification and will run slower.
+11-28 23:30:16.161 12557 12557 W OnBackInvokedCallback: OnBackInvokedCallback is not enabled for the application.
+11-28 23:30:16.161 12557 12557 W OnBackInvokedCallback: Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+11-28 23:30:16.309 12557 12574 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+11-28 23:30:16.347 12557 12574 W OpenGLRenderer: Failed to initialize 101010-2 format, error = EGL_SUCCESS
+11-28 23:30:16.349 12557 12574 D EGL_emulation: eglCreateContext: 0x7c0eec81e9d0: maj 3 min 0 rcv 3
+11-28 23:30:16.353 12557 12574 D EGL_emulation: eglMakeCurrent: 0x7c0eec81e9d0: ver 3 0 (tinfo 0x7c110c1f9080) (first time)
+11-28 23:30:16.398   125   125 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+11-28 23:30:16.398 12557 12574 I Gralloc4: mapper 4.x is not supported
+11-28 23:30:16.407   125   125 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.allocator@4.0::IAllocator/default in either framework or device VINTF manifest.
+11-28 23:30:16.408   124   124 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+11-28 23:30:16.409 12557 12574 W Gralloc4: allocator 4.x is not supported
+11-28 23:30:16.414 12557 12574 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+11-28 23:30:16.984   486   507 W ziparchive: Unable to open '/data/app/~~FVz1_prr9uIROoMME481pA==/com.londkirs.barcodia-JeFgPFtkOlvFHvhN1GCxPQ==/base.dm': No such file or directory
+11-28 23:30:16.987   486   507 I ActivityTaskManager: Displayed com.londkirs.barcodia/.MainActivity: +2s401ms
+11-28 23:30:16.995 12557 12557 I Choreographer: Skipped 66 frames!  The application may be doing too much work on its main thread.
+11-28 23:30:17.006 12557 12571 I OpenGLRenderer: Davey! duration=1250ms; Flags=1, FrameTimelineVsyncId=24581, IntendedVsync=691968240108, Vsync=692051573438, InputEventId=0, HandleInputStart=692060138291, AnimationStart=692060140365, PerformTraversalsStart=692060226336, DrawStart=692640296494, FrameDeadline=691984906774, FrameInterval=692060118254, FrameStartTime=16666666, SyncQueued=692673842255, SyncStart=692674062987, IssueDrawCommandsStart=692674232353, SwapBuffers=693078931826, FrameCompleted=693218512338, DequeueBufferDuration=4188, QueueBufferDuration=2056573, GpuCompleted=693218512338, SwapBuffersCompleted=693198958007, DisplayPresentTime=0, CommandSubmissionCompleted=693078931826, 
+11-28 23:30:17.029   486  2353 D CoreBackPreview: Window{729270e u0 Splash Screen com.londkirs.barcodia EXITING}: Setting back callback null
+11-28 23:30:17.029   486   833 W InputManager-JNI: Input channel object '729270e Splash Screen com.londkirs.barcodia (client)' was disposed without first being removed with the input manager!
+11-28 23:30:17.051  1026  2073 D OneSearchSuggestProvider: Shut down the binder channel
+11-28 23:30:17.065  3651  4064 D BtGatt.ScanManager: uid 10119 isForeground true scanMode -1
+11-28 23:30:17.065  3651  4064 D BtGatt.ScanManager: uid 10119 isForeground true scanMode -1
+11-28 23:30:17.071  3651  4064 D BtGatt.ScanManager: uid 10119 isForeground true scanMode -1
+11-28 23:30:17.071  3651  4064 D BtGatt.ScanManager: uid 10119 isForeground true scanMode -1
+11-28 23:30:17.077  7041  7322 I FontLog : Received query Noto Color Emoji Compat, URI content://com.google.android.gms.fonts [CONTEXT service_id=132 ]
+11-28 23:30:17.078  7041  7322 I FontLog : Query [emojicompat-emoji-font] resolved to {Noto Color Emoji Compat, wdth 100.0, wght 400, ital 0.0, bestEffort false} [CONTEXT service_id=132 ]
+11-28 23:30:17.120  1026  1048 I s.nexuslauncher: oneway function results for code 2 on binder at 0x7c0e7c88d0a0 will be dropped but finished with status UNKNOWN_TRANSACTION
+11-28 23:30:17.126  7041  7322 I FontLog : Fetch {Noto Color Emoji Compat, wdth 100.0, wght 400, ital 0.0, bestEffort false} end status Status{statusCode=SUCCESS, resolution=null} [CONTEXT service_id=132 ]
+11-28 23:30:17.137  7041  7061 I FontLog : Pulling font file for id = 2, cache size = 1 [CONTEXT service_id=132 ]
+11-28 23:30:17.223  7041  7322 I FontLog : Pulling font file for id = 2, cache size = 1 [CONTEXT service_id=132 ]
+11-28 23:30:17.278   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50802e90
+11-28 23:30:17.278   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50804090
+11-28 23:30:17.278   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50802a10
+11-28 23:30:17.278   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50804090
+11-28 23:30:17.278   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50805110
+11-28 23:30:17.278   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50802a10
+11-28 23:30:17.299 12557 12571 I OpenGLRenderer: Davey! duration=1400ms; Flags=0, FrameTimelineVsyncId=24604, IntendedVsync=692118240102, Vsync=693218240058, InputEventId=0, HandleInputStart=693220213754, AnimationStart=693220216810, PerformTraversalsStart=693248492624, DrawStart=693248681416, FrameDeadline=693251573390, FrameInterval=693219962756, FrameStartTime=16666666, SyncQueued=693249999011, SyncStart=693250044677, IssueDrawCommandsStart=693250104538, SwapBuffers=693456836443, FrameCompleted=693518380383, DequeueBufferDuration=3566, QueueBufferDuration=467511, GpuCompleted=693518380383, SwapBuffersCompleted=693505853740, DisplayPresentTime=0, CommandSubmissionCompleted=693456836443, 
+11-28 23:30:17.490 12595 12595 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+11-28 23:30:17.504   125   125 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+11-28 23:30:17.505 12595 12596 I Gralloc4: mapper 4.x is not supported
+11-28 23:30:17.527 12595 12596 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+11-28 23:30:17.744 12598 12598 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-28 23:30:17.747 12598 12598 I AndroidRuntime: Using default boot image
+11-28 23:30:17.747 12598 12598 I AndroidRuntime: Leaving lock profiling enabled
+11-28 23:30:17.748 12598 12598 I app_process: Core platform API reporting enabled, enforcing=false
+11-28 23:30:17.749 12598 12598 I app_process: Using CollectorTypeCC GC.
+11-28 23:30:17.810 12598 12598 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+11-28 23:30:17.810 12598 12598 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt70l.dat
+11-28 23:30:17.815 12598 12598 W app_process: Unexpected CPU variant for x86: x86_64.
+11-28 23:30:17.815 12598 12598 W app_process: Known variants: atom, sandybridge, silvermont, kabylake, default
+11-28 23:30:17.816 12598 12598 W app_process: ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[] | PCL[/system/framework/android.test.runner.jar*2649186567])
+11-28 23:30:17.830 12598 12598 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+11-28 23:30:17.837 12598 12612 V UiAutomation: Init UiAutomation@79cf2c8[id=207, flags=0]
+11-28 23:30:17.838  1658  1686 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+11-28 23:30:17.839  1658  2017 I AiAiEcho: Predicting[0]: 
+11-28 23:30:17.839  1658  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-28 23:30:17.840  1658  2017 I AiAiEcho: Predicting[0]: 
+11-28 23:30:17.840  1658  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-28 23:30:17.840  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-28 23:30:17.840  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-28 23:30:17.841  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-28 23:30:17.842  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-28 23:30:17.845   486   486 D BatterySaverPolicy: accessibility changed to true, updating policy.
+11-28 23:30:17.859  1658  4361 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+11-28 23:30:17.875  1658  2017 I AiAiEcho: Predicting[0]: 
+11-28 23:30:17.875  1658  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-28 23:30:17.875  1658  2017 I AiAiEcho: Predicting[0]: 
+11-28 23:30:17.875  1658  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-28 23:30:17.875  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-28 23:30:17.876  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-28 23:30:17.876  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-28 23:30:17.876  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-28 23:30:17.878  5282  5282 V SafetyCenterAccessibilityListener: accessibility event occurred, safety center feature not enabled.
+11-28 23:30:17.882  1790  2128 I A       : NGA disabled due to not being eligible.
+11-28 23:30:18.856 12598 12598 W AccessibilityNodeInfoDumper: Fetch time: 1ms
+11-28 23:30:18.857  1658  1686 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+11-28 23:30:18.858   486   486 D BatterySaverPolicy: accessibility changed to false, updating policy.
+11-28 23:30:18.859  1658  2017 I AiAiEcho: Predicting[0]: 
+11-28 23:30:18.860  1658  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-28 23:30:18.860  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-28 23:30:18.860  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-28 23:30:18.861  1790  2127 I A       : NGA disabled due to not being eligible.
+11-28 23:30:18.863 12598 12598 D AndroidRuntime: Shutting down VM
+11-28 23:30:18.867  1658  2017 I AiAiEcho: Predicting[0]: 
+11-28 23:30:18.867  1658  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-28 23:30:18.868  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-28 23:30:18.868  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-28 23:30:19.707   486   508 D AutofillManagerService: onBackKeyPressed()
+11-28 23:30:20.784 12625 12625 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-28 23:30:20.787 12625 12625 I AndroidRuntime: Using default boot image
+11-28 23:30:20.787 12625 12625 I AndroidRuntime: Leaving lock profiling enabled
+11-28 23:30:20.788 12625 12625 I app_process: Core platform API reporting enabled, enforcing=false
+11-28 23:30:20.788 12625 12625 I app_process: Using CollectorTypeCC GC.
+11-28 23:30:20.841 12625 12625 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+11-28 23:30:20.841 12625 12625 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt70l.dat
+11-28 23:30:20.845 12625 12625 W app_process: Unexpected CPU variant for x86: x86_64.
+11-28 23:30:20.845 12625 12625 W app_process: Known variants: atom, sandybridge, silvermont, kabylake, default
+11-28 23:30:20.857 12625 12625 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+11-28 23:30:20.858 12625 12625 W Monkey  : args: [-p, com.londkirs.barcodia, -c, android.intent.category.LAUNCHER, 1]
+11-28 23:30:20.858 12625 12625 W Monkey  :  arg: "-p"
+11-28 23:30:20.858 12625 12625 W Monkey  :  arg: "com.londkirs.barcodia"
+11-28 23:30:20.858 12625 12625 W Monkey  :  arg: "-c"
+11-28 23:30:20.858 12625 12625 W Monkey  :  arg: "android.intent.category.LAUNCHER"
+11-28 23:30:20.858 12625 12625 W Monkey  :  arg: "1"
+11-28 23:30:20.858 12625 12625 W Monkey  : data="com.londkirs.barcodia"
+11-28 23:30:20.858 12625 12625 W Monkey  : data="android.intent.category.LAUNCHER"
+11-28 23:30:20.866   486   518 W BroadcastQueue: Skipping deliver [background] BroadcastRecord{9da302c u-1 android.net.conn.CONNECTIVITY_CHANGE} to ReceiverList{a9c1af5 12625 (unknown name)/2000/u-1 remote:6be0a7e}: process gone or crashing
+11-28 23:30:20.869   486  1655 D CompatibilityChangeReporter: Compat change id reported: 161252188; UID 10174; state: DISABLED
+11-28 23:30:20.869   486  1655 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.londkirs.barcodia/.MainActivity} from uid 2000
+11-28 23:30:20.870   486  1655 D CompatibilityChangeReporter: Compat change id reported: 265464455; UID 10174; state: DISABLED
+11-28 23:30:20.870   486  1655 D CompatibilityChangeReporter: Compat change id reported: 265452344; UID 10174; state: DISABLED
+11-28 23:30:20.870   486  1655 D CompatibilityChangeReporter: Compat change id reported: 266124927; UID 10174; state: DISABLED
+11-28 23:30:20.870   486  1655 D CompatibilityChangeReporter: Compat change id reported: 265451093; UID 10174; state: DISABLED
+11-28 23:30:20.870   486  1655 D CompatibilityChangeReporter: Compat change id reported: 265456536; UID 10174; state: DISABLED
+11-28 23:30:20.870   486  1655 D CompatibilityChangeReporter: Compat change id reported: 255940284; UID 10174; state: DISABLED
+11-28 23:30:20.870   486  1655 D CompatibilityChangeReporter: Compat change id reported: 236283604; UID 10174; state: DISABLED
+11-28 23:30:20.870   486  1655 D CompatibilityChangeReporter: Compat change id reported: 263959004; UID 10174; state: DISABLED
+11-28 23:30:20.870   486  1655 D CompatibilityChangeReporter: Compat change id reported: 264304459; UID 10174; state: DISABLED
+11-28 23:30:20.870   486  1655 D CompatibilityChangeReporter: Compat change id reported: 264301586; UID 10174; state: DISABLED
+11-28 23:30:20.870   486  1655 D CompatibilityChangeReporter: Compat change id reported: 254631730; UID 10174; state: DISABLED
+11-28 23:30:20.870   486  1655 D CompatibilityChangeReporter: Compat change id reported: 273509367; UID 10174; state: DISABLED
+11-28 23:30:20.870   486  1655 D CompatibilityChangeReporter: Compat change id reported: 263259275; UID 10174; state: DISABLED
+11-28 23:30:20.870   486  1655 D CompatibilityChangeReporter: Compat change id reported: 194480991; UID 10174; state: ENABLED
+11-28 23:30:20.870   486  1655 D CompatibilityChangeReporter: Compat change id reported: 174042980; UID 10174; state: DISABLED
+11-28 23:30:20.881   486  1655 D CompatibilityChangeReporter: Compat change id reported: 194833441; UID 10174; state: ENABLED
+11-28 23:30:20.883 12625 12625 I Monkey  : Events injected: 1
+11-28 23:30:20.885 12625 12625 I Monkey  : ## Network stats: elapsed time=16ms (0ms mobile, 0ms wifi, 16ms not connected)
+11-28 23:30:20.885 12625 12625 I app_process: System.exit called, status: 0
+11-28 23:30:20.885 12625 12625 I AndroidRuntime: VM exiting with result code 0.
+11-28 23:30:21.016   486   576 W DeviceIdleController: motion timeout went off and device isn't stationary
+11-28 23:30:21.033 12557 12639 D ProfileInstaller: Installing profile for com.londkirs.barcodia
+11-28 23:30:22.426   486   576 D CompatibilityChangeReporter: Compat change id reported: 218533173; UID 10174; state: ENABLED
+--------- beginning of kernel
+11-28 23:30:22.707     0     0 I logd    : start watching /data/system/packages.list ...
+11-28 23:30:22.709     0     0 I logd    : ReadPackageList, total packages: 182
+11-28 23:30:23.230  3651  4064 D BtGatt.ScanManager: uid 10119 isForeground true scanMode -1
+11-28 23:30:23.230  3651  4064 D BtGatt.ScanManager: uid 10119 isForeground true scanMode -1
+11-28 23:30:23.629     0     0 I logd    : logdr: UID=2000 GID=2000 PID=12647 n tail=0 logMask=10 pid=0 start=0ns deadline=0ns
+11-28 23:30:23.641     0     0 I logd    : logdr: UID=2000 GID=2000 PID=12650 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+11-28 23:30:23.515 12658 12658 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+11-28 23:30:23.522   125   125 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+11-28 23:30:23.523 12658 12659 I Gralloc4: mapper 4.x is not supported
+11-28 23:30:23.550 12658 12659 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+11-28 23:30:23.771 12661 12661 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-28 23:30:23.773 12661 12661 I AndroidRuntime: Using default boot image
+11-28 23:30:23.773 12661 12661 I AndroidRuntime: Leaving lock profiling enabled
+11-28 23:30:23.775 12661 12661 I app_process: Core platform API reporting enabled, enforcing=false
+11-28 23:30:23.775 12661 12661 I app_process: Using CollectorTypeCC GC.
+11-28 23:30:23.837 12661 12661 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+11-28 23:30:23.837 12661 12661 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt70l.dat
+11-28 23:30:23.842 12661 12661 W app_process: Unexpected CPU variant for x86: x86_64.
+11-28 23:30:23.842 12661 12661 W app_process: Known variants: atom, sandybridge, silvermont, kabylake, default
+11-28 23:30:23.843 12661 12661 W app_process: ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[] | PCL[/system/framework/android.test.runner.jar*2649186567])
+11-28 23:30:23.857 12661 12661 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+11-28 23:30:23.862   486   486 D BatterySaverPolicy: accessibility changed to true, updating policy.
+11-28 23:30:23.864  1658  1686 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+11-28 23:30:23.866  1658  2017 I AiAiEcho: Predicting[0]: 
+11-28 23:30:23.866  1658  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-28 23:30:23.866  1658  2017 I AiAiEcho: Predicting[0]: 
+11-28 23:30:23.866  1658  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-28 23:30:23.867  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-28 23:30:23.867  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-28 23:30:23.867  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-28 23:30:23.867  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-28 23:30:23.868 12661 12675 V UiAutomation: Init UiAutomation@76c913e[id=208, flags=0]
+11-28 23:30:23.869  1790  2128 I A       : NGA disabled due to not being eligible.
+11-28 23:30:23.870  1658  4359 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+11-28 23:30:23.870  1658  2017 I AiAiEcho: Predicting[0]: 
+11-28 23:30:23.870  1658  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-28 23:30:23.870  1658  2017 I AiAiEcho: Predicting[0]: 
+11-28 23:30:23.870  1658  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-28 23:30:23.871  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-28 23:30:23.871  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-28 23:30:23.871  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-28 23:30:23.871  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-28 23:30:23.872  5282  5282 V SafetyCenterAccessibilityListener: accessibility event occurred, safety center feature not enabled.
+11-28 23:30:24.868 12661 12661 W AccessibilityNodeInfoDumper: Fetch time: 2ms
+11-28 23:30:24.869  1658  1686 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+11-28 23:30:24.869  1658  2017 I AiAiEcho: Predicting[0]: 
+11-28 23:30:24.869  1658  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-28 23:30:24.870  1658  2017 I AiAiEcho: Predicting[0]: 
+11-28 23:30:24.870  1658  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-28 23:30:24.870  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-28 23:30:24.871  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-28 23:30:24.872   486   486 D BatterySaverPolicy: accessibility changed to false, updating policy.
+11-28 23:30:24.873  1790  2127 I A       : NGA disabled due to not being eligible.
+11-28 23:30:24.875 12661 12661 D AndroidRuntime: Shutting down VM
+11-28 23:30:24.889  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-28 23:30:24.889  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-28 23:30:24.897   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50804ff0
+11-28 23:30:25.742   486   508 D AutofillManagerService: onBackKeyPressed()
+11-28 23:30:26.813 12688 12688 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-28 23:30:26.815 12688 12688 I AndroidRuntime: Using default boot image
+11-28 23:30:26.815 12688 12688 I AndroidRuntime: Leaving lock profiling enabled
+11-28 23:30:26.817 12688 12688 I app_process: Core platform API reporting enabled, enforcing=false
+11-28 23:30:26.817 12688 12688 I app_process: Using CollectorTypeCC GC.
+11-28 23:30:26.872 12688 12688 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+11-28 23:30:26.872 12688 12688 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt70l.dat
+11-28 23:30:26.876 12688 12688 W app_process: Unexpected CPU variant for x86: x86_64.
+11-28 23:30:26.876 12688 12688 W app_process: Known variants: atom, sandybridge, silvermont, kabylake, default
+11-28 23:30:26.888 12688 12688 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+11-28 23:30:26.888 12688 12688 W Monkey  : args: [-p, com.londkirs.barcodia, -c, android.intent.category.LAUNCHER, 1]
+11-28 23:30:26.889 12688 12688 W Monkey  :  arg: "-p"
+11-28 23:30:26.889 12688 12688 W Monkey  :  arg: "com.londkirs.barcodia"
+11-28 23:30:26.889 12688 12688 W Monkey  :  arg: "-c"
+11-28 23:30:26.890 12688 12688 W Monkey  :  arg: "android.intent.category.LAUNCHER"
+11-28 23:30:26.890 12688 12688 W Monkey  :  arg: "1"
+11-28 23:30:26.890 12688 12688 W Monkey  : data="com.londkirs.barcodia"
+11-28 23:30:26.890 12688 12688 W Monkey  : data="android.intent.category.LAUNCHER"
+11-28 23:30:26.898   486   518 W BroadcastQueue: Skipping deliver [background] BroadcastRecord{eaf8924 u-1 android.net.conn.CONNECTIVITY_CHANGE} to ReceiverList{25e8c8d 12688 (unknown name)/2000/u-1 remote:4feccb6}: process gone or crashing
+11-28 23:30:26.901   486  2012 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.londkirs.barcodia/.MainActivity} from uid 2000
+11-28 23:30:26.903   486  2012 D CompatibilityChangeReporter: Compat change id reported: 197654537; UID 10174; state: ENABLED
+11-28 23:30:26.904   486  2012 D CompatibilityChangeReporter: Compat change id reported: 181136395; UID 10174; state: DISABLED
+11-28 23:30:26.904   486  2012 D CompatibilityChangeReporter: Compat change id reported: 174042936; UID 10174; state: DISABLED
+11-28 23:30:26.906 12688 12688 I Monkey  : Events injected: 1
+11-28 23:30:26.919 12688 12688 I Monkey  : ## Network stats: elapsed time=7ms (0ms mobile, 0ms wifi, 7ms not connected)
+11-28 23:30:26.921 12688 12688 I app_process: System.exit called, status: 0
+11-28 23:30:26.921 12688 12688 I AndroidRuntime: VM exiting with result code 0.
+11-28 23:30:29.674     0     0 I logd    : logdr: UID=2000 GID=2000 PID=12705 n tail=0 logMask=10 pid=0 start=0ns deadline=0ns
+11-28 23:30:29.686     0     0 I logd    : logdr: UID=2000 GID=2000 PID=12708 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+11-28 23:30:29.553 12716 12716 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+11-28 23:30:29.563   125   125 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+11-28 23:30:29.564 12716 12717 I Gralloc4: mapper 4.x is not supported
+11-28 23:30:29.587 12716 12717 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+11-28 23:30:29.803 12719 12719 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-28 23:30:29.805 12719 12719 I AndroidRuntime: Using default boot image
+11-28 23:30:29.805 12719 12719 I AndroidRuntime: Leaving lock profiling enabled
+11-28 23:30:29.807 12719 12719 I app_process: Core platform API reporting enabled, enforcing=false
+11-28 23:30:29.807 12719 12719 I app_process: Using CollectorTypeCC GC.
+11-28 23:30:29.867 12719 12719 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+11-28 23:30:29.867 12719 12719 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt70l.dat
+11-28 23:30:29.872 12719 12719 W app_process: Unexpected CPU variant for x86: x86_64.
+11-28 23:30:29.872 12719 12719 W app_process: Known variants: atom, sandybridge, silvermont, kabylake, default
+11-28 23:30:29.874 12719 12719 W app_process: ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[] | PCL[/system/framework/android.test.runner.jar*2649186567])
+11-28 23:30:29.887 12719 12719 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+11-28 23:30:29.901   486   486 D BatterySaverPolicy: accessibility changed to true, updating policy.
+11-28 23:30:29.907  1658  4359 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+11-28 23:30:29.913 12719 12733 V UiAutomation: Init UiAutomation@73c2fb4[id=209, flags=0]
+11-28 23:30:29.918  1790  2128 I A       : NGA disabled due to not being eligible.
+11-28 23:30:29.919  1658  1686 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+11-28 23:30:29.920  1658  2017 I AiAiEcho: Predicting[0]: 
+11-28 23:30:29.920  1658  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-28 23:30:29.921  1658  2017 I AiAiEcho: Predicting[0]: 
+11-28 23:30:29.921  1658  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-28 23:30:29.921  1658  2017 I AiAiEcho: Predicting[0]: 
+11-28 23:30:29.921  1658  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-28 23:30:29.921  1658  2017 I AiAiEcho: Predicting[0]: 
+11-28 23:30:29.921  1658  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-28 23:30:29.921  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-28 23:30:29.921  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-28 23:30:29.921  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-28 23:30:29.922  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-28 23:30:29.922  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-28 23:30:29.922  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-28 23:30:29.922  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-28 23:30:29.922  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-28 23:30:29.923  5282  5282 V SafetyCenterAccessibilityListener: accessibility event occurred, safety center feature not enabled.
+11-28 23:30:30.905 12719 12719 W AccessibilityNodeInfoDumper: Fetch time: 2ms
+11-28 23:30:30.907  1658  4359 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+11-28 23:30:30.908  1790  2127 I A       : NGA disabled due to not being eligible.
+11-28 23:30:30.908 12719 12719 D AndroidRuntime: Shutting down VM
+11-28 23:30:30.917  1658  2017 I AiAiEcho: Predicting[0]: 
+11-28 23:30:30.917  1658  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-28 23:30:30.917  1658  2017 I AiAiEcho: Predicting[0]: 
+11-28 23:30:30.917  1658  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-28 23:30:30.918  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-28 23:30:30.918  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-28 23:30:30.919  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-28 23:30:30.919  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-28 23:30:30.927   486   486 D BatterySaverPolicy: accessibility changed to false, updating policy.
+11-28 23:30:31.761   486   508 D AutofillManagerService: onBackKeyPressed()
+11-28 23:30:32.834 12744 12744 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-28 23:30:32.837 12744 12744 I AndroidRuntime: Using default boot image
+11-28 23:30:32.837 12744 12744 I AndroidRuntime: Leaving lock profiling enabled
+11-28 23:30:32.838 12744 12744 I app_process: Core platform API reporting enabled, enforcing=false
+11-28 23:30:32.838 12744 12744 I app_process: Using CollectorTypeCC GC.
+11-28 23:30:32.895 12744 12744 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+11-28 23:30:32.896 12744 12744 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt70l.dat
+11-28 23:30:32.899 12744 12744 W app_process: Unexpected CPU variant for x86: x86_64.
+11-28 23:30:32.899 12744 12744 W app_process: Known variants: atom, sandybridge, silvermont, kabylake, default
+11-28 23:30:32.911 12744 12744 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+11-28 23:30:32.911 12744 12744 W Monkey  : args: [-p, com.londkirs.barcodia, -c, android.intent.category.LAUNCHER, 1]
+11-28 23:30:32.912 12744 12744 W Monkey  :  arg: "-p"
+11-28 23:30:32.912 12744 12744 W Monkey  :  arg: "com.londkirs.barcodia"
+11-28 23:30:32.912 12744 12744 W Monkey  :  arg: "-c"
+11-28 23:30:32.912 12744 12744 W Monkey  :  arg: "android.intent.category.LAUNCHER"
+11-28 23:30:32.912 12744 12744 W Monkey  :  arg: "1"
+11-28 23:30:32.913 12744 12744 W Monkey  : data="com.londkirs.barcodia"
+11-28 23:30:32.913 12744 12744 W Monkey  : data="android.intent.category.LAUNCHER"
+11-28 23:30:32.919   486   518 W BroadcastQueue: Skipping deliver [background] BroadcastRecord{7b580c0 u-1 android.net.conn.CONNECTIVITY_CHANGE} to ReceiverList{a0281f9 12744 (unknown name)/2000/u-1 remote:9fb7bf2}: process gone or crashing
+11-28 23:30:32.923   486  2353 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.londkirs.barcodia/.MainActivity} from uid 2000
+11-28 23:30:32.925 12744 12744 I Monkey  : Events injected: 1
+11-28 23:30:32.928 12744 12744 I Monkey  : ## Network stats: elapsed time=5ms (0ms mobile, 0ms wifi, 5ms not connected)
+11-28 23:30:32.934 12744 12744 I app_process: System.exit called, status: 0
+11-28 23:30:32.934 12744 12744 I AndroidRuntime: VM exiting with result code 0.
+11-28 23:30:35.694     0     0 I logd    : logdr: UID=2000 GID=2000 PID=12761 n tail=0 logMask=10 pid=0 start=0ns deadline=0ns
+11-28 23:30:35.706     0     0 I logd    : logdr: UID=2000 GID=2000 PID=12764 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+11-28 23:30:35.569 12772 12772 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+11-28 23:30:35.574   125   125 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+11-28 23:30:35.574 12772 12773 I Gralloc4: mapper 4.x is not supported
+11-28 23:30:35.601 12772 12773 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+11-28 23:30:35.824 12775 12775 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-28 23:30:35.826 12775 12775 I AndroidRuntime: Using default boot image
+11-28 23:30:35.826 12775 12775 I AndroidRuntime: Leaving lock profiling enabled
+11-28 23:30:35.828 12775 12775 I app_process: Core platform API reporting enabled, enforcing=false
+11-28 23:30:35.828 12775 12775 I app_process: Using CollectorTypeCC GC.
+11-28 23:30:35.891 12775 12775 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+11-28 23:30:35.891 12775 12775 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt70l.dat
+11-28 23:30:35.896 12775 12775 W app_process: Unexpected CPU variant for x86: x86_64.
+11-28 23:30:35.896 12775 12775 W app_process: Known variants: atom, sandybridge, silvermont, kabylake, default
+11-28 23:30:35.898 12775 12775 W app_process: ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[] | PCL[/system/framework/android.test.runner.jar*2649186567])
+11-28 23:30:35.912 12775 12775 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+11-28 23:30:35.918   486   486 D BatterySaverPolicy: accessibility changed to true, updating policy.
+11-28 23:30:35.919  1658  1686 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+11-28 23:30:35.920 12775 12789 V UiAutomation: Init UiAutomation@70bce2a[id=210, flags=0]
+11-28 23:30:35.921  1790  2128 I A       : NGA disabled due to not being eligible.
+11-28 23:30:35.922  1658  2017 I AiAiEcho: Predicting[0]: 
+11-28 23:30:35.922  1658  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-28 23:30:35.922  1658  2017 I AiAiEcho: Predicting[0]: 
+11-28 23:30:35.922  1658  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-28 23:30:35.923  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-28 23:30:35.924  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-28 23:30:35.926  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-28 23:30:35.926  1658  4359 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+11-28 23:30:35.934  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-28 23:30:35.934  1658  2017 I AiAiEcho: Predicting[0]: 
+11-28 23:30:35.935  1658  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-28 23:30:35.935  1658  2017 I AiAiEcho: Predicting[0]: 
+11-28 23:30:35.935  1658  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-28 23:30:35.936  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-28 23:30:35.936  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-28 23:30:35.936  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-28 23:30:35.936  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-28 23:30:35.941  5282  5282 V SafetyCenterAccessibilityListener: accessibility event occurred, safety center feature not enabled.
+11-28 23:30:36.924 12775 12775 W AccessibilityNodeInfoDumper: Fetch time: 2ms
+11-28 23:30:36.926  1658  1686 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+11-28 23:30:36.927 12775 12775 D AndroidRuntime: Shutting down VM
+11-28 23:30:36.928  1790  2127 I A       : NGA disabled due to not being eligible.
+11-28 23:30:36.930   486   486 D BatterySaverPolicy: accessibility changed to false, updating policy.
+11-28 23:30:36.932  1658  2017 I AiAiEcho: Predicting[0]: 
+11-28 23:30:36.932  1658  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-28 23:30:36.932  1658  2017 I AiAiEcho: Predicting[0]: 
+11-28 23:30:36.932  1658  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-28 23:30:36.932  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-28 23:30:36.933  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-28 23:30:36.934  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-28 23:30:36.934  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-28 23:30:36.944   367   381 W TransactionTracing: Could not find layer handle 0x7a5b508051d0
+11-28 23:30:37.773   486   508 D AutofillManagerService: onBackKeyPressed()
+11-28 23:30:38.846 12800 12800 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-28 23:30:38.849 12800 12800 I AndroidRuntime: Using default boot image
+11-28 23:30:38.849 12800 12800 I AndroidRuntime: Leaving lock profiling enabled
+11-28 23:30:38.850 12800 12800 I app_process: Core platform API reporting enabled, enforcing=false
+11-28 23:30:38.851 12800 12800 I app_process: Using CollectorTypeCC GC.
+11-28 23:30:38.905 12800 12800 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+11-28 23:30:38.905 12800 12800 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt70l.dat
+11-28 23:30:38.909 12800 12800 W app_process: Unexpected CPU variant for x86: x86_64.
+11-28 23:30:38.909 12800 12800 W app_process: Known variants: atom, sandybridge, silvermont, kabylake, default
+11-28 23:30:38.921 12800 12800 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+11-28 23:30:38.921 12800 12800 W Monkey  : args: [-p, com.londkirs.barcodia, -c, android.intent.category.LAUNCHER, 1]
+11-28 23:30:38.921 12800 12800 W Monkey  :  arg: "-p"
+11-28 23:30:38.921 12800 12800 W Monkey  :  arg: "com.londkirs.barcodia"
+11-28 23:30:38.921 12800 12800 W Monkey  :  arg: "-c"
+11-28 23:30:38.921 12800 12800 W Monkey  :  arg: "android.intent.category.LAUNCHER"
+11-28 23:30:38.921 12800 12800 W Monkey  :  arg: "1"
+11-28 23:30:38.921 12800 12800 W Monkey  : data="com.londkirs.barcodia"
+11-28 23:30:38.921 12800 12800 W Monkey  : data="android.intent.category.LAUNCHER"
+11-28 23:30:38.928   486   518 W BroadcastQueue: Skipping deliver [background] BroadcastRecord{997651c u-1 android.net.conn.CONNECTIVITY_CHANGE} to ReceiverList{5ecc525 12800 (unknown name)/2000/u-1 remote:32f99ee}: process gone or crashing
+11-28 23:30:38.931   486  1655 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.londkirs.barcodia/.MainActivity} from uid 2000
+11-28 23:30:38.934 12800 12800 I Monkey  : Events injected: 1
+11-28 23:30:38.935 12800 12800 I Monkey  : ## Network stats: elapsed time=4ms (0ms mobile, 0ms wifi, 4ms not connected)
+11-28 23:30:38.937 12800 12800 I app_process: System.exit called, status: 0
+11-28 23:30:38.937 12800 12800 I AndroidRuntime: VM exiting with result code 0.
+11-28 23:30:41.691     0     0 I logd    : logdr: UID=2000 GID=2000 PID=12817 n tail=0 logMask=10 pid=0 start=0ns deadline=0ns
+11-28 23:30:41.704     0     0 I logd    : logdr: UID=2000 GID=2000 PID=12820 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+11-28 23:30:41.566 12828 12828 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+11-28 23:30:41.573   125   125 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+11-28 23:30:41.573 12828 12829 I Gralloc4: mapper 4.x is not supported
+11-28 23:30:41.598 12828 12829 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+11-28 23:30:41.817 12831 12831 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-28 23:30:41.820 12831 12831 I AndroidRuntime: Using default boot image
+11-28 23:30:41.820 12831 12831 I AndroidRuntime: Leaving lock profiling enabled
+11-28 23:30:41.822 12831 12831 I app_process: Core platform API reporting enabled, enforcing=false
+11-28 23:30:41.822 12831 12831 I app_process: Using CollectorTypeCC GC.
+11-28 23:30:41.884 12831 12831 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+11-28 23:30:41.884 12831 12831 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt70l.dat
+11-28 23:30:41.889 12831 12831 W app_process: Unexpected CPU variant for x86: x86_64.
+11-28 23:30:41.889 12831 12831 W app_process: Known variants: atom, sandybridge, silvermont, kabylake, default
+11-28 23:30:41.891 12831 12831 W app_process: ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[] | PCL[/system/framework/android.test.runner.jar*2649186567])
+11-28 23:30:41.905 12831 12831 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+11-28 23:30:41.912  1658  1686 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+11-28 23:30:41.918   486   486 D BatterySaverPolicy: accessibility changed to true, updating policy.
+11-28 23:30:41.927 12831 12845 V UiAutomation: Init UiAutomation@6db6ca0[id=211, flags=0]
+11-28 23:30:41.932  1790  2128 I A       : NGA disabled due to not being eligible.
+11-28 23:30:41.934  5282  5282 V SafetyCenterAccessibilityListener: accessibility event occurred, safety center feature not enabled.
+11-28 23:30:41.934  1658  2017 I AiAiEcho: Predicting[0]: 
+11-28 23:30:41.935  1658  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-28 23:30:41.935  1658  2017 I AiAiEcho: Predicting[0]: 
+11-28 23:30:41.935  1658  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-28 23:30:41.935  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-28 23:30:41.935  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-28 23:30:41.935  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-28 23:30:41.935  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-28 23:30:41.936  1658  4359 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+11-28 23:30:41.942  1658  2017 I AiAiEcho: Predicting[0]: 
+11-28 23:30:41.942  1658  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-28 23:30:41.942  1658  2017 I AiAiEcho: Predicting[0]: 
+11-28 23:30:41.942  1658  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-28 23:30:41.942  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-28 23:30:41.942  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-28 23:30:41.942  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-28 23:30:41.943  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-28 23:30:42.321  3394  3871 I PhenotypeProcessReaper: Memory state is: 100
+11-28 23:30:42.486  3855  4192 I Process : Sending signal. PID: 3855 SIG: 9
+11-28 23:30:42.495   486  2352 I ActivityManager: Process com.google.android.apps.photos (pid 3855) has died: cch+35 CEM 
+11-28 23:30:42.496   486   522 I libprocessgroup: Successfully killed process cgroup uid 10139 pid 3855 in 0ms
+11-28 23:30:42.496   486   706 D ConnectivityService: releasing NetworkRequest [ REQUEST id=96, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10139 RequestorUid: 10139 RequestorPkg: com.google.android.apps.photos UnderlyingNetworks: Null] ] (release request)
+11-28 23:30:42.496   289   289 I Zygote  : Process 3855 exited due to signal 9 (Killed)
+11-28 23:30:42.931 12831 12831 W AccessibilityNodeInfoDumper: Fetch time: 1ms
+11-28 23:30:42.932  1658  1686 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+11-28 23:30:42.932  1658  2017 I AiAiEcho: Predicting[0]: 
+11-28 23:30:42.932  1658  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-28 23:30:42.933  1658  2017 I AiAiEcho: Predicting[0]: 
+11-28 23:30:42.933  1658  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-28 23:30:42.933  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-28 23:30:42.933  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-28 23:30:42.933  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-28 23:30:42.933  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-28 23:30:42.934 12831 12831 D AndroidRuntime: Shutting down VM
+11-28 23:30:42.935   486   486 D BatterySaverPolicy: accessibility changed to false, updating policy.
+11-28 23:30:42.940  1790  2127 I A       : NGA disabled due to not being eligible.
+11-28 23:30:43.777   486   508 D AutofillManagerService: onBackKeyPressed()
+11-28 23:30:44.259  6760  6814 W TimedProcessReaper: Memory state is: 125
+11-28 23:30:44.855 12856 12856 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-28 23:30:44.857 12856 12856 I AndroidRuntime: Using default boot image
+11-28 23:30:44.857 12856 12856 I AndroidRuntime: Leaving lock profiling enabled
+11-28 23:30:44.859 12856 12856 I app_process: Core platform API reporting enabled, enforcing=false
+11-28 23:30:44.859 12856 12856 I app_process: Using CollectorTypeCC GC.
+11-28 23:30:44.915 12856 12856 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+11-28 23:30:44.915 12856 12856 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt70l.dat
+11-28 23:30:44.919 12856 12856 W app_process: Unexpected CPU variant for x86: x86_64.
+11-28 23:30:44.919 12856 12856 W app_process: Known variants: atom, sandybridge, silvermont, kabylake, default
+11-28 23:30:44.930 12856 12856 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+11-28 23:30:44.931 12856 12856 W Monkey  : args: [-p, com.londkirs.barcodia, -c, android.intent.category.LAUNCHER, 1]
+11-28 23:30:44.931 12856 12856 W Monkey  :  arg: "-p"
+11-28 23:30:44.931 12856 12856 W Monkey  :  arg: "com.londkirs.barcodia"
+11-28 23:30:44.931 12856 12856 W Monkey  :  arg: "-c"
+11-28 23:30:44.932 12856 12856 W Monkey  :  arg: "android.intent.category.LAUNCHER"
+11-28 23:30:44.932 12856 12856 W Monkey  :  arg: "1"
+11-28 23:30:44.932 12856 12856 W Monkey  : data="com.londkirs.barcodia"
+11-28 23:30:44.933 12856 12856 W Monkey  : data="android.intent.category.LAUNCHER"
+11-28 23:30:44.939   486   518 W BroadcastQueue: Skipping deliver [background] BroadcastRecord{bd6f238 u-1 android.net.conn.CONNECTIVITY_CHANGE} to ReceiverList{7a26211 12856 (unknown name)/2000/u-1 remote:fff82aa}: process gone or crashing
+11-28 23:30:44.942   486  2353 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.londkirs.barcodia/.MainActivity} from uid 2000
+11-28 23:30:44.944 12856 12856 I Monkey  : Events injected: 1
+11-28 23:30:44.945 12856 12856 I Monkey  : ## Network stats: elapsed time=4ms (0ms mobile, 0ms wifi, 4ms not connected)
+11-28 23:30:44.946 12856 12856 I app_process: System.exit called, status: 0
+11-28 23:30:44.946 12856 12856 I AndroidRuntime: VM exiting with result code 0.
+11-28 23:30:47.692     0     0 I logd    : logdr: UID=2000 GID=2000 PID=12873 n tail=0 logMask=10 pid=0 start=0ns deadline=0ns
+11-28 23:30:47.703     0     0 I logd    : logdr: UID=2000 GID=2000 PID=12876 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+11-28 23:30:47.566 12884 12884 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+11-28 23:30:47.576   125   125 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+11-28 23:30:47.576 12884 12885 I Gralloc4: mapper 4.x is not supported
+11-28 23:30:47.598 12884 12885 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+11-28 23:30:47.825 12887 12887 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-28 23:30:47.828 12887 12887 I AndroidRuntime: Using default boot image
+11-28 23:30:47.828 12887 12887 I AndroidRuntime: Leaving lock profiling enabled
+11-28 23:30:47.830 12887 12887 I app_process: Core platform API reporting enabled, enforcing=false
+11-28 23:30:47.830 12887 12887 I app_process: Using CollectorTypeCC GC.
+11-28 23:30:47.895 12887 12887 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+11-28 23:30:47.895 12887 12887 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt70l.dat
+11-28 23:30:47.900 12887 12887 W app_process: Unexpected CPU variant for x86: x86_64.
+11-28 23:30:47.900 12887 12887 W app_process: Known variants: atom, sandybridge, silvermont, kabylake, default
+11-28 23:30:47.902 12887 12887 W app_process: ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[] | PCL[/system/framework/android.test.runner.jar*2649186567])
+11-28 23:30:47.916 12887 12887 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+11-28 23:30:47.924 12887 12901 V UiAutomation: Init UiAutomation@6ab0b16[id=212, flags=0]
+11-28 23:30:47.924  1658  1735 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+11-28 23:30:47.925  1658  2017 I AiAiEcho: Predicting[0]: 
+11-28 23:30:47.926  1658  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-28 23:30:47.926  1658  2017 I AiAiEcho: Predicting[0]: 
+11-28 23:30:47.927  1658  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-28 23:30:47.939  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-28 23:30:47.939  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-28 23:30:47.940  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-28 23:30:47.940  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-28 23:30:47.945   486   486 D BatterySaverPolicy: accessibility changed to true, updating policy.
+11-28 23:30:47.951  1658  4359 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+11-28 23:30:47.952  1790  2128 I A       : NGA disabled due to not being eligible.
+11-28 23:30:47.952  5282  5282 V SafetyCenterAccessibilityListener: accessibility event occurred, safety center feature not enabled.
+11-28 23:30:47.953  1658  2017 I AiAiEcho: Predicting[0]: 
+11-28 23:30:47.953  1658  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-28 23:30:47.953  1658  2017 I AiAiEcho: Predicting[0]: 
+11-28 23:30:47.953  1658  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-28 23:30:47.954  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-28 23:30:47.954  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-28 23:30:47.954  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-28 23:30:47.954  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-28 23:30:48.957 12887 12887 W AccessibilityNodeInfoDumper: Fetch time: 1ms
+11-28 23:30:48.959  1658  1735 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+11-28 23:30:48.959 12887 12887 D AndroidRuntime: Shutting down VM
+11-28 23:30:48.964  1790  2127 I A       : NGA disabled due to not being eligible.
+11-28 23:30:48.964   486   486 D BatterySaverPolicy: accessibility changed to false, updating policy.
+11-28 23:30:48.965  1658  2017 I AiAiEcho: Predicting[0]: 
+11-28 23:30:48.965  1658  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-28 23:30:48.965  1658  2017 I AiAiEcho: Predicting[0]: 
+11-28 23:30:48.965  1658  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-28 23:30:48.966  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-28 23:30:48.967  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-28 23:30:48.967  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-28 23:30:48.967  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-28 23:30:49.801   486   508 D AutofillManagerService: onBackKeyPressed()
+11-28 23:30:50.875 12914 12914 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+11-28 23:30:50.882   125   125 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+11-28 23:30:50.882 12914 12915 I Gralloc4: mapper 4.x is not supported
+11-28 23:30:50.910 12914 12915 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+11-28 23:30:51.131 12917 12917 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-28 23:30:51.134 12917 12917 I AndroidRuntime: Using default boot image
+11-28 23:30:51.134 12917 12917 I AndroidRuntime: Leaving lock profiling enabled
+11-28 23:30:51.135 12917 12917 I app_process: Core platform API reporting enabled, enforcing=false
+11-28 23:30:51.135 12917 12917 I app_process: Using CollectorTypeCC GC.
+11-28 23:30:51.199 12917 12917 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+11-28 23:30:51.199 12917 12917 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt70l.dat
+11-28 23:30:51.204 12917 12917 W app_process: Unexpected CPU variant for x86: x86_64.
+11-28 23:30:51.204 12917 12917 W app_process: Known variants: atom, sandybridge, silvermont, kabylake, default
+11-28 23:30:51.206 12917 12917 W app_process: ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[] | PCL[/system/framework/android.test.runner.jar*2649186567])
+11-28 23:30:51.220 12917 12917 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+11-28 23:30:51.226   486   486 D BatterySaverPolicy: accessibility changed to true, updating policy.
+11-28 23:30:51.228  1658  1686 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+11-28 23:30:51.229  1658  2017 I AiAiEcho: Predicting[0]: 
+11-28 23:30:51.229  1658  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-28 23:30:51.229  1658  2017 I AiAiEcho: Predicting[0]: 
+11-28 23:30:51.229  1658  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-28 23:30:51.229  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-28 23:30:51.230  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-28 23:30:51.230  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-28 23:30:51.230  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-28 23:30:51.232 12917 12931 V UiAutomation: Init UiAutomation@13574ba[id=213, flags=0]
+11-28 23:30:51.233  1658  1735 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+11-28 23:30:51.234  1658  2017 I AiAiEcho: Predicting[0]: 
+11-28 23:30:51.235  1658  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-28 23:30:51.235  1658  2017 I AiAiEcho: Predicting[0]: 
+11-28 23:30:51.235  1658  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-28 23:30:51.235  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-28 23:30:51.235  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-28 23:30:51.235  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-28 23:30:51.236  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-28 23:30:51.240  1790  2128 I A       : NGA disabled due to not being eligible.
+11-28 23:30:51.250  5282  5282 V SafetyCenterAccessibilityListener: accessibility event occurred, safety center feature not enabled.
+11-28 23:30:52.236 12917 12917 W AccessibilityNodeInfoDumper: Fetch time: 2ms
+11-28 23:30:52.240 12917 12917 D AndroidRuntime: Shutting down VM
+11-28 23:30:52.240  1658  4361 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+11-28 23:30:52.241  1658  2017 I AiAiEcho: Predicting[0]: 
+11-28 23:30:52.241  1658  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-28 23:30:52.241  1658  2017 I AiAiEcho: Predicting[0]: 
+11-28 23:30:52.241  1658  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-28 23:30:52.241  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-28 23:30:52.242  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-28 23:30:52.245  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-28 23:30:52.245  1658  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-28 23:30:52.259  1790  2127 I A       : NGA disabled due to not being eligible.
+11-28 23:30:52.260   486   486 D BatterySaverPolicy: accessibility changed to false, updating policy.
+11-28 23:30:52.264   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50803cd0
+11-28 23:30:53.281     0     0 I logd    : logdr: UID=2000 GID=2000 PID=12934 n tail=0 logMask=10 pid=0 start=0ns deadline=0ns
+11-28 23:30:53.293     0     0 I logd    : logdr: UID=2000 GID=2000 PID=12937 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
