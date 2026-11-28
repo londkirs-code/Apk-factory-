@@ -1,16 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- "ברקוד אופליין": scanner frame + QR code + offline (crossed Wi‑Fi) badge -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <!-- finder squares -->
-    <path android:fillColor="#FFFFFF" android:pathData="M30,30h20v20h-20z M34,34v12h12v-12z" android:fillType="evenOdd" />
-    <path android:fillColor="#FFFFFF" android:pathData="M37,37h6v6h-6z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M58,30h20v20h-20z M62,34v12h12v-12z" android:fillType="evenOdd" />
-    <path android:fillColor="#FFFFFF" android:pathData="M65,37h6v6h-6z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M30,58h20v20h-20z M34,62v12h12v-12z" android:fillType="evenOdd" />
-    <path android:fillColor="#FFFFFF" android:pathData="M37,65h6v6h-6z" />
-    <!-- data modules -->
-    <path android:fillColor="#FFFFFF" android:pathData="M58,58h6v6h-6z M66,58h4v4h-4z M72,58h6v6h-6z M58,66h4v4h-4z M64,66h6v6h-6z M72,68h6v4h-6z M58,72h6v6h-6z M66,74h4v4h-4z M72,74h6v4h-6z" />
-    <!-- scan line -->
-    <path android:fillColor="#7CF2C8" android:pathData="M24,53h60v2.5h-60z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="5" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M28,42V34Q28,28 34,28H42 M66,28H74Q80,28 80,34V42 M42,80H34Q28,80 28,74V66" />
+    <path android:fillColor="#FFFFFF" android:fillType="evenOdd"
+        android:pathData="M36,36h14v14h-14z M39,39v8h8v-8z M58,36h14v14h-14z M61,39v8h8v-8z M36,58h14v14h-14z M39,61v8h8v-8z" />
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M41,41h4v4h-4z M63,41h4v4h-4z M41,63h4v4h-4z M54,36h3v3h-3z M54,42h3v3h-3z M36,54h3v3h-3z M42,54h3v3h-3z M54,54h4v4h-4z M60,54h3v3h-3z M54,60h3v3h-3z" />
+    <path android:fillColor="#7CF2C8" android:strokeColor="#0A3FA8" android:strokeWidth="2.5"
+        android:pathData="M60,74a14,14 0 1,0 28,0a14,14 0 1,0 -28,0z" />
+    <path android:strokeColor="#0A3FA8" android:strokeWidth="2.4" android:strokeLineCap="round"
+        android:pathData="M65.5,73Q74,65.5 82.5,73 M68.6,76.4Q74,72 79.4,76.4 M66.5,66.5L81.5,81.5" />
+    <path android:fillColor="#0A3FA8" android:pathData="M72.2,80a1.8,1.8 0 1,0 3.6,0a1.8,1.8 0 1,0 -3.6,0z" />
 </vector>

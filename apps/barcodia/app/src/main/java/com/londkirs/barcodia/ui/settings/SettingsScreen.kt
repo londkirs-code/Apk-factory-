@@ -138,7 +138,7 @@ fun SettingsScreen(vm: AppViewModel) {
                     up { it.copy(saveScanPhoto = v) }
                 }
                 Divider()
-                ToggleRow(Icons.Filled.PhotoLibrary, "שמירת הצילום גם בגלריה", "עותק נשמר אוטומטית בתמונות › Barcodia", s.photoToGallery) { v ->
+                ToggleRow(Icons.Filled.PhotoLibrary, "שמירת הצילום גם בגלריה", "עותק נשמר אוטומטית בתמונות › Barcode Offline", s.photoToGallery) { v ->
                     up { it.copy(photoToGallery = v, saveScanPhoto = if (v) true else it.saveScanPhoto) }
                 }
             }
@@ -267,7 +267,7 @@ private fun QuickAccessGroup(vm: AppViewModel) {
 }
 
 private const val WIDGET_HELP =
-    "לחיצה ארוכה על אזור ריק במסך הבית › וידג'טים › ברקודיה › גוררים את הווידג'ט אל המסך."
+    "לחיצה ארוכה על אזור ריק במסך הבית › וידג'טים › ברקוד אופליין › גוררים את הווידג'ט אל המסך."
 
 private const val TILE_HELP =
     "מושכים את מרכז ההתראות למטה פעמיים › לוחצים על סמל העיפרון (עריכה) › גוררים את \"סריקת ברקוד\" לאזור הכפתורים."

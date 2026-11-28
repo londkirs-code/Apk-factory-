@@ -287,7 +287,7 @@ fun ShareSheet(
 
     fun save(bmp: Bitmap) {
         val ok = ShareHelper.saveToGallery(context, bmp, base)
-        ShareHelper.toast(context, if (ok) "נשמר בגלריה (תמונות › Barcodia)" else "השמירה נכשלה")
+        ShareHelper.toast(context, if (ok) "נשמר בגלריה (תמונות › Barcode Offline)" else "השמירה נכשלה")
         if (ok) onShared()
     }
 

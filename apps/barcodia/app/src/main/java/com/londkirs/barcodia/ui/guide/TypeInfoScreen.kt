@@ -96,7 +96,7 @@ fun TypeInfoScreen(vm: AppViewModel, type: BarcodeType) {
             } else {
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "את הסוג הזה ברקודיה יודעת לסרוק ולפענח, אבל לא ליצור — הוא נוצר בדרך כלל במערכות ייעודיות.",
+                    "את הסוג הזה האפליקציה יודעת לסרוק ולפענח, אבל לא ליצור — הוא נוצר בדרך כלל במערכות ייעודיות.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

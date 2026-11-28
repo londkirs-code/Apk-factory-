@@ -143,7 +143,7 @@ object ShareHelper {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) toast(context, "התמונה הועתקה ללוח")
     }
 
-    /** Saves to Pictures/Barcodia. Returns true on success. On Android 9 and older the caller must hold storage permission. */
+    /** Saves to Pictures/Barcode Offline. Returns true on success. On Android 9 and older the caller must hold storage permission. */
     fun saveToGallery(context: Context, bitmap: Bitmap, base: String): Boolean = runCatching { saveInternal(context, bitmap, base) }.getOrDefault(false)
 
     private fun saveInternal(context: Context, bitmap: Bitmap, base: String): Boolean {
@@ -152,7 +152,7 @@ object ShareHelper {
             val values = ContentValues().apply {
                 put(MediaStore.Images.Media.DISPLAY_NAME, name)
                 put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-                put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Barcodia")
+                put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Barcode Offline")
                 put(MediaStore.Images.Media.IS_PENDING, 1)
             }
             val resolver = context.contentResolver
@@ -163,7 +163,7 @@ object ShareHelper {
             resolver.update(uri, values, null, null)
         } else {
             @Suppress("DEPRECATION")
-            val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "Barcodia").apply { mkdirs() }
+            val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "Barcode Offline").apply { mkdirs() }
             val f = File(dir, name)
             f.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
             MediaScannerConnection.scanFile(context, arrayOf(f.absolutePath), arrayOf("image/png"), null)
@@ -194,7 +194,7 @@ object ShareHelper {
                 .append(csvCell(if (it.favorite) "כן" else "")).append(',')
                 .append(csvCell(it.note)).append('\n')
         }
-        val f = cacheFile(context, fileName("barcodia_history", "csv"))
+        val f = cacheFile(context, fileName("barcode_offline_history", "csv"))
         f.writeText(sb.toString())
         val uri = uriFor(context, f)
         val i = Intent(Intent.ACTION_SEND).apply {
