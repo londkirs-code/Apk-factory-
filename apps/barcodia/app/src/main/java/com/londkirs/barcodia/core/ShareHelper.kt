@@ -267,6 +267,7 @@ object ShareHelper {
                 "לא נמצאה אפליקציית חיפוש במכשיר",
             )
             is ContentAction.CopyPassword -> copyText(context, action.password, "סיסמת Wi‑Fi")
+            is ContentAction.CopyValue -> copyText(context, action.value)
             is ContentAction.Wifi -> connectWifi(context, action)
         }
     }

@@ -175,6 +175,34 @@ fun ResultScreen(vm: AppViewModel, initial: HistoryItem, fresh: Boolean) {
                 }
             }
 
+            // Image embedded inside the barcode itself
+            val embedded = remember(item.text) {
+                ContentParser.embeddedImage(item.text)?.let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) }
+            }
+            if (embedded != null) {
+                Spacer(Modifier.height(12.dp))
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                    Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        androidx.compose.foundation.Image(
+                            bitmap = embedded.asImageBitmap(),
+                            contentDescription = "התמונה שבתוך הברקוד",
+                            contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                            modifier = Modifier.fillMaxWidth().heightIn(max = 260.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)),
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilledTonalButton(onClick = {
+                                val big = android.graphics.Bitmap.createScaledBitmap(embedded, embedded.width * 6, embedded.height * 6, true)
+                                val ok = ShareHelper.saveToGallery(context, big, "image")
+                                ShareHelper.toast(context, if (ok) "התמונה נשמרה בגלריה" else "השמירה נכשלה")
+                            }) { Text("שמירה בגלריה") }
+                            FilledTonalButton(onClick = {
+                                ShareHelper.shareImage(context, android.graphics.Bitmap.createScaledBitmap(embedded, embedded.width * 6, embedded.height * 6, true), "image")
+                            }) { Text("שיתוף") }
+                        }
+                    }
+                }
+            }
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 OutlinedButton(onClick = { ShareHelper.copyText(context, item.text) }, modifier = Modifier.weight(1f).height(52.dp)) {
@@ -212,7 +240,7 @@ fun ResultScreen(vm: AppViewModel, initial: HistoryItem, fresh: Boolean) {
                     SectionTitle("התוכן המלא")
                     SelectionContainer {
                         Text(
-                            item.text,
+                            if (parsed.kind == ContentKind.IMAGE && item.text.length > 160) item.text.take(160) + "…" else item.text,
                             style = if (parsed.kind == ContentKind.TEXT) MaterialTheme.typography.bodyLarge
                             else MonoStyle.merge(MaterialTheme.typography.bodyMedium).copy(textDirection = TextDirection.Content),
                         )

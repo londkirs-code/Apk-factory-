@@ -231,8 +231,12 @@ private fun LiveScanner(vm: AppViewModel, settings: AppSettings, paused: Boolean
     var torch by rememberSaveable { mutableStateOf(false) }
     var zoom by rememberSaveable { mutableFloatStateOf(0f) }
     var front by rememberSaveable { mutableStateOf(false) }
-    var lastText by remember { mutableStateOf("") }
-    var lastTime by remember { mutableLongStateOf(0L) }
+    // Kept in the ViewModel so the same code is not re-read the moment the camera restarts.
+    var lastText by vm::lastScanText
+    var lastTime by vm::lastScanTime
+    // The camera is fully released while settings or a result are open; when it comes back,
+    // a code that is still in view counts as "already seen" until it leaves the frame.
+    LaunchedEffect(paused) { if (!paused) lastTime = System.currentTimeMillis() }
     var pendingText by remember { mutableStateOf("") }
     var pendingTime by remember { mutableLongStateOf(0L) }
     var flash by remember { mutableStateOf(false) }
@@ -249,7 +253,7 @@ private fun LiveScanner(vm: AppViewModel, settings: AppSettings, paused: Boolean
     LaunchedEffect(focusPoint) { if (focusPoint != null) { delay(900); focusPoint = null } }
 
     Box(Modifier.fillMaxSize()) {
-        CameraPreview(
+        if (!paused) CameraPreview(
             engine = engine,
             active = !paused,
             torch = torch,

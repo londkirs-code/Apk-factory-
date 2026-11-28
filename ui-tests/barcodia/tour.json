@@ -97,6 +97,11 @@
       "name": "04-create"
     },
     {
+      "action": "tap",
+      "text": "טקסט",
+      "exact": true
+    },
+    {
       "action": "type",
       "class": "android.widget.EditText",
       "value": "Hello Barcodia",
@@ -183,6 +188,19 @@
     {
       "action": "screenshot",
       "name": "09-wifi-template"
+    },
+    {
+      "action": "tap",
+      "text": "עוד 6 סוגים",
+      "optional": true
+    },
+    {
+      "action": "wait",
+      "seconds": 1
+    },
+    {
+      "action": "screenshot",
+      "name": "09b-more-types"
     },
     {
       "action": "tap",

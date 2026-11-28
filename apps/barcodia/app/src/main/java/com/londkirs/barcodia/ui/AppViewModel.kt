@@ -47,9 +47,9 @@ sealed class Overlay {
 }
 
 data class CreatorState(
-    val template: ContentTemplate = ContentTemplate.TEXT,
+    val template: ContentTemplate = ContentTemplate.URL,
     val type: BarcodeType = BarcodeType.QR_CODE,
-    val values: Map<String, String> = ContentTemplate.defaults(ContentTemplate.TEXT),
+    val values: Map<String, String> = ContentTemplate.defaults(ContentTemplate.URL),
     val style: BarcodeStyle = BarcodeStyle(),
 )
 
@@ -70,6 +70,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var busy by mutableStateOf(false)
 
     private val ids = AtomicLong(System.currentTimeMillis() * 1000)
+
+    /** Last code handled by the live scanner (debounce across camera restarts). */
+    var lastScanText = ""
+    var lastScanTime = 0L
 
     /** The camera permission is requested automatically only once per app session. */
     var cameraAutoAsked = false

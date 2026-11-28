@@ -31,7 +31,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.TextSnippet
+import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.AutoStories
+import androidx.compose.material.icons.filled.CurrencyBitcoin
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DirectionsCar
@@ -121,6 +123,9 @@ fun kindIcon(kind: ContentKind): ImageVector = when (kind) {
     ContentKind.VIN -> Icons.Filled.DirectionsCar
     ContentKind.NUMBER -> Icons.Filled.Numbers
     ContentKind.TEXT -> Icons.Filled.TextFields
+    ContentKind.CRYPTO -> Icons.Filled.CurrencyBitcoin
+    ContentKind.PAYMENT -> Icons.Filled.AccountBalance
+    ContentKind.IMAGE -> Icons.Filled.Image
 }
 
 fun actionIcon(a: ContentAction): ImageVector = when (a) {
@@ -131,6 +136,7 @@ fun actionIcon(a: ContentAction): ImageVector = when (a) {
     is ContentAction.AddContact -> Icons.Filled.PersonAdd
     is ContentAction.Wifi -> Icons.Filled.Wifi
     is ContentAction.CopyPassword -> Icons.Filled.Key
+    is ContentAction.CopyValue -> Icons.Filled.ContentCopy
     is ContentAction.AddEvent -> Icons.Filled.EventAvailable
     is ContentAction.OpenMap -> Icons.Filled.Map
     is ContentAction.WebSearch -> Icons.Filled.Search

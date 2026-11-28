@@ -31,7 +31,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
+import androidx.compose.material.icons.filled.AccountBalance
+import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.CurrencyBitcoin
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import kotlinx.coroutines.launch
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Email
@@ -147,6 +154,11 @@ fun templateIcon(t: ContentTemplate): ImageVector = when (t) {
     ContentTemplate.EVENT -> Icons.Filled.Event
     ContentTemplate.WHATSAPP -> Icons.AutoMirrored.Filled.Chat
     ContentTemplate.NUMBER -> Icons.Filled.Numbers
+    ContentTemplate.SOCIAL -> Icons.Filled.Groups
+    ContentTemplate.APP -> Icons.Filled.Apps
+    ContentTemplate.CRYPTO -> Icons.Filled.CurrencyBitcoin
+    ContentTemplate.BANK -> Icons.Filled.AccountBalance
+    ContentTemplate.IMAGE -> Icons.Filled.Image
 }
 
 private val ColorPresets = listOf(
@@ -241,16 +253,24 @@ fun CreateScreen(vm: AppViewModel) {
         ) {
             SectionTitle("1. מה תרצו לקודד?")
             // All content types visible at once (no hidden sideways scrolling).
+            var showMore by rememberSaveable { mutableStateOf(!state.template.common) }
             FlowRow(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                ContentTemplate.entries.forEach { t ->
+                (if (showMore || !state.template.common) ContentTemplate.entries else ContentTemplate.commonOnes).forEach { t ->
                     FilterChip(
                         selected = state.template == t,
                         onClick = { vm.setTemplate(t) },
                         label = { Text(t.label) },
                         leadingIcon = { Icon(templateIcon(t), null, Modifier.size(18.dp)) },
+                    )
+                }
+                if (!(showMore || !state.template.common)) {
+                    androidx.compose.material3.AssistChip(
+                        onClick = { showMore = true },
+                        label = { Text("עוד ${ContentTemplate.moreOnes.size} סוגים…") },
+                        leadingIcon = { Icon(Icons.Filled.ExpandMore, null, Modifier.size(18.dp)) },
                     )
                 }
             }
@@ -396,6 +416,7 @@ private fun FieldInput(f: FieldSpec, value: String, all: Map<String, String>, on
             }
         }
         FieldKind.DATETIME -> DateTimeField(f, value, onChange)
+        FieldKind.IMAGE -> ImageField(value, onChange)
         FieldKind.PASSWORD -> {
             if (all["enc"] == "nopass") return
             var visible by remember { mutableStateOf(false) }
@@ -438,6 +459,62 @@ private fun FieldInput(f: FieldSpec, value: String, all: Map<String, String>, on
                 supportingText = if (f.kind == FieldKind.MULTILINE && value.isNotEmpty()) ({ Text("${value.length} תווים") }) else null,
             )
         }
+    }
+}
+
+/** Picks a photo and shrinks it until it fits inside a barcode as a data URI. */
+@Composable
+private fun ImageField(value: String, onChange: (String) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var working by remember { mutableStateOf(false) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val picker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri != null) {
+            working = true
+            scope.launch {
+                val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                    com.londkirs.barcodia.core.ScanEngine.loadBitmap(context, uri, 512)?.let { com.londkirs.barcodia.core.ImageEmbed.toDataUri(it) }
+                }
+                working = false
+                if (result != null) onChange(result) else com.londkirs.barcodia.core.ShareHelper.toast(context, "לא הצלחנו לפתוח את התמונה")
+            }
+        }
+    }
+    val preview = remember(value) {
+        com.londkirs.barcodia.core.ContentParser.embeddedImage(value)?.let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) }
+    }
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (preview != null) {
+                androidx.compose.foundation.Image(
+                    preview.asImageBitmap(), "התמונה שתוטמע",
+                    modifier = Modifier.size(72.dp).clip(RoundedCornerShape(12.dp)),
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                )
+                Spacer(Modifier.size(12.dp))
+            }
+            Column(Modifier.weight(1f)) {
+                Text(if (preview == null) "לא נבחרה תמונה" else "התמונה מוכנה · ${value.length} תווים", style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    "התמונה תוקטן מאוד (בערך 50×50) כדי להיכנס לברקוד. אפליקציית \"ברקוד אופליין\" מציגה אותה בסריקה; " +
+                        "אפליקציות אחרות עשויות להציג רק טקסט. לתמונה באיכות מלאה — שתפו קישור לתמונה.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        FilledTonalButton(
+            onClick = {
+                picker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
+            },
+            enabled = !working,
+            modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp).fillMaxWidth(),
+        ) { Text(if (working) "מעבד…" else if (preview == null) "בחירת תמונה" else "החלפת תמונה") }
     }
 }
 

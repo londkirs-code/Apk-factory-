@@ -204,7 +204,8 @@ fun SettingsScreen(vm: AppViewModel) {
                         Text("מוצרים בלבד")
                     }
                 }
-                BarcodeType.entries.forEach { t ->
+                // Common types first, then the rest.
+                BarcodeType.entries.sortedBy { if (it in CommonFormats) 0 else 1 }.forEach { t ->
                     val checked = t in s.enabledFormats
                     Row(
                         Modifier.fillMaxWidth()

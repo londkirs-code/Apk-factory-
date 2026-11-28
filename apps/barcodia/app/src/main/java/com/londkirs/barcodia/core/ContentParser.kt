@@ -22,7 +22,8 @@ import java.util.Locale
 enum class ContentKind(val label: String) {
     URL("קישור"), WIFI("רשת Wi‑Fi"), CONTACT("איש קשר"), EMAIL("אימייל"), SMS("הודעת SMS"),
     PHONE("טלפון"), GEO("מיקום"), EVENT("אירוע"), PRODUCT("מוצר"), ISBN("ספר (ISBN)"),
-    VIN("מספר שלדה (VIN)"), TEXT("טקסט"), NUMBER("מספר"),
+    VIN("מספר שלדה (VIN)"), CRYPTO("תשלום בקריפטו"), PAYMENT("העברה בנקאית"), IMAGE("תמונה"),
+    TEXT("טקסט"), NUMBER("מספר"),
 }
 
 sealed class ContentAction(val label: String) {
@@ -37,6 +38,7 @@ sealed class ContentAction(val label: String) {
     class Wifi(val ssid: String, val password: String, val encryption: String, val hidden: Boolean) :
         ContentAction("התחברות לרשת")
     class CopyPassword(val password: String) : ContentAction("העתקת הסיסמה")
+    class CopyValue(val value: String, label: String) : ContentAction(label)
     class AddEvent(
         val title: String, val start: Long, val end: Long, val allDay: Boolean,
         val location: String, val description: String,
@@ -70,7 +72,58 @@ object ContentParser {
 
     private fun arr(a: Array<String>?): String = a?.filter { it.isNotBlank() }?.joinToString(", ").orEmpty()
 
+    private val cryptoSchemes = mapOf(
+        "bitcoin" to "Bitcoin", "ethereum" to "Ethereum", "litecoin" to "Litecoin",
+        "bitcoincash" to "Bitcoin Cash", "dogecoin" to "Dogecoin", "monero" to "Monero",
+    )
+
+    /** Decodes the bytes of an image embedded as a data URI ("data:image/…;base64,…"). */
+    fun embeddedImage(text: String): ByteArray? {
+        if (!text.startsWith("data:image/", ignoreCase = true)) return null
+        val comma = text.indexOf(',')
+        if (comma < 0 || !text.substring(0, comma).contains("base64", true)) return null
+        return runCatching { java.util.Base64.getMimeDecoder().decode(text.substring(comma + 1)) }.getOrNull()
+    }
+
     fun parse(text: String, type: BarcodeType): ParsedContent {
+        // Formats ZXing does not know: embedded images, crypto payment URIs and SEPA (EPC) transfers.
+        embeddedImage(text)?.let { bytes ->
+            val mime = text.substringAfter("data:").substringBefore(';')
+            return ParsedContent(
+                ContentKind.IMAGE, "תמונה מוטמעת",
+                listOf("סוג" to mime, "גודל" to "${bytes.size} בתים"), emptyList(),
+            )
+        }
+        val scheme = text.substringBefore(':', "").lowercase()
+        cryptoSchemes[scheme]?.let { coin ->
+            val rest = text.substringAfter(':').removePrefix("//")
+            val addr = rest.substringBefore('?')
+            val query = rest.substringAfter('?', "").split('&').mapNotNull {
+                val k = it.substringBefore('=', ""); if (k.isEmpty()) null else k.lowercase() to
+                    runCatching { java.net.URLDecoder.decode(it.substringAfter('='), "UTF-8") }.getOrDefault(it.substringAfter('='))
+            }.toMap()
+            val f = mutableListOf("מטבע" to coin, "כתובת" to addr)
+            (query["amount"] ?: query["value"])?.let { f += "סכום" to it }
+            query["label"]?.let { f += "תיאור" to it }
+            query["message"]?.let { f += "הודעה" to it }
+            return ParsedContent(
+                ContentKind.CRYPTO, coin, f,
+                listOf(ContentAction.OpenUrl(text), ContentAction.CopyValue(addr, "העתקת הכתובת")),
+            )
+        }
+        if (text.startsWith("BCD\n") || text.startsWith("BCD\r\n")) {
+            val l = text.lines().map { it.trim() }
+            val f = mutableListOf<Pair<String, String>>()
+            l.getOrNull(5)?.takeIf { it.isNotEmpty() }?.let { f += "מוטב" to it }
+            l.getOrNull(6)?.takeIf { it.isNotEmpty() }?.let { f += "IBAN" to it }
+            l.getOrNull(4)?.takeIf { it.isNotEmpty() }?.let { f += "BIC" to it }
+            l.getOrNull(7)?.takeIf { it.isNotEmpty() }?.let { f += "סכום" to it.replace("EUR", "€ ") }
+            (l.getOrNull(10)?.takeIf { it.isNotEmpty() } ?: l.getOrNull(9)?.takeIf { it.isNotEmpty() })?.let { f += "הודעה" to it }
+            return ParsedContent(
+                ContentKind.PAYMENT, l.getOrNull(5).orEmpty().ifEmpty { "העברה בנקאית" }, f,
+                listOfNotNull(l.getOrNull(6)?.takeIf { it.isNotEmpty() }?.let { ContentAction.CopyValue(it, "העתקת ה־IBAN") }),
+            )
+        }
         val parsed = runCatching { ResultParser.parseResult(Result(text, null, null, zxFormat(type))) }.getOrNull()
         val fields = mutableListOf<Pair<String, String>>()
         fun add(label: String, value: String?) { if (!value.isNullOrBlank()) fields += label to value.trim() }
