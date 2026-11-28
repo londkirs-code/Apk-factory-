@@ -179,7 +179,7 @@ fun SettingsScreen(vm: AppViewModel) {
                 Divider()
                 ToggleRow(Icons.Filled.ScreenLockPortrait, "מסך דולק בזמן סריקה", "המסך לא ייכבה כשהמצלמה פתוחה", s.keepScreenOn) { v -> up { it.copy(keepScreenOn = v) } }
                 Divider()
-                ToggleRow(Icons.Filled.CropFree, "זיהוי רק בתוך המסגרת", "מתעלם מכל מה שמחוץ לריבוע — מונע זיהויים שגויים (מומלץ)", s.frameOnly) { v -> up { it.copy(frameOnly = v) } }
+                ToggleRow(Icons.Filled.CropFree, "זיהוי רק בתוך המסגרת", "כבוי: נסרק כל מה שהמצלמה רואה. פעיל: רק מה שבתוך הריבוע — פחות זיהויים שגויים", s.frameOnly) { v -> up { it.copy(frameOnly = v) } }
                 Divider()
                 ToggleRow(Icons.Filled.Verified, "אימות כפול לברקודים קוויים", "ברקוד קווי נקלט רק אחרי שנקרא זהה פעמיים (מומלץ)", s.confirmLinear) { v -> up { it.copy(confirmLinear = v) } }
                 Divider()

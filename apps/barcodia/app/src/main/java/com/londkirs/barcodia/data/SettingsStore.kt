@@ -46,7 +46,7 @@ data class AppSettings(
     val largeControls: Boolean = false,
     val startScreen: StartScreen = StartScreen.SCAN,
     /** Only decode inside the on-screen frame (removes most false detections). */
-    val frameOnly: Boolean = true,
+    val frameOnly: Boolean = false,
     /** Linear (1D) codes must be read identically twice before they are accepted. */
     val confirmLinear: Boolean = true,
     val autoActions: Set<ContentKind> = emptySet(),
@@ -67,6 +67,10 @@ class SettingsStore(context: Context) {
         // Move existing users to the new, safer defaults once.
         if (prefs.getInt("schema", 1) < 2) {
             prefs.edit().remove("formats").remove("tryHarder").putInt("schema", 2).apply()
+        }
+        // v3: scan the whole camera picture by default (user request), not only the frame.
+        if (prefs.getInt("schema", 1) < 3) {
+            prefs.edit().remove("frameOnly").putInt("schema", 3).apply()
         }
         val formats = prefs.getStringSet("formats", null)
             ?.mapNotNull { BarcodeType.byName(it) }?.toSet()
@@ -119,7 +123,7 @@ class SettingsStore(context: Context) {
             .putStringSet("autoActions", s.autoActions.map { it.name }.toSet())
             .putBoolean("saveScanPhoto", s.saveScanPhoto)
             .putBoolean("photoToGallery", s.photoToGallery)
-            .putInt("schema", 2)
+            .putInt("schema", 3)
             .apply()
     }
 }

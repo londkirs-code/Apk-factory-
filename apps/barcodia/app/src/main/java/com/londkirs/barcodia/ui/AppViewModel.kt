@@ -197,17 +197,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             var bmp: Bitmap? = null
             val hits = withContext(Dispatchers.Default) {
                 bmp = ScanEngine.loadBitmap(getApplication(), uri) ?: return@withContext null
-                ScanEngine(settings.enabledFormats, true, forImages = true).read(bmp!!)
+                ScanEngine.scanPicture(bmp!!, settings.enabledFormats)
             }
             busy = false
             lastImage = bmp
             when {
                 hits == null -> toast("לא הצלחנו לפתוח את התמונה")
-                hits.isEmpty() -> toast(
-                    if (settings.enabledFormats.size < BarcodeType.entries.size)
-                        "לא נמצא ברקוד בתמונה. נסו תמונה חדה יותר, או הפעילו סוגי ברקוד נוספים בהגדרות"
-                    else "לא נמצא ברקוד בתמונה. נסו תמונה חדה יותר, קרובה יותר או מוארת יותר",
-                )
+                hits.isEmpty() -> toast("לא נמצא ברקוד בתמונה. נסו תמונה חדה יותר, שבה הברקוד גדול וברור")
                 hits.size == 1 -> openImageHit(hits[0])
                 else -> push(Overlay.ImageResults(hits))
             }
