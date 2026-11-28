@@ -3,18 +3,88 @@
   "grant_permissions": true,
   "stop_on_failure": false,
   "steps": [
-    {"action": "launch", "clear_data": true},
-    {"action": "tap", "text": "דילוג", "exact": true, "optional": true},
-    {"action": "wait", "seconds": 3},
-    {"action": "push", "src": "fixtures/qr-photo.jpg"},
-    {"action": "wait", "seconds": 2},
-    {"action": "screenshot", "name": "01-scanner"},
-    {"action": "tap", "text": "מתמונה"},
-    {"action": "wait", "seconds": 4},
-    {"action": "screenshot", "name": "02-picker"},
-    {"action": "dump"},
-    {"action": "tap", "desc": "Photo taken", "optional": true},
-    {"action": "wait_for", "text": "Hello image scan", "timeout": 30},
-    {"action": "screenshot", "name": "03-result"}
+    {
+      "action": "launch",
+      "clear_data": true
+    },
+    {
+      "action": "wait",
+      "seconds": 3
+    },
+    {
+      "action": "tap",
+      "text": "Close app",
+      "exact": true,
+      "optional": true
+    },
+    {
+      "action": "tap",
+      "text": "Wait",
+      "exact": true,
+      "optional": true
+    },
+    {
+      "action": "tap",
+      "text": "דילוג",
+      "exact": true,
+      "optional": true
+    },
+    {
+      "action": "wait",
+      "seconds": 3
+    },
+    {
+      "action": "push",
+      "src": "fixtures/qr-photo.jpg"
+    },
+    {
+      "action": "wait",
+      "seconds": 2
+    },
+    {
+      "action": "screenshot",
+      "name": "01-scanner"
+    },
+    {
+      "action": "tap",
+      "text": "Close app",
+      "exact": true,
+      "optional": true
+    },
+    {
+      "action": "tap",
+      "text": "Wait",
+      "exact": true,
+      "optional": true
+    },
+    {
+      "action": "tap",
+      "text": "מתמונה"
+    },
+    {
+      "action": "wait",
+      "seconds": 4
+    },
+    {
+      "action": "screenshot",
+      "name": "02-picker"
+    },
+    {
+      "action": "dump"
+    },
+    {
+      "action": "tap",
+      "desc": "Photo taken",
+      "optional": true
+    },
+    {
+      "action": "wait_for",
+      "text": "Hello image scan",
+      "timeout": 30
+    },
+    {
+      "action": "screenshot",
+      "name": "03-result"
+    }
   ]
 }

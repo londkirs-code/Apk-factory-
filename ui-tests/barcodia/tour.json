@@ -8,6 +8,22 @@
       "clear_data": true
     },
     {
+      "action": "wait",
+      "seconds": 3
+    },
+    {
+      "action": "tap",
+      "text": "Close app",
+      "exact": true,
+      "optional": true
+    },
+    {
+      "action": "tap",
+      "text": "Wait",
+      "exact": true,
+      "optional": true
+    },
+    {
       "action": "wait_for",
       "text": "סורקים כל ברקוד",
       "timeout": 20
