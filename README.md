@@ -86,7 +86,7 @@
 
 ## בדיקת ממשק אוטומטית באמולטור (אופציונלי)
 
-Workflow **UI test APK on emulator** מפעיל אמולטור Android, מתקין APK של כל אפליקציה במאגר (או מקישור), מנווט באפליקציה (לחיצות, הקלדה, גלילה, חזרה) לפי תרחיש JSON או בסריקה אוטומטית, מצלם מסכים, מזהה קריסות ומפרסם דוח עם תמונות בענף `ui-test-results`. הבדיקה לא רצה בבנייה רגילה, אלא רק לפי דרישה: ב־Actions, בתגובה `/ui-test <app>` ב־issue #1, או אחרי כל בנייה אם מגדירים `UI_TEST_AFTER_BUILD=true`. מדריך: [docs/UI_TESTING.md](docs/UI_TESTING.md) · סקיל לעוזר AI: [skills/ui-test-apk/SKILL.md](skills/ui-test-apk/SKILL.md).
+Workflow **UI test APK on emulator** מפעיל אמולטור Android, מתקין APK של כל אפליקציה במאגר (או מקישור), מנווט באפליקציה (לחיצות, הקלדה, גלילה, חזרה) לפי תרחיש JSON או בסריקה אוטומטית, מצלם מסכים, מזהה קריסות ומפרסם דוח עם תמונות בענף `ui-test-results`. הבדיקה לא רצה בבנייה רגילה, אלא רק לפי דרישה: ב־Actions, בתגובה `/ui-test <app>` ב־issue #1, או ב־push לענף פיתוח שמשנה תרחיש תחת `ui-tests/`. מדריך: [docs/UI_TESTING.md](docs/UI_TESTING.md) · סקיל לעוזר AI: [skills/ui-test-apk/SKILL.md](skills/ui-test-apk/SKILL.md).
 
 ## Builds on demand — stable APK links
 

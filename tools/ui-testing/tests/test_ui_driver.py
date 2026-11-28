@@ -28,7 +28,7 @@ class FakeAdb(d.Adb):
         self.screen = HOME
         self.crash = ""
 
-    def run(self, *args, timeout=60, check=True, binary=False):
+    def run(self, *args, timeout=60, check=True, binary=False, stderr=False):
         self.cmds.append(args)
         if args[:2] == ("exec-out", "screencap"):
             return PNG
@@ -39,12 +39,16 @@ class FakeAdb(d.Adb):
         return b"" if binary else ""
 
     def shell_out(self, cmd):
+        if cmd.startswith("timeout ") and "uiautomator dump" in cmd:
+            cmd = cmd.split(" ", 2)[2]
         if cmd.startswith("uiautomator dump"):
             return "UI hierchary dumped to: /sdcard/apkf-ui.xml"
         if cmd.startswith("cat /sdcard/apkf-ui.xml"):
             return self.screen
         if cmd == "wm size":
             return "Physical size: 1080x2400"
+        if cmd.startswith("getprop sys.boot_completed"):
+            return "1"
         if cmd.startswith("input tap"):
             x, y = map(int, cmd.split()[2:4])
             if 100 <= x <= 500 and 300 <= y <= 400:
@@ -120,7 +124,7 @@ class DriverTests(unittest.TestCase):
         known = {"launch", "stop", "force_stop", "clear_data", "wait", "sleep", "wait_for", "wait_gone", "tap", "click",
                  "long_press", "double_tap", "type", "key", "press", "back", "home", "swipe", "scroll_to", "screenshot",
                  "assert_text", "assert_visible", "assert_not_visible", "assert_no_text", "assert_foreground", "dump",
-                 "rotate", "open_url", "grant", "shell", "explore", "push"}
+                 "rotate", "open_url", "grant", "shell", "explore", "push", "section"}
         root = Path(__file__).resolve().parents[3]
         files = list((root / "tools/ui-testing/scenarios").glob("*.json")) + list(root.glob("apps/*/ui-tests/*.json")) + list(root.glob("ui-tests/*/*.json"))
         self.assertTrue(files)
@@ -128,6 +132,169 @@ class DriverTests(unittest.TestCase):
             data = json.loads(f.read_text(encoding="utf-8"))
             for step in data["steps"]:
                 self.assertIn(step["action"], known, f"{f}: {step}")
+
+
+class ScrollingAdb(FakeAdb):
+    """A long list inside a ScrollView (only rows inside the viewport are dumped), plus an
+    optional consent dialog that covers the screen until it is accepted."""
+    ROW_H = 200
+    VIEW = (300, 2100)  # scroll container top/bottom
+
+    def __init__(self, rows=25, consent=False):
+        super().__init__()
+        self.rows = [f"Row {i}" for i in range(rows)]
+        self.offset = 0
+        self.consent = consent
+        self.down_y = None
+
+    def max_offset(self):
+        return max(0, len(self.rows) * self.ROW_H - (self.VIEW[1] - self.VIEW[0]))
+
+    def xml(self):
+        top, bottom = self.VIEW
+        rows = []
+        for i, text in enumerate(self.rows):
+            y1 = top + i * self.ROW_H - self.offset
+            y2 = y1 + self.ROW_H
+            if y2 <= top or y1 >= bottom:
+                continue
+            y1, y2 = max(y1, top), min(y2, bottom)
+            rows.append(f'<node class="android.widget.TextView" package="{PKG}" text="{text}" resource-id="" content-desc="" '
+                        f'clickable="true" enabled="true" scrollable="false" bounds="[0,{y1}][1080,{y2}]"/>')
+        consent = ""
+        if self.consent:
+            consent = (f'<node class="android.widget.TextView" package="{PKG}" text="לפני שמתחילים" resource-id="" content-desc="" clickable="false" enabled="true" bounds="[100,900][980,1000]"/>'
+                       f'<node class="android.widget.Button" package="{PKG}" text="הבנתי ומסכים" resource-id="" content-desc="" clickable="true" enabled="true" bounds="[100,1500][980,1600]"/>')
+        return (f'<?xml version="1.0"?><hierarchy><node class="android.widget.FrameLayout" package="{PKG}" text="" resource-id="" content-desc="" clickable="false" enabled="true" bounds="[0,0][1080,2400]">'
+                f'<node class="android.widget.ScrollView" package="{PKG}" text="" resource-id="" content-desc="" clickable="false" enabled="true" scrollable="true" bounds="[0,{self.VIEW[0]}][1080,{self.VIEW[1]}]">'
+                + "".join(rows) + "</node>" + consent + "</node></hierarchy>")
+
+    def shell_out(self, cmd):
+        if cmd.startswith("cat /sdcard/apkf-ui.xml"):
+            return self.xml()
+        if cmd.startswith("input tap") and self.consent:
+            x, y = map(int, cmd.split()[2:4])
+            if 1500 <= y <= 1600:
+                self.consent = False
+            return ""
+        if cmd.startswith("input motionevent DOWN"):
+            parts = [c.strip() for c in cmd.split(";")]
+            ys = [int(c.split()[-1]) for c in parts if c.startswith("input motionevent")]
+            if not self.consent:
+                self.offset = min(self.max_offset(), max(0, self.offset + (ys[0] - ys[-1])))
+            return ""
+        return super().shell_out(cmd)
+
+
+class FlakyDumpAdb(FakeAdb):
+    """The first dumps fail like a stale UiAutomation registration; pkill clears it."""
+    def __init__(self):
+        super().__init__()
+        self.stale = True
+        self.killed = 0
+
+    def shell_out(self, cmd):
+        if "uiautomator dump" in cmd and self.stale:
+            return "ERROR: UiAutomationService already registered!"
+        if cmd.startswith("pkill -f uiautomator"):
+            self.killed += 1
+            self.stale = False
+            return ""
+        return super().shell_out(cmd)
+
+
+class RootFixTests(unittest.TestCase):
+    def test_stale_uiautomator_is_killed_and_dump_recovers(self):
+        adb = FlakyDumpAdb()
+        orig = d.time.sleep
+        d.time.sleep = lambda *_: None
+        try:
+            xml = adb.ui_xml()
+        finally:
+            d.time.sleep = orig
+        self.assertIn("<hierarchy", xml)
+        self.assertEqual(adb.killed, 1)
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+
+    def runner(self, adb):
+        r = d.Runner(adb, self.tmp, PKG, "demo", "scenario")
+        r.collect_device_info()
+        r.settle = lambda *_: None
+        return r
+
+    def test_tap_finds_element_below_the_fold_by_scrolling(self):
+        adb = ScrollingAdb(rows=25)
+        r = self.runner(adb)
+        res = r.run_step(1, {"action": "tap", "text": "Row 20", "exact": True, "timeout": 2})
+        self.assertEqual(res.status, "passed", res.error)
+        self.assertGreater(adb.offset, 0)
+        # ...and back up again for an element above the viewport
+        res = r.run_step(2, {"action": "assert_text", "text": "Row 1", "exact": True, "timeout": 2})
+        self.assertEqual(res.status, "passed", res.error)
+
+    def test_missing_element_reports_what_is_on_screen(self):
+        r = self.runner(ScrollingAdb(rows=3))
+        res = r.run_step(1, {"action": "assert_text", "text": "Nope", "timeout": 1})
+        self.assertEqual(res.status, "failed")
+        self.assertIn("on screen:", res.error)
+        self.assertIn("Row 0", res.error)
+
+    def test_scroll_can_be_disabled_per_step(self):
+        adb = ScrollingAdb(rows=25)
+        r = self.runner(adb)
+        res = r.run_step(1, {"action": "assert_text", "text": "Row 20", "exact": True, "timeout": 1, "scroll": False})
+        self.assertEqual(res.status, "failed")
+        self.assertEqual(adb.offset, 0)
+
+    def test_consent_dialog_is_dismissed_by_watcher(self):
+        adb = ScrollingAdb(rows=5, consent=True)
+        r = self.runner(adb)
+        r.dismissers.append({"text": "הבנתי ומסכים"})
+        res = r.run_step(1, {"action": "tap", "text": "Row 2", "exact": True, "timeout": 3})
+        self.assertEqual(res.status, "passed", res.error)
+        self.assertFalse(adb.consent)
+        self.assertEqual(sum(r.dismissed.values()), 1)
+
+    def test_failure_blocks_rest_of_section_only(self):
+        sc = self.tmp / "sc.json"
+        sc.write_text(json.dumps({"steps": [
+            {"action": "section", "name": "first"},
+            {"action": "assert_text", "text": "Missing", "timeout": 0.1, "scroll": False},
+            {"action": "assert_text", "text": "Row 0"},
+            {"action": "section", "name": "independent"},
+            {"action": "assert_text", "text": "Row 0", "exact": True},
+        ]}), encoding="utf-8")
+        adb = ScrollingAdb(rows=3)
+        d.Adb.__init__  # keep linters quiet
+        orig = d.Adb
+        d.Adb = lambda serial=None: adb  # main() builds its own Adb
+        try:
+            rc = d.main(["--package", PKG, "--scenario", str(sc), "--out", str(self.tmp / "o")])
+        finally:
+            d.Adb = orig
+        data = json.loads((self.tmp / "o" / "report.json").read_text(encoding="utf-8"))
+        statuses = [s["status"] for s in data["steps"] if s["action"] != "screenshot"]
+        self.assertEqual(rc, 1)
+        self.assertEqual(statuses[:5], ["passed", "failed", "blocked", "passed", "passed"])
+
+    def test_setup_failure_blocks_all_sections(self):
+        sc = self.tmp / "sc2.json"
+        sc.write_text(json.dumps({"steps": [
+            {"action": "assert_text", "text": "Missing", "timeout": 0.1, "scroll": False},
+            {"action": "section", "name": "a"},
+            {"action": "assert_text", "text": "Row 0"},
+        ]}), encoding="utf-8")
+        adb = ScrollingAdb(rows=3)
+        orig = d.Adb
+        d.Adb = lambda serial=None: adb
+        try:
+            d.main(["--package", PKG, "--scenario", str(sc), "--out", str(self.tmp / "o2")])
+        finally:
+            d.Adb = orig
+        data = json.loads((self.tmp / "o2" / "report.json").read_text(encoding="utf-8"))
+        self.assertEqual([s["status"] for s in data["steps"]][:3], ["failed", "blocked", "blocked"])
 
 
 if __name__ == "__main__":

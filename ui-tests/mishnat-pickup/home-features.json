@@ -1,8 +1,7 @@
 {
   "name": "home-features",
-  "description": "Offline list features after a TXT import: decimal quantities, search, partial collection, reset, view modes, rotation, settings, saved lists, then auto-explore from the list screen.",
+  "description": "Offline list features after a TXT import: decimal quantities, search, partial collection, reset, view modes, rotation, settings, saved lists, then auto-explore from the list screen. Setup (import) failure stops the run; later sections are independent checks.",
   "package": "org.mishnatyosef.pickup",
-  "stop_on_failure": false,
   "steps": [
     {
       "action": "clear_data"
@@ -60,6 +59,10 @@
       "note": "decimal quantity kept"
     },
     {
+      "action": "section",
+      "name": "search"
+    },
+    {
       "action": "tap",
       "text": "חיפוש פריט"
     },
@@ -105,6 +108,10 @@
       "text": "מלפפון",
       "exact": true,
       "note": "cleared search shows all items"
+    },
+    {
+      "action": "section",
+      "name": "partial collection"
     },
     {
       "action": "long_press",
@@ -155,6 +162,10 @@
       "max_swipes": 5
     },
     {
+      "action": "section",
+      "name": "reset"
+    },
+    {
       "action": "tap",
       "desc": "איפוס ליקוט"
     },
@@ -176,6 +187,10 @@
       "action": "wait_for",
       "text": "נאספו 0 מתוך 11.5",
       "timeout": 5
+    },
+    {
+      "action": "section",
+      "name": "view modes and rotation"
     },
     {
       "action": "tap",
@@ -236,12 +251,16 @@
       "seconds": 1.5
     },
     {
+      "action": "section",
+      "name": "settings and saved lists"
+    },
+    {
       "action": "tap",
       "desc": "הגדרות"
     },
     {
       "action": "wait_for",
-      "text": "סיכום מהיר",
+      "text": "תצוגה וצליל",
       "timeout": 8
     },
     {
@@ -307,6 +326,10 @@
       "restart": false
     },
     {
+      "action": "section",
+      "name": "explore from the list screen"
+    },
+    {
       "action": "screenshot",
       "name": "before-explore"
     },
@@ -318,6 +341,13 @@
     {
       "action": "assert_foreground",
       "optional": true
+    }
+  ],
+  "dismiss": [
+    {
+      "text": "הבנתי ומסכים",
+      "exact": true,
+      "note": "disclaimer shown on every launch (2.24+)"
     }
   ]
 }

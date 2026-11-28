@@ -36,6 +36,15 @@ DEFAULT_AVOID = (
     r"subscribe|send|submit|report abuse|"
     r"מחק|מחיק|הסר|התנתק|יציאה מהחשבון|איפוס|אפס|תשלום|רכישה|קנה|שלח|שליחה|דווח"
 )
+# Interruptions that are tapped away automatically whenever they cover the screen while a step
+# waits for an element (the "UI watcher" pattern). Scenarios add their own with "dismiss".
+DEFAULT_DISMISS = [
+    {"id": "permission_allow_button", "note": "runtime permission dialog"},
+    {"id": "permission_allow_foreground_only_button", "note": "runtime permission dialog"},
+    {"id": "aerr_wait", "note": "'isn't responding' system dialog (Wait)"},
+]
+PERMISSION_DISMISS_IDS = ("permission_allow_button", "permission_allow_foreground_only_button")
+
 KEYCODES = {
     "BACK": 4, "HOME": 3, "ENTER": 66, "TAB": 61, "DEL": 67, "MENU": 82,
     "APP_SWITCH": 187, "SEARCH": 84, "ESCAPE": 111, "DPAD_UP": 19, "DPAD_DOWN": 20,
@@ -58,12 +67,16 @@ class Adb:
     def __init__(self, serial: str | None = None, adb_bin: str | None = None):
         self.adb = adb_bin or shutil.which("adb") or "adb"
         self.serial = serial
+        self._dump_cmd = "timeout 25 uiautomator dump /sdcard/apkf-ui.xml"
 
     def _base(self) -> list[str]:
         return [self.adb] + (["-s", self.serial] if self.serial else [])
 
-    def run(self, *args: str, timeout: float = 60, check: bool = True, binary: bool = False):
+    def run(self, *args: str, timeout: float = 60, check: bool = True, binary: bool = False,
+            stderr: bool = False):
         proc = subprocess.run(self._base() + list(args), capture_output=True, timeout=timeout)
+        if stderr and not binary:
+            return (proc.stdout + proc.stderr).decode("utf-8", "replace")
         if check and proc.returncode != 0:
             raise StepError(
                 f"adb {' '.join(args)} failed ({proc.returncode}): "
@@ -98,16 +111,28 @@ class Adb:
         path.write_bytes(data)
 
     def ui_xml(self) -> str:
-        last = ""
-        for _ in range(4):
-            out = self.shell("uiautomator dump /sdcard/apkf-ui.xml", check=False, timeout=40)
-            last = out
+        """Dump the UI hierarchy. Only one UiAutomation client may exist at a time: a dump that
+        hung (e.g. while an activity is recreated) leaves a uiautomator process on the device that
+        makes every later dump fail. Dumps are therefore time-limited on the device, and stale
+        uiautomator processes are killed before each retry."""
+        errors: list[str] = []
+        for attempt in range(6):
+            try:
+                out = self.run("shell", self._dump_cmd, check=False, timeout=40, stderr=True)
+                if self._dump_cmd.startswith("timeout") and "not found" in out and "dumped" not in out.lower():
+                    self._dump_cmd = "uiautomator dump /sdcard/apkf-ui.xml"  # very old device without toybox timeout
+                    continue
+            except subprocess.TimeoutExpired:
+                out = "dump timed out"
             if "dumped" in out.lower():
-                xml = self.shell("cat /sdcard/apkf-ui.xml", timeout=20)
+                xml = self.shell("cat /sdcard/apkf-ui.xml", timeout=20, check=False)
                 if "<hierarchy" in xml:
                     return xml[xml.index("<?xml") if "<?xml" in xml else xml.index("<hierarchy"):]
-            time.sleep(1)  # "could not get idle state" while animating
-        raise StepError(f"uiautomator dump failed: {last.strip()}")
+                out = "dump file was empty"
+            errors.append(out.strip().splitlines()[-1][:160] if out.strip() else "no output")
+            self.shell("pkill -f uiautomator", check=False, timeout=15)
+            time.sleep(min(1 + attempt, 4))
+        raise StepError("uiautomator dump failed 6 times: " + " | ".join(dict.fromkeys(errors)))
 
     def foreground_package(self) -> str:
         out = self.shell("dumpsys window", check=False)
@@ -221,6 +246,21 @@ def strip_bidi(text: str) -> str:
 SELECTOR_KEYS = ("text", "desc", "id", "any", "class", "regex")
 
 
+def visible_summary(nodes: list[Node], limit: int = 12) -> str:
+    """Short list of the texts currently on screen, for failure messages."""
+    seen: list[str] = []
+    for n in nodes:
+        t = (strip_bidi(n.text) or strip_bidi(n.desc)).strip().replace("\n", " ")
+        if t and t[:40] not in seen:
+            seen.append(t[:40])
+    return "; ".join(seen[:limit]) or "(no text on screen)"
+
+
+def step_detail(step: dict[str, Any]) -> str:
+    return str(step.get("note") or describe_selector(step) or ", ".join(
+        f"{k}={v!r}" for k, v in step.items() if k not in ("action", "optional", "screenshot")))
+
+
 def has_selector(step: dict[str, Any]) -> bool:
     return any(k in step for k in SELECTOR_KEYS)
 
@@ -237,7 +277,7 @@ class StepResult:
     index: int
     action: str
     detail: str
-    status: str  # passed | failed | skipped
+    status: str  # passed | failed | skipped (optional step failed) | blocked (not run after a failure)
     seconds: float
     error: str = ""
     screenshot: str = ""
@@ -279,6 +319,10 @@ class Runner:
         self._seen_crash_lines: set[str] = set()
         self.scenario_dir = Path.cwd()
         self.auto_allow_permissions = True
+        self.auto_scroll = True
+        self.dismissers: list[dict[str, Any]] = [dict(d) for d in DEFAULT_DISMISS]
+        self.dismissed: dict[str, int] = {}
+        self._motionevent_ok: bool | None = None
 
     # ---------------------------------------------------------------- helpers
     def slug(self, name: str) -> str:
@@ -298,22 +342,148 @@ class Runner:
     def nodes(self) -> list[Node]:
         return parse_nodes(self.adb.ui_xml())
 
-    def find(self, sel: dict[str, Any]) -> Node | None:
-        found = [n for n in self.nodes() if matches(n, sel)]
+    @staticmethod
+    def pick(nodes: list[Node], sel: dict[str, Any]) -> Node | None:
+        found = [n for n in nodes if matches(n, sel)]
         if not found:
             return None
         idx = int(sel.get("index", 0))
         return found[idx] if idx < len(found) else None
 
-    def wait_for(self, sel: dict[str, Any], timeout: float) -> Node:
-        deadline = time.time() + timeout
+    def find(self, sel: dict[str, Any]) -> Node | None:
+        """Look on the current screen only (no scrolling)."""
+        return self.pick(self.nodes(), sel)
+
+    def handle_interruptions(self, nodes: list[Node] | None = None) -> bool:
+        """Tap a known interruption (permission dialog, consent screen, ...) if one is visible."""
+        if not self.dismissers:
+            return False
+        if nodes is None:
+            nodes = self.nodes()
+        for sel in self.dismissers:
+            hit = next((n for n in nodes if matches(n, {k: v for k, v in sel.items() if k != "note"})), None)
+            if hit is None:
+                continue
+            key = str(sel.get("note") or describe_selector(sel))
+            if self.dismissed.get(key, 0) >= 25:
+                return False  # something keeps coming back; let the step fail with a clear message
+            self.dismissed[key] = self.dismissed.get(key, 0) + 1
+            self.tap_xy(*hit.center)
+            self.settle(1.0)
+            return True
+        return False
+
+    def wait_for(self, sel: dict[str, Any], timeout: float, scroll: bool | None = None) -> Node:
+        """Wait until the element is on screen. Interruptions are dismissed on the way and, when the
+        element is not visible, the main scrollable container is searched (like Espresso scrollTo)."""
+        scroll = self.auto_scroll if scroll is None else scroll
+        start = time.time()
+        deadline = start + timeout
+        scrolled = False
+        nodes: list[Node] = []
         while True:
-            node = self.find(sel)
+            nodes = self.nodes()
+            if self.handle_interruptions(nodes):
+                continue
+            node = self.pick(nodes, sel)
             if node:
                 return node
-            if time.time() >= deadline:
-                raise StepError(f"element not found within {timeout:g}s: {describe_selector(sel)}")
+            now = time.time()
+            if scroll and not scrolled and (now - start >= min(1.5, timeout / 2) or now >= deadline):
+                scrolled = True
+                node = self.scroll_search(sel, nodes=nodes)
+                if node:
+                    return node
+                continue
+            if now >= deadline:
+                how = " (also searched by scrolling)" if scrolled else ""
+                raise StepError(f"element not found within {timeout:g}s{how}: {describe_selector(sel)}"
+                                f" | on screen: {visible_summary(nodes)}")
             time.sleep(0.7)
+
+    # ---------------------------------------------------------------- scrolling
+    def scrollable_container(self, nodes: list[Node]) -> Node | None:
+        cands = [n for n in nodes if n.flag("scrollable") and n.area > 0 and n.package == self.package]
+        if not cands:
+            cands = [n for n in nodes if n.flag("scrollable") and n.area > 0]
+        return max(cands, key=lambda n: n.area) if cands else None
+
+    @staticmethod
+    def fingerprint(nodes: list[Node]) -> str:
+        return hashlib.sha1("\n".join(f"{n.text}|{n.desc}|{n.rid}|{n.bounds}" for n in nodes).encode()).hexdigest()
+
+    def drag(self, x: int, y1: int, y2: int) -> None:
+        """Vertical drag that ends with the finger resting, so the list does not fling past items.
+        Uses `input motionevent` (Android 10+); falls back to a slow `input swipe`."""
+        if self._motionevent_ok is not False:
+            steps = 6
+            moves = "; ".join(f"input motionevent MOVE {x} {y1 + (y2 - y1) * k // steps}" for k in range(1, steps + 1))
+            out = self.adb.shell(f"input motionevent DOWN {x} {y1}; {moves}; sleep 0.25; "
+                                 f"input motionevent MOVE {x} {y2}; input motionevent UP {x} {y2}", check=False)
+            if self._motionevent_ok is None:
+                self._motionevent_ok = "Error" not in out and "Unknown" not in out and "usage" not in out.lower()
+            if self._motionevent_ok:
+                self.settle(0.4)
+                return
+        self.adb.shell(f"input swipe {x} {y1} {x} {y2} 900")
+        self.settle(0.6)
+
+    def drag_container(self, cont: Node, direction: str, fraction: float = 0.5) -> None:
+        """direction 'up' = finger moves up = reveals content further down."""
+        x1, y1, x2, y2 = cont.bounds
+        cx, h = (x1 + x2) // 2, y2 - y1
+        low, high = y1 + int(h * (0.5 + fraction / 2)), y1 + int(h * (0.5 - fraction / 2))
+        if direction == "up":
+            self.drag(cx, low, high)
+        else:
+            self.drag(cx, high, low)
+
+    def scroll_search(self, sel: dict[str, Any], first: str = "up", max_swipes: int = 10,
+                      nodes: list[Node] | None = None, budget: float = 45.0) -> Node | None:
+        nodes = nodes if nodes is not None else self.nodes()
+        node = self.pick(nodes, sel)
+        if node:
+            return node
+        cont = self.scrollable_container(nodes)
+        if cont is None:
+            return None
+        t_end = time.time() + budget
+        order = (first, "down" if first == "up" else "up")
+        for n_dir, direction in enumerate(order):
+            last = self.fingerprint(nodes)
+            limit = max_swipes if n_dir == 0 else max_swipes * 2  # coming back covers the first pass too
+            for _ in range(limit):
+                if time.time() > t_end:
+                    return None
+                self.drag_container(cont, direction)
+                nodes = self.nodes()
+                if self.handle_interruptions(nodes):
+                    nodes = self.nodes()
+                node = self.pick(nodes, sel)
+                if node:
+                    return self.bring_into_view(node, sel)
+                fp = self.fingerprint(nodes)
+                if fp == last:
+                    break  # reached the end in this direction
+                last = fp
+                cont = self.scrollable_container(nodes) or cont
+        return None
+
+    def bring_into_view(self, node: Node, sel: dict[str, Any]) -> Node:
+        """If the element sits at the very edge of the list, move it towards the middle before acting."""
+        cont = self.scrollable_container(self.nodes())
+        if cont is None:
+            return node
+        x1, y1, x2, y2 = cont.bounds
+        h = max(1, y2 - y1)
+        cy = node.center[1]
+        if y1 + h * 0.12 <= cy <= y2 - h * 0.12 and node.bounds[3] - node.bounds[1] > 8:
+            return node
+        delta = cy - (y1 + y2) // 2
+        delta = max(-int(h * 0.4), min(int(h * 0.4), delta))
+        mid = (y1 + y2) // 2
+        self.drag((x1 + x2) // 2, mid + delta // 2, mid - delta // 2)
+        return self.find(sel) or node
 
     def point(self, x: Any, y: Any) -> tuple[int, int]:
         """Pixels, or a fraction of the screen when given as a float in [0, 1] (e.g. 0.5)."""
@@ -373,6 +543,11 @@ class Runner:
         if disable_animations:
             for key in ("window_animation_scale", "transition_animation_scale", "animator_duration_scale"):
                 self.adb.shell(f"settings put global {key} 0", check=False)
+        # A slow CI emulator often shows "Pixel Launcher / System UI isn't responding" over the app.
+        # Hide such dialogs (crashes and ANRs are still detected from logcat); the "dismiss"
+        # watcher taps "Wait" if one shows up anyway.
+        self.adb.shell("settings put global hide_error_dialogs 1", check=False)
+        self.adb.shell("settings put secure anr_show_background 0", check=False)
         self.adb.run("logcat", "-c", check=False)
         self.adb.run("logcat", "-b", "crash", "-c", check=False)
 
@@ -385,27 +560,9 @@ class Runner:
         if "No activities found" in out or "monkey aborted" in out:
             raise StepError(f"cannot launch {self.package}: {out.strip()}")
         self.settle(2.5)
-        if self.auto_allow_permissions:
-            self.allow_permission_dialogs()
-
-    def allow_permission_dialogs(self, rounds: int = 3) -> None:
-        """Tap 'Allow' on runtime-permission dialogs that cover the app right after launch."""
-        for _ in range(rounds):
-            if "permissioncontroller" not in self.adb.foreground_package():
-                return
-            try:
-                nodes = self.nodes()
-            except StepError:
-                return
-            ids = ("permission_allow_button", "permission_allow_foreground_only_button", "permission_allow_one_time_button")
-            target = next((n for i in ids for n in nodes if n.rid.endswith(":id/" + i)), None)
-            if target is None:
-                target = next((n for n in nodes if n.flag("clickable") and n.text.strip().lower() in ("allow", "אישור", "התר", "לאפשר")), None)
-            if target is None:
-                return
-            self.report.warnings.append("auto-allowed a runtime permission dialog after launch")
-            self.tap_xy(*target.center)
-            self.settle(1.0)
+        for _ in range(3):  # permission / consent dialogs right after launch
+            if not self.handle_interruptions():
+                break
 
     def settle(self, seconds: float = 1.0) -> None:
         time.sleep(seconds)
@@ -413,9 +570,7 @@ class Runner:
     # ---------------------------------------------------------------- scenario
     def run_step(self, i: int, step: dict[str, Any]) -> StepResult:
         action = str(step.get("action", "")).lower()
-        detail = step.get("note") or describe_selector(step) or ", ".join(
-            f"{k}={v!r}" for k, v in step.items() if k not in ("action", "optional", "screenshot")
-        )
+        detail = step_detail(step)
         t0 = time.time()
         res = StepResult(i, action, str(detail), "passed", 0.0)
         try:
@@ -454,7 +609,7 @@ class Runner:
         elif action in ("wait", "sleep"):
             time.sleep(float(s.get("seconds", 1)))
         elif action == "wait_for":
-            self.wait_for(s, timeout)
+            self.wait_for(s, timeout, scroll=s.get("scroll"))
         elif action == "wait_gone":
             deadline = time.time() + timeout
             while self.find(s):
@@ -463,7 +618,7 @@ class Runner:
                 time.sleep(0.7)
         elif action in ("tap", "click", "long_press", "double_tap"):
             if has_selector(s):
-                x, y = self.wait_for(s, timeout).center
+                x, y = self.wait_for(s, timeout, scroll=s.get("scroll")).center
             elif "x" in s and "y" in s:
                 x, y = self.point(s["x"], s["y"])
             else:
@@ -479,7 +634,7 @@ class Runner:
             self.settle(float(s.get("settle", 1.0)))
         elif action == "type":
             if has_selector(s):
-                self.tap_xy(*self.wait_for(s, timeout).center)
+                self.tap_xy(*self.wait_for(s, timeout, scroll=s.get("scroll")).center)
                 self.settle(0.5)
             if s.get("clear"):
                 self.adb.shell("input keyevent 123")  # MOVE_END
@@ -505,16 +660,12 @@ class Runner:
             self.swipe(s)
         elif action == "scroll_to":
             sel = {k: s[k] for k in SELECTOR_KEYS + ("exact", "index") if k in s}
-            for _ in range(int(s.get("max_swipes", 8))):
-                if self.find(sel):
-                    return
-                self.swipe({"direction": s.get("direction", "up")})
-            if not self.find(sel):
-                raise StepError(f"not found after scrolling: {describe_selector(sel)}")
+            if not self.scroll_search(sel, first=str(s.get("direction", "up")), max_swipes=int(s.get("max_swipes", 10))):
+                raise StepError(f"not found after scrolling: {describe_selector(sel)} | on screen: {visible_summary(self.nodes())}")
         elif action == "screenshot":
             self._last_named = self.shot(str(s.get("name", "screenshot")))
         elif action in ("assert_text", "assert_visible"):
-            self.wait_for(s, float(s.get("timeout", 5)))
+            self.wait_for(s, float(s.get("timeout", 5)), scroll=s.get("scroll"))
         elif action in ("assert_not_visible", "assert_no_text"):
             time.sleep(float(s.get("delay", 0.5)))
             if self.find(s):
@@ -727,7 +878,7 @@ def write_reports(r: Report, out: Path, logcat: str) -> None:
     }
     (out / "report.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    icon = {"passed": "✅", "failed": "❌", "skipped": "⚠️"}
+    icon = {"passed": "✅", "failed": "❌", "skipped": "⚠️", "blocked": "⏭️"}
     md = [f"# UI test — {r.app} ({r.mode})", "",
           f"**Result:** {'✅ PASSED' if r.passed else '❌ FAILED'}  ",
           f"**Package:** `{r.package}`  ",
@@ -870,21 +1021,54 @@ def main(argv: list[str] | None = None) -> int:
     if args.scenario:
         runner.scenario_dir = args.scenario.resolve().parent
     runner.auto_allow_permissions = bool(scenario.get("auto_allow_permissions", True))
+    runner.auto_scroll = bool(scenario.get("auto_scroll", True))
+    if not runner.auto_allow_permissions:
+        runner.dismissers = [d for d in runner.dismissers if d.get("id") not in PERMISSION_DISMISS_IDS]
+    extra = scenario.get("dismiss", [])
+    if isinstance(extra, dict):
+        extra = [extra]
+    runner.dismissers.extend(d for d in extra if isinstance(d, dict) and has_selector(d))
     runner.prepare_device(disable_animations=scenario.get("disable_animations", True))
     runner.collect_device_info()
 
     try:
         steps = scenario.get("steps", [])
+        stop_on_failure = scenario.get("stop_on_failure", True)
+        # After a failure the rest of the current section is not run (no cascade of errors).
+        # Steps before the first "section" are setup: if setup fails, nothing after it runs.
+        # A section with "critical": true behaves the same way.
+        blocked_by = 0
+        critical = True
         for i, step in enumerate(steps, 1):
+            action = str(step.get("action", "")).lower()
+            if action == "section":
+                name = str(step.get("name", ""))
+                if blocked_by and critical:
+                    runner.report.steps.append(StepResult(i, "section", name, "blocked", 0,
+                                                          f"not run: setup/critical step {blocked_by} failed"))
+                    continue
+                blocked_by = 0
+                critical = bool(step.get("critical", False))
+                runner.report.steps.append(StepResult(i, "section", name, "passed", 0))
+                print(f"--- section: {name}", flush=True)
+                continue
+            if blocked_by:
+                runner.report.steps.append(StepResult(i, action, step_detail(step), "blocked", 0,
+                                                      f"not run: step {blocked_by} failed"))
+                continue
             res = runner.run_step(i, step)
             runner.report.steps.append(res)
             mark = {"passed": "ok", "failed": "FAIL", "skipped": "skip"}[res.status]
             print(f"[{mark}] {i:02d} {res.action} {res.detail} {res.error}".rstrip(), flush=True)
             if runner.report.crashes:
-                print("App crashed — stopping scenario.", flush=True)
+                print("App crashed — remaining steps are not run.", flush=True)
+                blocked_by = i
+                for j, rest in enumerate(steps[i:], i + 1):
+                    runner.report.steps.append(StepResult(j, str(rest.get("action", "")), step_detail(rest),
+                                                          "blocked", 0, f"not run: app crashed at step {i}"))
                 break
-            if res.status == "failed" and scenario.get("stop_on_failure", True):
-                break
+            if res.status == "failed" and stop_on_failure:
+                blocked_by = i
         if args.explore and not runner.report.crashes:
             if not steps and not args.no_launch:
                 runner.launch()
@@ -896,11 +1080,19 @@ def main(argv: list[str] | None = None) -> int:
         runner.report.warnings.append(f"aborted: {exc}")
         runner.report.steps.append(StepResult(len(runner.report.steps) + 1, "abort", "", "failed", 0, str(exc)))
     finally:
+        for what, count in runner.dismissed.items():
+            runner.report.warnings.append(f"auto-dismissed {what} ×{count}")
         runner.check_crash()
         logcat = adb.run("logcat", "-d", "-v", "threadtime", check=False, timeout=60)
         write_reports(runner.report, args.out, logcat)
 
     r = runner.report
+    failed = [x for x in r.steps if x.status == "failed"]
+    blocked = sum(1 for x in r.steps if x.status == "blocked")
+    if failed:
+        print(f"First failure: step {failed[0].index} {failed[0].action} {failed[0].detail} — {failed[0].error}")
+    if blocked:
+        print(f"{blocked} later steps were not run because of the failure.")
     print(f"\nResult: {'PASSED' if r.passed else 'FAILED'} — {len(r.steps)} steps, "
           f"{len(list((args.out / 'screenshots').glob('*.png')))} screenshots, {len(r.crashes)} crashes")
     return 0 if r.passed else 1

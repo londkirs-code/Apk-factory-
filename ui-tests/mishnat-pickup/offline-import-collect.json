@@ -171,5 +171,12 @@
       "action": "screenshot",
       "name": "one-returned"
     }
+  ],
+  "dismiss": [
+    {
+      "text": "הבנתי ומסכים",
+      "exact": true,
+      "note": "disclaimer shown on every launch (2.24+)"
+    }
   ]
 }

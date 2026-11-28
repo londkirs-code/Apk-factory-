@@ -85,8 +85,8 @@ scenarios_for() {
 {
   echo "# UI test results"
   echo
-  echo "| App | Run | Result | Steps | Screenshots | Crashes |"
-  echo "|---|---|---|---|---|---|"
+  echo "| App | Run | Result | First failure | Screenshots |"
+  echo "|---|---|---|---|---|"
 } > "$SUMMARY"
 
 run_driver() {
@@ -103,14 +103,29 @@ run_driver() {
     APP_PACKAGE="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["package"])' "$out/report.json" 2>/dev/null || true)"
   fi
   if [[ -f "$out/report.json" ]]; then
-    python3 - "$out/report.json" "$app" "$name" >> "$SUMMARY" <<'PY'
+    python3 - "$out/report.json" "$app" "$name" "$SUMMARY" <<'PY'
 import json, sys
 r = json.load(open(sys.argv[1], encoding="utf-8"))
+app, name, summary = sys.argv[2], sys.argv[3], sys.argv[4]
+failed = [s for s in r["steps"] if s["status"] == "failed"]
+blocked = sum(1 for s in r["steps"] if s["status"] == "blocked")
+first = failed[0] if failed else None
+why = ""
+if r["crashes"]:
+    why = "app crashed: " + r["crashes"][0].splitlines()[0][:160]
+elif first:
+    why = f"step {first['index']} {first['action']} {first['detail']}: {first['error']}"[:300]
 res = "✅ passed" if r["passed"] else "❌ failed"
-print(f"| {sys.argv[2]} | [{sys.argv[3]}]({sys.argv[2]}/{sys.argv[3]}/report.md) | {res} | {len(r['steps'])} | {len(r['screenshots'])} | {len(r['crashes'])} |")
+cell = why.replace("|", "/") + (f" ({blocked} later steps not run)" if blocked else "")
+with open(summary, "a", encoding="utf-8") as fh:
+    fh.write(f"| {app} | [{name}]({app}/{name}/report.md) | {res} | {cell or '–'} | {len(r['screenshots'])} |\n")
+if not r["passed"]:
+    # One annotation per failed scenario, pointing at the root failure (not one per blocked step).
+    msg = why.replace("%", "%25").replace("\r", "").replace("\n", " ")
+    print(f"::error title=UI test failed: {app}/{name}::{msg}")
 PY
   else
-    echo "| $app | $name | ❌ setup error (exit $rc) | – | – | – |" >> "$SUMMARY"
+    echo "| $app | $name | ❌ setup error (exit $rc) | $(head -c 200 "$out/setup-error.txt" 2>/dev/null | tr '|\n' '/ ') | – |" >> "$SUMMARY"
   fi
   [[ $rc -eq 0 ]] || STATUS=failed
 }
@@ -121,7 +136,7 @@ for app in ${UI_APPS:-}; do
   fi
   if ! APK="$(resolve_apk "$app")"; then
     echo "::error::No APK found for $app (looked in build artifact, downloads/$app/, downloads/$app.apk)"
-    echo "| $app | – | ❌ APK not found | – | – | – |" >> "$SUMMARY"
+    echo "| $app | – | ❌ APK not found | – | – |" >> "$SUMMARY"
     STATUS=failed; continue
   fi
   echo "APK for $app: $APK"
@@ -132,7 +147,7 @@ for app in ${UI_APPS:-}; do
     scenario)
       if [[ ${#SCENARIOS[@]} -eq 0 ]]; then
         echo "::error::No scenario for $app (expected apps/$app/ui-tests/*.json or ui-tests/$app/*.json)"
-        echo "| $app | – | ❌ no scenario | – | – | – |" >> "$SUMMARY"
+        echo "| $app | – | ❌ no scenario | – | – |" >> "$SUMMARY"
         STATUS=failed; continue
       fi ;;
   esac
