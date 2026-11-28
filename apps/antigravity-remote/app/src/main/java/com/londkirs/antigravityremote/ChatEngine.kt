@@ -89,7 +89,9 @@ object ChatEngine {
             val agentRows = r.items.filter { it.kind == ChatItem.AGENT || it.kind == ChatItem.MEDIA }
             if (r.agentCount > c.agentCount) {
                 fresh = agentRows.drop(c.agentCount)
-                c.updated = System.currentTimeMillis()
+                // Order by when the message was written (keeps imported history in its real place).
+                val at = fresh.lastOrNull()?.millis?.takeIf { it > 0 } ?: System.currentTimeMillis()
+                c.updated = maxOf(c.updated, at)
             }
             if (c.seenCount > r.agentCount) c.seenCount = r.agentCount
             c.agentCount = r.agentCount
@@ -122,11 +124,13 @@ object ChatWatcher {
 
     private fun loop(ctx: Context) {
         HubClient.attach(ctx)
+        var lastSync = 0L
         while (true) {
             var anyActive = false
             try {
                 if (HubClient.isAlive()) {
                     val now = System.currentTimeMillis()
+                    if (now - lastSync > 60_000) { lastSync = now; runCatching { ChatSync.sync(ctx) } }
                     for (c in ChatStore.all(ctx)) {
                         if (c.id == openChatId || !ChatStore.isStarted(ctx, c)) continue
                         val active = c.busy || c.waiting || (c.lastFromMe && !c.replied) || now - c.updated < 5 * 60_000
@@ -262,5 +266,62 @@ class NotifReceiver : BroadcastReceiver() {
                 main.post { pending.finish() }
             }
         }.start()
+    }
+}
+
+/**
+ * Brings every conversation the agent already has on this phone into the chat list: ones started
+ * in the terminal (agy), in the full visual UI, or by an older version of the app.
+ */
+object ChatSync {
+    data class Remote(val cascadeId: String, val title: String, val modified: Long, val steps: Int, val workDir: String)
+    data class Result(val added: Int, val updated: Int, val total: Int)
+
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences("sync", Context.MODE_PRIVATE)
+    private val lock = Any()
+
+    fun dismiss(ctx: Context, cascadeIds: Collection<String>) {
+        val set = prefs(ctx).getStringSet("dismissed", emptySet())!!.toMutableSet()
+        set += cascadeIds
+        prefs(ctx).edit().putStringSet("dismissed", set).apply()
+    }
+
+    fun restoreDismissed(ctx: Context) = prefs(ctx).edit().remove("dismissed").apply()
+
+    /** Blocking. Adds conversations the list does not have yet and refreshes titles. */
+    fun sync(ctx: Context): Result = synchronized(lock) {
+        val remotes = HubClient.allConversations()
+        val dismissed = prefs(ctx).getStringSet("dismissed", emptySet())!!
+        val existing = ChatStore.all(ctx).associateBy { it.cascadeId }
+        val fresh = mutableListOf<Chat>()
+        var updated = 0
+        for (r in remotes) {
+            if (r.cascadeId in dismissed) continue
+            val c = existing[r.cascadeId]
+            if (c == null) {
+                fresh += Chat(UUID.randomUUID().toString(), r.cascadeId, r.title.take(60), "", if (r.modified > 0) r.modified else System.currentTimeMillis())
+                    .apply { if (r.workDir.isNotBlank() && r.workDir != ChatEngine.defaultWorkDir(ctx)) workDir = r.workDir }
+            } else if ((c.title.isBlank() && r.title.isNotBlank()) || (r.modified > c.updated && !c.busy)) {
+                ChatStore.edit(ctx, c.id) {
+                    if (it.title.isBlank()) it.title = r.title.take(60)
+                    if (r.modified > it.updated) it.updated = r.modified
+                }
+                updated++
+            }
+        }
+        if (fresh.isNotEmpty()) {
+            ChatStore.save(ctx, ChatStore.all(ctx) + fresh)
+            fresh.forEach { ChatStore.setStarted(ctx, it) }
+            // Fill previews and the local copy (for search), newest first. History is not "unread".
+            for (c in fresh.sortedByDescending { it.updated }.take(60)) {
+                val r = runCatching { ChatEngine.fetch(ctx, c) }.getOrNull() ?: continue
+                ChatEngine.apply(ctx, c.id, r, viewing = true)
+                ChatStore.edit(ctx, c.id) { ch ->
+                    if (ch.title.isBlank()) ch.title = (r.items.firstOrNull { it.kind == ChatItem.USER }?.text ?: "").lineSequence().first().take(40)
+                    r.items.lastOrNull { it.millis > 0 }?.let { ch.updated = it.millis }
+                }
+            }
+        }
+        Result(fresh.size, updated, remotes.size)
     }
 }

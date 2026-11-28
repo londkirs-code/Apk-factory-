@@ -162,13 +162,33 @@ class MainActivity : BaseActivity() {
                     else -> showBanner(null)
                 }
             }
+            if (alive && auth) syncChats(quiet = true)
+        }.start()
+    }
+
+    /** Brings conversations the agent already has (terminal, visual UI, older app) into the list. */
+    private fun syncChats(quiet: Boolean) {
+        Thread {
+            HubClient.attach(this)
+            if (!HubClient.isAlive()) {
+                if (!quiet) runOnUiThread { snack(tr("הסוכן כבוי. מפעילים אותו ומסנכרנים…", "The agent is off. Starting it and syncing…")); startEngine() }
+                return@Thread
+            }
+            val r = runCatching { ChatSync.sync(this) }
+            runOnUiThread {
+                r.onSuccess { res ->
+                    if (res.added > 0) snack(tr("נוספו ${res.added} שיחות קודמות", "Added ${res.added} earlier chats"))
+                    else if (!quiet) snack(tr("הכול מסונכרן (${res.total} שיחות אצל הסוכן)", "All synced (${res.total} chats on the agent)"))
+                }.onFailure { if (!quiet) snack(tr("הסנכרון נכשל: ", "Sync failed: ") + (it.message ?: "")) }
+                render()
+            }
         }.start()
     }
 
     private fun startEngine() {
         showBanner(tr("מפעיל את הסוכן…", "Starting the agent…"))
         HubClient.ensureRunning(this) { ok ->
-            if (ok) { snack(tr("הסוכן פועל", "The agent is running")); ChatWatcher.start(this); checkEngine() }
+            if (ok) { snack(tr("הסוכן פועל", "The agent is running")); ChatWatcher.start(this); checkEngine(); syncChats(quiet = true) }
             else showBanner(tr("הסוכן לא עלה.", "The agent did not start."), tr("פרטים", "Details")) { startActivity(Intent(this, TerminalActivity::class.java)) }
         }
     }
@@ -449,6 +469,7 @@ class MainActivity : BaseActivity() {
         val m = Menu(this)
         m.item(R.drawable.ic_chat_compose, tr("שיחה חדשה", "New chat")) { newChat() }
         m.item(R.drawable.ic_label, tr("רשימה חדשה", "New list")) { newList(null) }
+        m.item(R.drawable.ic_refresh, tr("סנכרון שיחות קודמות", "Sync earlier chats")) { snack(tr("מסנכרן…", "Syncing…")); syncChats(quiet = false) }
         m.item(R.drawable.ic_select, tr("בחירת שיחות", "Select chats")) {
             visibleChats(ChatStore.all(this)).firstOrNull()?.let { toggle(it.id) } ?: snack(tr("אין שיחות לבחירה", "No chats to select"))
         }

@@ -207,6 +207,37 @@ object HubClient {
         call("SendUserCascadeMessage", req, 120_000)
     }
 
+    /** Every conversation the hub knows (GetAllCascadeTrajectories → trajectorySummaries). */
+    fun allConversations(): List<ChatSync.Remote> {
+        val r = call("GetAllCascadeTrajectories", JSONObject(), 60_000)
+        val out = mutableListOf<ChatSync.Remote>()
+        fun add(id: String, o: JSONObject) {
+            if (id.isBlank()) return
+            val title = o.optString("summary").ifBlank { o.optJSONObject("annotations")?.optString("title").orEmpty() }.trim()
+            val ms = listOf("lastModifiedTime", "lastUserInputTime", "createdTime").map { ts(o.opt(it)) }.firstOrNull { it > 0 } ?: 0L
+            val ws = o.optJSONArray("workspaces")?.optJSONObject(0)?.let { w ->
+                w.optString("workspaceFolderAbsoluteUri").ifBlank { w.optString("uri") }
+            }.orEmpty().removePrefix("file://")
+            out += ChatSync.Remote(id, title, ms, o.optInt("stepCount"), ws)
+        }
+        val m = r.opt("trajectorySummaries")
+        when (m) {
+            is JSONObject -> m.keys().forEach { k -> m.optJSONObject(k)?.let { add(k, it) } }
+            is org.json.JSONArray -> for (i in 0 until m.length()) m.optJSONObject(i)?.let { add(it.optString("cascadeId").ifBlank { it.optString("trajectoryId") }, it) }
+        }
+        return out
+    }
+
+    /** Proto3 JSON timestamp ("2026-11-27T10:00:00.123Z") or {seconds, nanos} → epoch millis. */
+    private fun ts(v: Any?): Long = when (v) {
+        is String -> if (v.length >= 19) runCatching {
+            java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
+                .parse(v.substring(0, 19))?.time ?: 0L
+        }.getOrDefault(0L) else 0L
+        is JSONObject -> v.optLong("seconds") * 1000
+        else -> 0L
+    }
+
     fun steps(cascadeId: String): org.json.JSONArray =
         call("GetCascadeTrajectorySteps", JSONObject().put("cascadeId", cascadeId)).optJSONArray("steps") ?: org.json.JSONArray()
 

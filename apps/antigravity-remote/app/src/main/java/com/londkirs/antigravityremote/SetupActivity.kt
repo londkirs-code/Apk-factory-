@@ -289,6 +289,7 @@ class SetupActivity : BaseActivity() {
                 render(); return@ensureRunning
             }
             ChatWatcher.start(this)
+            Thread { runCatching { ChatSync.sync(this) } }.start()
             Thread {
                 if (runCatching { HubClient.hasValidAuth() }.getOrDefault(false)) { main.post { signState = St.DONE; render() }; return@Thread }
                 main.post { signLabel = tr("נפתח Chrome. בחרו חשבון Google, אשרו, וחזרו לכאן.", "Chrome is opening. Pick a Google account, approve, and come back here."); render() }

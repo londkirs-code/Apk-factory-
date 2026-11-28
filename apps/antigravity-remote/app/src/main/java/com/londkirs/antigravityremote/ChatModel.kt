@@ -141,7 +141,10 @@ object ChatStore {
     fun delete(ctx: Context, id: String) = deleteSelected(ctx, setOf(id))
 
     fun deleteSelected(ctx: Context, ids: Set<String>) {
-        save(ctx, all(ctx).filterNot { it.id in ids })
+        val all = all(ctx)
+        // Remember deleted conversations so the sync with the agent does not bring them back.
+        ChatSync.dismiss(ctx, all.filter { it.id in ids }.map { it.cascadeId })
+        save(ctx, all.filterNot { it.id in ids })
         ids.forEach { ChatCache.delete(ctx, it); MsgMeta.delete(ctx, it) }
     }
 

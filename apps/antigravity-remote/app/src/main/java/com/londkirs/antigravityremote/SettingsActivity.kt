@@ -84,6 +84,10 @@ class SettingsActivity : BaseActivity() {
             startActivity(Intent(this, TemplatesActivity::class.java))
         })
         box.addView(Ui.row(this, R.drawable.ic_star, tr("הודעות מסומנות בכוכב", "Starred messages")) { StarredActivity.open(this, null) })
+        box.addView(Ui.row(this, R.drawable.ic_refresh, tr("סנכרון שיחות", "Sync chats"),
+            tr("מביא את כל השיחות שכבר יש לסוכן, גם מהטרמינל ומהממשק הגרפי", "Brings in every chat the agent already has, also from the terminal and the visual UI")) { sync(false) })
+        box.addView(Ui.row(this, R.drawable.ic_unarchive, tr("החזרת שיחות שנמחקו מהרשימה", "Restore chats removed from the list"),
+            tr("שיחות שמחקתם באפליקציה עדיין שמורות אצל הסוכן", "Chats you deleted in the app are still kept by the agent")) { sync(true) })
 
         box.addView(Ui.sectionTitle(this, tr("התראות", "Notifications")))
         box.addView(Ui.row(this, R.drawable.ic_bell, tr("התראות מהסוכן", "Agent notifications"),
@@ -134,6 +138,22 @@ class SettingsActivity : BaseActivity() {
         box.addView(Ui.sectionTitle(this, tr("אודות", "About")))
         val appVer = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull() ?: "?"
         box.addView(Ui.row(this, R.drawable.ic_info, tr("גרסת האפליקציה", "App version"), appVer))
+    }
+
+    private fun sync(restore: Boolean) {
+        if (restore) ChatSync.restoreDismissed(this)
+        snack(tr("מסנכרן…", "Syncing…"))
+        Thread {
+            HubClient.attach(this)
+            val r = if (HubClient.isAlive()) runCatching { ChatSync.sync(this) } else null
+            runOnUiThread {
+                when {
+                    r == null -> snack(tr("הסוכן כבוי. פתחו שיחה כדי להפעיל אותו ונסו שוב.", "The agent is off. Open a chat to start it, then try again."))
+                    r.isSuccess -> snack(tr("נוספו ${r.getOrNull()!!.added} שיחות · ${r.getOrNull()!!.total} אצל הסוכן", "Added ${r.getOrNull()!!.added} chats · ${r.getOrNull()!!.total} on the agent"))
+                    else -> snack(tr("הסנכרון נכשל: ", "Sync failed: ") + (r.exceptionOrNull()?.message ?: ""))
+                }
+            }
+        }.start()
     }
 
     private fun pickModel() {
