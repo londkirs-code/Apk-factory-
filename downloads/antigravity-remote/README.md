@@ -1,1 +1,1 @@
-APK for antigravity-remote, versionName 4.1, versionCode 15, built from commit e174a6e924b5ea842d91fbd25535da9cea64ddc0.
+APK for antigravity-remote, versionName 4.2, versionCode 16, built from commit 1b2fc1bf35826de77591c790555b8c0ae6e9d5b0.
