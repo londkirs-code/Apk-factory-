@@ -209,17 +209,18 @@ fun CreateScreen(vm: AppViewModel) {
                 ) {
                     Button(
                         onClick = { save(); showShare = true },
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp),
                         enabled = ready,
-                        modifier = Modifier.weight(1.4f).height(54.dp),
+                        modifier = Modifier.weight(1f).height(54.dp),
                     ) {
-                        Icon(Icons.Filled.Share, null); Spacer(Modifier.size(8.dp)); Text("שיתוף ושמירה")
+                        Icon(Icons.Filled.Share, null); Spacer(Modifier.size(8.dp)); Text("שיתוף", maxLines = 1)
                     }
                     OutlinedButton(
                         onClick = { save()?.let { vm.push(Overlay.Display(it)) } },
                         enabled = ready,
                         modifier = Modifier.weight(1f).height(54.dp),
                     ) {
-                        Icon(Icons.Filled.Fullscreen, null); Spacer(Modifier.size(6.dp)); Text("מסך מלא")
+                        Text("מסך מלא", maxLines = 1)
                     }
                     val isSaved = savedFor != null && savedFor == prepared.content
                     FilledTonalButton(
@@ -287,7 +288,9 @@ fun CreateScreen(vm: AppViewModel) {
             }
 
             // Validation feedback
-            val msg = prepared.error ?: (rendered as? Rendered.Failed)?.message?.takeIf { it.isNotEmpty() }
+            // Don't nag before the user has typed anything: the preview already explains what to do.
+            val untouched = state.template.fields.filter { it.required }.all { state.values[it.key].isNullOrBlank() }
+            val msg = if (untouched) null else prepared.error ?: (rendered as? Rendered.Failed)?.message?.takeIf { it.isNotEmpty() }
             AnimatedVisibility(visible = msg != null || prepared.note != null) {
                 StatusBox(error = msg, note = prepared.note)
             }

@@ -203,7 +203,9 @@ object ContentParser {
         val isNumber = text.isNotEmpty() && text.all { it.isDigit() }
         val kind = if (isNumber) ContentKind.NUMBER else ContentKind.TEXT
         val headline = text.lineSequence().firstOrNull().orEmpty().take(80)
-        return ParsedContent(kind, headline, fields, listOf(ContentAction.WebSearch(text.take(200))))
+        // Plain text/numbers: copy & share are offered by the screen; web search only for product-like numbers.
+        val actions = if (isNumber && text.length in 8..14) listOf<ContentAction>(ContentAction.WebSearch(text)) else emptyList()
+        return ParsedContent(kind, headline, fields, actions)
     }
 
     /** Extracts a readable place name from a geo URI query such as "q=31.7,35.2(My%20place)". */
