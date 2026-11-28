@@ -1,0 +1,59 @@
+[ok] 01 launch clear_data=True
+[ok] 02 wait_for text='סורקים כל ברקוד'
+[ok] 03 screenshot name='01-onboarding'
+[ok] 04 tap text='הבא'
+[ok] 05 tap text='הבא'
+[ok] 06 tap text='הבא'
+[ok] 07 wait_for text='אופליין ופרטי לגמרי'
+[ok] 08 screenshot name='02-onboarding-last'
+[ok] 09 tap text='מתחילים'
+[ok] 10 wait seconds=3
+[ok] 11 screenshot name='03-scan'
+[ok] 12 tap text='יצירה'
+[ok] 13 wait_for text='מה תרצו לקודד'
+[ok] 14 screenshot name='04-create'
+[ok] 15 type class='android.widget.EditText'
+[ok] 16 wait seconds=1
+[ok] 17 screenshot name='05-create-typed'
+[ok] 18 scroll_to text='עיצוב והתאמה'
+[ok] 19 tap text='עיצוב והתאמה'
+[ok] 20 wait seconds=1
+[ok] 21 screenshot name='06-design'
+[skip] 22 tap desc='סוג הברקוד' element not found within 10s: desc='סוג הברקוד'
+[ok] 23 wait seconds=1
+[ok] 24 screenshot name='07-type-picker'
+[skip] 25 tap text='אצטק' element not found within 10s: text='אצטק'
+[ok] 26 wait seconds=1
+[ok] 27 screenshot name='08-aztec'
+[skip] 28 tap text='רשת Wi' element not found within 10s: text='רשת Wi'
+[ok] 29 wait seconds=1
+[ok] 30 screenshot name='09-wifi-template'
+[skip] 31 tap text='טקסט' element not found within 10s: text='טקסט'
+[ok] 32 tap text='שיתוף ושמירה'
+[ok] 33 wait seconds=2
+[ok] 34 screenshot name='10-share-sheet'
+[ok] 35 back
+[ok] 36 tap text='היסטוריה'
+[ok] 37 wait seconds=1
+[ok] 38 screenshot name='11-history'
+[ok] 39 tap text='Hello Barcodia'
+[ok] 40 wait seconds=2
+[ok] 41 screenshot name='12-result'
+[ok] 42 back
+[ok] 43 tap text='מדריך'
+[ok] 44 wait seconds=1
+[ok] 45 screenshot name='13-guide'
+[ok] 46 scroll_to text='קוד QR'
+[ok] 47 screenshot name='14-guide-types'
+[ok] 48 tap text='קוד QR'
+[ok] 49 wait seconds=2
+[ok] 50 screenshot name='15-type-info'
+[ok] 51 back
+[ok] 52 tap text='סריקה'
+[skip] 53 tap desc='הגדרות' element not found within 10s: desc='הגדרות'
+[ok] 54 wait seconds=1
+[ok] 55 screenshot name='16-settings'
+[ok] 56 back
+[ok] 57 assert_foreground
+
+Result: PASSED — 57 steps, 17 screenshots, 0 crashes

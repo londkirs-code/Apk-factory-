@@ -1,0 +1,294 @@
+{
+  "app": "barcodia",
+  "package": "com.londkirs.barcodia",
+  "mode": "explore",
+  "passed": true,
+  "device": {
+    "model": "sdk_gphone64_x86_64",
+    "sdk": "33",
+    "release": "13",
+    "abi": "x86_64",
+    "locale": "he-IL",
+    "screen": "1080x2400"
+  },
+  "duration_seconds": 112.9,
+  "crashes": [],
+  "warnings": [
+    "explore: 10 distinct screens, 22 elements tapped, 0 relaunches, 106s"
+  ],
+  "screens": [
+    {
+      "signature": "c2d9108594c8",
+      "screenshot": "screenshots/001-screen-1.png",
+      "found_at_action": "0"
+    },
+    {
+      "signature": "eddd877defd6",
+      "screenshot": "screenshots/002-screen-2.png",
+      "found_at_action": "1"
+    },
+    {
+      "signature": "2b16dfc11d22",
+      "screenshot": "screenshots/003-screen-3.png",
+      "found_at_action": "3"
+    },
+    {
+      "signature": "fdefbb8e76b9",
+      "screenshot": "screenshots/004-screen-4.png",
+      "found_at_action": "4"
+    },
+    {
+      "signature": "572d5245cd69",
+      "screenshot": "screenshots/005-screen-5.png",
+      "found_at_action": "6"
+    },
+    {
+      "signature": "e9660e77f4ba",
+      "screenshot": "screenshots/006-screen-6.png",
+      "found_at_action": "7"
+    },
+    {
+      "signature": "acc70cfe56bd",
+      "screenshot": "screenshots/008-screen-7.png",
+      "found_at_action": "10"
+    },
+    {
+      "signature": "8986ccc48d4b",
+      "screenshot": "screenshots/009-screen-8.png",
+      "found_at_action": "12"
+    },
+    {
+      "signature": "1664afdd7dd8",
+      "screenshot": "screenshots/010-screen-9.png",
+      "found_at_action": "13"
+    },
+    {
+      "signature": "0e76c142b305",
+      "screenshot": "screenshots/011-screen-10.png",
+      "found_at_action": "21"
+    }
+  ],
+  "steps": [
+    {
+      "index": 1,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.25,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 2,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.25,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 3,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.25,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 4,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.25,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 5,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.24,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 6,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.25,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 7,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.25,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 8,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.31,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 9,
+      "action": "explore",
+      "detail": "left app to android",
+      "status": "passed",
+      "seconds": 0,
+      "error": "",
+      "screenshot": "screenshots/007-left-app-to-android.png"
+    },
+    {
+      "index": 10,
+      "action": "explore-tap",
+      "detail": "EditText",
+      "status": "passed",
+      "seconds": 1.25,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 11,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.25,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 12,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.25,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 13,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.26,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 14,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.25,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 15,
+      "action": "explore-tap",
+      "detail": "EditText",
+      "status": "passed",
+      "seconds": 1.26,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 16,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.28,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 17,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.25,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 18,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.25,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 19,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.25,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 20,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.28,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 21,
+      "action": "explore-tap",
+      "detail": "ט",
+      "status": "passed",
+      "seconds": 1.29,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 22,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.25,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 23,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.25,
+      "error": "",
+      "screenshot": ""
+    }
+  ],
+  "screenshots": [
+    "001-screen-1.png",
+    "002-screen-2.png",
+    "003-screen-3.png",
+    "004-screen-4.png",
+    "005-screen-5.png",
+    "006-screen-6.png",
+    "007-left-app-to-android.png",
+    "008-screen-7.png",
+    "009-screen-8.png",
+    "010-screen-9.png",
+    "011-screen-10.png",
+    "012-final.png"
+  ]
+}
