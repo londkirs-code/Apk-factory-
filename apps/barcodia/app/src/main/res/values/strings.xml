@@ -17,4 +17,6 @@
     <string name="w_create">יצירת ברקוד</string>
     <string name="w_history">היסטוריה</string>
     <string name="w_empty">סמנו ברקוד בכוכב ⭐ כדי שיופיע כאן — מוכן לסריקה מהמסך</string>
+    <string name="widget_icon_label">ברקוד אופליין — סריקה</string>
+    <string name="widget_icon_desc">ריבוע אחד שפותח ישר את המצלמה לסריקה</string>
 </resources>

@@ -31,6 +31,20 @@
     },
     {
       "action": "wait",
+      "seconds": 2
+    },
+    {
+      "action": "tap",
+      "text": "While using the app",
+      "optional": true
+    },
+    {
+      "action": "tap",
+      "text": "בזמן השימוש",
+      "optional": true
+    },
+    {
+      "action": "wait",
       "seconds": 3
     },
     {

@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.QrCode2
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material.icons.filled.BurstMode
 import androidx.compose.material.icons.filled.ContentCopy
@@ -251,12 +252,20 @@ private fun QuickAccessGroup(vm: AppViewModel) {
     var help by remember { mutableStateOf<String?>(null) }
     val pinSupported = remember { WidgetUpdater.canPin(context) }
     Group {
-        ActionRow(Icons.Filled.Widgets, "וידג'ט סריקה למסך הבית", "כפתור סריקה גדול, סריקה מתמונה, יצירה והיסטוריה") {
-            if (!(pinSupported && WidgetUpdater.requestPin(context, favorite = false))) help = WIDGET_HELP
+        ActionRow(Icons.Filled.QrCodeScanner, "קיצור דרך לסריקה", "סמל אחד במסך הבית שפותח ישר את המצלמה") {
+            if (!WidgetUpdater.requestScanShortcut(context)) help = SHORTCUT_HELP
+        }
+        Divider()
+        ActionRow(Icons.Filled.Widgets, "וידג'ט סריקה קטן", "ריבוע אחד (1×1) עם כפתור סריקה") {
+            if (!(pinSupported && WidgetUpdater.requestPin(context, WidgetUpdater.Kind.ICON))) help = WIDGET_HELP
+        }
+        Divider()
+        ActionRow(Icons.Filled.Widgets, "וידג'ט פעולות מהירות", "כפתור סריקה גדול, סריקה מתמונה, יצירה והיסטוריה") {
+            if (!(pinSupported && WidgetUpdater.requestPin(context, WidgetUpdater.Kind.QUICK))) help = WIDGET_HELP
         }
         Divider()
         ActionRow(Icons.Filled.QrCode2, "וידג'ט ברקוד מועדף", "מציג ברקוד מוכן לסריקה, למשל Wi‑Fi לאורחים") {
-            if (!(pinSupported && WidgetUpdater.requestPin(context, favorite = true))) help = WIDGET_HELP
+            if (!(pinSupported && WidgetUpdater.requestPin(context, WidgetUpdater.Kind.FAVORITE))) help = WIDGET_HELP
         }
         Divider()
         ActionRow(Icons.Filled.Notifications, "כפתור סריקה במרכז ההתראות", "פותח את המצלמה ישר מהווילון העליון") {
@@ -269,6 +278,9 @@ private fun QuickAccessGroup(vm: AppViewModel) {
 
 private const val WIDGET_HELP =
     "לחיצה ארוכה על אזור ריק במסך הבית › וידג'טים › ברקוד אופליין › גוררים את הווידג'ט אל המסך."
+
+private const val SHORTCUT_HELP =
+    "לחיצה ארוכה על סמל האפליקציה במסך הבית › גוררים את \"סריקה\" מהתפריט שנפתח אל מסך הבית."
 
 private const val TILE_HELP =
     "מושכים את מרכז ההתראות למטה פעמיים › לוחצים על סמל העיפרון (עריכה) › גוררים את \"סריקת ברקוד\" לאזור הכפתורים."
