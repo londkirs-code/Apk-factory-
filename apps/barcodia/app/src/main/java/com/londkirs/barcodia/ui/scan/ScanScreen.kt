@@ -21,6 +21,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -421,18 +423,35 @@ private fun LabeledRoundButton(
     onClick: () -> Unit,
 ) {
     val size = if (big) 68.dp else 56.dp
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        IconButton(
-            onClick = onClick,
-            enabled = enabled,
-            modifier = Modifier.size(size).semantics { stateDescription = if (selected) "פעיל" else "כבוי" },
-            colors = IconButtonDefaults.iconButtonColors(
-                containerColor = if (selected) Color.White else Color.Black.copy(alpha = 0.5f),
-                contentColor = if (selected) Color.Black else Color.White,
-                disabledContainerColor = Color.Black.copy(alpha = 0.3f),
-                disabledContentColor = Color.White.copy(alpha = 0.35f),
+    // The whole control (circle + label) is one large touch target.
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) { stateDescription = if (selected) "פעיל" else "כבוי" }
+            .padding(horizontal = 6.dp, vertical = 4.dp),
+    ) {
+        Box(
+            Modifier.size(size).clip(CircleShape).background(
+                when {
+                    !enabled -> Color.Black.copy(alpha = 0.3f)
+                    selected -> Color.White
+                    else -> Color.Black.copy(alpha = 0.5f)
+                },
             ),
-        ) { Icon(icon, contentDescription = label, modifier = Modifier.size(if (big) 32.dp else 26.dp)) }
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                icon, contentDescription = null,
+                tint = when {
+                    !enabled -> Color.White.copy(alpha = 0.35f)
+                    selected -> Color.Black
+                    else -> Color.White
+                },
+                modifier = Modifier.size(if (big) 32.dp else 26.dp),
+            )
+        }
         Spacer(Modifier.height(4.dp))
         Text(label, color = Color.White, style = MaterialTheme.typography.labelSmall)
     }
