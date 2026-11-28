@@ -1,0 +1,215 @@
+{
+  "app": "barcodia",
+  "package": "com.londkirs.barcodia",
+  "mode": "scenario",
+  "passed": false,
+  "device": {
+    "model": "sdk_gphone64_x86_64",
+    "sdk": "33",
+    "release": "13",
+    "abi": "x86_64",
+    "locale": "",
+    "screen": "1080x2400"
+  },
+  "duration_seconds": 146.1,
+  "crashes": [],
+  "warnings": [],
+  "screens": [],
+  "steps": [
+    {
+      "index": 1,
+      "action": "launch",
+      "detail": "clear_data=True",
+      "status": "passed",
+      "seconds": 5.2,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 2,
+      "action": "wait",
+      "detail": "seconds=3",
+      "status": "passed",
+      "seconds": 3.14,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 3,
+      "action": "tap",
+      "detail": "text='Close app'",
+      "status": "skipped",
+      "seconds": 11.58,
+      "error": "element not found within 10s: text='Close app'",
+      "screenshot": ""
+    },
+    {
+      "index": 4,
+      "action": "tap",
+      "detail": "text='Wait'",
+      "status": "skipped",
+      "seconds": 11.23,
+      "error": "element not found within 10s: text='Wait'",
+      "screenshot": ""
+    },
+    {
+      "index": 5,
+      "action": "tap",
+      "detail": "text='דילוג'",
+      "status": "passed",
+      "seconds": 3.44,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 6,
+      "action": "wait",
+      "detail": "seconds=2",
+      "status": "passed",
+      "seconds": 2.09,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 7,
+      "action": "tap",
+      "detail": "text='While using the app'",
+      "status": "passed",
+      "seconds": 3.47,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 8,
+      "action": "tap",
+      "detail": "text='בזמן השימוש'",
+      "status": "skipped",
+      "seconds": 10.93,
+      "error": "element not found within 10s: text='בזמן השימוש'",
+      "screenshot": ""
+    },
+    {
+      "index": 9,
+      "action": "wait",
+      "detail": "seconds=3",
+      "status": "passed",
+      "seconds": 3.04,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 10,
+      "action": "push",
+      "detail": "src='fixtures/qr-photo.jpg'",
+      "status": "passed",
+      "seconds": 3.64,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 11,
+      "action": "wait",
+      "detail": "seconds=2",
+      "status": "passed",
+      "seconds": 2.04,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 12,
+      "action": "screenshot",
+      "detail": "name='01-scanner'",
+      "status": "passed",
+      "seconds": 2.21,
+      "error": "",
+      "screenshot": "screenshots/001-01-scanner.png"
+    },
+    {
+      "index": 13,
+      "action": "tap",
+      "detail": "text='Close app'",
+      "status": "skipped",
+      "seconds": 12.55,
+      "error": "element not found within 10s: text='Close app'",
+      "screenshot": ""
+    },
+    {
+      "index": 14,
+      "action": "tap",
+      "detail": "text='Wait'",
+      "status": "skipped",
+      "seconds": 10.1,
+      "error": "element not found within 10s: text='Wait'",
+      "screenshot": ""
+    },
+    {
+      "index": 15,
+      "action": "tap",
+      "detail": "text='מתמונה'",
+      "status": "passed",
+      "seconds": 3.16,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 16,
+      "action": "wait",
+      "detail": "seconds=4",
+      "status": "passed",
+      "seconds": 4.12,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 17,
+      "action": "screenshot",
+      "detail": "name='02-picker'",
+      "status": "passed",
+      "seconds": 2.98,
+      "error": "",
+      "screenshot": "screenshots/002-02-picker.png"
+    },
+    {
+      "index": 18,
+      "action": "dump",
+      "detail": "",
+      "status": "passed",
+      "seconds": 1.96,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 19,
+      "action": "tap",
+      "detail": "desc='Photo taken'",
+      "status": "skipped",
+      "seconds": 12.54,
+      "error": "element not found within 10s: desc='Photo taken'",
+      "screenshot": ""
+    },
+    {
+      "index": 20,
+      "action": "wait_for",
+      "detail": "text='Hello image scan'",
+      "status": "failed",
+      "seconds": 30.97,
+      "error": "element not found within 30s: text='Hello image scan'",
+      "screenshot": "screenshots/003-step20-wait_for-FAILED.png"
+    },
+    {
+      "index": 21,
+      "action": "screenshot",
+      "detail": "name='03-result'",
+      "status": "passed",
+      "seconds": 2.47,
+      "error": "",
+      "screenshot": "screenshots/004-03-result.png"
+    }
+  ],
+  "screenshots": [
+    "001-01-scanner.png",
+    "002-02-picker.png",
+    "003-step20-wait_for-FAILED.png",
+    "004-03-result.png"
+  ]
+}
