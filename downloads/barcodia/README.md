@@ -1,1 +1,1 @@
-APK for barcodia, versionName 1.0, versionCode 6, built from commit 11389c5961e50bb55d17f40cd3bbe65224804b4d.
+APK for barcodia, versionName 1.0, versionCode 7, built from commit 5290df43095ca46ae2b4d126a5e9f8fe9ef23fe3.
