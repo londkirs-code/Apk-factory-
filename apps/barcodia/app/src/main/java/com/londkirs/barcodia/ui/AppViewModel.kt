@@ -159,20 +159,25 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------------- creator ----------------
 
+    /** Values typed into each template, so switching templates never loses work. */
+    private val templateMemory = HashMap<ContentTemplate, Map<String, String>>()
+
     fun setTemplate(t: ContentTemplate) {
+        if (t == creator.template) return
+        val prev = creator.template
         val keep = creator.values
-        val defaults = ContentTemplate.defaults(t)
-        val values = defaults.mapValues { (k, d) -> keep[k]?.takeIf { it.isNotEmpty() && t == creator.template } ?: d }
+        templateMemory[prev] = keep
+        var values = templateMemory[t] ?: ContentTemplate.defaults(t)
+        // Carry the free text between the "text" and "number" templates.
+        if (t == ContentTemplate.TEXT && prev == ContentTemplate.NUMBER && !keep["value"].isNullOrBlank()) {
+            values = values + ("text" to keep["value"].orEmpty())
+        } else if (t == ContentTemplate.NUMBER && prev == ContentTemplate.TEXT && !keep["text"].isNullOrBlank()) {
+            values = values + ("value" to keep["text"].orEmpty().trim())
+        }
         var type = creator.type
         if (t.matrixOnly && type.category == BarcodeCategory.LINEAR) type = BarcodeType.QR_CODE
         if (t == ContentTemplate.NUMBER && type.category != BarcodeCategory.LINEAR) type = BarcodeType.CODE_128
-        // Carry the free text between the "text" and "number" templates.
-        val carried = when {
-            t == ContentTemplate.TEXT && creator.template == ContentTemplate.NUMBER -> values + ("text" to (keep["value"] ?: ""))
-            t == ContentTemplate.NUMBER && creator.template == ContentTemplate.TEXT -> values + ("value" to (keep["text"] ?: "").trim())
-            else -> values
-        }
-        creator = creator.copy(template = t, type = type, values = carried)
+        creator = creator.copy(template = t, type = type, values = values)
     }
 
     fun setType(type: BarcodeType) {
@@ -200,6 +205,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun resetCreator() {
+        templateMemory.clear()
         creator = CreatorState(style = creator.style)
     }
 

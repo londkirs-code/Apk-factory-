@@ -192,7 +192,8 @@
     },
     {
       "action": "tap",
-      "text": "שיתוף ושמירה",
+      "text": "שיתוף",
+      "exact": true,
       "optional": true
     },
     {
