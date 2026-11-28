@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_quick_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:gravity="center_vertical"
+    android:layoutDirection="rtl"
+    android:orientation="horizontal"
+    android:padding="10dp">
+
+    <LinearLayout
+        android:id="@+id/w_scan"
+        android:layout_width="0dp"
+        android:layout_height="56dp"
+        android:layout_weight="1"
+        android:background="@drawable/widget_pill"
+        android:contentDescription="@string/w_scan"
+        android:gravity="center"
+        android:orientation="horizontal">
+        <ImageView
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_w_scan" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:text="@string/w_scan"
+            android:textColor="#FFFFFFFF"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/w_gallery"
+        android:layout_width="52dp"
+        android:layout_height="52dp"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/widget_circle"
+        android:contentDescription="@string/w_gallery"
+        android:padding="14dp"
+        android:src="@drawable/ic_w_gallery" />
+
+    <ImageView
+        android:id="@+id/w_create"
+        android:layout_width="52dp"
+        android:layout_height="52dp"
+        android:layout_marginStart="6dp"
+        android:background="@drawable/widget_circle"
+        android:contentDescription="@string/w_create"
+        android:padding="14dp"
+        android:src="@drawable/ic_w_create" />
+
+    <ImageView
+        android:id="@+id/w_history"
+        android:layout_width="52dp"
+        android:layout_height="52dp"
+        android:layout_marginStart="6dp"
+        android:background="@drawable/widget_circle"
+        android:contentDescription="@string/w_history"
+        android:padding="14dp"
+        android:src="@drawable/ic_w_history" />
+</LinearLayout>

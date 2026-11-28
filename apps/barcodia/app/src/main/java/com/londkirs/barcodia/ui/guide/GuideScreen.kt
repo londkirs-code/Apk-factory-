@@ -18,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AddCircle
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.BurstMode
 import androidx.compose.material.icons.filled.CenterFocusStrong
 import androidx.compose.material.icons.filled.ExpandLess
@@ -67,6 +68,7 @@ private data class Step(val icon: ImageVector, val title: String, val text: Stri
 
 private val steps = listOf(
     Step(Icons.Filled.QrCodeScanner, "סריקה", "פתחו את לשונית \"סריקה\" וכוונו את המצלמה לברקוד. אין צורך ללחוץ — הזיהוי אוטומטי, ותקבלו רטט קצר כשהקוד נקרא."),
+    Step(Icons.Filled.Bolt, "סריקה מכל מקום", "ברקודיה נפתחת ישר למצלמה. אפשר גם לסרוק מהווידג'ט במסך הבית, מכפתור \"סריקת ברקוד\" במרכז ההתראות, או בלחיצה ארוכה על סמל האפליקציה. מוסיפים אותם בהגדרות › גישה מהירה."),
     Step(Icons.Filled.PhotoLibrary, "סריקה מתמונה", "יש לכם צילום מסך או תמונה עם ברקוד? הקישו \"מתמונה\" ובחרו אותה. אפשר גם לשתף תמונה מכל אפליקציה אחרת אל ברקודיה."),
     Step(Icons.Filled.BurstMode, "סריקה רציפה", "צריכים לסרוק הרבה פריטים? הפעילו \"רציפה\". כל ברקוד חדש נאסף לרשימה, ובסוף אפשר להעתיק, לשתף או לייצא את כולם."),
     Step(Icons.Filled.AddCircle, "יצירה", "בלשונית \"יצירה\" בוחרים מה לקודד (קישור, Wi‑Fi, איש קשר ועוד), בוחרים סוג ברקוד וממלאים את הפרטים. התצוגה המקדימה מתעדכנת מיד."),

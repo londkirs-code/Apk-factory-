@@ -71,7 +71,12 @@ class MainActivity : ComponentActivity() {
                     if (text.isNotEmpty()) vm.editInCreator(text, null)
                 }
             }
-            ACTION_SCAN -> { vm.overlays.clear(); vm.tab = Tab.SCAN }
+            ACTION_SCAN -> vm.openScanner()
+            ACTION_SCAN_IMAGE -> vm.openScanner(fromGallery = true)
+            ACTION_SHOW_CODE -> {
+                val id = intent.getLongExtra(EXTRA_ITEM_ID, -1L)
+                if (id > 0) vm.showItemWhenLoaded(id) else { vm.overlays.clear(); vm.tab = Tab.CREATE }
+            }
             ACTION_CREATE -> { vm.overlays.clear(); vm.tab = Tab.CREATE }
             ACTION_HISTORY -> { vm.overlays.clear(); vm.tab = Tab.HISTORY }
         }
@@ -81,5 +86,8 @@ class MainActivity : ComponentActivity() {
         const val ACTION_SCAN = "com.londkirs.barcodia.SCAN"
         const val ACTION_CREATE = "com.londkirs.barcodia.CREATE"
         const val ACTION_HISTORY = "com.londkirs.barcodia.HISTORY"
+        const val ACTION_SCAN_IMAGE = "com.londkirs.barcodia.SCAN_IMAGE"
+        const val ACTION_SHOW_CODE = "com.londkirs.barcodia.SHOW_CODE"
+        const val EXTRA_ITEM_ID = "item_id"
     }
 }

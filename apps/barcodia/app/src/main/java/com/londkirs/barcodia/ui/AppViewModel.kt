@@ -20,6 +20,7 @@ import com.londkirs.barcodia.model.BarcodeType
 import com.londkirs.barcodia.model.HistoryItem
 import com.londkirs.barcodia.model.ItemSource
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicLong
@@ -62,8 +63,33 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private val ids = AtomicLong(System.currentTimeMillis() * 1000)
 
+    /** The camera permission is requested automatically only once per app session. */
+    var cameraAutoAsked = false
+
+    /** Set by the widget's "scan from image" button; the scan screen opens the photo picker. */
+    var requestGallery by mutableStateOf(false)
+
     init {
         if (!settingsStore.settings.value.onboardingDone) overlays.add(Overlay.Onboarding)
+        history.onChanged = { com.londkirs.barcodia.widget.WidgetUpdater.updateAll(app) }
+    }
+
+    /** Opens a stored code in full-screen display mode once the history has been loaded (used by the widget). */
+    fun showItemWhenLoaded(id: Long) {
+        viewModelScope.launch {
+            history.loaded.first { it }
+            val item = history.find(id) ?: return@launch
+            overlays.clear()
+            overlays.add(Overlay.Display(item))
+        }
+    }
+
+    /** Opening straight into scanning (widget, tile, shortcut) skips the intro. */
+    fun openScanner(fromGallery: Boolean = false) {
+        if (!settings.onboardingDone) settingsStore.update { it.copy(onboardingDone = true) }
+        overlays.clear()
+        tab = Tab.SCAN
+        if (fromGallery) requestGallery = true
     }
 
     val settings: AppSettings get() = settingsStore.settings.value

@@ -19,6 +19,11 @@ class HistoryStore(context: Context, private val scope: CoroutineScope) {
     private val mutex = Mutex()
     private val _items = MutableStateFlow<List<HistoryItem>>(emptyList())
     val items: StateFlow<List<HistoryItem>> = _items.asStateFlow()
+    private val _loaded = MutableStateFlow(false)
+    val loaded: StateFlow<Boolean> = _loaded.asStateFlow()
+
+    /** Called on a background thread after every write (used to refresh home-screen widgets). */
+    var onChanged: (() -> Unit)? = null
 
     init {
         scope.launch(Dispatchers.IO) {
@@ -29,6 +34,7 @@ class HistoryStore(context: Context, private val scope: CoroutineScope) {
                 }
             }.getOrDefault(emptyList())
             _items.value = loaded.sortedByDescending { it.timestamp }
+            _loaded.value = true
         }
     }
 
@@ -44,6 +50,7 @@ class HistoryStore(context: Context, private val scope: CoroutineScope) {
                     tmp.delete()
                 }
             }
+            runCatching { onChanged?.invoke() }
         }
     }
 

@@ -136,6 +136,20 @@ fun ScanScreen(vm: AppViewModel, settings: AppSettings, paused: Boolean) {
     }
     val openGallery = { pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
 
+    // Open straight into the camera: ask for permission automatically the first time the scanner is visible.
+    LaunchedEffect(paused, granted) {
+        if (!granted && !paused && !vm.cameraAutoAsked) {
+            vm.cameraAutoAsked = true
+            permissionLauncher.launch(Manifest.permission.CAMERA)
+        }
+    }
+    LaunchedEffect(vm.requestGallery, paused) {
+        if (vm.requestGallery && !paused) {
+            vm.requestGallery = false
+            openGallery()
+        }
+    }
+
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         if (granted) {
             LiveScanner(vm, settings, paused, openGallery)

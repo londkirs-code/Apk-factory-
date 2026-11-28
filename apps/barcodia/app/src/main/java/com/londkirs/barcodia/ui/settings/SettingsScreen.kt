@@ -18,7 +18,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.QrCode2
+import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material.icons.filled.BurstMode
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DarkMode
@@ -44,6 +48,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import com.londkirs.barcodia.tile.ScanTileService
+import com.londkirs.barcodia.ui.components.InfoDialog
+import com.londkirs.barcodia.widget.WidgetUpdater
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -67,6 +78,9 @@ fun SettingsScreen(vm: AppViewModel) {
         Column(
             Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).navigationBarsPadding(),
         ) {
+            SectionTitle("גישה מהירה לסריקה")
+            QuickAccessGroup(vm)
+
             SectionTitle("מראה")
             Group {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -156,6 +170,50 @@ fun SettingsScreen(vm: AppViewModel) {
             }
             Spacer(Modifier.height(28.dp))
         }
+    }
+}
+
+@Composable
+private fun QuickAccessGroup(vm: AppViewModel) {
+    val context = LocalContext.current
+    var help by remember { mutableStateOf<String?>(null) }
+    val pinSupported = remember { WidgetUpdater.canPin(context) }
+    Group {
+        ActionRow(Icons.Filled.Widgets, "וידג'ט סריקה למסך הבית", "כפתור סריקה גדול, סריקה מתמונה, יצירה והיסטוריה") {
+            if (!(pinSupported && WidgetUpdater.requestPin(context, favorite = false))) help = WIDGET_HELP
+        }
+        Divider()
+        ActionRow(Icons.Filled.QrCode2, "וידג'ט ברקוד מועדף", "מציג ברקוד מוכן לסריקה, למשל Wi‑Fi לאורחים") {
+            if (!(pinSupported && WidgetUpdater.requestPin(context, favorite = true))) help = WIDGET_HELP
+        }
+        Divider()
+        ActionRow(Icons.Filled.Notifications, "כפתור סריקה במרכז ההתראות", "פותח את המצלמה ישר מהווילון העליון") {
+            val asked = ScanTileService.requestAdd(context) { ok -> if (ok) vm.toast("הכפתור נוסף למרכז ההתראות") }
+            if (!asked) help = TILE_HELP
+        }
+    }
+    help?.let { InfoDialog("איך מוסיפים", it) { help = null } }
+}
+
+private const val WIDGET_HELP =
+    "לחיצה ארוכה על אזור ריק במסך הבית › וידג'טים › ברקודיה › גוררים את הווידג'ט אל המסך."
+
+private const val TILE_HELP =
+    "מושכים את מרכז ההתראות למטה פעמיים › לוחצים על סמל העיפרון (עריכה) › גוררים את \"סריקת ברקוד\" לאזור הכפתורים."
+
+@Composable
+private fun ActionRow(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.size(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Icon(Icons.Filled.AddCircleOutline, contentDescription = "הוספה", tint = MaterialTheme.colorScheme.primary)
     }
 }
 

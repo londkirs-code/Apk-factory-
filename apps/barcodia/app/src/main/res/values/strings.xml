@@ -7,4 +7,14 @@
     <string name="shortcut_create_short">יצירה</string>
     <string name="shortcut_create_long">יצירת ברקוד חדש</string>
     <string name="shortcut_history_short">היסטוריה</string>
+    <string name="tile_scan">סריקת ברקוד</string>
+    <string name="widget_quick_label">ברקודיה — פעולות מהירות</string>
+    <string name="widget_quick_desc">סריקה בלחיצה אחת, סריקה מתמונה, יצירה והיסטוריה</string>
+    <string name="widget_fav_label">ברקודיה — ברקוד מוכן להצגה</string>
+    <string name="widget_fav_desc">מציג את הברקוד המועדף (למשל Wi‑Fi לאורחים), מוכן לסריקה מהמסך</string>
+    <string name="w_scan">סריקה</string>
+    <string name="w_gallery">סריקה מתמונה</string>
+    <string name="w_create">יצירת ברקוד</string>
+    <string name="w_history">היסטוריה</string>
+    <string name="w_empty">סמנו ברקוד בכוכב ⭐ כדי שיופיע כאן — מוכן לסריקה מהמסך</string>
 </resources>
