@@ -68,6 +68,13 @@ class WebActivity : Activity() {
     private fun isHubUrl(url: String?) = url != null &&
         (url.startsWith("http://localhost:${TerminalService.HUB_PORT}") || url.startsWith("http://127.0.0.1:${TerminalService.HUB_PORT}"))
 
+    /** Pages whose network calls the recorder may capture: the local hub and Antigravity's own website. */
+    private fun isRecordable(url: String?): Boolean {
+        if (isHubUrl(url)) return true
+        val host = runCatching { android.net.Uri.parse(url).host }.getOrNull() ?: return false
+        return host == "antigravity.google" || host.endsWith(".antigravity.google")
+    }
+
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
     private val prefs by lazy { getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
 
@@ -203,7 +210,8 @@ class WebActivity : Activity() {
         web.addJavascriptInterface(recorder, "AgyRec")
         if (androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.DOCUMENT_START_SCRIPT)) {
             androidx.webkit.WebViewCompat.addDocumentStartJavaScript(web, recorderJs,
-                setOf("http://localhost:${TerminalService.HUB_PORT}", "http://127.0.0.1:${TerminalService.HUB_PORT}"))
+                setOf("http://localhost:${TerminalService.HUB_PORT}", "http://127.0.0.1:${TerminalService.HUB_PORT}",
+                    "https://antigravity.google", "https://*.antigravity.google"))
             docStartScript = true
         }
 
@@ -227,7 +235,7 @@ class WebActivity : Activity() {
             }
 
             override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
-                recorder.pageIsHub = isHubUrl(url)
+                recorder.pageIsHub = isRecordable(url)
                 if (recorder.pageIsHub && !docStartScript) view.evaluateJavascript(recorderJs, null)
                 updateRecBadge()
                 progress.visibility = View.VISIBLE
@@ -368,7 +376,7 @@ class WebActivity : Activity() {
             startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP))
             finish()
         }
-        if (isHubUrl(web.url)) {
+        if (isRecordable(web.url)) {
             m.item(if (recorder.enabled) R.drawable.ic_stop else R.drawable.ic_mic, getString(if (recorder.enabled) R.string.rec_stop else R.string.rec_start)) {
                 recorder.enabled = !recorder.enabled
                 updateRecBadge()

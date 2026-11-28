@@ -122,6 +122,9 @@ class SettingsActivity : BaseActivity() {
                 else startActivity(Intent(this, TerminalActivity::class.java))
             }
         })
+        box.addView(Ui.row(this, R.drawable.ic_globe, tr("בדיקת שיחות מהאתר", "Check website chats"),
+            tr("בודק אם הסוכן בטלפון רואה את השיחות מ־antigravity.google, ומכין דוח להעתקה", "Checks whether the agent on the phone sees your antigravity.google chats and prepares a report to copy")) { cloudProbe() }
+        )
         box.addView(Ui.row(this, R.drawable.ic_computer, tr("חיבור ל־Antigravity במחשב", "Connect to Antigravity on a computer"), tr("Remote Control, code-server ועוד", "Remote Control, code-server and more")) {
             startActivity(Intent(this, ConnectionsActivity::class.java))
         })
@@ -154,6 +157,46 @@ class SettingsActivity : BaseActivity() {
                 }
             }
         }.start()
+    }
+
+    /**
+     * Asks the local agent for conversations that live in the account (not on the phone), with every
+     * method that looks like it lists them. The raw answer (secrets hidden) can be copied and shared,
+     * so the real format can be used to sync those chats too.
+     */
+    private fun cloudProbe() {
+        snack(tr("בודק…", "Checking…"))
+        HubClient.ensureRunning(this) { ok ->
+            if (!ok) { snack(tr("הסוכן לא עלה. נסו שוב בעוד רגע.", "The agent did not start. Try again in a moment.")); return@ensureRunning }
+            Thread {
+                val methods = listOf("ListConversations", "ListAgentConversations", "ListAgentRemoteSessions", "ListRemoteAgents",
+                    "ListProjects", "SearchConversations", "GetAllCascadeTrajectories")
+                val report = StringBuilder("Antigravity app ${runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull()} · agy ${AgyInstaller.installedVersion(this) ?: "?"}\n")
+                for (m in methods) {
+                    report.append("\n## ").append(m).append('\n')
+                    val r = runCatching { HubClient.call(m, org.json.JSONObject(), 30_000) }
+                    r.onSuccess { j ->
+                        val text = NetRecorder.redact(j.toString(1))
+                        report.append(if (text.length > 3000) text.take(3000) + "\n…(${text.length} chars)" else text).append('\n')
+                    }.onFailure { report.append("ERROR: ").append(NetRecorder.redact(it.message ?: it.toString()).take(400)).append('\n') }
+                }
+                runOnUiThread {
+                    Dlg(this).title(tr("דוח שיחות מהאתר", "Website chats report"))
+                        .message(tr("לחצו \"העתקה\" והדביקו את הדוח בשיחה איתי, כדי שאוכל לחבר את השיחות מהאתר. סיסמאות וטוקנים מוסתרים.",
+                            "Tap \"Copy\" and paste the report into our chat so I can connect the website chats. Passwords and tokens are hidden."))
+                        .view(android.widget.ScrollView(this).apply {
+                            addView(Ui.text(this@SettingsActivity, report.toString(), 12f, T.text).apply {
+                                typeface = android.graphics.Typeface.MONOSPACE; textDirection = android.view.View.TEXT_DIRECTION_LTR; setTextIsSelectable(true)
+                            })
+                        }, maxHeightDp = 360)
+                        .neutral(tr("שיתוף", "Share")) {
+                            startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, report.toString()), tr("שיתוף", "Share")))
+                        }
+                        .positive(tr("העתקה", "Copy")) { Ui.copy(this, report.toString()) }
+                        .show()
+                }
+            }.start()
+        }
     }
 
     private fun pickModel() {
