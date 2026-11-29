@@ -145,6 +145,7 @@ fun MainScreen(vm: MainViewModel) {
     var confirmClear by remember { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var quickText by rememberSaveable { mutableStateOf("") }
+    var voiceOpen by rememberSaveable { mutableStateOf(false) }
     var focusQuickAdd by remember { mutableIntStateOf(0) }
     val quickFocus = remember { FocusRequester() }
     val snackbar = remember { SnackbarHostState() }
@@ -207,6 +208,16 @@ fun MainScreen(vm: MainViewModel) {
         quickText = ""
         @Suppress("DEPRECATION")
         view.announceForAccessibility("נוסף: $added")
+    }
+
+    if (voiceOpen) {
+        com.londkirs.mazkirut.ui.components.VoiceDialog(
+            settings = settings,
+            onUpdate = vm::updateSettings,
+            onAdd = { spoken -> voiceOpen = false; quickText = spoken; submitQuickAdd() },
+            onEdit = { spoken -> voiceOpen = false; quickText = spoken; focusQuickAdd++ },
+            onDismiss = { voiceOpen = false },
+        )
     }
 
     LaunchedEffect(focusQuickAdd) {
@@ -357,7 +368,7 @@ fun MainScreen(vm: MainViewModel) {
                             },
                             hint = quickHint(quickText, kind, now),
                             onSubmit = ::submitQuickAdd,
-                            onMic = { toast("הוספה בדיבור תגיע בקרוב") },
+                            onMic = { voiceOpen = true },
                             focusRequester = quickFocus,
                         )
                     }
@@ -386,9 +397,9 @@ fun MainScreen(vm: MainViewModel) {
                 if (!showQuickAdd) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         SmallFloatingActionButton(
-                            onClick = { toast("הוספה בדיבור תגיע בקרוב") },
+                            onClick = { tabIndex = Tab.TODAY.ordinal; voiceOpen = true },
                             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        ) { Icon(Icons.Outlined.Mic, contentDescription = "הוספה בדיבור (בקרוב)") }
+                        ) { Icon(Icons.Outlined.Mic, contentDescription = "הוספה בדיבור") }
                         FloatingActionButton(
                             onClick = { tabIndex = Tab.TODAY.ordinal; focusQuickAdd++ },
                             containerColor = MaterialTheme.colorScheme.primary,

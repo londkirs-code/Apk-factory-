@@ -31,6 +31,7 @@ import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ErrorOutline
@@ -103,6 +104,7 @@ private enum class Section(val title: String, val subtitle: String, val icon: Im
     QUIET("שעות שקט", "שעות בלי צליל", Icons.Outlined.Bedtime),
     RITUALS("טקסים וסיכום שבועי", "דקה של סידור בבוקר, בצהריים ובערב", Icons.Outlined.WbTwilight),
     ZMANIM("זמני היום ושבת", "שקט בשבת ובחג, התראות לפני זמנים, \"אני בשרי\"", Icons.Outlined.WbSunny),
+    SPEECH("דיבור ו-Gemini", "הקלטה בלי אינטרנט, או Gemini עם המפתח שלך", Icons.Outlined.Mic),
     CALL("כרטיס בזמן שיחה", "\"הוא חייב לך 50\", \"להזכיר לו את הקובץ\"", Icons.Outlined.Call),
     DEVICE("הרשאות הטלפון", "מה מופעל ומה חסר", Icons.Outlined.PhoneAndroid),
     LOCK("נעילה בקוד", "קוד ספרות לפתיחת האפליקציה", Icons.Outlined.Lock),
@@ -165,6 +167,7 @@ fun SettingsScreen(
                 Section.QUIET -> QuietSection(settings, onUpdate)
                 Section.RITUALS -> RitualsSection(settings, onUpdate)
                 Section.CALL -> CallSection(settings, onUpdate)
+                Section.SPEECH -> com.londkirs.mazkirut.ui.components.SpeechSetup(settings, onUpdate)
                 Section.ZMANIM -> ZmanimSection(settings, onUpdate)
                 Section.LOCK -> LockSection(settings, onUpdate)
                 Section.DATA -> DataSection(onCleanDone, onDeleteAll)
@@ -579,7 +582,7 @@ private fun ColumnScope.AboutSection(onReplayGuide: () -> Unit) {
     )
     TextButton(onClick = { onReplayGuide() }, modifier = Modifier.heightIn(min = 48.dp)) { Text("להציג שוב את המדריך") }
     SectionHeader("בקרוב")
-    Hint("טקסי בוקר וערב, מגירה, זמני היום ושבת, פרויקטים, הוספה בדיבור, ושיתוף עם אנשים קרובים.")
+    Hint("לשונית \"לפרוק\", המאמן, תכנון פרויקט עם Gemini, ושיתוף עם אנשים קרובים.")
 }
 
 // ---------------- small building blocks ----------------

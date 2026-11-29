@@ -14,7 +14,7 @@ android {
         minSdk 26
         targetSdk 35
         versionCode 12
-        versionName '0.10.0'
+        versionName '0.11.0'
     }
     buildTypes {
         release {
@@ -24,6 +24,17 @@ android {
         }
     }
     buildFeatures { compose true }
+    // The speech engine is kept for 64-bit ARM only (almost every phone), so it adds ~12MB, not ~45MB.
+    // Other native libraries keep all their ABIs, so the app still runs on x86 emulators.
+    packaging {
+        jniLibs {
+            ['armeabi-v7a', 'x86', 'x86_64'].each { abi ->
+                ['onnxruntime', 'sherpa-onnx-jni', 'sherpa-onnx-c-api', 'sherpa-onnx-cxx-api'].each { lib ->
+                    excludes += "lib/${abi}/lib${lib}.so"
+                }
+            }
+        }
+    }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
@@ -31,7 +42,28 @@ android {
     kotlinOptions { jvmTarget = '17' }
 }
 
+// Offline Hebrew speech: sherpa-onnx (Apache 2.0), the official release AAR.
+// Too big for git, so it is fetched once into build/ and checked against a fixed SHA-256.
+def sherpaVersion = '1.13.8'
+def sherpaSha256 = '633c24321e06b1fe79feafa03ea16cbc0f8a286641e2da3559bac91bdb13bd96'
+def sherpaAar = file("${projectDir}/libs-cache/sherpa-onnx-${sherpaVersion}.aar")
+def sha256Of = { File f ->
+    def md = java.security.MessageDigest.getInstance('SHA-256')
+    f.withInputStream { ins -> byte[] buf = new byte[1 << 16]; int n; while ((n = ins.read(buf)) > 0) md.update(buf, 0, n) }
+    md.digest().encodeHex().toString()
+}
+if (!sherpaAar.exists() || sha256Of(sherpaAar) != sherpaSha256) {
+    sherpaAar.parentFile.mkdirs()
+    def tmp = new File(sherpaAar.path + '.part')
+    new URL("https://github.com/k2-fsa/sherpa-onnx/releases/download/v${sherpaVersion}/sherpa-onnx-${sherpaVersion}.aar")
+        .withInputStream { ins -> tmp.withOutputStream { it << ins } }
+    def got = sha256Of(tmp)
+    if (got != sherpaSha256) { tmp.delete(); throw new GradleException("sherpa-onnx AAR checksum mismatch: ${got}") }
+    sherpaAar.delete(); tmp.renameTo(sherpaAar)
+}
+
 dependencies {
+    implementation files(sherpaAar)
     implementation platform(libs.firebase.bom)
     implementation libs.firebase.messaging
     implementation platform(libs.androidx.compose.bom)

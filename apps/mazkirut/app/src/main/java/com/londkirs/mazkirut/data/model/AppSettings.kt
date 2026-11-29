@@ -15,6 +15,13 @@ enum class Look(val label: String, val description: String) {
 enum class UiScale(val factor: Float, val label: String) { NORMAL(1f, "רגיל"), SMALL(0.9f, "מוקטן"), SMALLER(0.8f, "מוקטן מאוד") }
 
 /** Extra tools that can be turned on or off ("כלים נוספים"). */
+/** Who turns speech into text. AUTO = on the phone when the model is there, otherwise Gemini. */
+enum class SpeechEngine(val label: String, val description: String) {
+    AUTO("אוטומטי", "בטלפון אם המודל מותקן, ואם לא, Gemini ברשת"),
+    LOCAL("רק בטלפון", "בלי אינטרנט. ההקלטה לא יוצאת מהטלפון"),
+    GEMINI("רק Gemini", "ברשת, עם המפתח שלך. בדרך כלל מדויק יותר"),
+}
+
 enum class Tool(val label: String, val description: String) {
     HABITS("הרגלים", "דברים קטנים שחוזרים כל יום, עם רצף ועידוד"),
     PROJECTS("פרויקטים", "מטרות גדולות, צעד אחד בכל פעם"),
@@ -109,6 +116,7 @@ data class AppSettings(
     val onboarded: Boolean = false,
     val tools: Set<String> = Tool.entries.map { it.name }.toSet(),
     val look: Look = Look.CALM,
+    val speechEngine: SpeechEngine = SpeechEngine.AUTO,
     val uiScale: UiScale = UiScale.NORMAL,
 ) {
     fun has(tool: Tool) = tool.name in tools

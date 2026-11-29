@@ -60,13 +60,13 @@ object ToneSynth {
     }
 
     /** A playable WAV file (PCM, mono, 16-bit). */
-    fun wav(samples: ShortArray): ByteArray {
+    fun wav(samples: ShortArray, rate: Int = RATE): ByteArray {
         val data = samples.size * 2
         val out = ByteArrayOutputStream(44 + data)
         fun int(v: Int) { out.write(v and 0xff); out.write(v shr 8 and 0xff); out.write(v shr 16 and 0xff); out.write(v shr 24 and 0xff) }
         fun short(v: Int) { out.write(v and 0xff); out.write(v shr 8 and 0xff) }
         out.write("RIFF".toByteArray()); int(36 + data); out.write("WAVE".toByteArray())
-        out.write("fmt ".toByteArray()); int(16); short(1); short(1); int(RATE); int(RATE * 2); short(2); short(16)
+        out.write("fmt ".toByteArray()); int(16); short(1); short(1); int(rate); int(rate * 2); short(2); short(16)
         out.write("data".toByteArray()); int(data)
         for (s in samples) short(s.toInt())
         return out.toByteArray()

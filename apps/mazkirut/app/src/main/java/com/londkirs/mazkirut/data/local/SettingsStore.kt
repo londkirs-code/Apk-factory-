@@ -80,6 +80,7 @@ class SettingsStore(context: Context) {
                 onboarded = getBoolean("onboarded", false),
                 tools = getStringSet("tools", null)?.toSet() ?: d.tools,
                 look = enum("look", d.look),
+                speechEngine = enum("speechEngine", d.speechEngine),
                 uiScale = enum("uiScale", d.uiScale),
             )
         }
@@ -138,6 +139,7 @@ class SettingsStore(context: Context) {
             putBoolean("onboarded", n.onboarded)
             putStringSet("tools", n.tools)
             putString("look", n.look.name)
+            putString("speechEngine", n.speechEngine.name)
             putString("uiScale", n.uiScale.name)
         }.apply()
         state.value = n

@@ -60,7 +60,7 @@ fun QuickAddBar(
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onMic) {
-                    Icon(Icons.Outlined.Mic, contentDescription = "הוספה בדיבור (בקרוב)")
+                    Icon(Icons.Outlined.Mic, contentDescription = "הוספה בדיבור")
                 }
                 TextField(
                     value = text,
