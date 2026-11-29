@@ -30,6 +30,7 @@ object Notifications {
     const val TEST_ID = Int.MAX_VALUE - 1
     const val CHANNEL_HABITS = "habits_v1"
     const val CHANNEL_RITUALS = "rituals_v1"
+    const val CHANNEL_CALL = "call_v1"
 
     fun createChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
@@ -64,8 +65,14 @@ object Notifications {
         val rituals = NotificationChannel(CHANNEL_RITUALS, "טקסי בוקר וערב", NotificationManager.IMPORTANCE_DEFAULT).apply {
             description = "דקה לסדר את היום: מה להשאיר, מה למחר ומה לוותר"
         }
+        val call = NotificationChannel(CHANNEL_CALL, "בזמן שיחה", NotificationManager.IMPORTANCE_HIGH).apply {
+            description = "מה רצית להגיד למי שאתה מדבר איתו, עם רטט קצר"
+            setSound(null, null)
+            enableVibration(true)
+            vibrationPattern = longArrayOf(0, 120)
+        }
         nm.deleteNotificationChannel(CH_ALARM_OLD)
-        nm.createNotificationChannels(listOf(gentle, normal, full, alarm, followUp, habits, rituals))
+        nm.createNotificationChannels(listOf(gentle, normal, full, alarm, followUp, habits, rituals, call))
     }
 
     private fun channelFor(type: AlertType) = when (type) {

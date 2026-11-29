@@ -94,6 +94,31 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         com.londkirs.mazkirut.receiver.FocusReceiver.cancel(getApplication())
     }
 
+    private val drawerDao = application.app.database.drawerDao()
+    val drawer: StateFlow<List<com.londkirs.mazkirut.data.model.DrawerItem>> =
+        drawerDao.observe().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Adds a drawer line; returns the section it landed in. */
+    fun addDrawer(line: String, fallback: com.londkirs.mazkirut.data.model.DrawerSection): com.londkirs.mazkirut.data.model.DrawerSection? {
+        if (line.isBlank()) return null
+        val p = com.londkirs.mazkirut.util.DrawerParse.parse(line, fallback)
+        viewModelScope.launch {
+            drawerDao.insert(com.londkirs.mazkirut.data.model.DrawerItem(section = p.section.name, text = p.text, person = p.person, amount = p.amount))
+        }
+        return p.section
+    }
+    fun saveDrawer(item: com.londkirs.mazkirut.data.model.DrawerItem) = viewModelScope.launch {
+        if (item.id == 0L) drawerDao.insert(item) else drawerDao.update(item)
+    }
+    fun toggleDrawer(item: com.londkirs.mazkirut.data.model.DrawerItem) = viewModelScope.launch {
+        drawerDao.update(item.copy(done = !item.done, doneAt = if (!item.done) System.currentTimeMillis() else null))
+    }
+    fun deleteDrawer(item: com.londkirs.mazkirut.data.model.DrawerItem) = viewModelScope.launch {
+        com.londkirs.mazkirut.ui.components.TaskImages.delete(item.imagePath)
+        drawerDao.delete(item.id)
+    }
+    fun clearDrawerDone(section: com.londkirs.mazkirut.data.model.DrawerSection) = viewModelScope.launch { drawerDao.clearDone(section.name) }
+
     fun buildSchedule(a: DayAnswers) = viewModelScope.launch { goals.buildSchedule(a) }
     fun saveBlock(b: DayBlock) = viewModelScope.launch { goals.saveBlock(b) }
     fun deleteBlock(b: DayBlock) = viewModelScope.launch { goals.deleteBlock(b.id) }

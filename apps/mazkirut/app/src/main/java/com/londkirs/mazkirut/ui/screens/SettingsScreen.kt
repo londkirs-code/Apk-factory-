@@ -29,6 +29,7 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ListAlt
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Info
@@ -96,6 +97,7 @@ private enum class Section(val title: String, val subtitle: String, val icon: Im
     SOUND("צליל ורטט", "צליל, רטט, עוצמה, הבהוב", Icons.AutoMirrored.Outlined.VolumeUp),
     QUIET("שעות שקט", "שעות בלי צליל", Icons.Outlined.Bedtime),
     RITUALS("טקסים וסיכום שבועי", "דקה של סידור בבוקר, בצהריים ובערב", Icons.Outlined.WbTwilight),
+    CALL("כרטיס בזמן שיחה", "\"הוא חייב לך 50\", \"להזכיר לו את הקובץ\"", Icons.Outlined.Call),
     DEVICE("הרשאות הטלפון", "מה מופעל ומה חסר", Icons.Outlined.PhoneAndroid),
     LISTS("רשימות", "צ'קליסטים וקניות", Icons.AutoMirrored.Outlined.ListAlt),
     ABOUT("אודות", "גרסה ומה בקרוב", Icons.Outlined.Info),
@@ -145,6 +147,7 @@ fun SettingsScreen(
                 Section.SOUND -> SoundSection(settings, onUpdate)
                 Section.QUIET -> QuietSection(settings, onUpdate)
                 Section.RITUALS -> RitualsSection(settings, onUpdate)
+                Section.CALL -> CallSection(settings, onUpdate)
                 Section.DEVICE -> DeviceSection(onFixPermission)
                 Section.ABOUT -> AboutSection()
                 Section.LISTS -> Unit
@@ -347,6 +350,28 @@ private fun RitualRow(label: String, minute: Int?, default: Int, onChange: (Int?
         TextButton(onClick = { pick = true }, modifier = Modifier.heightIn(min = 48.dp)) { Text("לשנות שעה") }
     }
     if (pick) TimePickDialog(label, minute ?: default, { onChange(it); pick = false }, { pick = false })
+}
+
+@Composable
+private fun ColumnScope.CallSection(settings: AppSettings, onUpdate: ((AppSettings) -> AppSettings) -> Unit) {
+    val context = LocalContext.current
+    val perms = arrayOf(
+        android.Manifest.permission.READ_PHONE_STATE,
+        android.Manifest.permission.READ_CALL_LOG,
+        android.Manifest.permission.READ_CONTACTS,
+    )
+    fun granted() = perms.all { androidx.core.content.ContextCompat.checkSelfPermission(context, it) == android.content.pm.PackageManager.PERMISSION_GRANTED }
+    var ok by remember { mutableStateOf(granted()) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        ok = granted()
+        if (ok) onUpdate { it.copy(callCard = true) }
+    }
+    Hint("כשמתקשר (או שאתה מתקשר ל)מישהו שיש עליו פתק במגירה (\"להגיד לו ש…\", או חוב), הפתק קופץ עם רטט קצר.")
+    Hint("בשביל זה צריך לדעת מי בשיחה: הרשאת מצב שיחה, יומן שיחות ואנשי קשר. הכל נבדק ונשמר רק בטלפון.")
+    SwitchRow("להציג את הפתק בזמן השיחה", settings.callCard && ok) { on ->
+        if (!on) onUpdate { it.copy(callCard = false) }
+        else if (granted()) onUpdate { it.copy(callCard = true) } else launcher.launch(perms)
+    }
 }
 
 @Composable

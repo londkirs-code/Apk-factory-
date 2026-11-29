@@ -62,4 +62,6 @@ data class AppSettings(
     val weeklySummary: Boolean = true,
     /** "אווירת עבודה": the app stays quiet until this moment (epoch millis). */
     val focusUntil: Long = 0L,
+    /** Pop the drawer note of the person on the phone. */
+    val callCard: Boolean = false,
 )

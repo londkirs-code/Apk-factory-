@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Settings
@@ -95,6 +96,7 @@ import java.time.LocalDateTime
 private enum class Tab(val label: String, val icon: ImageVector) {
     TODAY("היום", Icons.Outlined.WbSunny),
     TASKS("משימות", Icons.Outlined.TaskAlt),
+    DRAWER("מגירה", Icons.Outlined.Inbox),
     GOALS("יעדים", Icons.Outlined.TrackChanges),
     TOGETHER("ביחד", Icons.Outlined.Groups),
     SETTINGS("הגדרות", Icons.Outlined.Settings),
@@ -119,6 +121,9 @@ fun MainScreen(vm: MainViewModel) {
     val blocks by vm.blocks.collectAsStateWithLifecycle()
     val ritual by vm.ritual.collectAsStateWithLifecycle()
     val projects by vm.projects.collectAsStateWithLifecycle()
+    val drawerItems by vm.drawer.collectAsStateWithLifecycle()
+    var drawerSection by rememberSaveable { mutableStateOf<com.londkirs.mazkirut.data.model.DrawerSection?>(com.londkirs.mazkirut.data.model.DrawerSection.PEOPLE) }
+    var tabBeforeSettings by rememberSaveable { mutableIntStateOf(0) }
     val events by vm.events.collectAsStateWithLifecycle()
     var focusStepId by rememberSaveable { mutableStateOf<Long?>(null) }
     var goalsRoom by rememberSaveable { mutableStateOf<GoalsRoom?>(null) }
@@ -188,6 +193,14 @@ fun MainScreen(vm: MainViewModel) {
     }
 
     fun submitQuickAdd() {
+        if (tab == Tab.DRAWER) {
+            val landed = vm.addDrawer(quickText, drawerSection ?: com.londkirs.mazkirut.data.model.DrawerSection.IDEA) ?: return
+            if (drawerSection != landed) drawerSection = landed
+            @Suppress("DEPRECATION")
+            view.announceForAccessibility("נשמר במגירה: ${landed.label}")
+            quickText = ""
+            return
+        }
         val added = vm.quickAdd(quickText, targetListId, kind, dueTodayByDefault = tab == Tab.TODAY) ?: return
         quickText = ""
         @Suppress("DEPRECATION")
@@ -261,7 +274,7 @@ fun MainScreen(vm: MainViewModel) {
         )
     } else {
         val imeVisible = WindowInsets.isImeVisible
-        val showQuickAdd = tab == Tab.TODAY || (tab == Tab.TASKS && !isSeries)
+        val showQuickAdd = tab == Tab.TODAY || (tab == Tab.TASKS && !isSeries) || (tab == Tab.DRAWER && drawerSection != null)
         Scaffold(
             topBar = {
                 TopAppBar(
@@ -276,7 +289,11 @@ fun MainScreen(vm: MainViewModel) {
                         )
                     },
                     navigationIcon = {
-                        if (inRoom) {
+                        if (tab == Tab.SETTINGS) {
+                            IconButton(onClick = { tabIndex = tabBeforeSettings }) {
+                                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "סגירת ההגדרות")
+                            }
+                        } else if (inRoom) {
                             IconButton(onClick = { goalsRoom = null }) {
                                 Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "חזרה ליעדים")
                             }
@@ -287,6 +304,11 @@ fun MainScreen(vm: MainViewModel) {
                         }
                     },
                     actions = {
+                        if (tab != Tab.SETTINGS && !inDetail && !inRoom) {
+                            IconButton(onClick = { tabBeforeSettings = tabIndex; tabIndex = Tab.SETTINGS.ordinal }) {
+                                Icon(Icons.Outlined.Settings, contentDescription = "הגדרות")
+                            }
+                        }
                         if (inDetail && !isSeries) {
                             IconButton(onClick = { shareList(context, currentList?.name ?: "המשימות שלי", kind, openItems) }) {
                                 Icon(Icons.Outlined.Share, contentDescription = "שליחת הרשימה כטקסט (למשל בוואטסאפ)")
@@ -314,6 +336,13 @@ fun MainScreen(vm: MainViewModel) {
                             onText = { quickText = it },
                             placeholder = when {
                                 tab == Tab.TODAY -> "מה צריך לעשות היום?"
+                                tab == Tab.DRAWER -> when (drawerSection) {
+                                    com.londkirs.mazkirut.data.model.DrawerSection.PEOPLE -> "להגיד למשה על…"
+                                    com.londkirs.mazkirut.data.model.DrawerSection.DEBT -> "משה חייב לי 50"
+                                    com.londkirs.mazkirut.data.model.DrawerSection.ORDER -> "הזמנתי… מ…"
+                                    com.londkirs.mazkirut.data.model.DrawerSection.IDEA -> "רעיון…"
+                                    else -> "מה לשמור…"
+                                }
                                 kind == ListKind.SHOPPING -> "מה לקנות? למשל: 2 חלב"
                                 openListId != null -> "פריט חדש…"
                                 else -> "משימה חדשה…"
@@ -327,7 +356,7 @@ fun MainScreen(vm: MainViewModel) {
                     // While typing, the keyboard takes the bottom; the tabs come back when it closes.
                     if (!imeVisible) {
                         NavigationBar {
-                            Tab.entries.forEachIndexed { index, t ->
+                            Tab.entries.forEachIndexed { index, t -> if (t != Tab.SETTINGS)
                                 NavigationBarItem(
                                     selected = index == tabIndex,
                                     onClick = {
@@ -482,6 +511,16 @@ fun MainScreen(vm: MainViewModel) {
                     )
                 }
                 Tab.TOGETHER -> TogetherScreen(padding)
+                Tab.DRAWER -> DrawerScreen(
+                    items = drawerItems, shoppingLists = lists,
+                    section = drawerSection, onSection = { drawerSection = it },
+                    onOpenList = { id -> tabIndex = Tab.TASKS.ordinal; openList = id },
+                    onToggle = { vm.toggleDrawer(it) },
+                    onSave = { vm.saveDrawer(it) },
+                    onDelete = { vm.deleteDrawer(it); toast("נמחק") },
+                    onClearDone = { vm.clearDrawerDone(it) },
+                    contentPadding = padding,
+                )
                 Tab.SETTINGS -> SettingsScreen(
                     settings = settings,
                     onUpdate = { vm.updateSettings(it) },
