@@ -1,0 +1,365 @@
+package com.londkirs.barcodia.legacy
+
+import android.app.*
+import android.content.*
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.hardware.Camera
+import android.net.Uri
+import android.os.*
+import android.view.*
+import android.widget.*
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.Result
+import com.google.zxing.client.result.*
+import com.londkirs.barcodia.core.*
+import java.util.Calendar
+import java.util.concurrent.Executors
+
+@Suppress("DEPRECATION")
+class LegacyActivity: Activity() {
+    private lateinit var body: LinearLayout
+    private lateinit var records: Records
+    private var preview: Preview? = null
+    private var page = "home"
+    private var cameraId = 0
+    private var batch = false
+    private val collected = linkedMapOf<String,Long>()
+    private val worker = Executors.newSingleThreadExecutor()
+    private var generation = 0
+    private var resumed = false
+    private var current: Entry? = null
+    private val prefs by lazy { getSharedPreferences("options", MODE_PRIVATE) }
+
+    override fun onCreate(state: Bundle?) {
+        super.onCreate(state)
+        records = Records(this)
+        cameraId = state?.getInt("camera") ?: 0
+        val keys = state?.getStringArrayList("batchKeys").orEmpty()
+        val ids = state?.getLongArray("batchIds")
+        if (ids != null) keys.forEachIndexed { i,k -> if(i < ids.size) collected[k] = ids[i] }
+        batch = state?.getBoolean("batch") ?: false
+        home()
+        if (state != null) {
+            when (state.getString("page")) {
+                "scan" -> scan()
+                "history" -> history()
+                "result" -> records.get(state.getLong("entry"))?.let { result(it) }
+                "draft" -> draft(ContentTemplate.valueOf(state.getString("template") ?: "TEXT"),
+                    state.getBundle("fields")?.let { b -> b.keySet().associateWith { b.getString(it).orEmpty() } }.orEmpty())
+            }
+        } else if (intent.action == Intent.ACTION_SEND) {
+            if (intent.type?.startsWith("image/") == true) intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)?.let { image(it) }
+            else intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.let { draft(ContentTemplate.TEXT, mapOf("text" to it.toString())) }
+        }
+    }
+    override fun onSaveInstanceState(out: Bundle) {
+        super.onSaveInstanceState(out)
+        out.putString("page",page); out.putInt("camera",cameraId); out.putBoolean("batch",batch)
+        out.putStringArrayList("batchKeys",ArrayList(collected.keys)); out.putLongArray("batchIds",collected.values.toLongArray())
+        current?.let { out.putLong("entry",it.id) }
+        if (page == "draft") {
+            out.putString("template",template.name)
+            out.putBundle("fields",Bundle().apply { fields.forEach { (k,v) -> putString(k,v()) } })
+        }
+    }
+    private fun dp(n: Int) = (resources.displayMetrics.density*n+0.5f).toInt()
+    private fun screen(name: String, heading: String, scroll: Boolean = true) {
+        generation++
+        preview?.close(); preview = null
+        page = name; title = heading
+        body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(dp(8),dp(4),dp(8),dp(6)); gravity = Gravity.RIGHT
+            if (Build.VERSION.SDK_INT >= 17) layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        setContentView(if (scroll) ScrollView(this).apply { addView(body) } else body)
+    }
+    private fun label(s: String) = TextView(this).also { it.text = s; it.gravity = Gravity.RIGHT; body.addView(it) }
+    private fun button(s: String, f: ()->Unit) = Button(this).also {
+        it.text = s; it.setOnClickListener { f() }; body.addView(it, -1, -2)
+    }
+    private fun tell(s: String) = Toast.makeText(this,s,Toast.LENGTH_LONG).show()
+    private fun menu(title: String, items: List<String>, pick: (Int)->Unit) {
+        AlertDialog.Builder(this).setTitle(title).setItems(items.toTypedArray()) { _,i -> pick(i) }.show()
+    }
+    private fun home() {
+        screen("home","ברקוד אופליין")
+        button("סריקה במצלמה · 1") { scan() }
+        button("יצירת ברקוד · 2") { create() }
+        button("היסטוריה · 3") { history() }
+        button("סריקה מתמונה · 5") { pickImage() }
+        button("מדריך ומקשים · 4") { guide() }
+        button("הגדרות · 9") { settings() }
+    }
+    private fun guide() {
+        screen("guide","מדריך ומקשים")
+        label("1 מצלמה · 2 יצירה · 3 היסטוריה · 4 מדריך · 5 תמונה · 9 הגדרות · 0 עזרה. השתמשו בחיצים לבחירה ובמקש האמצעי לאישור.")
+        label("כוונו את המצלמה אל הברקוד כולו והשאירו שוליים בהירים מסביב. לחדות טובה יותר הקישו על התצוגה למיקוד או התרחקו מעט. בסורק: 6 פנס, 7 סריקה רציפה, 8 החלפת מצלמה, * ו־# זום.")
+        label("במצב רציף כל קוד שונה נשמר פעם אחת ברשימה. לסריקת צילום מסך בחרו סריקה מתמונה או שתפו תמונה אל האפליקציה.")
+        button("חזרה") { home() }
+    }
+    private fun settings() {
+        screen("settings","הגדרות")
+        for ((key,name) in listOf("vibrate" to "רטט בזיהוי","sound" to "צליל בזיהוי")) {
+            body.addView(CheckBox(this).apply { text = name; isChecked = prefs.getBoolean(key,true)
+                setOnCheckedChangeListener { _,on -> prefs.edit().putBoolean(key,on).apply() } })
+        }
+        button("חזרה") { home() }
+    }
+    private fun scan() {
+        screen("scan","סריקת ברקוד",false)
+        if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(android.Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            button("אישור שימוש במצלמה") { requestPermissions(arrayOf(android.Manifest.permission.CAMERA),7) }
+            button("סריקה מתמונה") { pickImage() }; return
+        }
+        if (Camera.getNumberOfCameras() == 0) { label("אין מצלמה זמינה"); button("סריקה מתמונה") { pickImage() }; return }
+        val controls = LinearLayout(this)
+        val frame = Preview(this,cameraId,{ hit ->
+            if (!batch || hit.barcodeFormat.name+"|"+hit.text !in collected) {
+                val entry = records.add(hit.text,hit.barcodeFormat.name,false)
+                feedback()
+                if (batch) { collected[hit.barcodeFormat.name+"|"+hit.text] = entry.id; title = "סריקה רציפה · " + collected.size }
+                else result(entry)
+            }
+        },{ tell("המצלמה אינה זמינה. אפשר לבחור תמונה מהגלריה.") })
+        preview = frame; body.addView(frame,LinearLayout.LayoutParams(-1,0,1f))
+        body.addView(controls,-1,-2)
+        fun control(name: String, f: ()->Unit) { controls.addView(Button(this).apply { text = name; setOnClickListener { f() } },LinearLayout.LayoutParams(0,-2,1f)) }
+        control("פנס"){ if (!frame.torch()) tell("אין פנס זמין") }; control("מצלמה"){ switchCamera() }
+        control(if (batch) "סיום" else "רצף"){ toggleBatch() }; control("תמונה"){ pickImage() }
+        if (!resumed) { preview?.close(); preview = null }
+    }
+    private fun switchCamera() { val n = Camera.getNumberOfCameras(); if(n>1) { cameraId=(cameraId+1)%n; scan() } else tell("מצלמה אחת זמינה") }
+    private fun toggleBatch() {
+        batch = !batch
+        if (batch) { collected.clear(); scan(); title="סריקה רציפה" }
+        else { val ids = collected.values.toSet(); screen("batch","נסרקו ${ids.size} ברקודים")
+            if (ids.isNotEmpty()) button("שיתוף הרשימה כ־CSV") { csv(ids) }
+            button("היסטוריה") { history() }; button("חזרה לסורק") { scan() } }
+    }
+    private fun feedback() {
+        if(prefs.getBoolean("vibrate",true)) (getSystemService(VIBRATOR_SERVICE) as android.os.Vibrator).vibrate(70)
+        if(prefs.getBoolean("sound",true)) (getSystemService(AUDIO_SERVICE) as android.media.AudioManager).playSoundEffect(android.media.AudioManager.FX_KEY_CLICK)
+    }
+    override fun onResume() { super.onResume(); resumed = true; if(page=="scan" && preview==null) scan() }
+    override fun onPause() { resumed=false; preview?.close(); preview=null; super.onPause() }
+    override fun onDestroy() { generation++; worker.shutdownNow(); records.close(); super.onDestroy() }
+    override fun onRequestPermissionsResult(code:Int,permissions:Array<out String>,results:IntArray) {
+        super.onRequestPermissionsResult(code,permissions,results)
+        if(code==7 && page=="scan") scan()
+    }
+    private fun pickImage(code:Int = 10) {
+        try { startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE),code) }
+        catch (_: ActivityNotFoundException) { tell("אין במכשיר יישום לבחירת תמונות") }
+    }
+    override fun onActivityResult(request:Int,status:Int,data:Intent?) {
+        super.onActivityResult(request,status,data)
+        if(status==RESULT_OK && request==10) data?.data?.let { image(it) }
+        if(status==RESULT_OK && request==11) data?.data?.let { embed(it) }
+    }
+    private fun image(uri:Uri) {
+        screen("reading","קריאת תמונה"); label("מחפש ברקוד…")
+        val token = generation
+        worker.execute {
+            val hit = runCatching { Codec.fromPhoto(this,uri) }.getOrNull()
+            runOnUiThread { if(token==generation) {
+                if(hit==null) { home(); tell("לא זוהה ברקוד בתמונה") }
+                else { feedback(); result(records.add(hit.text,hit.barcodeFormat.name,false)) }
+            } }
+        }
+    }
+    private var template = ContentTemplate.TEXT
+    private val fields = linkedMapOf<String,()->String>()
+    private var imageValue = ""
+    private fun create() {
+        screen("create","יצירת ברקוד")
+        for (t in ContentTemplate.values()) button(t.label) { draft(t) }
+    }
+    private fun draft(t: ContentTemplate, initial: Map<String,String> = emptyMap()) {
+        screen("draft",t.label); template=t; fields.clear(); imageValue=initial["image"].orEmpty()
+        val defaults = ContentTemplate.defaults(t) + initial
+        for (f in t.fields) {
+            val value = defaults[f.key].orEmpty()
+            label(f.label)
+            when (f.kind) {
+                FieldKind.CHOICE -> {
+                    val spinner = Spinner(this)
+                    spinner.adapter = ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,f.options.map { it.second })
+                    spinner.setSelection(f.options.indexOfFirst { it.first==value }.coerceAtLeast(0))
+                    body.addView(spinner); fields[f.key] = { f.options[spinner.selectedItemPosition].first }
+                }
+                FieldKind.SWITCH -> {
+                    val box = CheckBox(this); box.isChecked = value=="true"; body.addView(box)
+                    fields[f.key] = { box.isChecked.toString() }
+                }
+                FieldKind.IMAGE -> { button("בחירת תמונה") { pickImage(11) }; fields[f.key] = { imageValue } }
+                FieldKind.DATETIME -> {
+                    val date = Calendar.getInstance().apply { timeInMillis = value.toLongOrNull() ?: System.currentTimeMillis() }
+                    val dateButton = Button(this)
+                    fun refresh() { dateButton.text = java.text.DateFormat.getDateTimeInstance().format(date.time) }
+                    refresh()
+                    dateButton.setOnClickListener { DatePickerDialog(this,{ _,y,m,day ->
+                        date.set(y,m,day)
+                        TimePickerDialog(this,{ _,h,min -> date.set(Calendar.HOUR_OF_DAY,h); date.set(Calendar.MINUTE,min); refresh() },
+                            date.get(Calendar.HOUR_OF_DAY),date.get(Calendar.MINUTE),true).show()
+                    },date.get(Calendar.YEAR),date.get(Calendar.MONTH),date.get(Calendar.DAY_OF_MONTH)).show() }
+                    body.addView(dateButton); fields[f.key] = { date.timeInMillis.toString() }
+                }
+                else -> {
+                    val input=EditText(this); input.hint=f.hint
+                    input.inputType = when(f.kind) {
+                        FieldKind.PASSWORD -> 129; FieldKind.EMAIL -> 33; FieldKind.PHONE -> 3
+                        FieldKind.URL -> 17; FieldKind.NUMBER -> 2; FieldKind.DECIMAL -> 12290
+                        FieldKind.MULTILINE -> 131073; else -> 1
+                    }
+                    input.setText(value); body.addView(input); fields[f.key] = { input.text.toString() }
+                }
+            }
+        }
+        val formats=if(t.matrixOnly) listOf(BarcodeFormat.QR_CODE,BarcodeFormat.AZTEC,BarcodeFormat.PDF_417,BarcodeFormat.DATA_MATRIX) else Codec.writers
+        val spinner=Spinner(this); spinner.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,formats.map { it.name })
+        body.addView(spinner)
+        button("יצירת ברקוד") {
+            val payload=ContentBuilder.build(t,fields.mapValues { it.value() })
+            val text=payload.content
+            if(text==null) tell(payload.error ?: "יש לבדוק את השדות") else {
+                val format=formats[spinner.selectedItemPosition]
+                runCatching { Codec.encode(text,format) }.fold(
+                    onSuccess={ result(records.add(text,format.name,true)) },
+                    onFailure={ tell("התוכן אינו מתאים לסוג הברקוד שנבחר. אפשר לנסות QR או טקסט קצר יותר.") })
+            }
+        }
+    }
+    private fun embed(uri:Uri) {
+        val token=generation
+        worker.execute {
+            val data=runCatching {
+                val opt=android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds=true }
+                fun read()=contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it,null,opt) }
+                read(); require(opt.outWidth>0); opt.inSampleSize=1
+                while(maxOf(opt.outWidth,opt.outHeight)/opt.inSampleSize>128) opt.inSampleSize*=2
+                opt.inJustDecodeBounds=false
+                val bitmap = requireNotNull(read())
+                try {
+                    var value=""
+                    for(side in listOf(64,48,32,24)) {
+                        val scale = side.toDouble()/maxOf(bitmap.width,bitmap.height)
+                        val small=Bitmap.createScaledBitmap(bitmap,(bitmap.width*scale).toInt().coerceAtLeast(1),(bitmap.height*scale).toInt().coerceAtLeast(1),true)
+                        val bytes=java.io.ByteArrayOutputStream()
+                        small.compress(Bitmap.CompressFormat.JPEG,30,bytes); if(small!==bitmap) small.recycle()
+                        value="data:image/jpeg;base64,"+android.util.Base64.encodeToString(bytes.toByteArray(),android.util.Base64.NO_WRAP)
+                        if(value.length<=1500) break
+                    }
+                    require(value.length<=1500); value
+                } finally { bitmap.recycle() }
+            }.getOrNull()
+            runOnUiThread { if(token==generation) { imageValue=data.orEmpty(); tell(if(data==null) "לא ניתן להטמיע תמונה זו" else "התמונה מוכנה") } }
+        }
+    }
+    private fun safeStart(intent: Intent) {
+        try { startActivity(intent) } catch (_: ActivityNotFoundException) { tell("אין במכשיר יישום מתאים") }
+        catch (_: SecurityException) { tell("המכשיר חסם את הפעולה") }
+    }
+    private fun share(text: String) = safeStart(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,text),"שיתוף"))
+    private fun sendFile(uri: Uri) {
+        val intent=Intent(Intent.ACTION_SEND).setType(contentResolver.getType(uri)).putExtra(Intent.EXTRA_STREAM,uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        if(Build.VERSION.SDK_INT>=16) intent.clipData=android.content.ClipData.newRawUri("barcode",uri)
+        else packageManager.queryIntentActivities(intent,0).forEach { grantUriPermission(it.activityInfo.packageName,uri,Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        safeStart(Intent.createChooser(intent,"שיתוף"))
+    }
+    private fun csv(ids: Set<Long>?) {
+        runCatching { ExportProvider.create(this,"csv") { stream -> stream.bufferedWriter(Charsets.UTF_8).also { records.export(it,ids); it.flush() } } }
+            .onSuccess { sendFile(it) }.onFailure { tell("ייצוא הרשימה נכשל") }
+    }
+    private fun copy(s: String) {
+        (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("ברקוד",s)); tell("הועתק")
+    }
+    private fun result(e: Entry) {
+        screen("result","פרטי הברקוד"); current=e
+        val format = BarcodeFormat.valueOf(e.format)
+        val matrix = runCatching { Codec.encode(e.text,format) }.getOrNull()
+        if(matrix!=null) {
+            val bmp=Codec.bitmap(matrix)
+            val img=ImageView(this); img.contentDescription="תצוגת ברקוד"; img.setImageBitmap(bmp); body.addView(img,-1,dp(155))
+            button("מסך מלא") { full(bmp) }
+            button("שיתוף הברקוד כקובץ") { menu("סוג קובץ",listOf("תמונה PNG","קובץ SVG","קובץ PDF")) { i ->
+                val ext=listOf("png","svg","pdf")[i]
+                runCatching { ExportProvider.create(this,ext) { out ->
+                    when(i) { 0 -> check(bmp.compress(Bitmap.CompressFormat.PNG,100,out))
+                        1 -> Exports.svg(matrix,out); else -> Exports.pdf(matrix,out) }
+                } }.onSuccess { sendFile(it) }.onFailure { tell("יצירת הקובץ נכשלה") }
+            } }
+        }
+        label(e.format); label(e.text).setTextIsSelectable(true)
+        val parsed=ResultParser.parseResult(Result(e.text,null,null,format))
+        val action=when(parsed) {
+            is URIParsedResult -> Uri.parse(parsed.uri).takeIf { it.scheme?.lowercase() in listOf("https","http") }?.let { Intent(Intent.ACTION_VIEW,it) }
+            is TelParsedResult -> Intent(Intent.ACTION_DIAL,Uri.fromParts("tel",parsed.number,null))
+            is SMSParsedResult -> Intent(Intent.ACTION_SENDTO,Uri.fromParts("smsto",parsed.numbers.firstOrNull().orEmpty(),null)).putExtra("sms_body",parsed.body)
+            is EmailAddressParsedResult -> Intent(Intent.ACTION_SENDTO,Uri.fromParts("mailto",parsed.tos?.firstOrNull().orEmpty(),null)).putExtra(Intent.EXTRA_SUBJECT,parsed.subject).putExtra(Intent.EXTRA_TEXT,parsed.body)
+            is GeoParsedResult -> Intent(Intent.ACTION_VIEW,Uri.parse(parsed.geoURI))
+            is AddressBookParsedResult -> Intent(Intent.ACTION_INSERT,android.provider.ContactsContract.Contacts.CONTENT_URI)
+                .putExtra("name",parsed.names?.firstOrNull()).putExtra("phone",parsed.phoneNumbers?.firstOrNull()).putExtra("email",parsed.emails?.firstOrNull())
+            is CalendarParsedResult -> Intent(Intent.ACTION_INSERT,android.provider.CalendarContract.Events.CONTENT_URI)
+                .putExtra("title",parsed.summary).putExtra("beginTime",parsed.startTimestamp).putExtra("endTime",parsed.endTimestamp)
+            else -> null
+        }
+        if(action!=null) button("פתיחה ביישום מתאים") { safeStart(action) }
+        if(parsed is WifiParsedResult) {
+            button("העתקת סיסמת Wi-Fi") { copy(parsed.password.orEmpty()) }
+            button("פתיחת הגדרות Wi-Fi") { safeStart(Intent(android.provider.Settings.ACTION_WIFI_SETTINGS)) }
+        }
+        button("העתקה") { copy(e.text) }; button("שיתוף טקסט") { share(e.text) }
+        button(if(e.fav) "הסרה ממועדפים" else "הוספה למועדפים") { val v=e.copy(fav=!e.fav); records.update(v); result(v) }
+        button("הערה "+e.note) { val input=EditText(this); input.setText(e.note)
+            AlertDialog.Builder(this).setTitle("הערה").setView(input).setPositiveButton("שמירה") { _,_ ->
+                val v=e.copy(note=input.text.toString()); records.update(v); result(v)
+            }.setNegativeButton("ביטול",null).show() }
+        button("מחיקה מההיסטוריה") { AlertDialog.Builder(this).setMessage("למחוק את הברקוד הזה?")
+            .setPositiveButton("מחיקה"){ _,_ -> records.remove(e.id); history() }.setNegativeButton("ביטול",null).show() }
+        button("סריקה נוספת") { scan() }
+    }
+    private fun full(bitmap: Bitmap) {
+        val image=ImageView(this); image.setBackgroundColor(-1); image.setImageBitmap(bitmap)
+        val dialog=Dialog(this,android.R.style.Theme_Black_NoTitleBar_Fullscreen)
+        dialog.setContentView(image); image.setOnClickListener { dialog.dismiss() }; dialog.show()
+        dialog.window?.let { w -> w.attributes=w.attributes.apply { screenBrightness=1f } }
+    }
+    private fun history(query:String="", fav:Boolean=false, limit:Int=50) {
+        screen("history","היסטוריית ברקודים")
+        val input=EditText(this); input.hint="חיפוש בטקסט ובהערות"; input.setText(query); body.addView(input)
+        button("חיפוש") { history(input.text.toString(),fav) }
+        button(if(fav) "כל הברקודים" else "מועדפים בלבד") { history(input.text.toString(),!fav) }
+        button("ייצוא כל ההיסטוריה ל־CSV") { csv(null) }
+        val rows=records.entries(query,fav,limit+1)
+        if(rows.isEmpty()) label("אין רשומות להצגה")
+        for(e in rows.take(limit)) button((if(e.fav) "★ " else "")+e.text.take(90)) { result(e) }
+        if(rows.size>limit) button("הצגת רשומות נוספות") { history(query,fav,limit+50) }
+    }
+    override fun onKeyDown(key:Int,event:KeyEvent): Boolean {
+        if(currentFocus is EditText || event.repeatCount>0) return super.onKeyDown(key,event)
+        if(page=="scan") when(key) {
+            KeyEvent.KEYCODE_6 -> { if(preview?.torch()!=true) tell("אין פנס זמין"); return true }
+            KeyEvent.KEYCODE_7 -> { toggleBatch(); return true }
+            KeyEvent.KEYCODE_8 -> { switchCamera(); return true }
+            KeyEvent.KEYCODE_STAR,KeyEvent.KEYCODE_POUND -> { preview?.zoom(if(key==KeyEvent.KEYCODE_STAR) -1 else 1); return true }
+        }
+        if(page=="result" && current!=null) when(key) {
+            KeyEvent.KEYCODE_2 -> { copy(current!!.text); return true }
+            KeyEvent.KEYCODE_3 -> { share(current!!.text); return true }
+            KeyEvent.KEYCODE_4 -> { val e=current!!.copy(fav=!current!!.fav); records.update(e); result(e); return true }
+        }
+        when(key) {
+            KeyEvent.KEYCODE_1,KeyEvent.KEYCODE_CAMERA -> scan()
+            KeyEvent.KEYCODE_2 -> create(); KeyEvent.KEYCODE_3 -> history()
+            KeyEvent.KEYCODE_4,KeyEvent.KEYCODE_0,KeyEvent.KEYCODE_MENU -> guide()
+            KeyEvent.KEYCODE_5 -> pickImage(); KeyEvent.KEYCODE_9 -> settings()
+            else -> return super.onKeyDown(key,event)
+        }
+        return true
+    }
+    override fun onBackPressed() {
+        when(page) { "home" -> super.onBackPressed(); "draft" -> create(); "result" -> history(); else -> home() }
+    }
+}

@@ -1,0 +1,57 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+def shared = tasks.register('prepareSharedContent', Sync) {
+    from('../app/src/main/java/com/londkirs/barcodia/core') { include 'ContentBuilder.kt' }
+    into(layout.buildDirectory.dir('generated/templates'))
+}
+def icons = tasks.register('prepareLegacyIcon', Sync) {
+    from('../store/icon-512.png') { rename { 'ic_launcher.png' } }
+    into(layout.buildDirectory.dir('generated/icon/drawable-nodpi'))
+}
+android {
+    namespace 'com.londkirs.barcodia.legacy'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.londkirs.barcodia.legacy'
+        minSdk 14
+        multiDexEnabled true
+        targetSdk 28
+        versionCode 1
+        versionName '1.0'
+        testInstrumentationRunner 'android.test.InstrumentationTestRunner'
+    }
+    sourceSets.main.java.srcDir(layout.buildDirectory.dir('generated/templates'))
+    sourceSets.main.res.srcDir(layout.buildDirectory.dir('generated/icon'))
+    compileOptions {
+        coreLibraryDesugaringEnabled true
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+    kotlinOptions { jvmTarget = '1.8' }
+    signingConfigs {
+        if (System.getenv('APK_SIGNING_STORE_FILE')) {
+            release {
+                storeFile file(System.getenv('APK_SIGNING_STORE_FILE'))
+                storePassword System.getenv('APK_SIGNING_STORE_PASSWORD')
+                keyAlias System.getenv('APK_SIGNING_KEY_ALIAS')
+                keyPassword System.getenv('APK_SIGNING_KEY_PASSWORD')
+                enableV1Signing true
+                enableV2Signing true
+            }
+        }
+    }
+    buildTypes.release {
+        minifyEnabled true
+        proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+        if (signingConfigs.findByName('release')) signingConfig signingConfigs.release
+    }
+}
+tasks.named('preBuild') { dependsOn shared, icons }
+dependencies {
+    implementation "androidx.multidex:multidex:2.0.1"
+    implementation 'com.google.zxing:core:3.3.3'
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'
+}
