@@ -13,7 +13,7 @@ android {
         applicationId 'com.londkirs.mazkirut'
         minSdk 26
         targetSdk 35
-        versionCode 11
+        versionCode 12
         versionName '0.10.0'
     }
     buildTypes {
