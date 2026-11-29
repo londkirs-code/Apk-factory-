@@ -62,7 +62,7 @@ class LegacyActivity: Activity() {
         } else if (intent.action == Intent.ACTION_SEND) {
             if (intent.type?.startsWith("image/") == true) intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)?.let { image(it) }
             else intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.let { draft(ContentTemplate.TEXT, mapOf("text" to it.toString())) }
-        }
+        } else when(prefs.getInt("start",0)) { 1 -> scan(); 2 -> create(); 3 -> history() }
     }
     override fun onSaveInstanceState(out: Bundle) {
         super.onSaveInstanceState(out)
@@ -88,7 +88,7 @@ class LegacyActivity: Activity() {
     }
     private fun label(s: String) = TextView(this).also { it.text = s; it.gravity = Gravity.RIGHT; body.addView(it) }
     private fun button(s: String, f: ()->Unit) = Button(this).also {
-        it.text = s; it.setOnClickListener { f() }; body.addView(it, -1, -2)
+        it.text = s; if(prefs.getBoolean("large",false)) { it.textSize=22f; it.minimumHeight=dp(60) }; it.setOnClickListener { f() }; body.addView(it, -1, -2)
     }
     private fun tell(s: String) = Toast.makeText(this,s,Toast.LENGTH_LONG).show()
     private fun menu(title: String, items: List<String>, pick: (Int)->Unit) {
@@ -118,8 +118,17 @@ class LegacyActivity: Activity() {
         screen("settings","הגדרות")
         body.addView(CheckBox(this).apply { text="מצב לילה"; isChecked=prefs.getBoolean("night",false)
             setOnCheckedChangeListener { _,on -> prefs.edit().putBoolean("night",on).apply(); recreate() } })
-        for ((key,name) in listOf("vibrate" to "רטט בזיהוי","sound" to "צליל בזיהוי")) {
-            body.addView(CheckBox(this).apply { text = name; isChecked = prefs.getBoolean(key,true)
+        button("מסך פתיחה") { menu("מסך פתיחה",listOf("תפריט ראשי","מצלמה","יצירה","היסטוריה")) { n ->
+            prefs.edit().putInt("start",n).apply()
+        } }
+        button("פעולות אוטומטיות לאחר סריקה") {
+            val kinds=listOf(ContentKind.PHONE,ContentKind.EMAIL,ContentKind.SMS,ContentKind.CONTACT,ContentKind.EVENT,ContentKind.GEO,ContentKind.WIFI)
+            AlertDialog.Builder(this).setTitle("פתיחת הפעולה לאחר סריקה").setMultiChoiceItems(kinds.map { it.label }.toTypedArray(),
+                kinds.map { prefs.getBoolean("auto-"+it.name,false) }.toBooleanArray()) { _,i,on -> prefs.edit().putBoolean("auto-"+kinds[i].name,on).apply() }
+                .setPositiveButton("סיום",null).show()
+        }
+        for ((key,name) in listOf("vibrate" to "רטט בזיהוי","sound" to "צליל בזיהוי","large" to "כפתורים מוגדלים")) {
+            body.addView(CheckBox(this).apply { text = name; isChecked = prefs.getBoolean(key,key!="large")
                 setOnCheckedChangeListener { _,on -> prefs.edit().putBoolean(key,on).apply() } })
         }
         button("חזרה") { home() }
@@ -138,7 +147,7 @@ class LegacyActivity: Activity() {
                 Photos.camera(this,entry.id,bytes,w,h)
                 feedback()
                 if (batch) { collected[hit.format+"|"+hit.text] = entry.id; title = "סריקה רציפה · " + collected.size }
-                else result(entry)
+                else result(entry,true)
             }
         },{ tell("המצלמה אינה זמינה. אפשר לבחור תמונה מהגלריה.") })
         preview = frame; body.addView(frame,LinearLayout.LayoutParams(-1,0,1f))
@@ -191,7 +200,7 @@ class LegacyActivity: Activity() {
                 else {
                     feedback()
                     val e=records.add(hit.text,hit.format,false)
-                    Photos.fromUri(this,e.id,uri); result(e)
+                    Photos.fromUri(this,e.id,uri); result(e,true)
                 }
             } }
         }
@@ -334,7 +343,7 @@ class LegacyActivity: Activity() {
     private fun copy(s: String) {
         (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("ברקוד",s)); tell("הועתק")
     }
-    private fun result(e: Entry) {
+    private fun result(e: Entry, afterScan:Boolean=false) {
         screen("result","פרטי הברקוד"); current=e
         val format = runCatching { BarcodeFormat.valueOf(e.format) }.getOrNull()
         val type=BarcodeType.byName(e.format)
@@ -359,6 +368,17 @@ class LegacyActivity: Activity() {
             img.setOnClickListener { full(photo) }; body.addView(img,-1,dp(100))
         }
         label(e.format); label(e.text).setTextIsSelectable(true)
+        val details=ContentParser.parse(e.text,type ?: BarcodeType.QR_CODE)
+        label(details.kind.label+" · "+details.headline)
+        details.fields.forEach { (name,value) -> label(name+" — "+value) }
+        if(details.kind==ContentKind.IMAGE) ContentParser.embeddedImage(e.text)?.let { bytes ->
+            val opt=android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds=true }
+            android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.size,opt)
+            if(opt.outWidth in 1..512 && opt.outHeight in 1..512) {
+                val picture=android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.size)
+                if(picture!=null) body.addView(ImageView(this).apply { setImageBitmap(picture) },-1,dp(140))
+            }
+        }
         val parsed=ResultParser.parseResult(Result(e.text,null,null,format ?: BarcodeFormat.QR_CODE))
         val action=when(parsed) {
             is URIParsedResult -> Uri.parse(parsed.uri).takeIf { it.scheme?.lowercase() in listOf("https","http") }?.let { Intent(Intent.ACTION_VIEW,it) }
@@ -378,7 +398,17 @@ class LegacyActivity: Activity() {
         }
         if(parsed is WifiParsedResult) {
             button("העתקת סיסמת Wi-Fi") { copy(parsed.password.orEmpty()) }
-            button("פתיחת הגדרות Wi-Fi") { safeStart(Intent(android.provider.Settings.ACTION_WIFI_SETTINGS)) }
+            primary={ LegacyWifi.open(this,parsed) }
+            button("התחברות לרשת Wi-Fi") { primary?.invoke() }
+        }
+        for(action in details.actions) when(action) {
+            is ContentAction.CopyValue -> button(action.label) { copy(action.value) }
+            is ContentAction.WebSearch -> button(action.label) { safeStart(Intent(Intent.ACTION_WEB_SEARCH).putExtra(android.app.SearchManager.QUERY,action.query)) }
+            else -> Unit
+        }
+        if(afterScan) {
+            if(Build.VERSION.SDK_INT>=16) body.announceForAccessibility("נסרק "+details.kind.label)
+            if(prefs.getBoolean("auto-"+details.kind.name,false)) primary?.invoke()
         }
         button("העתקה") { copy(e.text) }; button("שיתוף טקסט") { share(e.text) }
         button(if(e.fav) "הסרה ממועדפים" else "הוספה למועדפים") { val v=e.copy(fav=!e.fav); records.update(v); FavoriteWidget.refresh(this); result(v) }
@@ -420,16 +450,17 @@ class LegacyActivity: Activity() {
         dialog.setContentView(image); image.setOnClickListener { dialog.dismiss() }; dialog.show()
         dialog.window?.let { w -> w.attributes=w.attributes.apply { screenBrightness=1f } }
     }
-    private fun history(query:String="", fav:Boolean=false, limit:Int=50) {
+    private fun history(query:String="", fav:Boolean=false, limit:Int=50, source:Int = -1) {
         screen("history","היסטוריית ברקודים")
         val input=EditText(this); input.hint="חיפוש בטקסט ובהערות"; input.setText(query); body.addView(input)
-        button("חיפוש") { history(input.text.toString(),fav) }
-        button(if(fav) "כל הברקודים" else "מועדפים בלבד") { history(input.text.toString(),!fav) }
+        button("חיפוש") { history(input.text.toString(),fav,source=source) }
+        button(if(fav) "כל הברקודים" else "מועדפים בלבד") { history(input.text.toString(),!fav,source=source) }
+        button("סינון · "+listOf("הכול","נסרקו","נוצרו")[source+1]) { menu("סוג הרשומות",listOf("הכול","נסרקו","נוצרו")) { history(input.text.toString(),fav,source=it-1) } }
         button("ייצוא כל ההיסטוריה ל־CSV") { csv(null) }
-        val rows=records.entries(query,fav,limit+1)
+        val rows=records.entries(query,fav,limit+1,source)
         if(rows.isEmpty()) label("אין רשומות להצגה")
         for(e in rows.take(limit)) button((if(e.fav) "★ " else "")+e.text.take(90)) { result(e) }
-        if(rows.size>limit) button("הצגת רשומות נוספות") { history(query,fav,limit+50) }
+        if(rows.size>limit) button("הצגת רשומות נוספות") { history(query,fav,limit+50,source) }
     }
     override fun onKeyDown(key:Int,event:KeyEvent): Boolean {
         if(currentFocus is EditText || event.repeatCount>0) return super.onKeyDown(key,event)

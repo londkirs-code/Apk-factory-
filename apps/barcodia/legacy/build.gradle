@@ -19,7 +19,7 @@ def zxing = tasks.register('prepareLegacyZxing', Sync) {
     into(layout.buildDirectory.dir('generated/zxing'))
 }
 def shared = tasks.register('prepareSharedContent', Sync) {
-    from('../app/src/main/java/com/londkirs/barcodia/core') { include 'ContentBuilder.kt', 'BarcodeValidator.kt', 'BarcodeGenerator.kt' }
+    from('../app/src/main/java/com/londkirs/barcodia/core') { include 'ContentBuilder.kt', 'BarcodeValidator.kt', 'BarcodeGenerator.kt', 'ContentParser.kt' }
     from('../app/src/main/java/com/londkirs/barcodia/model') { include 'BarcodeType.kt' }
     into(layout.buildDirectory.dir('generated/templates'))
 }

@@ -26,10 +26,10 @@ class Records(context: Context): SQLiteOpenHelper(context, "barcodes.db", null, 
         writableDatabase.update("codes", values, "_id=?", arrayOf(e.id.toString()))
     }
     fun remove(id: Long) { writableDatabase.delete("codes", "_id=?", arrayOf(id.toString())) }
-    fun entries(query: String = "", favorites: Boolean = false, limit: Int = 100): List<Entry> {
+    fun entries(query: String = "", favorites: Boolean = false, limit: Int = 100, source:Int = -1): List<Entry> {
         val pattern = "%" + query.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%"
         val result = ArrayList<Entry>()
-        readableDatabase.rawQuery("SELECT * FROM codes WHERE (value LIKE ? ESCAPE '!' OR note LIKE ? ESCAPE '!') AND favorite>=? ORDER BY _id DESC LIMIT ?", arrayOf(pattern,pattern,if(favorites) "1" else "0",limit.toString())).read {
+        readableDatabase.rawQuery("SELECT * FROM codes WHERE (value LIKE ? ESCAPE '!' OR note LIKE ? ESCAPE '!') AND favorite>=? AND (?='-1' OR created=?) ORDER BY _id DESC LIMIT ?", arrayOf(pattern,pattern,if(favorites) "1" else "0",source.toString(),source.toString(),limit.toString())).read {
             while (it.moveToNext()) result.add(Entry(it.getLong(0),it.getString(1),it.getString(2),it.getInt(3)!=0,it.getInt(4)!=0,it.getString(5)))
         }
         return result

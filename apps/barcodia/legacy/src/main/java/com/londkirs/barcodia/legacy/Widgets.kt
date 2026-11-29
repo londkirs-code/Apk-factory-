@@ -5,7 +5,8 @@ import android.appwidget.*
 import android.content.*
 import android.os.Build
 import android.widget.RemoteViews
-import com.google.zxing.BarcodeFormat
+import com.londkirs.barcodia.core.BarcodeGenerator
+import com.londkirs.barcodia.model.BarcodeType
 
 private fun action(c:Context,name:String):PendingIntent {
     val flags=PendingIntent.FLAG_UPDATE_CURRENT or (if(Build.VERSION.SDK_INT>=23) PendingIntent.FLAG_IMMUTABLE else 0)
@@ -26,8 +27,8 @@ class FavoriteWidget:AppWidgetProvider() {
         val entry=Records(c).let { db -> try { db.entries("",true,1).firstOrNull() } finally { db.close() } }
         val view=RemoteViews(c.packageName,R.layout.widget_favorite)
         val image=entry?.let { e -> runCatching {
-            val format=runCatching { BarcodeFormat.valueOf(e.format) }.getOrDefault(BarcodeFormat.QR_CODE)
-            Codec.bitmap(Codec.encode(e.text,format))
+            val type=BarcodeType.byName(e.format)?.takeIf { it.canCreate } ?: BarcodeType.QR_CODE
+            BarcodeGenerator.render(type,e.text,Styles.get(c,e.id),320)
         }.getOrNull() }
         view.setTextViewText(R.id.favorite_title,if(entry==null) "בחרו ברקוד כמועדף" else entry.note.ifEmpty { entry.format })
         view.setImageViewBitmap(R.id.favorite_code,image)

@@ -10,9 +10,9 @@ object NativeReader {
     private var loaded = false
     private var attempted = false
     // Enum order matches BarcodeFormat.h in the pinned reader.
-    private val formats = listOf("AZTEC","CODABAR","CODE_39","CODE_93","CODE_128","RSS_14",
-        "RSS_EXPANDED","DATA_MATRIX","EAN_8","EAN_13","ITF","MAXICODE","PDF_417","QR_CODE",
-        "UPC_A","UPC_E","MICRO_QR","RMQR","DX_FILM_EDGE","DATABAR_LIMITED")
+    private val formats = listOf("AZTEC","CODABAR","CODE_39","CODE_93","CODE_128","DATA_BAR",
+        "DATA_BAR_EXPANDED","DATA_MATRIX","EAN_8","EAN_13","ITF","MAXICODE","PDF_417","QR_CODE",
+        "UPC_A","UPC_E","MICRO_QR","RMQR","DX_FILM_EDGE","DATA_BAR_LIMITED")
     @Synchronized fun initialize(c:Context):Boolean {
         if(attempted) return loaded
         attempted=true

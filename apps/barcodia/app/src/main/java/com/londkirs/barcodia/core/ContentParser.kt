@@ -82,7 +82,7 @@ object ContentParser {
         if (!text.startsWith("data:image/", ignoreCase = true)) return null
         val comma = text.indexOf(',')
         if (comma < 0 || !text.substring(0, comma).contains("base64", true)) return null
-        return runCatching { java.util.Base64.getMimeDecoder().decode(text.substring(comma + 1)) }.getOrNull()
+        return runCatching { android.util.Base64.decode(text.substring(comma + 1), android.util.Base64.DEFAULT) }.getOrNull()
     }
 
     fun parse(text: String, type: BarcodeType): ParsedContent {
