@@ -1,0 +1,457 @@
+{
+  "app": "mazkirut",
+  "package": "com.londkirs.mazkirut",
+  "mode": "explore",
+  "passed": true,
+  "device": {
+    "model": "sdk_gphone64_x86_64",
+    "sdk": "33",
+    "release": "13",
+    "abi": "x86_64",
+    "locale": "",
+    "screen": "1080x2400"
+  },
+  "duration_seconds": 195.5,
+  "crashes": [],
+  "warnings": [
+    "explore: 16 distinct screens, 35 elements tapped, 0 relaunches, 186s"
+  ],
+  "screens": [
+    {
+      "signature": "977df7289802",
+      "screenshot": "screenshots/001-screen-1.png",
+      "found_at_action": "0"
+    },
+    {
+      "signature": "929120195f7f",
+      "screenshot": "screenshots/002-screen-2.png",
+      "found_at_action": "1"
+    },
+    {
+      "signature": "233173a03c83",
+      "screenshot": "screenshots/003-screen-3.png",
+      "found_at_action": "3"
+    },
+    {
+      "signature": "52af55c948a9",
+      "screenshot": "screenshots/004-screen-4.png",
+      "found_at_action": "5"
+    },
+    {
+      "signature": "06f2140617c0",
+      "screenshot": "screenshots/005-screen-5.png",
+      "found_at_action": "8"
+    },
+    {
+      "signature": "75bd889effc2",
+      "screenshot": "screenshots/006-screen-6.png",
+      "found_at_action": "11"
+    },
+    {
+      "signature": "b080a7ee3749",
+      "screenshot": "screenshots/007-screen-7.png",
+      "found_at_action": "12"
+    },
+    {
+      "signature": "02317997e659",
+      "screenshot": "screenshots/008-screen-8.png",
+      "found_at_action": "14"
+    },
+    {
+      "signature": "dd07f7d1e423",
+      "screenshot": "screenshots/009-screen-9.png",
+      "found_at_action": "16"
+    },
+    {
+      "signature": "a0bef5432124",
+      "screenshot": "screenshots/010-screen-10.png",
+      "found_at_action": "18"
+    },
+    {
+      "signature": "53e9c08e3165",
+      "screenshot": "screenshots/011-screen-11.png",
+      "found_at_action": "26"
+    },
+    {
+      "signature": "b3d8cd846fb1",
+      "screenshot": "screenshots/012-screen-12.png",
+      "found_at_action": "28"
+    },
+    {
+      "signature": "a139db0236c3",
+      "screenshot": "screenshots/013-screen-13.png",
+      "found_at_action": "30"
+    },
+    {
+      "signature": "afbf66563658",
+      "screenshot": "screenshots/014-screen-14.png",
+      "found_at_action": "31"
+    },
+    {
+      "signature": "f4a09b39828f",
+      "screenshot": "screenshots/015-screen-15.png",
+      "found_at_action": "33"
+    },
+    {
+      "signature": "9c19310b9497",
+      "screenshot": "screenshots/017-screen-16.png",
+      "found_at_action": "38"
+    }
+  ],
+  "steps": [
+    {
+      "index": 1,
+      "action": "explore-tap",
+      "detail": "EditText",
+      "status": "passed",
+      "seconds": 1.71,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 2,
+      "action": "explore-tap",
+      "detail": "EditText",
+      "status": "passed",
+      "seconds": 1.33,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 3,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.38,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 4,
+      "action": "explore-tap",
+      "detail": "EditText",
+      "status": "passed",
+      "seconds": 1.64,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 5,
+      "action": "explore-tap",
+      "detail": "EditText",
+      "status": "passed",
+      "seconds": 1.35,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 6,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.28,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 7,
+      "action": "explore-tap",
+      "detail": "EditText",
+      "status": "passed",
+      "seconds": 1.92,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 8,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 2.02,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 9,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.47,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 10,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.52,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 11,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.37,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 12,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.87,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 13,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.36,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 14,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.34,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 15,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.27,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 16,
+      "action": "explore-tap",
+      "detail": "השמעת השעון של הטלפון",
+      "status": "passed",
+      "seconds": 1.7,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 17,
+      "action": "explore-tap",
+      "detail": "השמעת פעמונים",
+      "status": "passed",
+      "seconds": 1.6,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 18,
+      "action": "explore-tap",
+      "detail": "השמעת מרימבה",
+      "status": "passed",
+      "seconds": 1.48,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 19,
+      "action": "explore-tap",
+      "detail": "השמעת זוהר",
+      "status": "passed",
+      "seconds": 1.33,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 20,
+      "action": "explore-tap",
+      "detail": "השמעת ציוץ",
+      "status": "passed",
+      "seconds": 1.29,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 21,
+      "action": "explore-tap",
+      "detail": "השמעת צליל שבחרתי",
+      "status": "passed",
+      "seconds": 1.3,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 22,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.28,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 23,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.3,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 24,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.28,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 25,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.3,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 26,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.27,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 27,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.27,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 28,
+      "action": "explore-tap",
+      "detail": "EditText",
+      "status": "passed",
+      "seconds": 1.29,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 29,
+      "action": "explore-tap",
+      "detail": "EditText",
+      "status": "passed",
+      "seconds": 1.28,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 30,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.27,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 31,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.92,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 32,
+      "action": "explore",
+      "detail": "left app to android",
+      "status": "passed",
+      "seconds": 0,
+      "error": "",
+      "screenshot": "screenshots/016-left-app-to-android.png"
+    },
+    {
+      "index": 33,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.29,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 34,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.28,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 35,
+      "action": "explore-tap",
+      "detail": "EditText",
+      "status": "passed",
+      "seconds": 1.29,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 36,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.64,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 37,
+      "action": "explore",
+      "detail": "left app to android",
+      "status": "passed",
+      "seconds": 0,
+      "error": "",
+      "screenshot": "screenshots/018-left-app-to-android.png"
+    }
+  ],
+  "screenshots": [
+    "001-screen-1.png",
+    "002-screen-2.png",
+    "003-screen-3.png",
+    "004-screen-4.png",
+    "005-screen-5.png",
+    "006-screen-6.png",
+    "007-screen-7.png",
+    "008-screen-8.png",
+    "009-screen-9.png",
+    "010-screen-10.png",
+    "011-screen-11.png",
+    "012-screen-12.png",
+    "013-screen-13.png",
+    "014-screen-14.png",
+    "015-screen-15.png",
+    "016-left-app-to-android.png",
+    "017-screen-16.png",
+    "018-left-app-to-android.png",
+    "019-final.png"
+  ]
+}
