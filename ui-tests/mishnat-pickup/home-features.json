@@ -185,7 +185,11 @@
     },
     {
       "action": "tap",
-      "desc": "רשימה לפי חשבון"
+      "desc": "רשימה לפי חשבון",
+      "optional": true,
+      "timeout": 3,
+      "scroll": false,
+      "note": "view-mode buttons are hidden by design when only one list is loaded (2.24+)"
     },
     {
       "action": "wait",
@@ -197,7 +201,11 @@
     },
     {
       "action": "tap",
-      "desc": "רשימה מאוחדת"
+      "desc": "רשימה מאוחדת",
+      "optional": true,
+      "timeout": 3,
+      "scroll": false,
+      "note": "view-mode buttons are hidden by design when only one list is loaded (2.24+)"
     },
     {
       "action": "wait",
