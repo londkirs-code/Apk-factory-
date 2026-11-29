@@ -1,8 +1,8 @@
 plugins {
-    id 'com.android.application'
-    id 'org.jetbrains.kotlin.android'
-    id 'org.jetbrains.kotlin.plugin.compose'
-    id 'com.google.devtools.ksp'
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.google.devtools.ksp)
 }
 
 android {
@@ -13,7 +13,7 @@ android {
         minSdk 26
         targetSdk 35
         versionCode 2
-        versionName '0.1.0'
+        versionName '0.1.1'
     }
     buildTypes {
         release {
@@ -31,20 +31,27 @@ android {
 }
 
 dependencies {
-    implementation platform('androidx.compose:compose-bom:2024.12.01')
-    implementation 'androidx.activity:activity-compose:1.9.3'
-    implementation 'androidx.core:core-ktx:1.15.0'
-    implementation 'androidx.compose.ui:ui'
-    implementation 'androidx.compose.material3:material3'
-    implementation 'androidx.compose.material:material-icons-extended'
-    implementation 'androidx.compose.foundation:foundation'
-    implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.8.7'
-    implementation 'androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7'
-    implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.8.7'
-    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0'
-    implementation 'androidx.room:room-runtime:2.6.1'
-    implementation 'androidx.room:room-ktx:2.6.1'
-    ksp 'androidx.room:room-compiler:2.6.1'
+    implementation platform(libs.androidx.compose.bom)
+    implementation libs.androidx.activity.compose
+    implementation libs.androidx.core.ktx
+    implementation libs.androidx.compose.ui
+    implementation libs.androidx.compose.foundation
+    implementation libs.androidx.compose.material3
+    implementation libs.androidx.compose.material.icons.extended
+    implementation libs.androidx.lifecycle.runtime.ktx
+    implementation libs.androidx.lifecycle.runtime.compose
+    implementation libs.androidx.lifecycle.viewmodel.compose
+    implementation libs.kotlinx.coroutines.android
+    implementation libs.androidx.room.runtime
+    implementation libs.androidx.room.ktx
+    ksp libs.androidx.room.compiler
+    testImplementation libs.junit
+}
+
+// The APK Factory workflow only runs assembleRelease. Run the unit tests as part of it,
+// so a failing test stops the APK from being published.
+tasks.matching { it.name == 'assembleRelease' }.configureEach {
+    dependsOn 'testReleaseUnitTest'
 }
 
 // Same persistent APK Factory key used by the other apps in this repository.

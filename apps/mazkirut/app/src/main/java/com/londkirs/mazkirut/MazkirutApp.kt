@@ -1,17 +1,17 @@
 package com.londkirs.mazkirut
 
+import com.londkirs.mazkirut.alarm.Notifications
+import com.londkirs.mazkirut.alarm.ReminderScheduler
+import com.londkirs.mazkirut.data.local.AppDatabase
+import com.londkirs.mazkirut.data.local.SettingsStore
+import com.londkirs.mazkirut.data.repository.TaskRepository
 import android.app.Application
 import android.content.Context
-import com.londkirs.mazkirut.data.AppDatabase
-import com.londkirs.mazkirut.data.Repository
-import com.londkirs.mazkirut.data.Settings
-import com.londkirs.mazkirut.reminders.Notifications
-import com.londkirs.mazkirut.reminders.ReminderScheduler
 
 class MazkirutApp : Application() {
     val database by lazy { AppDatabase.build(this) }
-    val repository by lazy { Repository(database.taskDao(), ReminderScheduler(this)) }
-    val settings by lazy { Settings(this) }
+    val repository by lazy { TaskRepository(database.taskDao(), ReminderScheduler(this)) }
+    val settings by lazy { SettingsStore(this) }
 
     override fun onCreate() {
         super.onCreate()

@@ -20,8 +20,15 @@ Kotlin, Jetpack Compose, Material 3, Room. מזהה חבילה `com.londkirs.maz
 דרך APK Factory: הפעלת `.github/workflows/build-apk.yml` עם `app=mazkirut`. ה־workflow מעלה את `versionCode`, חותם במפתח הקיים ומפרסם את הקובץ ל־`downloads/mazkirut/app.apk`.
 
 ## קוד
-- `data/`: ישויות Room, DAO, מאגר והגדרות.
-- `reminders/`: תזמון, ערוצי התראות, מסך ההתראה המלא, ופעולות מתוך ההתראה.
-- `ui/`: המסכים, העורך, והערכה (צבעים ניטרליים עם צבע הדגשה אחד, בהיר וכהה).
+המבנה בנוי לפי פרויקטי Antigravity (NotifAI, נץ החמה). מעקב לפי דרישות: [WORK_PROGRESS.txt](WORK_PROGRESS.txt).
+- `data/local`: Room (מסד, DAO) והגדרות. `data/model`: ישויות. `data/repository`: מאגר המשימות.
+- `alarm/`: תזמון, ערוצי התראות, הרשאות, וצלצול השעון המעורר.
+- `receiver/`: תזכורת שהגיעה, כפתורים בהתראה, ורישום מחדש אחרי הפעלה.
+- `util/`: חישובי זמן ותצוגת תאריכים, בלי תלות באנדרואיד.
+- `ui/`: `screens`, `components`, `dialogs`, `viewmodel`, `theme`.
+- גרסאות ספריות: `gradle/libs.versions.toml`.
+
+## בדיקות
+`app/src/test` (TaskTimeTest, FormatTest). הן רצות לפני כל `assembleRelease`, ולכן גם בתוך ה־workflow. בדיקה שנכשלת עוצרת את הבנייה.
 
 הקוד, העיצוב והאייקון נכתבו מאפס לפרויקט הזה.

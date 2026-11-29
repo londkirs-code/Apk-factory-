@@ -1,5 +1,6 @@
 package com.londkirs.mazkirut.ui.theme
 
+import com.londkirs.mazkirut.data.model.ThemeMode
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
@@ -10,7 +11,6 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.londkirs.mazkirut.data.ThemeMode
 
 // Calm neutral greys with a single accent (deep teal-blue). Every surface colour is set explicitly
 // so no default Material tint leaks in. Text/background pairs are at least 4.5:1.

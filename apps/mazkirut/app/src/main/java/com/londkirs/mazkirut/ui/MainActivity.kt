@@ -1,5 +1,9 @@
 package com.londkirs.mazkirut.ui
 
+import com.londkirs.mazkirut.ui.screens.MainScreen
+import com.londkirs.mazkirut.ui.theme.MazkirutTheme
+import com.londkirs.mazkirut.ui.theme.isDark
+import com.londkirs.mazkirut.ui.viewmodel.MainViewModel
 import android.content.Context
 import android.graphics.Color
 import android.os.Bundle
@@ -11,9 +15,6 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.londkirs.mazkirut.ui.theme.MazkirutTheme
-import com.londkirs.mazkirut.ui.theme.isDark
-import com.londkirs.mazkirut.withHebrew
 
 class MainActivity : ComponentActivity() {
     private val vm: MainViewModel by viewModels()
