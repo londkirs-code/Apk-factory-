@@ -12,6 +12,8 @@ def icons = tasks.register('prepareLegacyIcon', Sync) {
     into(layout.buildDirectory.dir('generated/icon/drawable-nodpi'))
 }
 android {
+    useLibrary "android.test.runner", false
+    useLibrary "android.test.base", false
     namespace 'com.londkirs.barcodia.legacy'
     compileSdk 35
     defaultConfig {
