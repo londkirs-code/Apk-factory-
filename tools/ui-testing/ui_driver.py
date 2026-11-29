@@ -651,12 +651,13 @@ class Runner:
                 self.tap_xy(x, y)
             self.settle(float(s.get("settle", 1.0)))
         elif action == "type":
+            field = None
             if has_selector(s):
-                self.tap_xy(*self.wait_for(s, timeout, scroll=s.get("scroll")).center)
+                field = self.wait_for(s, timeout, scroll=s.get("scroll"))
+                self.tap_xy(*field.center)
                 self.settle(0.5)
             if s.get("clear"):
-                self.adb.shell("input keyevent 123")  # MOVE_END
-                self.adb.shell("input keyevent " + " ".join(["67"] * int(s.get("clear_count", 60))))
+                self.clear_field(field, int(s.get("clear_count", 60)))
             self.type_text(str(s.get("value", s.get("input", ""))))
             if s.get("enter"):
                 self.adb.shell("input keyevent 66")
@@ -739,6 +740,37 @@ class Runner:
             self.explore(int(s.get("max_actions", 25)))
         else:
             raise StepError(f"unknown action: {action!r}")
+
+    def focused_field(self, near: Node | None) -> Node | None:
+        nodes = [n for n in self.nodes() if n.cls.endswith("EditText")]
+        if near is not None:
+            same = [n for n in nodes if n.bounds == near.bounds]
+            if same:
+                return same[0]
+        focused = [n for n in nodes if n.flag("focused")]
+        return focused[0] if focused else (nodes[0] if len(nodes) == 1 else None)
+
+    def clear_field(self, field: Node | None, count: int) -> None:
+        """Empty the focused text field and verify it. Apps can swallow single key events (shortcuts,
+        custom key handling), so several methods are tried and the result is checked."""
+        before = self.focused_field(field)
+        old = before.text if before else ""
+        n = max(count, len(old) + 2)
+        attempts = (
+            ["input keycombination 113 29", "input keyevent 67"],                     # Ctrl+A, Delete
+            ["input keyevent 123", "input keyevent " + " ".join(["67"] * n)],          # End, Backspace…
+            ["input keyevent 122", "input keyevent " + " ".join(["112"] * n)],         # Home, Forward-delete…
+        )
+        for cmds in attempts:
+            for c in cmds:
+                self.adb.shell(c, check=False)
+            self.settle(0.4)
+            after = self.focused_field(field)
+            if before is None or after is None:
+                return  # nothing to verify against (no field identified)
+            if not old or strip_bidi(after.text) != strip_bidi(old):
+                return  # emptied (an empty field may show its hint as text)
+        raise StepError(f"could not clear the text field: it still contains {old!r}")
 
     def swipe(self, s: dict[str, Any]) -> None:
         w, h = self.size
