@@ -1,0 +1,77 @@
+[ok] 01 launch clear_data=True
+[ok] 02 wait seconds=3
+[skip] 03 tap text='Close app' element not found within 10s: text='Close app'
+[skip] 04 tap text='Wait' element not found within 10s: text='Wait'
+[ok] 05 wait_for text='סורקים כל ברקוד'
+[ok] 06 screenshot name='01-onboarding'
+[ok] 07 tap text='הבא'
+[ok] 08 tap text='הבא'
+[ok] 09 tap text='הבא'
+[ok] 10 wait_for text='אופליין ופרטי לגמרי'
+[ok] 11 screenshot name='02-onboarding-last'
+[ok] 12 tap text='מתחילים'
+[ok] 13 wait seconds=3
+[skip] 14 tap text='אישור גישה למצלמה' element not found within 10s: text='אישור גישה למצלמה'
+[ok] 15 tap text='Allow'
+[skip] 16 tap text='אישור' element not found within 10s: text='אישור'
+[ok] 17 tap text='While using'
+[skip] 18 tap text='בזמן השימוש' element not found within 10s: text='בזמן השימוש'
+[ok] 19 wait seconds=2
+[ok] 20 screenshot name='03-scan'
+[ok] 21 tap text='יצירה'
+[ok] 22 wait_for text='מה תרצו לקודד'
+[ok] 23 screenshot name='04-create'
+[ok] 24 tap text='טקסט'
+[ok] 25 type class='android.widget.EditText'
+[ok] 26 wait seconds=1
+[ok] 27 screenshot name='05-create-typed'
+[ok] 28 scroll_to text='עיצוב והתאמה'
+[ok] 29 tap text='עיצוב והתאמה'
+[ok] 30 wait seconds=1
+[ok] 31 screenshot name='06-design'
+[ok] 32 swipe direction='down'
+[ok] 33 swipe direction='down'
+[ok] 34 tap text='הברקוד הנפוץ'
+[ok] 35 wait seconds=1
+[ok] 36 screenshot name='07-type-picker'
+[ok] 37 tap text='אצטק'
+[ok] 38 wait seconds=1
+[ok] 39 screenshot name='08-aztec'
+[ok] 40 swipe direction='down'
+[ok] 41 swipe direction='down'
+[ok] 42 tap text='רשת Wi'
+[ok] 43 wait seconds=1
+[ok] 44 screenshot name='09-wifi-template'
+[ok] 45 tap text='עוד 6 סוגים'
+[ok] 46 wait seconds=1
+[ok] 47 screenshot name='09b-more-types'
+[skip] 48 tap text='טקסט' element not found within 10s: text='טקסט'
+[ok] 49 tap text='שיתוף'
+[ok] 50 wait seconds=2
+[ok] 51 screenshot name='10-share-sheet'
+[ok] 52 back
+[ok] 53 tap text='היסטוריה'
+[ok] 54 wait seconds=1
+[ok] 55 screenshot name='11-history'
+[skip] 56 tap text='Hello Barcodia' element not found within 10s: text='Hello Barcodia'
+[ok] 57 wait seconds=2
+[ok] 58 screenshot name='12-result'
+[ok] 59 back
+[ok] 60 tap text='מדריך'
+[ok] 61 wait seconds=1
+[ok] 62 screenshot name='13-guide'
+[ok] 63 scroll_to text='קוד QR'
+[ok] 64 screenshot name='14-guide-types'
+[ok] 65 tap text='קוד QR'
+[ok] 66 wait seconds=2
+[ok] 67 screenshot name='15-type-info'
+[ok] 68 back
+[ok] 69 tap text='סריקה'
+[ok] 70 tap desc='הגדרות'
+[ok] 71 wait seconds=1
+[ok] 72 screenshot name='16-settings'
+[ok] 73 back
+[ok] 74 screenshot name='17-settings-quick-access'
+[FAIL] 75 assert_foreground  foreground app is com.google.android.apps.nexuslauncher, expected com.londkirs.barcodia
+
+Result: FAILED — 75 steps, 20 screenshots, 0 crashes

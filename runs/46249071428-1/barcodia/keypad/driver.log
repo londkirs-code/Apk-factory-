@@ -1,0 +1,33 @@
+[ok] 01 launch clear_data=True
+[ok] 02 wait seconds=3
+[skip] 03 tap text='Close app' element not found within 10s: text='Close app'
+[ok] 04 tap text='דילוג'
+[ok] 05 wait seconds=2
+[ok] 06 tap text='While using the app'
+[ok] 07 wait seconds=2
+[ok] 08 key key='KEYCODE_0'
+[ok] 09 wait_for text='קיצורי מקשים'
+[ok] 10 screenshot name='01-keys-list'
+[ok] 11 key key='KEYCODE_SOFT_RIGHT'
+[ok] 12 wait seconds=1
+[ok] 13 key key='KEYCODE_2'
+[ok] 14 wait_for text='יצירת ברקוד'
+[ok] 15 screenshot name='02-create-by-key-2'
+[ok] 16 key key='KEYCODE_3'
+[ok] 17 wait_for text='חיפוש בתוכן'
+[ok] 18 key key='KEYCODE_4'
+[ok] 19 wait_for text='מדריך והסברים'
+[ok] 20 key key='KEYCODE_9'
+[ok] 21 wait_for text='גישה מהירה לסריקה'
+[ok] 22 screenshot name='03-settings-by-key-9'
+[ok] 23 key key='KEYCODE_1'
+[ok] 24 wait_for text='רציפה'
+[ok] 25 key key='KEYCODE_7'
+[ok] 26 wait_for text='רציפה: פועל'
+[ok] 27 screenshot name='04-scanner-continuous-by-7'
+[ok] 28 key key='KEYCODE_DPAD_DOWN'
+[ok] 29 key key='KEYCODE_DPAD_DOWN'
+[ok] 30 screenshot name='05-dpad-focus'
+[FAIL] 31 assert_foreground  foreground app is com.google.android.apps.nexuslauncher, expected com.londkirs.barcodia
+
+Result: FAILED — 31 steps, 7 screenshots, 0 crashes

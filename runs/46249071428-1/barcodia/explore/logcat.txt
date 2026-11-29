@@ -1,0 +1,1452 @@
+--------- beginning of main
+11-29 09:59:11.732  6811  6818 I .gms.persistent: Background concurrent copying GC freed 41090(2298KB) AllocSpace objects, 2(40KB) LOS objects, 49% free, 13MB/26MB, paused 41us,25us total 1.978s
+11-29 09:59:11.798  6830  7046 I Icing   : Indexing com.google.android.gms-apps from com.google.android.gms
+11-29 09:59:11.822  6830  7046 I Icing   : Indexing done com.google.android.gms-apps
+11-29 09:59:11.824  6830  7046 I Icing   : Indexing com.google.android.gms-apps from com.google.android.gms
+11-29 09:59:11.830  6830  7046 I Icing   : Indexing done com.google.android.gms-apps
+11-29 09:59:11.894   486   500 I system_server: Background concurrent copying GC freed 359339(15MB) AllocSpace objects, 15(428KB) LOS objects, 49% free, 24MB/48MB, paused 6.362ms,81us total 2.100s
+11-29 09:59:11.908  6830  6959 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.gms componentName=null serviceId=30
+11-29 09:59:12.018  6830  7046 I Icing   : Usage reports ok 0, Failed Usage reports 0, indexed 0, rejected 0
+11-29 09:59:12.101  4234  4248 I s.nexuslauncher: Background young concurrent copying GC freed 162901(3882KB) AllocSpace objects, 7(964KB) LOS objects, 24% free, 9986KB/12MB, paused 34us,32us total 116.212ms
+11-29 09:59:12.242  1695  1749 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+11-29 09:59:12.248  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:12.248  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:12.249  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:12.249  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:12.249  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:12.249  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:12.249  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:12.250  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:12.317  4234  4248 I s.nexuslauncher: Background concurrent copying GC freed 245157(5659KB) AllocSpace objects, 10(1084KB) LOS objects, 49% free, 12MB/24MB, paused 3.153ms,13us total 130.045ms
+11-29 09:59:12.382 11937 11937 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-29 09:59:12.386 11937 11937 I AndroidRuntime: Using default boot image
+11-29 09:59:12.386 11937 11937 I AndroidRuntime: Leaving lock profiling enabled
+11-29 09:59:12.388 11937 11937 I app_process: Core platform API reporting enabled, enforcing=false
+11-29 09:59:12.388 11937 11937 I app_process: Using CollectorTypeCC GC.
+--------- beginning of system
+11-29 09:59:12.488   486   517 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.londkirs.barcodia/com.londkirs.barcodia.widget.QuickActionsWidget} won't be persisted.
+11-29 09:59:12.489   486   517 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.londkirs.barcodia/com.londkirs.barcodia.widget.FavoriteCodeWidget} won't be persisted.
+11-29 09:59:12.504 11937 11937 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+11-29 09:59:12.504 11937 11937 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt70l.dat
+11-29 09:59:12.509 11937 11937 W app_process: Unexpected CPU variant for x86: x86_64.
+11-29 09:59:12.509 11937 11937 W app_process: Known variants: atom, sandybridge, silvermont, kabylake, default
+11-29 09:59:12.536 11937 11937 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+11-29 09:59:12.536 11937 11937 W Monkey  : args: [-p, com.londkirs.barcodia, -c, android.intent.category.LAUNCHER, 1]
+11-29 09:59:12.537 11937 11937 W Monkey  :  arg: "-p"
+11-29 09:59:12.538 11937 11937 W Monkey  :  arg: "com.londkirs.barcodia"
+11-29 09:59:12.538 11937 11937 W Monkey  :  arg: "-c"
+11-29 09:59:12.539 11937 11937 W Monkey  :  arg: "android.intent.category.LAUNCHER"
+11-29 09:59:12.539 11937 11937 W Monkey  :  arg: "1"
+11-29 09:59:12.540 11937 11937 W Monkey  : data="com.londkirs.barcodia"
+11-29 09:59:12.540 11937 11937 W Monkey  : data="android.intent.category.LAUNCHER"
+11-29 09:59:12.599  4234  4321 D EGL_emulation: app_time_stats: avg=617.07ms min=208.15ms max=1025.99ms count=2
+11-29 09:59:12.658   486   518 W BroadcastQueue: Skipping deliver [background] BroadcastRecord{d40ef46 u-1 android.net.conn.CONNECTIVITY_CHANGE} to ReceiverList{3b16507 11937 (unknown name)/2000/u-1 remote:d082988}: process gone or crashing
+11-29 09:59:12.676   486  2425 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.londkirs.barcodia/.MainActivity} from uid 2000
+11-29 09:59:12.684   486  2425 D CompatibilityChangeReporter: Compat change id reported: 265464455; UID 10174; state: DISABLED
+11-29 09:59:12.684   486  2425 D CompatibilityChangeReporter: Compat change id reported: 265452344; UID 10174; state: DISABLED
+11-29 09:59:12.684   486  2425 D CompatibilityChangeReporter: Compat change id reported: 266124927; UID 10174; state: DISABLED
+11-29 09:59:12.684   486  2425 D CompatibilityChangeReporter: Compat change id reported: 265451093; UID 10174; state: DISABLED
+11-29 09:59:12.684   486  2425 D CompatibilityChangeReporter: Compat change id reported: 265456536; UID 10174; state: DISABLED
+11-29 09:59:12.684   486  2425 D CompatibilityChangeReporter: Compat change id reported: 255940284; UID 10174; state: DISABLED
+11-29 09:59:12.684   486  2425 D CompatibilityChangeReporter: Compat change id reported: 236283604; UID 10174; state: DISABLED
+11-29 09:59:12.684   486  2425 D CompatibilityChangeReporter: Compat change id reported: 263959004; UID 10174; state: DISABLED
+11-29 09:59:12.684   486  2425 D CompatibilityChangeReporter: Compat change id reported: 264304459; UID 10174; state: DISABLED
+11-29 09:59:12.684   486  2425 D CompatibilityChangeReporter: Compat change id reported: 264301586; UID 10174; state: DISABLED
+11-29 09:59:12.684   486  2425 D CompatibilityChangeReporter: Compat change id reported: 254631730; UID 10174; state: DISABLED
+11-29 09:59:12.684   486  2425 D CompatibilityChangeReporter: Compat change id reported: 273509367; UID 10174; state: DISABLED
+11-29 09:59:12.684   486  2425 D CompatibilityChangeReporter: Compat change id reported: 263259275; UID 10174; state: DISABLED
+11-29 09:59:12.687   486  2425 D CompatibilityChangeReporter: Compat change id reported: 194480991; UID 10174; state: ENABLED
+11-29 09:59:12.692   486  2425 D CompatibilityChangeReporter: Compat change id reported: 184838306; UID 10174; state: DISABLED
+11-29 09:59:12.692   486  2425 D CompatibilityChangeReporter: Compat change id reported: 185004937; UID 10174; state: DISABLED
+11-29 09:59:12.695   486  2425 D CompatibilityChangeReporter: Compat change id reported: 205907456; UID 10174; state: ENABLED
+11-29 09:59:12.725   486  2425 D CompatibilityChangeReporter: Compat change id reported: 194833441; UID 10174; state: ENABLED
+11-29 09:59:12.725   763   822 W Parcel  : Expecting binder but got null!
+11-29 09:59:12.728   486   510 D CompatibilityChangeReporter: Compat change id reported: 135634846; UID 10174; state: DISABLED
+11-29 09:59:12.728   486   519 D CompatibilityChangeReporter: Compat change id reported: 143937733; UID 10174; state: ENABLED
+11-29 09:59:12.731 11937 11937 I Monkey  : Events injected: 1
+11-29 09:59:12.738   289   289 D Zygote  : Forked child process 11951
+11-29 09:59:12.744   486   519 I ActivityManager: Start proc 11951:com.londkirs.barcodia/u0a174 for next-top-activity {com.londkirs.barcodia/com.londkirs.barcodia.MainActivity}
+11-29 09:59:12.751  4234  4234 D MainContentCaptureSession: Flushing 20 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=FULL
+11-29 09:59:12.762 11951 11951 I ndkirs.barcodia: Late-enabling -Xcheck:jni
+11-29 09:59:12.780   486   581 D CoreBackPreview: Window{61e37cc u0 Splash Screen com.londkirs.barcodia}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@ddb4291, mPriority=0}
+11-29 09:59:12.786 11937 11937 I Monkey  : ## Network stats: elapsed time=110ms (0ms mobile, 0ms wifi, 110ms not connected)
+11-29 09:59:12.789   763   809 D SplashScreenView: Build android.window.SplashScreenView{f7f1182 V.E...... ......ID 0,0-0,0}
+11-29 09:59:12.789   763   809 D SplashScreenView: Icon: view: android.widget.ImageView{cfc4093 V.ED..... ......I. 0,0-0,0 #10204dd android:id/splashscreen_icon_view} drawable: com.android.wm.shell.startingsurface.SplashscreenIconDrawableFactory$ImmobileIconDrawable@7c678d0 size: 420
+11-29 09:59:12.789   763   809 D SplashScreenView: Branding: view: android.view.View{93100c9 G.ED..... ......I. 0,0-0,0 #10204dc android:id/splashscreen_branding_view} drawable: null size w: 0 h: 0
+11-29 09:59:12.798 11937 11937 I app_process: System.exit called, status: 0
+11-29 09:59:12.798 11937 11937 I AndroidRuntime: VM exiting with result code 0.
+11-29 09:59:12.913   486   508 W Looper  : Slow dispatch took 115ms android.ui h=android.os.Handler c=android.database.ContentObserver$$ExternalSyntheticLambda0@56076cd m=0
+11-29 09:59:12.960   486   820 W ActivityTaskManager: takeTaskSnapshot: taskId=12 not found or not visible
+11-29 09:59:12.962  1733  1733 I GsaVoiceInteractionSrv: Handling ACTION_STOP_HOTWORD
+11-29 09:59:12.965  1733  2277 E HwDetectorWithState: a: 3
+11-29 09:59:13.188   367   381 W TransactionTracing: Could not find layer handle 0x7a5b508051d0
+11-29 09:59:13.189   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50804930
+11-29 09:59:13.189   367   381 W TransactionTracing: Could not find layer handle 0x7a5b508051d0
+11-29 09:59:13.189   367   381 W TransactionTracing: Could not find layer handle 0x7a5b508051d0
+11-29 09:59:13.189   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50804930
+11-29 09:59:13.189   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50804930
+11-29 09:59:13.190   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50804930
+11-29 09:59:13.190   367   381 W TransactionTracing: Could not find layer handle 0x7a5b508051d0
+11-29 09:59:13.290   486   820 W Binder  : Caught a RuntimeException from the binder stub implementation.
+11-29 09:59:13.290   486   820 W Binder  : java.lang.ArrayIndexOutOfBoundsException: Array index out of range: 0
+11-29 09:59:13.290   486   820 W Binder  : 	at android.util.ArraySet.valueAt(ArraySet.java:422)
+11-29 09:59:13.290   486   820 W Binder  : 	at com.android.server.contentcapture.ContentCapturePerUserService$ContentCaptureServiceRemoteCallback.updateContentCaptureOptions(ContentCapturePerUserService.java:733)
+11-29 09:59:13.290   486   820 W Binder  : 	at com.android.server.contentcapture.ContentCapturePerUserService$ContentCaptureServiceRemoteCallback.setContentCaptureWhitelist(ContentCapturePerUserService.java:646)
+11-29 09:59:13.290   486   820 W Binder  : 	at android.service.contentcapture.IContentCaptureServiceCallback$Stub.onTransact(IContentCaptureServiceCallback.java:115)
+11-29 09:59:13.290   486   820 W Binder  : 	at android.os.Binder.execTransactInternal(Binder.java:1285)
+11-29 09:59:13.290   486   820 W Binder  : 	at android.os.Binder.execTransact(Binder.java:1244)
+11-29 09:59:13.303   763   822 D EGL_emulation: app_time_stats: avg=1933.85ms min=1933.85ms max=1933.85ms count=1
+11-29 09:59:13.306   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50804210
+11-29 09:59:13.306   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50804210
+11-29 09:59:13.322  4234  4234 D MainContentCaptureSession: Flushing 2 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_TREE_APPEARING
+11-29 09:59:13.322  4234  4234 D MainContentCaptureSession: Flushing 2 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_TREE_APPEARED
+11-29 09:59:13.404   763   822 D EGL_emulation: app_time_stats: avg=2192.07ms min=2192.07ms max=2192.07ms count=1
+11-29 09:59:13.538 11951 11951 I ndkirs.barcodia: Using CollectorTypeCC GC.
+11-29 09:59:13.539 11951 11951 W ndkirs.barcodia: Unexpected CPU variant for x86: x86_64.
+11-29 09:59:13.539 11951 11951 W ndkirs.barcodia: Known variants: atom, sandybridge, silvermont, kabylake, default
+11-29 09:59:13.584   390   407 I adbd    : jdwp connection from 11951
+11-29 09:59:13.691 11951 11951 D CompatibilityChangeReporter: Compat change id reported: 171979766; UID 10174; state: ENABLED
+11-29 09:59:13.719   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50804630
+11-29 09:59:13.729 11951 11951 W ziparchive: Unable to open '/data/app/~~TSLIffvhEBlPEvxPNygvhA==/com.londkirs.barcodia-HxlEovcBEw0HOIcl7jYgBA==/base.dm': No such file or directory
+11-29 09:59:13.729 11951 11951 W ziparchive: Unable to open '/data/app/~~TSLIffvhEBlPEvxPNygvhA==/com.londkirs.barcodia-HxlEovcBEw0HOIcl7jYgBA==/base.dm': No such file or directory
+11-29 09:59:14.179 11951 11951 D nativeloader: Configuring classloader-namespace for other apk /data/app/~~TSLIffvhEBlPEvxPNygvhA==/com.londkirs.barcodia-HxlEovcBEw0HOIcl7jYgBA==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~TSLIffvhEBlPEvxPNygvhA==/com.londkirs.barcodia-HxlEovcBEw0HOIcl7jYgBA==/lib/x86_64:/data/app/~~TSLIffvhEBlPEvxPNygvhA==/com.londkirs.barcodia-HxlEovcBEw0HOIcl7jYgBA==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.londkirs.barcodia
+11-29 09:59:14.185 11951 11951 V GraphicsEnvironment: ANGLE Developer option for 'com.londkirs.barcodia' set to: 'default'
+11-29 09:59:14.185 11951 11951 V GraphicsEnvironment: ANGLE GameManagerService for com.londkirs.barcodia: false
+11-29 09:59:14.185 11951 11951 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+11-29 09:59:14.186 11951 11951 D NetworkSecurityConfig: No Network Security Config specified, using platform default
+11-29 09:59:14.186 11951 11951 D NetworkSecurityConfig: No Network Security Config specified, using platform default
+11-29 09:59:14.224 11951 11971 D libEGL  : loaded /vendor/lib64/egl/libEGL_emulation.so
+11-29 09:59:14.225 11951 11971 D libEGL  : loaded /vendor/lib64/egl/libGLESv1_CM_emulation.so
+11-29 09:59:14.246 11951 11951 D CompatibilityChangeReporter: Compat change id reported: 237531167; UID 10174; state: DISABLED
+11-29 09:59:14.246 11951 11971 D libEGL  : loaded /vendor/lib64/egl/libGLESv2_emulation.so
+11-29 09:59:14.253 11951 11969 W Parcel  : Expecting binder but got null!
+11-29 09:59:14.256   486   820 D CoreBackPreview: Window{24b63d7 u0 com.londkirs.barcodia/com.londkirs.barcodia.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@ae55fad, mPriority=0}
+11-29 09:59:14.448 11951 11951 W ndkirs.barcodia: Method boolean androidx.compose.runtime.snapshots.SnapshotStateList.conditionalUpdate(boolean, kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+11-29 09:59:14.448 11951 11951 W ndkirs.barcodia: Common causes for lock verification issues are non-optimized dex code
+11-29 09:59:14.448 11951 11951 W ndkirs.barcodia: and incorrect proguard optimizations.
+11-29 09:59:14.448 11951 11951 W ndkirs.barcodia: Method boolean androidx.compose.runtime.snapshots.SnapshotStateList.conditionalUpdate$default(androidx.compose.runtime.snapshots.SnapshotStateList, boolean, kotlin.jvm.functions.Function1, int, java.lang.Object) failed lock verification and will run slower.
+11-29 09:59:14.448 11951 11951 W ndkirs.barcodia: Method java.lang.Object androidx.compose.runtime.snapshots.SnapshotStateList.mutate(kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+11-29 09:59:14.448 11951 11951 W ndkirs.barcodia: Method void androidx.compose.runtime.snapshots.SnapshotStateList.update(boolean, kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+11-29 09:59:14.448 11951 11951 W ndkirs.barcodia: Method void androidx.compose.runtime.snapshots.SnapshotStateList.update$default(androidx.compose.runtime.snapshots.SnapshotStateList, boolean, kotlin.jvm.functions.Function1, int, java.lang.Object) failed lock verification and will run slower.
+11-29 09:59:14.617 11951 11951 D QuirkSettingsLoader: QuirkSettings$MetadataHolderService is not found.
+11-29 09:59:14.617 11951 11951 D CameraX : QuirkSettings from app metadata: null
+11-29 09:59:14.618 11951 11951 D CameraX : QuirkSettings by default: QuirkSettings{enabledWhenDeviceHasQuirk=true, forceEnabledQuirks=[], forceDisabledQuirks=[]}
+11-29 09:59:14.628 11951 11979 D DeviceQuirks: camera2 DeviceQuirks = 
+11-29 09:59:14.628 11951 11979 I CameraManagerGlobal: Connecting to camera service
+11-29 09:59:14.641 11951 11979 D CameraValidator: Verifying camera lens facing on emu64x, lensFacingInteger: null
+11-29 09:59:14.642 11951 11979 W CameraValidator: Camera LENS_FACING_BACK verification failed
+11-29 09:59:14.642 11951 11979 W CameraValidator: java.lang.IllegalArgumentException: No available camera can be found
+11-29 09:59:14.642 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraSelector.select(CameraSelector.java:107)
+11-29 09:59:14.642 11951 11979 W CameraValidator: 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:109)
+11-29 09:59:14.642 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX.lambda$initAndRetryRecursively$2$androidx-camera-core-CameraX(CameraX.java:393)
+11-29 09:59:14.642 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+11-29 09:59:14.642 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+11-29 09:59:14.642 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+11-29 09:59:14.642 11951 11979 W CameraValidator: 	at java.lang.Thread.run(Thread.java:1012)
+11-29 09:59:14.642 11951 11979 W CameraValidator: Camera LENS_FACING_FRONT verification failed
+11-29 09:59:14.642 11951 11979 W CameraValidator: java.lang.IllegalArgumentException: No available camera can be found
+11-29 09:59:14.642 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraSelector.select(CameraSelector.java:107)
+11-29 09:59:14.642 11951 11979 W CameraValidator: 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:123)
+11-29 09:59:14.642 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX.lambda$initAndRetryRecursively$2$androidx-camera-core-CameraX(CameraX.java:393)
+11-29 09:59:14.642 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+11-29 09:59:14.642 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+11-29 09:59:14.642 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+11-29 09:59:14.642 11951 11979 W CameraValidator: 	at java.lang.Thread.run(Thread.java:1012)
+11-29 09:59:14.643 11951 11979 E CameraValidator: Camera LensFacing verification failed, existing cameras: []
+11-29 09:59:14.643 11951 11979 W CameraX : Retry init. Start time 516835 current time 516859
+11-29 09:59:14.643 11951 11979 W CameraX : androidx.camera.core.impl.CameraValidator$CameraIdListIncorrectException: Expected camera missing from device.
+11-29 09:59:14.643 11951 11979 W CameraX : 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:142)
+11-29 09:59:14.643 11951 11979 W CameraX : 	at androidx.camera.core.CameraX.lambda$initAndRetryRecursively$2$androidx-camera-core-CameraX(CameraX.java:393)
+11-29 09:59:14.643 11951 11979 W CameraX : 	at androidx.camera.core.CameraX$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+11-29 09:59:14.643 11951 11979 W CameraX : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+11-29 09:59:14.643 11951 11979 W CameraX : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+11-29 09:59:14.643 11951 11979 W CameraX : 	at java.lang.Thread.run(Thread.java:1012)
+11-29 09:59:14.643 11951 11979 W CameraX : Caused by: java.lang.IllegalArgumentException: No available camera can be found
+11-29 09:59:14.643 11951 11979 W CameraX : 	at androidx.camera.core.CameraSelector.select(CameraSelector.java:107)
+11-29 09:59:14.643 11951 11979 W CameraX : 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:123)
+11-29 09:59:14.643 11951 11979 W CameraX : 	... 5 more
+11-29 09:59:14.665 11951 11969 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+11-29 09:59:14.668 11951 11969 W OpenGLRenderer: Failed to initialize 101010-2 format, error = EGL_SUCCESS
+11-29 09:59:14.691 11951 11969 D EGL_emulation: eglCreateContext: 0x7c0eec8189d0: maj 3 min 0 rcv 3
+11-29 09:59:14.704 11951 11969 D EGL_emulation: eglMakeCurrent: 0x7c0eec8189d0: ver 3 0 (tinfo 0x7c110c1f8080) (first time)
+11-29 09:59:14.767   125   125 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+11-29 09:59:14.768 11951 11969 I Gralloc4: mapper 4.x is not supported
+11-29 09:59:14.779   125   125 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.allocator@4.0::IAllocator/default in either framework or device VINTF manifest.
+11-29 09:59:14.781   124   124 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+11-29 09:59:14.781 11951 11969 W Gralloc4: allocator 4.x is not supported
+11-29 09:59:14.799 11951 11969 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+11-29 09:59:15.147 11951 11979 D CameraValidator: Verifying camera lens facing on emu64x, lensFacingInteger: null
+11-29 09:59:15.147 11951 11979 W CameraValidator: Camera LENS_FACING_BACK verification failed
+11-29 09:59:15.147 11951 11979 W CameraValidator: java.lang.IllegalArgumentException: No available camera can be found
+11-29 09:59:15.147 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraSelector.select(CameraSelector.java:107)
+11-29 09:59:15.147 11951 11979 W CameraValidator: 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:109)
+11-29 09:59:15.147 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX.lambda$initAndRetryRecursively$2$androidx-camera-core-CameraX(CameraX.java:393)
+11-29 09:59:15.147 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+11-29 09:59:15.147 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+11-29 09:59:15.147 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+11-29 09:59:15.147 11951 11979 W CameraValidator: 	at java.lang.Thread.run(Thread.java:1012)
+11-29 09:59:15.147 11951 11979 W CameraValidator: Camera LENS_FACING_FRONT verification failed
+11-29 09:59:15.147 11951 11979 W CameraValidator: java.lang.IllegalArgumentException: No available camera can be found
+11-29 09:59:15.147 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraSelector.select(CameraSelector.java:107)
+11-29 09:59:15.147 11951 11979 W CameraValidator: 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:123)
+11-29 09:59:15.147 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX.lambda$initAndRetryRecursively$2$androidx-camera-core-CameraX(CameraX.java:393)
+11-29 09:59:15.147 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+11-29 09:59:15.147 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+11-29 09:59:15.147 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+11-29 09:59:15.147 11951 11979 W CameraValidator: 	at java.lang.Thread.run(Thread.java:1012)
+11-29 09:59:15.147 11951 11979 E CameraValidator: Camera LensFacing verification failed, existing cameras: []
+11-29 09:59:15.147 11951 11979 W CameraX : Retry init. Start time 516835 current time 517364
+11-29 09:59:15.147 11951 11979 W CameraX : androidx.camera.core.impl.CameraValidator$CameraIdListIncorrectException: Expected camera missing from device.
+11-29 09:59:15.147 11951 11979 W CameraX : 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:142)
+11-29 09:59:15.147 11951 11979 W CameraX : 	at androidx.camera.core.CameraX.lambda$initAndRetryRecursively$2$androidx-camera-core-CameraX(CameraX.java:393)
+11-29 09:59:15.147 11951 11979 W CameraX : 	at androidx.camera.core.CameraX$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+11-29 09:59:15.147 11951 11979 W CameraX : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+11-29 09:59:15.147 11951 11979 W CameraX : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+11-29 09:59:15.147 11951 11979 W CameraX : 	at java.lang.Thread.run(Thread.java:1012)
+11-29 09:59:15.147 11951 11979 W CameraX : Caused by: java.lang.IllegalArgumentException: No available camera can be found
+11-29 09:59:15.147 11951 11979 W CameraX : 	at androidx.camera.core.CameraSelector.select(CameraSelector.java:107)
+11-29 09:59:15.147 11951 11979 W CameraX : 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:123)
+11-29 09:59:15.147 11951 11979 W CameraX : 	... 5 more
+11-29 09:59:15.651 11951 11979 D CameraValidator: Verifying camera lens facing on emu64x, lensFacingInteger: null
+11-29 09:59:15.652 11951 11979 W CameraValidator: Camera LENS_FACING_BACK verification failed
+11-29 09:59:15.652 11951 11979 W CameraValidator: java.lang.IllegalArgumentException: No available camera can be found
+11-29 09:59:15.652 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraSelector.select(CameraSelector.java:107)
+11-29 09:59:15.652 11951 11979 W CameraValidator: 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:109)
+11-29 09:59:15.652 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX.lambda$initAndRetryRecursively$2$androidx-camera-core-CameraX(CameraX.java:393)
+11-29 09:59:15.652 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+11-29 09:59:15.652 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+11-29 09:59:15.652 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+11-29 09:59:15.652 11951 11979 W CameraValidator: 	at java.lang.Thread.run(Thread.java:1012)
+11-29 09:59:15.653 11951 11979 W CameraValidator: Camera LENS_FACING_FRONT verification failed
+11-29 09:59:15.653 11951 11979 W CameraValidator: java.lang.IllegalArgumentException: No available camera can be found
+11-29 09:59:15.653 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraSelector.select(CameraSelector.java:107)
+11-29 09:59:15.653 11951 11979 W CameraValidator: 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:123)
+11-29 09:59:15.653 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX.lambda$initAndRetryRecursively$2$androidx-camera-core-CameraX(CameraX.java:393)
+11-29 09:59:15.653 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+11-29 09:59:15.653 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+11-29 09:59:15.653 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+11-29 09:59:15.653 11951 11979 W CameraValidator: 	at java.lang.Thread.run(Thread.java:1012)
+11-29 09:59:15.654 11951 11979 E CameraValidator: Camera LensFacing verification failed, existing cameras: []
+11-29 09:59:15.654 11951 11979 W CameraX : Retry init. Start time 516835 current time 517870
+11-29 09:59:15.654 11951 11979 W CameraX : androidx.camera.core.impl.CameraValidator$CameraIdListIncorrectException: Expected camera missing from device.
+11-29 09:59:15.654 11951 11979 W CameraX : 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:142)
+11-29 09:59:15.654 11951 11979 W CameraX : 	at androidx.camera.core.CameraX.lambda$initAndRetryRecursively$2$androidx-camera-core-CameraX(CameraX.java:393)
+11-29 09:59:15.654 11951 11979 W CameraX : 	at androidx.camera.core.CameraX$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+11-29 09:59:15.654 11951 11979 W CameraX : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+11-29 09:59:15.654 11951 11979 W CameraX : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+11-29 09:59:15.654 11951 11979 W CameraX : 	at java.lang.Thread.run(Thread.java:1012)
+11-29 09:59:15.654 11951 11979 W CameraX : Caused by: java.lang.IllegalArgumentException: No available camera can be found
+11-29 09:59:15.654 11951 11979 W CameraX : 	at androidx.camera.core.CameraSelector.select(CameraSelector.java:107)
+11-29 09:59:15.654 11951 11979 W CameraX : 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:123)
+11-29 09:59:15.654 11951 11979 W CameraX : 	... 5 more
+11-29 09:59:15.734   486   507 W ziparchive: Unable to open '/data/app/~~TSLIffvhEBlPEvxPNygvhA==/com.londkirs.barcodia-HxlEovcBEw0HOIcl7jYgBA==/base.dm': No such file or directory
+11-29 09:59:15.737   486   507 I ActivityTaskManager: Displayed com.londkirs.barcodia/.MainActivity: +3s41ms
+11-29 09:59:15.739 11951 11966 I OpenGLRenderer: Davey! duration=1504ms; Flags=1, FrameTimelineVsyncId=25694, IntendedVsync=516418247130, Vsync=516468247128, InputEventId=0, HandleInputStart=516474240755, AnimationStart=516474244802, PerformTraversalsStart=516474365801, DrawStart=517016596122, FrameDeadline=516434913796, FrameInterval=516474208768, FrameStartTime=16666666, SyncQueued=517038625091, SyncStart=517038857150, IssueDrawCommandsStart=517039069174, SwapBuffers=517804230716, FrameCompleted=517923439224, DequeueBufferDuration=4638, QueueBufferDuration=450258, GpuCompleted=517923381618, SwapBuffersCompleted=517923439224, DisplayPresentTime=0, CommandSubmissionCompleted=517804230716, 
+11-29 09:59:15.746 11951 11951 I Choreographer: Skipped 84 frames!  The application may be doing too much work on its main thread.
+11-29 09:59:15.765   486  1660 W InputManager-JNI: Input channel object '61e37cc Splash Screen com.londkirs.barcodia (client)' was disposed without first being removed with the input manager!
+11-29 09:59:15.767   486   581 D CoreBackPreview: Window{61e37cc u0 Splash Screen com.londkirs.barcodia EXITING}: Setting back callback null
+11-29 09:59:15.773   486  1660 D CoreBackPreview: Window{2900310 u0 com.google.android.apps.nexuslauncher}: Setting back callback null
+11-29 09:59:15.806   763   822 D EGL_emulation: app_time_stats: avg=2502.96ms min=2502.96ms max=2502.96ms count=1
+11-29 09:59:15.819   486   581 W InputManager-JNI: Input channel object '2900310 com.google.android.apps.nexuslauncher (client)' was disposed without first being removed with the input manager!
+11-29 09:59:15.826   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50805950
+11-29 09:59:15.826   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50803af0
+11-29 09:59:15.851  4234  4354 D OneSearchSuggestProvider: Shut down the binder channel
+11-29 09:59:15.860  3817  3956 D BtGatt.ScanManager: uid 10119 isForeground true scanMode -1
+11-29 09:59:15.863  3817  3956 D BtGatt.ScanManager: uid 10119 isForeground true scanMode -1
+11-29 09:59:15.892   486   510 V WindowManager: Unknown focus tokens, dropping reportFocusChanged
+11-29 09:59:15.927  4234  5692 I s.nexuslauncher: oneway function results for code 2 on binder at 0x7c0e7c8a1b30 will be dropped but finished with status UNKNOWN_TRANSACTION
+11-29 09:59:15.927   367   381 W TransactionTracing: Could not find layer handle 0x7a5b508063d0
+11-29 09:59:15.995  3817  3956 D BtGatt.ScanManager: uid 10119 isForeground true scanMode -1
+11-29 09:59:15.996  3817  3956 D BtGatt.ScanManager: uid 10119 isForeground true scanMode -1
+11-29 09:59:15.997   486   820 D CompatibilityChangeReporter: Compat change id reported: 214016041; UID 10174; state: ENABLED
+11-29 09:59:16.031  6811  7801 I FontLog : Received query Noto Color Emoji Compat, URI content://com.google.android.gms.fonts [CONTEXT service_id=132 ]
+11-29 09:59:16.032  6811  7801 I FontLog : Query [emojicompat-emoji-font] resolved to {Noto Color Emoji Compat, wdth 100.0, wght 400, ital 0.0, bestEffort false} [CONTEXT service_id=132 ]
+11-29 09:59:16.070  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():3227 
+11-29 09:59:16.074   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50805ad0
+11-29 09:59:16.081  6811  7801 I FontLog : Fetch {Noto Color Emoji Compat, wdth 100.0, wght 400, ital 0.0, bestEffort false} end status Status{statusCode=SUCCESS, resolution=null} [CONTEXT service_id=132 ]
+11-29 09:59:16.098 11951 11966 I OpenGLRenderer: Davey! duration=1727ms; Flags=0, FrameTimelineVsyncId=25717, IntendedVsync=516551580458, Vsync=517951580402, InputEventId=0, HandleInputStart=517962833440, AnimationStart=517962836695, PerformTraversalsStart=518004366764, DrawStart=518032237119, FrameDeadline=517951580402, FrameInterval=517962681355, FrameStartTime=16666666, SyncQueued=518034351416, SyncStart=518043374061, IssueDrawCommandsStart=518076529246, SwapBuffers=518238019569, FrameCompleted=518287956164, DequeueBufferDuration=2715, QueueBufferDuration=114640, GpuCompleted=518287956164, SwapBuffersCompleted=518269099356, DisplayPresentTime=35192962023424, CommandSubmissionCompleted=518238019569, 
+11-29 09:59:16.113  6811  7801 I FontLog : Pulling font file for id = 8, cache size = 6 [CONTEXT service_id=132 ]
+11-29 09:59:16.119  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 0, unlocked = true
+11-29 09:59:16.120  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.londkirs.barcodia fieldId=-1 fieldName=null extras=null}, false)
+11-29 09:59:16.120  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.shouldHideHeaderOnInitialState():4008 ShouldHideHeaderOnInitialState = false
+11-29 09:59:16.124  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 2, unlocked = true
+11-29 09:59:16.135  6811  7801 I FontLog : Pulling font file for id = 8, cache size = 6 [CONTEXT service_id=132 ]
+11-29 09:59:16.145 11992 11992 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+11-29 09:59:16.160 11951 11979 D CameraValidator: Verifying camera lens facing on emu64x, lensFacingInteger: null
+11-29 09:59:16.161 11951 11979 W CameraValidator: Camera LENS_FACING_BACK verification failed
+11-29 09:59:16.161 11951 11979 W CameraValidator: java.lang.IllegalArgumentException: No available camera can be found
+11-29 09:59:16.161 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraSelector.select(CameraSelector.java:107)
+11-29 09:59:16.161 11951 11979 W CameraValidator: 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:109)
+11-29 09:59:16.161 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX.lambda$initAndRetryRecursively$2$androidx-camera-core-CameraX(CameraX.java:393)
+11-29 09:59:16.161 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+11-29 09:59:16.161 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+11-29 09:59:16.161 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+11-29 09:59:16.161 11951 11979 W CameraValidator: 	at java.lang.Thread.run(Thread.java:1012)
+11-29 09:59:16.161 11951 11979 W CameraValidator: Camera LENS_FACING_FRONT verification failed
+11-29 09:59:16.161 11951 11979 W CameraValidator: java.lang.IllegalArgumentException: No available camera can be found
+11-29 09:59:16.161 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraSelector.select(CameraSelector.java:107)
+11-29 09:59:16.161 11951 11979 W CameraValidator: 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:123)
+11-29 09:59:16.161 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX.lambda$initAndRetryRecursively$2$androidx-camera-core-CameraX(CameraX.java:393)
+11-29 09:59:16.161 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+11-29 09:59:16.161 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+11-29 09:59:16.161 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+11-29 09:59:16.161 11951 11979 W CameraValidator: 	at java.lang.Thread.run(Thread.java:1012)
+11-29 09:59:16.161 11951 11979 E CameraValidator: Camera LensFacing verification failed, existing cameras: []
+11-29 09:59:16.161 11951 11979 W CameraX : Retry init. Start time 516835 current time 518377
+11-29 09:59:16.161 11951 11979 W CameraX : androidx.camera.core.impl.CameraValidator$CameraIdListIncorrectException: Expected camera missing from device.
+11-29 09:59:16.161 11951 11979 W CameraX : 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:142)
+11-29 09:59:16.161 11951 11979 W CameraX : 	at androidx.camera.core.CameraX.lambda$initAndRetryRecursively$2$androidx-camera-core-CameraX(CameraX.java:393)
+11-29 09:59:16.161 11951 11979 W CameraX : 	at androidx.camera.core.CameraX$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+11-29 09:59:16.161 11951 11979 W CameraX : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+11-29 09:59:16.161 11951 11979 W CameraX : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+11-29 09:59:16.161 11951 11979 W CameraX : 	at java.lang.Thread.run(Thread.java:1012)
+11-29 09:59:16.161 11951 11979 W CameraX : Caused by: java.lang.IllegalArgumentException: No available camera can be found
+11-29 09:59:16.161 11951 11979 W CameraX : 	at androidx.camera.core.CameraSelector.select(CameraSelector.java:107)
+11-29 09:59:16.161 11951 11979 W CameraX : 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:123)
+11-29 09:59:16.161 11951 11979 W CameraX : 	... 5 more
+11-29 09:59:16.166   125   125 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+11-29 09:59:16.166 11992 11996 I Gralloc4: mapper 4.x is not supported
+11-29 09:59:16.251 11992 11996 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+11-29 09:59:16.442   486   517 D OomAdjuster: Not killing cached processes
+11-29 09:59:16.538 11998 11998 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-29 09:59:16.556 11998 11998 I AndroidRuntime: Using default boot image
+11-29 09:59:16.556 11998 11998 I AndroidRuntime: Leaving lock profiling enabled
+11-29 09:59:16.559 11998 11998 I app_process: Core platform API reporting enabled, enforcing=false
+11-29 09:59:16.559 11998 11998 I app_process: Using CollectorTypeCC GC.
+11-29 09:59:16.664 11951 11979 D CameraValidator: Verifying camera lens facing on emu64x, lensFacingInteger: null
+11-29 09:59:16.664 11951 11979 W CameraValidator: Camera LENS_FACING_BACK verification failed
+11-29 09:59:16.664 11951 11979 W CameraValidator: java.lang.IllegalArgumentException: No available camera can be found
+11-29 09:59:16.664 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraSelector.select(CameraSelector.java:107)
+11-29 09:59:16.664 11951 11979 W CameraValidator: 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:109)
+11-29 09:59:16.664 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX.lambda$initAndRetryRecursively$2$androidx-camera-core-CameraX(CameraX.java:393)
+11-29 09:59:16.664 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+11-29 09:59:16.664 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+11-29 09:59:16.664 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+11-29 09:59:16.664 11951 11979 W CameraValidator: 	at java.lang.Thread.run(Thread.java:1012)
+11-29 09:59:16.665 11951 11979 W CameraValidator: Camera LENS_FACING_FRONT verification failed
+11-29 09:59:16.665 11951 11979 W CameraValidator: java.lang.IllegalArgumentException: No available camera can be found
+11-29 09:59:16.665 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraSelector.select(CameraSelector.java:107)
+11-29 09:59:16.665 11951 11979 W CameraValidator: 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:123)
+11-29 09:59:16.665 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX.lambda$initAndRetryRecursively$2$androidx-camera-core-CameraX(CameraX.java:393)
+11-29 09:59:16.665 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+11-29 09:59:16.665 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+11-29 09:59:16.665 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+11-29 09:59:16.665 11951 11979 W CameraValidator: 	at java.lang.Thread.run(Thread.java:1012)
+11-29 09:59:16.665 11951 11979 E CameraValidator: Camera LensFacing verification failed, existing cameras: []
+11-29 09:59:16.665 11951 11979 W CameraX : Retry init. Start time 516835 current time 518881
+11-29 09:59:16.665 11951 11979 W CameraX : androidx.camera.core.impl.CameraValidator$CameraIdListIncorrectException: Expected camera missing from device.
+11-29 09:59:16.665 11951 11979 W CameraX : 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:142)
+11-29 09:59:16.665 11951 11979 W CameraX : 	at androidx.camera.core.CameraX.lambda$initAndRetryRecursively$2$androidx-camera-core-CameraX(CameraX.java:393)
+11-29 09:59:16.665 11951 11979 W CameraX : 	at androidx.camera.core.CameraX$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+11-29 09:59:16.665 11951 11979 W CameraX : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+11-29 09:59:16.665 11951 11979 W CameraX : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+11-29 09:59:16.665 11951 11979 W CameraX : 	at java.lang.Thread.run(Thread.java:1012)
+11-29 09:59:16.665 11951 11979 W CameraX : Caused by: java.lang.IllegalArgumentException: No available camera can be found
+11-29 09:59:16.665 11951 11979 W CameraX : 	at androidx.camera.core.CameraSelector.select(CameraSelector.java:107)
+11-29 09:59:16.665 11951 11979 W CameraX : 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:123)
+11-29 09:59:16.665 11951 11979 W CameraX : 	... 5 more
+11-29 09:59:16.676 11998 11998 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+11-29 09:59:16.676 11998 11998 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt70l.dat
+11-29 09:59:16.680 11998 11998 W app_process: Unexpected CPU variant for x86: x86_64.
+11-29 09:59:16.680 11998 11998 W app_process: Known variants: atom, sandybridge, silvermont, kabylake, default
+11-29 09:59:16.685 11998 11998 W app_process: ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[] | PCL[/system/framework/android.test.runner.jar*2649186567])
+11-29 09:59:16.699 11998 11998 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+11-29 09:59:16.704  1695  1749 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+11-29 09:59:16.705   486   486 D BatterySaverPolicy: accessibility changed to true, updating policy.
+11-29 09:59:16.707  1816  2155 I A       : NGA disabled due to not being eligible.
+11-29 09:59:16.707  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:16.707  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:16.708 11998 12012 V UiAutomation: Init UiAutomation@3dc7ab[id=127, flags=0]
+11-29 09:59:16.708  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:16.708  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:16.708  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:16.709  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:16.711  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:16.711  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:16.714  1695  2641 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+11-29 09:59:16.715  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:16.715  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:16.715  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:16.715  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:16.715  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:16.716  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:16.717  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:16.717  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:16.728  5351  5351 V SafetyCenterAccessibilityListener: accessibility event occurred, safety center feature not enabled.
+11-29 09:59:17.168 11951 11979 D CameraValidator: Verifying camera lens facing on emu64x, lensFacingInteger: null
+11-29 09:59:17.168 11951 11979 W CameraValidator: Camera LENS_FACING_BACK verification failed
+11-29 09:59:17.168 11951 11979 W CameraValidator: java.lang.IllegalArgumentException: No available camera can be found
+11-29 09:59:17.168 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraSelector.select(CameraSelector.java:107)
+11-29 09:59:17.168 11951 11979 W CameraValidator: 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:109)
+11-29 09:59:17.168 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX.lambda$initAndRetryRecursively$2$androidx-camera-core-CameraX(CameraX.java:393)
+11-29 09:59:17.168 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+11-29 09:59:17.168 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+11-29 09:59:17.168 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+11-29 09:59:17.168 11951 11979 W CameraValidator: 	at java.lang.Thread.run(Thread.java:1012)
+11-29 09:59:17.168 11951 11979 W CameraValidator: Camera LENS_FACING_FRONT verification failed
+11-29 09:59:17.168 11951 11979 W CameraValidator: java.lang.IllegalArgumentException: No available camera can be found
+11-29 09:59:17.168 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraSelector.select(CameraSelector.java:107)
+11-29 09:59:17.168 11951 11979 W CameraValidator: 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:123)
+11-29 09:59:17.168 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX.lambda$initAndRetryRecursively$2$androidx-camera-core-CameraX(CameraX.java:393)
+11-29 09:59:17.168 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+11-29 09:59:17.168 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+11-29 09:59:17.168 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+11-29 09:59:17.168 11951 11979 W CameraValidator: 	at java.lang.Thread.run(Thread.java:1012)
+11-29 09:59:17.168 11951 11979 E CameraValidator: Camera LensFacing verification failed, existing cameras: []
+11-29 09:59:17.169 11951 11979 W CameraX : Retry init. Start time 516835 current time 519385
+11-29 09:59:17.169 11951 11979 W CameraX : androidx.camera.core.impl.CameraValidator$CameraIdListIncorrectException: Expected camera missing from device.
+11-29 09:59:17.169 11951 11979 W CameraX : 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:142)
+11-29 09:59:17.169 11951 11979 W CameraX : 	at androidx.camera.core.CameraX.lambda$initAndRetryRecursively$2$androidx-camera-core-CameraX(CameraX.java:393)
+11-29 09:59:17.169 11951 11979 W CameraX : 	at androidx.camera.core.CameraX$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+11-29 09:59:17.169 11951 11979 W CameraX : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+11-29 09:59:17.169 11951 11979 W CameraX : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+11-29 09:59:17.169 11951 11979 W CameraX : 	at java.lang.Thread.run(Thread.java:1012)
+11-29 09:59:17.169 11951 11979 W CameraX : Caused by: java.lang.IllegalArgumentException: No available camera can be found
+11-29 09:59:17.169 11951 11979 W CameraX : 	at androidx.camera.core.CameraSelector.select(CameraSelector.java:107)
+11-29 09:59:17.169 11951 11979 W CameraX : 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:123)
+11-29 09:59:17.169 11951 11979 W CameraX : 	... 5 more
+11-29 09:59:17.672 11951 11979 D CameraValidator: Verifying camera lens facing on emu64x, lensFacingInteger: null
+11-29 09:59:17.673 11951 11979 W CameraValidator: Camera LENS_FACING_BACK verification failed
+11-29 09:59:17.673 11951 11979 W CameraValidator: java.lang.IllegalArgumentException: No available camera can be found
+11-29 09:59:17.673 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraSelector.select(CameraSelector.java:107)
+11-29 09:59:17.673 11951 11979 W CameraValidator: 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:109)
+11-29 09:59:17.673 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX.lambda$initAndRetryRecursively$2$androidx-camera-core-CameraX(CameraX.java:393)
+11-29 09:59:17.673 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+11-29 09:59:17.673 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+11-29 09:59:17.673 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+11-29 09:59:17.673 11951 11979 W CameraValidator: 	at java.lang.Thread.run(Thread.java:1012)
+11-29 09:59:17.673 11951 11979 W CameraValidator: Camera LENS_FACING_FRONT verification failed
+11-29 09:59:17.673 11951 11979 W CameraValidator: java.lang.IllegalArgumentException: No available camera can be found
+11-29 09:59:17.673 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraSelector.select(CameraSelector.java:107)
+11-29 09:59:17.673 11951 11979 W CameraValidator: 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:123)
+11-29 09:59:17.673 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX.lambda$initAndRetryRecursively$2$androidx-camera-core-CameraX(CameraX.java:393)
+11-29 09:59:17.673 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+11-29 09:59:17.673 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+11-29 09:59:17.673 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+11-29 09:59:17.673 11951 11979 W CameraValidator: 	at java.lang.Thread.run(Thread.java:1012)
+11-29 09:59:17.673 11951 11979 E CameraValidator: Camera LensFacing verification failed, existing cameras: []
+11-29 09:59:17.674 11951 11979 W CameraX : Retry init. Start time 516835 current time 519890
+11-29 09:59:17.674 11951 11979 W CameraX : androidx.camera.core.impl.CameraValidator$CameraIdListIncorrectException: Expected camera missing from device.
+11-29 09:59:17.674 11951 11979 W CameraX : 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:142)
+11-29 09:59:17.674 11951 11979 W CameraX : 	at androidx.camera.core.CameraX.lambda$initAndRetryRecursively$2$androidx-camera-core-CameraX(CameraX.java:393)
+11-29 09:59:17.674 11951 11979 W CameraX : 	at androidx.camera.core.CameraX$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+11-29 09:59:17.674 11951 11979 W CameraX : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+11-29 09:59:17.674 11951 11979 W CameraX : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+11-29 09:59:17.674 11951 11979 W CameraX : 	at java.lang.Thread.run(Thread.java:1012)
+11-29 09:59:17.674 11951 11979 W CameraX : Caused by: java.lang.IllegalArgumentException: No available camera can be found
+11-29 09:59:17.674 11951 11979 W CameraX : 	at androidx.camera.core.CameraSelector.select(CameraSelector.java:107)
+11-29 09:59:17.674 11951 11979 W CameraX : 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:123)
+11-29 09:59:17.674 11951 11979 W CameraX : 	... 5 more
+11-29 09:59:17.758 11998 11998 W AccessibilityNodeInfoDumper: Fetch time: 43ms
+11-29 09:59:17.760  1695  1749 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+11-29 09:59:17.760  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:17.760  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:17.761  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:17.761  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:17.761  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:17.761   486   486 D BatterySaverPolicy: accessibility changed to false, updating policy.
+11-29 09:59:17.761  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:17.761  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:17.761  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:17.762  1816  2153 I A       : NGA disabled due to not being eligible.
+11-29 09:59:17.764 11998 11998 D AndroidRuntime: Shutting down VM
+11-29 09:59:17.787   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50806af0
+11-29 09:59:18.176 11951 11979 D CameraValidator: Verifying camera lens facing on emu64x, lensFacingInteger: null
+11-29 09:59:18.177 11951 11979 W CameraValidator: Camera LENS_FACING_BACK verification failed
+11-29 09:59:18.177 11951 11979 W CameraValidator: java.lang.IllegalArgumentException: No available camera can be found
+11-29 09:59:18.177 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraSelector.select(CameraSelector.java:107)
+11-29 09:59:18.177 11951 11979 W CameraValidator: 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:109)
+11-29 09:59:18.177 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX.lambda$initAndRetryRecursively$2$androidx-camera-core-CameraX(CameraX.java:393)
+11-29 09:59:18.177 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+11-29 09:59:18.177 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+11-29 09:59:18.177 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+11-29 09:59:18.177 11951 11979 W CameraValidator: 	at java.lang.Thread.run(Thread.java:1012)
+11-29 09:59:18.177 11951 11979 W CameraValidator: Camera LENS_FACING_FRONT verification failed
+11-29 09:59:18.177 11951 11979 W CameraValidator: java.lang.IllegalArgumentException: No available camera can be found
+11-29 09:59:18.177 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraSelector.select(CameraSelector.java:107)
+11-29 09:59:18.177 11951 11979 W CameraValidator: 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:123)
+11-29 09:59:18.177 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX.lambda$initAndRetryRecursively$2$androidx-camera-core-CameraX(CameraX.java:393)
+11-29 09:59:18.177 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+11-29 09:59:18.177 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+11-29 09:59:18.177 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+11-29 09:59:18.177 11951 11979 W CameraValidator: 	at java.lang.Thread.run(Thread.java:1012)
+11-29 09:59:18.177 11951 11979 E CameraValidator: Camera LensFacing verification failed, existing cameras: []
+11-29 09:59:18.177 11951 11979 W CameraX : Retry init. Start time 516835 current time 520393
+11-29 09:59:18.177 11951 11979 W CameraX : androidx.camera.core.impl.CameraValidator$CameraIdListIncorrectException: Expected camera missing from device.
+11-29 09:59:18.177 11951 11979 W CameraX : 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:142)
+11-29 09:59:18.177 11951 11979 W CameraX : 	at androidx.camera.core.CameraX.lambda$initAndRetryRecursively$2$androidx-camera-core-CameraX(CameraX.java:393)
+11-29 09:59:18.177 11951 11979 W CameraX : 	at androidx.camera.core.CameraX$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+11-29 09:59:18.177 11951 11979 W CameraX : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+11-29 09:59:18.177 11951 11979 W CameraX : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+11-29 09:59:18.177 11951 11979 W CameraX : 	at java.lang.Thread.run(Thread.java:1012)
+11-29 09:59:18.177 11951 11979 W CameraX : Caused by: java.lang.IllegalArgumentException: No available camera can be found
+11-29 09:59:18.177 11951 11979 W CameraX : 	at androidx.camera.core.CameraSelector.select(CameraSelector.java:107)
+11-29 09:59:18.177 11951 11979 W CameraX : 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:123)
+11-29 09:59:18.177 11951 11979 W CameraX : 	... 5 more
+11-29 09:59:18.611  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.onKeyDown():2444 Received KEYCODE_BACK. isAllViewsInvisible=false
+11-29 09:59:18.613   486   508 D AutofillManagerService: onBackKeyPressed()
+11-29 09:59:18.617   486  1605 I ActivityTaskManager: moveTaskToBack: Task{e0cb9d2 #12 type=standard A=10174:com.londkirs.barcodia}
+11-29 09:59:18.625  4234  4234 D MainContentCaptureSession: Flushing 1 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=FULL
+11-29 09:59:18.631   486  1732 W AppSearchIcing: icing-search-engine.cc:217: Error: 5, Message: Document (com.google.android.googlequicksearchbox$OneSearchZeroStateGoogleSuggestions/default, zp) not found.
+11-29 09:59:18.632  4234  4354 D OneSearchSuggestProvider: Created the binder channel successfully for end point service =com.google.android.apps.search.googleapp.search.suggest.plugins.onesearch.server.OneSearchSuggestService , mChannel=Q0{delegate=L0{logId=13, target=directaddress:///AndroidComponentAddress%5BIntent%20%7B%20act=grpc.io.action.BIND%20cmp=com.google.android.googlequicksearchbox/com.google.android.apps.search.googleapp.search.suggest.plugins.onesearch.server.OneSearchSuggestService%20%7D%5D}} , mOneSearchConnection=y1.J@f8c4df3
+11-29 09:59:18.650  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:18.650  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:18.650  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:18.650  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:18.684 11951 11979 D CameraValidator: Verifying camera lens facing on emu64x, lensFacingInteger: null
+11-29 09:59:18.684 11951 11979 W CameraValidator: Camera LENS_FACING_BACK verification failed
+11-29 09:59:18.684 11951 11979 W CameraValidator: java.lang.IllegalArgumentException: No available camera can be found
+11-29 09:59:18.684 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraSelector.select(CameraSelector.java:107)
+11-29 09:59:18.684 11951 11979 W CameraValidator: 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:109)
+11-29 09:59:18.684 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX.lambda$initAndRetryRecursively$2$androidx-camera-core-CameraX(CameraX.java:393)
+11-29 09:59:18.684 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+11-29 09:59:18.684 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+11-29 09:59:18.684 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+11-29 09:59:18.684 11951 11979 W CameraValidator: 	at java.lang.Thread.run(Thread.java:1012)
+11-29 09:59:18.685 11951 11979 W CameraValidator: Camera LENS_FACING_FRONT verification failed
+11-29 09:59:18.685 11951 11979 W CameraValidator: java.lang.IllegalArgumentException: No available camera can be found
+11-29 09:59:18.685 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraSelector.select(CameraSelector.java:107)
+11-29 09:59:18.685 11951 11979 W CameraValidator: 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:123)
+11-29 09:59:18.685 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX.lambda$initAndRetryRecursively$2$androidx-camera-core-CameraX(CameraX.java:393)
+11-29 09:59:18.685 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+11-29 09:59:18.685 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+11-29 09:59:18.685 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+11-29 09:59:18.685 11951 11979 W CameraValidator: 	at java.lang.Thread.run(Thread.java:1012)
+11-29 09:59:18.685 11951 11979 E CameraValidator: Camera LensFacing verification failed, existing cameras: []
+11-29 09:59:18.685 11951 11979 W CameraX : Retry init. Start time 516835 current time 520901
+11-29 09:59:18.685 11951 11979 W CameraX : androidx.camera.core.impl.CameraValidator$CameraIdListIncorrectException: Expected camera missing from device.
+11-29 09:59:18.685 11951 11979 W CameraX : 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:142)
+11-29 09:59:18.685 11951 11979 W CameraX : 	at androidx.camera.core.CameraX.lambda$initAndRetryRecursively$2$androidx-camera-core-CameraX(CameraX.java:393)
+11-29 09:59:18.685 11951 11979 W CameraX : 	at androidx.camera.core.CameraX$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+11-29 09:59:18.685 11951 11979 W CameraX : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+11-29 09:59:18.685 11951 11979 W CameraX : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+11-29 09:59:18.685 11951 11979 W CameraX : 	at java.lang.Thread.run(Thread.java:1012)
+11-29 09:59:18.685 11951 11979 W CameraX : Caused by: java.lang.IllegalArgumentException: No available camera can be found
+11-29 09:59:18.685 11951 11979 W CameraX : 	at androidx.camera.core.CameraSelector.select(CameraSelector.java:107)
+11-29 09:59:18.685 11951 11979 W CameraX : 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:123)
+11-29 09:59:18.685 11951 11979 W CameraX : 	... 5 more
+11-29 09:59:18.712  1733  1733 I GsaVoiceInteractionSrv: Handling ACTION_START_HOTWORD
+11-29 09:59:18.713  1733  2414 I GsaVoiceInteractionSrv: disregardVoiceMatch: false
+11-29 09:59:18.714  1733  2414 I GsaVoiceInteractionSrv: Cannot start hotword, hotword has been explicitly disabled.
+11-29 09:59:18.720  4234  4234 D MainContentCaptureSession: Flushing 2 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_TREE_APPEARING
+11-29 09:59:18.721  4234  4234 D MainContentCaptureSession: Flushing 32 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_TREE_APPEARED
+11-29 09:59:18.725  1816  1816 I A       : Created gRPC endpoint to "search" for service class com.google.android.apps.search.googleapp.search.suggest.plugins.onesearch.server.OneSearchSuggestService
+11-29 09:59:18.833   763   822 D EGL_emulation: app_time_stats: avg=1513.54ms min=214.13ms max=2812.94ms count=2
+11-29 09:59:18.887   367   381 W TransactionTracing: Could not find layer handle 0x7a5b508033d0
+11-29 09:59:18.887   367   381 W TransactionTracing: Could not find layer handle 0x7a5b508033d0
+11-29 09:59:18.913  4234  4234 D MainContentCaptureSession: Flushing 0 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_ROOT
+11-29 09:59:18.917  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():3227 
+11-29 09:59:18.918  1695  1695 W ContentCaptureService: handleSendEvents() received empty list of events
+11-29 09:59:18.919  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 0, unlocked = true
+11-29 09:59:18.919  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.google.android.apps.nexuslauncher fieldId=-1 fieldName=null extras=null}, false)
+11-29 09:59:18.919  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.shouldHideHeaderOnInitialState():4008 ShouldHideHeaderOnInitialState = false
+11-29 09:59:18.919  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 2, unlocked = true
+11-29 09:59:18.923   763   822 D EGL_emulation: app_time_stats: avg=5519.15ms min=5519.15ms max=5519.15ms count=1
+11-29 09:59:18.934   486  1450 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+11-29 09:59:18.936   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50806a90
+11-29 09:59:19.007   486  1450 W OpenGLRenderer: Failed to initialize 101010-2 format, error = EGL_SUCCESS
+11-29 09:59:19.104   486  1450 D EGL_emulation: eglCreateContext: 0x7c0eec834990: maj 3 min 0 rcv 3
+11-29 09:59:19.105   486  1450 D EGL_emulation: eglMakeCurrent: 0x7c0eec834990: ver 3 0 (tinfo 0x7c110bbf4100) (first time)
+11-29 09:59:19.188 11951 11979 D CameraValidator: Verifying camera lens facing on emu64x, lensFacingInteger: null
+11-29 09:59:19.188 11951 11979 W CameraValidator: Camera LENS_FACING_BACK verification failed
+11-29 09:59:19.188 11951 11979 W CameraValidator: java.lang.IllegalArgumentException: No available camera can be found
+11-29 09:59:19.188 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraSelector.select(CameraSelector.java:107)
+11-29 09:59:19.188 11951 11979 W CameraValidator: 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:109)
+11-29 09:59:19.188 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX.lambda$initAndRetryRecursively$2$androidx-camera-core-CameraX(CameraX.java:393)
+11-29 09:59:19.188 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+11-29 09:59:19.188 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+11-29 09:59:19.188 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+11-29 09:59:19.188 11951 11979 W CameraValidator: 	at java.lang.Thread.run(Thread.java:1012)
+11-29 09:59:19.188 11951 11979 W CameraValidator: Camera LENS_FACING_FRONT verification failed
+11-29 09:59:19.188 11951 11979 W CameraValidator: java.lang.IllegalArgumentException: No available camera can be found
+11-29 09:59:19.188 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraSelector.select(CameraSelector.java:107)
+11-29 09:59:19.188 11951 11979 W CameraValidator: 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:123)
+11-29 09:59:19.188 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX.lambda$initAndRetryRecursively$2$androidx-camera-core-CameraX(CameraX.java:393)
+11-29 09:59:19.188 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+11-29 09:59:19.188 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+11-29 09:59:19.188 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+11-29 09:59:19.188 11951 11979 W CameraValidator: 	at java.lang.Thread.run(Thread.java:1012)
+11-29 09:59:19.188 11951 11979 E CameraValidator: Camera LensFacing verification failed, existing cameras: []
+11-29 09:59:19.188 11951 11979 W CameraX : Retry init. Start time 516835 current time 521404
+11-29 09:59:19.188 11951 11979 W CameraX : androidx.camera.core.impl.CameraValidator$CameraIdListIncorrectException: Expected camera missing from device.
+11-29 09:59:19.188 11951 11979 W CameraX : 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:142)
+11-29 09:59:19.188 11951 11979 W CameraX : 	at androidx.camera.core.CameraX.lambda$initAndRetryRecursively$2$androidx-camera-core-CameraX(CameraX.java:393)
+11-29 09:59:19.188 11951 11979 W CameraX : 	at androidx.camera.core.CameraX$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+11-29 09:59:19.188 11951 11979 W CameraX : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+11-29 09:59:19.188 11951 11979 W CameraX : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+11-29 09:59:19.188 11951 11979 W CameraX : 	at java.lang.Thread.run(Thread.java:1012)
+11-29 09:59:19.188 11951 11979 W CameraX : Caused by: java.lang.IllegalArgumentException: No available camera can be found
+11-29 09:59:19.188 11951 11979 W CameraX : 	at androidx.camera.core.CameraSelector.select(CameraSelector.java:107)
+11-29 09:59:19.188 11951 11979 W CameraX : 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:123)
+11-29 09:59:19.188 11951 11979 W CameraX : 	... 5 more
+11-29 09:59:19.255  4234  4234 D MainContentCaptureSession: Flushing 1 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_TREE_APPEARING
+11-29 09:59:19.256  4234  4234 D MainContentCaptureSession: Flushing 2 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_TREE_APPEARED
+11-29 09:59:19.686 12031 12031 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-29 09:59:19.688 12031 12031 I AndroidRuntime: Using default boot image
+11-29 09:59:19.688 12031 12031 I AndroidRuntime: Leaving lock profiling enabled
+11-29 09:59:19.689 12031 12031 I app_process: Core platform API reporting enabled, enforcing=false
+11-29 09:59:19.690 12031 12031 I app_process: Using CollectorTypeCC GC.
+11-29 09:59:19.691 11951 11979 D CameraValidator: Verifying camera lens facing on emu64x, lensFacingInteger: null
+11-29 09:59:19.692 11951 11979 W CameraValidator: Camera LENS_FACING_BACK verification failed
+11-29 09:59:19.692 11951 11979 W CameraValidator: java.lang.IllegalArgumentException: No available camera can be found
+11-29 09:59:19.692 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraSelector.select(CameraSelector.java:107)
+11-29 09:59:19.692 11951 11979 W CameraValidator: 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:109)
+11-29 09:59:19.692 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX.lambda$initAndRetryRecursively$2$androidx-camera-core-CameraX(CameraX.java:393)
+11-29 09:59:19.692 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+11-29 09:59:19.692 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+11-29 09:59:19.692 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+11-29 09:59:19.692 11951 11979 W CameraValidator: 	at java.lang.Thread.run(Thread.java:1012)
+11-29 09:59:19.692 11951 11979 W CameraValidator: Camera LENS_FACING_FRONT verification failed
+11-29 09:59:19.692 11951 11979 W CameraValidator: java.lang.IllegalArgumentException: No available camera can be found
+11-29 09:59:19.692 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraSelector.select(CameraSelector.java:107)
+11-29 09:59:19.692 11951 11979 W CameraValidator: 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:123)
+11-29 09:59:19.692 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX.lambda$initAndRetryRecursively$2$androidx-camera-core-CameraX(CameraX.java:393)
+11-29 09:59:19.692 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+11-29 09:59:19.692 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+11-29 09:59:19.692 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+11-29 09:59:19.692 11951 11979 W CameraValidator: 	at java.lang.Thread.run(Thread.java:1012)
+11-29 09:59:19.692 11951 11979 E CameraValidator: Camera LensFacing verification failed, existing cameras: []
+11-29 09:59:19.692 11951 11979 W CameraX : Retry init. Start time 516835 current time 521908
+11-29 09:59:19.692 11951 11979 W CameraX : androidx.camera.core.impl.CameraValidator$CameraIdListIncorrectException: Expected camera missing from device.
+11-29 09:59:19.692 11951 11979 W CameraX : 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:142)
+11-29 09:59:19.692 11951 11979 W CameraX : 	at androidx.camera.core.CameraX.lambda$initAndRetryRecursively$2$androidx-camera-core-CameraX(CameraX.java:393)
+11-29 09:59:19.692 11951 11979 W CameraX : 	at androidx.camera.core.CameraX$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+11-29 09:59:19.692 11951 11979 W CameraX : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+11-29 09:59:19.692 11951 11979 W CameraX : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+11-29 09:59:19.692 11951 11979 W CameraX : 	at java.lang.Thread.run(Thread.java:1012)
+11-29 09:59:19.692 11951 11979 W CameraX : Caused by: java.lang.IllegalArgumentException: No available camera can be found
+11-29 09:59:19.692 11951 11979 W CameraX : 	at androidx.camera.core.CameraSelector.select(CameraSelector.java:107)
+11-29 09:59:19.692 11951 11979 W CameraX : 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:123)
+11-29 09:59:19.692 11951 11979 W CameraX : 	... 5 more
+11-29 09:59:19.743 12031 12031 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+11-29 09:59:19.743 12031 12031 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt70l.dat
+11-29 09:59:19.746 12031 12031 W app_process: Unexpected CPU variant for x86: x86_64.
+11-29 09:59:19.746 12031 12031 W app_process: Known variants: atom, sandybridge, silvermont, kabylake, default
+11-29 09:59:19.760 12031 12031 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+11-29 09:59:19.760 12031 12031 W Monkey  : args: [-p, com.londkirs.barcodia, -c, android.intent.category.LAUNCHER, 1]
+11-29 09:59:19.761 12031 12031 W Monkey  :  arg: "-p"
+11-29 09:59:19.761 12031 12031 W Monkey  :  arg: "com.londkirs.barcodia"
+11-29 09:59:19.761 12031 12031 W Monkey  :  arg: "-c"
+11-29 09:59:19.762 12031 12031 W Monkey  :  arg: "android.intent.category.LAUNCHER"
+11-29 09:59:19.762 12031 12031 W Monkey  :  arg: "1"
+11-29 09:59:19.762 12031 12031 W Monkey  : data="com.londkirs.barcodia"
+11-29 09:59:19.762 12031 12031 W Monkey  : data="android.intent.category.LAUNCHER"
+11-29 09:59:19.780   486   518 W BroadcastQueue: Skipping deliver [background] BroadcastRecord{1708b u-1 android.net.conn.CONNECTIVITY_CHANGE} to ReceiverList{7697568 12031 (unknown name)/2000/u-1 remote:28ee605}: process gone or crashing
+11-29 09:59:19.784   486  1605 D CompatibilityChangeReporter: Compat change id reported: 161252188; UID 10174; state: DISABLED
+11-29 09:59:19.784   486  1605 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.londkirs.barcodia/.MainActivity} from uid 2000
+11-29 09:59:19.785   486  1605 D CompatibilityChangeReporter: Compat change id reported: 265464455; UID 10174; state: DISABLED
+11-29 09:59:19.785   486  1605 D CompatibilityChangeReporter: Compat change id reported: 265452344; UID 10174; state: DISABLED
+11-29 09:59:19.785   486  1605 D CompatibilityChangeReporter: Compat change id reported: 266124927; UID 10174; state: DISABLED
+11-29 09:59:19.785   486  1605 D CompatibilityChangeReporter: Compat change id reported: 265451093; UID 10174; state: DISABLED
+11-29 09:59:19.785   486  1605 D CompatibilityChangeReporter: Compat change id reported: 265456536; UID 10174; state: DISABLED
+11-29 09:59:19.785   486  1605 D CompatibilityChangeReporter: Compat change id reported: 255940284; UID 10174; state: DISABLED
+11-29 09:59:19.785   486  1605 D CompatibilityChangeReporter: Compat change id reported: 236283604; UID 10174; state: DISABLED
+11-29 09:59:19.785   486  1605 D CompatibilityChangeReporter: Compat change id reported: 263959004; UID 10174; state: DISABLED
+11-29 09:59:19.785   486  1605 D CompatibilityChangeReporter: Compat change id reported: 264304459; UID 10174; state: DISABLED
+11-29 09:59:19.785   486  1605 D CompatibilityChangeReporter: Compat change id reported: 264301586; UID 10174; state: DISABLED
+11-29 09:59:19.785   486  1605 D CompatibilityChangeReporter: Compat change id reported: 254631730; UID 10174; state: DISABLED
+11-29 09:59:19.785   486  1605 D CompatibilityChangeReporter: Compat change id reported: 273509367; UID 10174; state: DISABLED
+11-29 09:59:19.785   486  1605 D CompatibilityChangeReporter: Compat change id reported: 263259275; UID 10174; state: DISABLED
+11-29 09:59:19.786   486  1605 D CompatibilityChangeReporter: Compat change id reported: 194480991; UID 10174; state: ENABLED
+11-29 09:59:19.787   486  1605 D CompatibilityChangeReporter: Compat change id reported: 174042980; UID 10174; state: DISABLED
+11-29 09:59:19.792   486  1605 D CompatibilityChangeReporter: Compat change id reported: 194833441; UID 10174; state: ENABLED
+11-29 09:59:19.793 12031 12031 I Monkey  : Events injected: 1
+11-29 09:59:19.795 12031 12031 I Monkey  : ## Network stats: elapsed time=10ms (0ms mobile, 0ms wifi, 10ms not connected)
+11-29 09:59:19.795 12031 12031 I app_process: System.exit called, status: 0
+11-29 09:59:19.795 12031 12031 I AndroidRuntime: VM exiting with result code 0.
+11-29 09:59:19.799   486  2261 D CompatibilityChangeReporter: Compat change id reported: 181136395; UID 10174; state: DISABLED
+11-29 09:59:19.800   486  2261 D CompatibilityChangeReporter: Compat change id reported: 174042936; UID 10174; state: DISABLED
+11-29 09:59:19.808  4234  4234 D MainContentCaptureSession: Flushing 1 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=FULL
+11-29 09:59:19.816   486   820 D CompatibilityChangeReporter: Compat change id reported: 168419799; UID 10174; state: DISABLED
+11-29 09:59:19.817   486   820 D CompatibilityChangeReporter: Compat change id reported: 273564678; UID 10174; state: DISABLED
+11-29 09:59:19.910  4234  4321 D EGL_emulation: app_time_stats: avg=238.56ms min=23.30ms max=622.58ms count=5
+11-29 09:59:19.985  1733  1733 I GsaVoiceInteractionSrv: Handling ACTION_STOP_HOTWORD
+11-29 09:59:19.985  1733  2289 E HwDetectorWithState: a: 3
+11-29 09:59:19.991   763   797 W Looper  : Slow delivery took 51ms wmshell.main h=android.os.Handler c=com.android.keyguard.CarrierTextManager$$ExternalSyntheticLambda0@9867483 m=0
+11-29 09:59:19.991   763   797 W Looper  : Drained
+11-29 09:59:20.088   486   507 W ziparchive: Unable to open '/data/app/~~TSLIffvhEBlPEvxPNygvhA==/com.londkirs.barcodia-HxlEovcBEw0HOIcl7jYgBA==/base.dm': No such file or directory
+11-29 09:59:20.105 11951 12046 D ProfileInstaller: Installing profile for com.londkirs.barcodia
+11-29 09:59:20.115  4234  4354 D OneSearchSuggestProvider: Shut down the binder channel
+11-29 09:59:20.116  4234  7256 I s.nexuslauncher: oneway function results for code 2 on binder at 0x7c0e7c86dd20 will be dropped but finished with status UNKNOWN_TRANSACTION
+11-29 09:59:20.128  4234  4234 D MainContentCaptureSession: Flushing 3 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_TREE_APPEARING
+11-29 09:59:20.129   763   822 D EGL_emulation: app_time_stats: avg=1295.36ms min=1295.36ms max=1295.36ms count=1
+11-29 09:59:20.129  4234  4234 D MainContentCaptureSession: Flushing 2 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_TREE_APPEARED
+11-29 09:59:20.130   367   381 W TransactionTracing: Could not find layer handle 0x7a5b508053b0
+11-29 09:59:20.130   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50806370
+11-29 09:59:20.130   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50806370
+11-29 09:59:20.130   367   381 W TransactionTracing: Could not find layer handle 0x7a5b508053b0
+11-29 09:59:20.130  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():3227 
+11-29 09:59:20.131  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 0, unlocked = true
+11-29 09:59:20.131  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.londkirs.barcodia fieldId=-1 fieldName=null extras=null}, false)
+11-29 09:59:20.131  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.shouldHideHeaderOnInitialState():4008 ShouldHideHeaderOnInitialState = false
+11-29 09:59:20.132  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 2, unlocked = true
+11-29 09:59:20.183   486  1605 W InputManager-JNI: Input channel object 'bf8a6b2 SnapshotStartingWindow for taskId=12 (client)' was disposed without first being removed with the input manager!
+11-29 09:59:20.195 11951 11979 D CameraValidator: Verifying camera lens facing on emu64x, lensFacingInteger: null
+11-29 09:59:20.196 11951 11979 W CameraValidator: Camera LENS_FACING_BACK verification failed
+11-29 09:59:20.196 11951 11979 W CameraValidator: java.lang.IllegalArgumentException: No available camera can be found
+11-29 09:59:20.196 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraSelector.select(CameraSelector.java:107)
+11-29 09:59:20.196 11951 11979 W CameraValidator: 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:109)
+11-29 09:59:20.196 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX.lambda$initAndRetryRecursively$2$androidx-camera-core-CameraX(CameraX.java:393)
+11-29 09:59:20.196 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+11-29 09:59:20.196 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+11-29 09:59:20.196 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+11-29 09:59:20.196 11951 11979 W CameraValidator: 	at java.lang.Thread.run(Thread.java:1012)
+11-29 09:59:20.196 11951 11979 W CameraValidator: Camera LENS_FACING_FRONT verification failed
+11-29 09:59:20.196 11951 11979 W CameraValidator: java.lang.IllegalArgumentException: No available camera can be found
+11-29 09:59:20.196 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraSelector.select(CameraSelector.java:107)
+11-29 09:59:20.196 11951 11979 W CameraValidator: 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:123)
+11-29 09:59:20.196 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX.lambda$initAndRetryRecursively$2$androidx-camera-core-CameraX(CameraX.java:393)
+11-29 09:59:20.196 11951 11979 W CameraValidator: 	at androidx.camera.core.CameraX$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+11-29 09:59:20.196 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+11-29 09:59:20.196 11951 11979 W CameraValidator: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+11-29 09:59:20.196 11951 11979 W CameraValidator: 	at java.lang.Thread.run(Thread.java:1012)
+11-29 09:59:20.196 11951 11979 E CameraValidator: Camera LensFacing verification failed, existing cameras: []
+11-29 09:59:20.196 11951 11979 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
+11-29 09:59:20.196 11951 11979 E CameraX : Device reporting less cameras than anticipated. On real devices: Retrying initialization might resolve temporary camera errors. On emulators: Ensure virtual camera configuration matches supported camera features as reported by PackageManager#hasSystemFeature. Available cameras: 0
+11-29 09:59:20.196 11951 11979 E CameraX : androidx.camera.core.impl.CameraValidator$CameraIdListIncorrectException: Expected camera missing from device.
+11-29 09:59:20.196 11951 11979 E CameraX : 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:142)
+11-29 09:59:20.196 11951 11979 E CameraX : 	at androidx.camera.core.CameraX.lambda$initAndRetryRecursively$2$androidx-camera-core-CameraX(CameraX.java:393)
+11-29 09:59:20.196 11951 11979 E CameraX : 	at androidx.camera.core.CameraX$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+11-29 09:59:20.196 11951 11979 E CameraX : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+11-29 09:59:20.196 11951 11979 E CameraX : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+11-29 09:59:20.196 11951 11979 E CameraX : 	at java.lang.Thread.run(Thread.java:1012)
+11-29 09:59:20.196 11951 11979 E CameraX : Caused by: java.lang.IllegalArgumentException: No available camera can be found
+11-29 09:59:20.196 11951 11979 E CameraX : 	at androidx.camera.core.CameraSelector.select(CameraSelector.java:107)
+11-29 09:59:20.196 11951 11979 E CameraX : 	at androidx.camera.core.impl.CameraValidator.validateCameras(CameraValidator.java:123)
+11-29 09:59:20.196 11951 11979 E CameraX : 	... 5 more
+11-29 09:59:20.289   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50807150
+11-29 09:59:20.346   763   822 D EGL_emulation: app_time_stats: avg=1393.42ms min=1393.42ms max=1393.42ms count=1
+11-29 09:59:20.522   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50806af0
+11-29 09:59:20.522   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50806af0
+11-29 09:59:20.523   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50806af0
+11-29 09:59:21.372   763   822 D EGL_emulation: app_time_stats: avg=1242.36ms min=1242.36ms max=1242.36ms count=1
+11-29 09:59:21.765  1816  2707 I WorkerManager: dispose()
+11-29 09:59:22.145   486   517 D OomAdjuster: Not killing cached processes
+11-29 09:59:22.146  3817  3956 D BtGatt.ScanManager: uid 10119 isForeground true scanMode -1
+11-29 09:59:22.146  3817  3956 D BtGatt.ScanManager: uid 10119 isForeground true scanMode -1
+--------- beginning of kernel
+11-29 09:59:22.555     0     0 I logd    : logdr: UID=2000 GID=2000 PID=12052 n tail=0 logMask=10 pid=0 start=0ns deadline=0ns
+11-29 09:59:22.568     0     0 I logd    : logdr: UID=2000 GID=2000 PID=12055 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+11-29 09:59:22.406   342   342 E android.hardware.power.stats@1.0-service-mock: Failed to getEnergyData
+11-29 09:59:22.435 12063 12063 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+11-29 09:59:22.443   125   125 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+11-29 09:59:22.445 12063 12064 I Gralloc4: mapper 4.x is not supported
+11-29 09:59:22.470 12063 12064 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+11-29 09:59:22.674 12066 12066 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-29 09:59:22.677 12066 12066 I AndroidRuntime: Using default boot image
+11-29 09:59:22.677 12066 12066 I AndroidRuntime: Leaving lock profiling enabled
+11-29 09:59:22.679 12066 12066 I app_process: Core platform API reporting enabled, enforcing=false
+11-29 09:59:22.679 12066 12066 I app_process: Using CollectorTypeCC GC.
+11-29 09:59:22.734 12066 12066 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+11-29 09:59:22.734 12066 12066 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt70l.dat
+11-29 09:59:22.740 12066 12066 W app_process: Unexpected CPU variant for x86: x86_64.
+11-29 09:59:22.740 12066 12066 W app_process: Known variants: atom, sandybridge, silvermont, kabylake, default
+11-29 09:59:22.742 12066 12066 W app_process: ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[] | PCL[/system/framework/android.test.runner.jar*2649186567])
+11-29 09:59:22.757 12066 12066 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+11-29 09:59:22.761   486   486 D BatterySaverPolicy: accessibility changed to true, updating policy.
+11-29 09:59:22.761  1695  2641 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+11-29 09:59:22.762  1816  2153 I A       : NGA disabled due to not being eligible.
+11-29 09:59:22.766  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:22.766  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:22.766  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:22.766  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:22.767  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:22.767  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:22.769 12066 12080 V UiAutomation: Init UiAutomation@d6621[id=128, flags=0]
+11-29 09:59:22.769  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:22.770  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:22.784  5351  5351 V SafetyCenterAccessibilityListener: accessibility event occurred, safety center feature not enabled.
+11-29 09:59:22.792  1695  1707 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+11-29 09:59:22.796  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:22.796  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:22.796  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:22.796  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:22.796  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:22.797  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:22.797  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:22.797  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:23.677   486  2454 D WifiNl80211Manager: Scan result ready event
+11-29 09:59:23.677   486  2454 D WifiNative: Scan result ready event
+11-29 09:59:23.805 12066 12066 W AccessibilityNodeInfoDumper: Fetch time: 37ms
+11-29 09:59:23.806  1695  2641 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+11-29 09:59:23.807   486   486 D BatterySaverPolicy: accessibility changed to false, updating policy.
+11-29 09:59:23.808  1816  2152 I A       : NGA disabled due to not being eligible.
+11-29 09:59:23.809 12066 12066 D AndroidRuntime: Shutting down VM
+11-29 09:59:23.812  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:23.812  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:23.812  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:23.812  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:23.813  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:23.814  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:23.814  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:23.814  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:24.654  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.onKeyDown():2444 Received KEYCODE_BACK. isAllViewsInvisible=false
+11-29 09:59:24.655   486   508 D AutofillManagerService: onBackKeyPressed()
+11-29 09:59:24.656   486  1605 I ActivityTaskManager: moveTaskToBack: Task{e0cb9d2 #12 type=standard A=10174:com.londkirs.barcodia}
+11-29 09:59:24.666  3817  3956 D BtGatt.ScanManager: uid 10119 isForeground true scanMode -1
+11-29 09:59:24.666  3817  3956 D BtGatt.ScanManager: uid 10119 isForeground true scanMode -1
+11-29 09:59:24.716   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50803550
+11-29 09:59:24.719   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50807690
+11-29 09:59:24.752  1733  1733 I GsaVoiceInteractionSrv: Handling ACTION_START_HOTWORD
+11-29 09:59:24.752  1733  2413 I GsaVoiceInteractionSrv: disregardVoiceMatch: false
+11-29 09:59:24.752  1733  2413 I GsaVoiceInteractionSrv: Cannot start hotword, hotword has been explicitly disabled.
+11-29 09:59:24.764  4234  4234 D MainContentCaptureSession: Flushing 2 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_TREE_APPEARING
+11-29 09:59:24.765  4234  4234 D MainContentCaptureSession: Flushing 32 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_TREE_APPEARED
+11-29 09:59:24.766  4234  4234 D MainContentCaptureSession: Flushing 1 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=FULL
+11-29 09:59:24.800   486  1732 W AppSearchIcing: icing-search-engine.cc:217: Error: 5, Message: Document (com.google.android.googlequicksearchbox$OneSearchZeroStateGoogleSuggestions/default, zp) not found.
+11-29 09:59:24.807  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:24.807  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:24.815  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:24.823  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:24.827  4234  4354 D OneSearchSuggestProvider: Created the binder channel successfully for end point service =com.google.android.apps.search.googleapp.search.suggest.plugins.onesearch.server.OneSearchSuggestService , mChannel=Q0{delegate=L0{logId=17, target=directaddress:///AndroidComponentAddress%5BIntent%20%7B%20act=grpc.io.action.BIND%20cmp=com.google.android.googlequicksearchbox/com.google.android.apps.search.googleapp.search.suggest.plugins.onesearch.server.OneSearchSuggestService%20%7D%5D}} , mOneSearchConnection=y1.J@8e28f64
+11-29 09:59:24.853   763   822 D EGL_emulation: app_time_stats: avg=3481.42ms min=3481.42ms max=3481.42ms count=1
+11-29 09:59:24.862  1816  1816 I A       : Created gRPC endpoint to "search" for service class com.google.android.apps.search.googleapp.search.suggest.plugins.onesearch.server.OneSearchSuggestService
+11-29 09:59:24.944  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():3227 
+11-29 09:59:24.945  4234  4234 D MainContentCaptureSession: Flushing 2 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_ROOT
+11-29 09:59:25.005  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 0, unlocked = true
+11-29 09:59:25.005  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.google.android.apps.nexuslauncher fieldId=-1 fieldName=null extras=null}, false)
+11-29 09:59:25.005  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.shouldHideHeaderOnInitialState():4008 ShouldHideHeaderOnInitialState = false
+11-29 09:59:25.006  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 2, unlocked = true
+11-29 09:59:25.075  4234  4234 D MainContentCaptureSession: Flushing 1 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_TREE_APPEARING
+11-29 09:59:25.075  4234  4234 D MainContentCaptureSession: Flushing 2 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_TREE_APPEARED
+11-29 09:59:25.209   763   822 D EGL_emulation: app_time_stats: avg=4862.10ms min=4862.10ms max=4862.10ms count=1
+11-29 09:59:25.748 12097 12097 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-29 09:59:25.751 12097 12097 I AndroidRuntime: Using default boot image
+11-29 09:59:25.751 12097 12097 I AndroidRuntime: Leaving lock profiling enabled
+11-29 09:59:25.752 12097 12097 I app_process: Core platform API reporting enabled, enforcing=false
+11-29 09:59:25.752 12097 12097 I app_process: Using CollectorTypeCC GC.
+11-29 09:59:25.803 12097 12097 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+11-29 09:59:25.804 12097 12097 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt70l.dat
+11-29 09:59:25.807 12097 12097 W app_process: Unexpected CPU variant for x86: x86_64.
+11-29 09:59:25.807 12097 12097 W app_process: Known variants: atom, sandybridge, silvermont, kabylake, default
+11-29 09:59:25.818 12097 12097 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+11-29 09:59:25.819 12097 12097 W Monkey  : args: [-p, com.londkirs.barcodia, -c, android.intent.category.LAUNCHER, 1]
+11-29 09:59:25.819 12097 12097 W Monkey  :  arg: "-p"
+11-29 09:59:25.819 12097 12097 W Monkey  :  arg: "com.londkirs.barcodia"
+11-29 09:59:25.820 12097 12097 W Monkey  :  arg: "-c"
+11-29 09:59:25.820 12097 12097 W Monkey  :  arg: "android.intent.category.LAUNCHER"
+11-29 09:59:25.820 12097 12097 W Monkey  :  arg: "1"
+11-29 09:59:25.820 12097 12097 W Monkey  : data="com.londkirs.barcodia"
+11-29 09:59:25.820 12097 12097 W Monkey  : data="android.intent.category.LAUNCHER"
+11-29 09:59:25.827   486   518 W BroadcastQueue: Skipping deliver [background] BroadcastRecord{eaafa46 u-1 android.net.conn.CONNECTIVITY_CHANGE} to ReceiverList{f321407 12097 (unknown name)/2000/u-1 remote:c527c88}: process gone or crashing
+11-29 09:59:25.829   486   581 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.londkirs.barcodia/.MainActivity} from uid 2000
+11-29 09:59:25.833 12097 12097 I Monkey  : Events injected: 1
+11-29 09:59:25.837  4234  4234 D MainContentCaptureSession: Flushing 1 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=FULL
+11-29 09:59:25.864 12097 12097 I Monkey  : ## Network stats: elapsed time=29ms (0ms mobile, 0ms wifi, 29ms not connected)
+11-29 09:59:25.867 12097 12097 I app_process: System.exit called, status: 0
+11-29 09:59:25.867 12097 12097 I AndroidRuntime: VM exiting with result code 0.
+11-29 09:59:25.882  4234  4321 D EGL_emulation: app_time_stats: avg=210.20ms min=63.63ms max=702.06ms count=5
+11-29 09:59:25.951   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50805ad0
+11-29 09:59:25.951   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50804930
+11-29 09:59:25.951   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50804930
+11-29 09:59:25.951   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50805ad0
+11-29 09:59:25.951   763   797 W Looper  : Slow delivery took 86ms wmshell.main h=android.os.Handler c=com.android.systemui.recents.OverviewProxyService$1$$ExternalSyntheticLambda11@112f4f5 m=0
+11-29 09:59:25.952   763   822 D EGL_emulation: app_time_stats: avg=1098.48ms min=1098.48ms max=1098.48ms count=1
+11-29 09:59:25.958   763   797 W Looper  : Drained
+11-29 09:59:25.968  1733  1733 I GsaVoiceInteractionSrv: Handling ACTION_STOP_HOTWORD
+11-29 09:59:25.983  1733  2277 E HwDetectorWithState: a: 3
+11-29 09:59:26.064  4234  4234 D MainContentCaptureSession: Flushing 2 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_TREE_APPEARING
+11-29 09:59:26.067  4234  4234 D MainContentCaptureSession: Flushing 2 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_TREE_APPEARED
+11-29 09:59:26.079   367   381 W TransactionTracing: Could not find layer handle 0x7a5b508031f0
+11-29 09:59:26.117  4234  4234 W FrameTracker: Missed App frame:UNKNOWN: 74, 26722, 208695264, CUJ=J<LAUNCHER_APP_CLOSE_TO_HOME>
+11-29 09:59:26.117  4234  4234 W FrameTracker: Missed SF frame:UNKNOWN: 74, 26722, 208695264, CUJ=J<LAUNCHER_APP_CLOSE_TO_HOME>
+11-29 09:59:26.117  4234  4234 W FrameTracker: Missing SF jank callback for vsyncId: 26767, CUJ=J<LAUNCHER_APP_CLOSE_TO_HOME>
+11-29 09:59:26.117  4234  4234 W FrameTracker: Missed App frame:UNKNOWN: 10, 26852, 78805004, CUJ=J<LAUNCHER_APP_CLOSE_TO_HOME>
+11-29 09:59:26.117  4234  4234 W FrameTracker: Missed SF frame:UNKNOWN: 10, 26852, 78805004, CUJ=J<LAUNCHER_APP_CLOSE_TO_HOME>
+11-29 09:59:26.128  3817  3956 D BtGatt.ScanManager: uid 10119 isForeground true scanMode -1
+11-29 09:59:26.128  3817  3956 D BtGatt.ScanManager: uid 10119 isForeground true scanMode -1
+11-29 09:59:26.130   486   507 W ziparchive: Unable to open '/data/app/~~TSLIffvhEBlPEvxPNygvhA==/com.londkirs.barcodia-HxlEovcBEw0HOIcl7jYgBA==/base.dm': No such file or directory
+11-29 09:59:26.132  4234  4354 D OneSearchSuggestProvider: Shut down the binder channel
+11-29 09:59:26.133  4234  7256 I s.nexuslauncher: oneway function results for code 2 on binder at 0x7c0e7c880050 will be dropped but finished with status UNKNOWN_TRANSACTION
+11-29 09:59:26.145  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():3227 
+11-29 09:59:26.147  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 0, unlocked = true
+11-29 09:59:26.147  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.londkirs.barcodia fieldId=-1 fieldName=null extras=null}, false)
+11-29 09:59:26.147  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.shouldHideHeaderOnInitialState():4008 ShouldHideHeaderOnInitialState = false
+11-29 09:59:26.148  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 2, unlocked = true
+11-29 09:59:26.152   367   381 W TransactionTracing: Could not find layer handle 0x7a5b508028f0
+11-29 09:59:26.153   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50805bf0
+11-29 09:59:26.153   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50806a90
+11-29 09:59:26.230   486  2454 W InputManager-JNI: Input channel object 'ad1e9a3 SnapshotStartingWindow for taskId=12 (client)' was disposed without first being removed with the input manager!
+11-29 09:59:26.288   367   381 W TransactionTracing: Could not find layer handle 0x7a5b508067f0
+11-29 09:59:26.288   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50807090
+11-29 09:59:26.288   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50806550
+11-29 09:59:26.288   367   381 W TransactionTracing: Could not find layer handle 0x7a5b508067f0
+11-29 09:59:26.288   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50807090
+11-29 09:59:26.288   367   381 W TransactionTracing: Could not find layer handle 0x7a5b508067f0
+11-29 09:59:26.288   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50806550
+11-29 09:59:26.289   367   381 W TransactionTracing: Could not find layer handle 0x7a5b508067f0
+11-29 09:59:26.355   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50807270
+11-29 09:59:26.933  6830  6830 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.feedback.internal.IFeedbackService dat=chimera-action:/... cmp=com.google.android.gms/.chimera.GmsBoundBrokerService }
+11-29 09:59:28.720     0     0 I logd    : logdr: UID=2000 GID=2000 PID=12116 n tail=0 logMask=10 pid=0 start=0ns deadline=0ns
+11-29 09:59:28.732     0     0 I logd    : logdr: UID=2000 GID=2000 PID=12119 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+11-29 09:59:28.598 12127 12127 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+11-29 09:59:28.608   125   125 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+11-29 09:59:28.608 12127 12128 I Gralloc4: mapper 4.x is not supported
+11-29 09:59:28.634 12127 12128 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+11-29 09:59:28.842 12130 12130 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-29 09:59:28.845 12130 12130 I AndroidRuntime: Using default boot image
+11-29 09:59:28.845 12130 12130 I AndroidRuntime: Leaving lock profiling enabled
+11-29 09:59:28.847 12130 12130 I app_process: Core platform API reporting enabled, enforcing=false
+11-29 09:59:28.847 12130 12130 I app_process: Using CollectorTypeCC GC.
+11-29 09:59:28.906 12130 12130 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+11-29 09:59:28.906 12130 12130 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt70l.dat
+11-29 09:59:28.910 12130 12130 W app_process: Unexpected CPU variant for x86: x86_64.
+11-29 09:59:28.910 12130 12130 W app_process: Known variants: atom, sandybridge, silvermont, kabylake, default
+11-29 09:59:28.912 12130 12130 W app_process: ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[] | PCL[/system/framework/android.test.runner.jar*2649186567])
+11-29 09:59:28.924 12130 12130 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+11-29 09:59:28.928  1695  1707 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+11-29 09:59:28.929   486   486 D BatterySaverPolicy: accessibility changed to true, updating policy.
+11-29 09:59:28.930  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:28.930  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:28.930  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:28.930  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:28.930  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:28.930  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:28.930  1816  2152 I A       : NGA disabled due to not being eligible.
+11-29 09:59:28.930  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:28.930  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:28.931 12130 12144 V UiAutomation: Init UiAutomation@fdd0497[id=129, flags=0]
+11-29 09:59:28.935  1695  1707 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+11-29 09:59:28.940  5351  5351 V SafetyCenterAccessibilityListener: accessibility event occurred, safety center feature not enabled.
+11-29 09:59:28.945  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:28.946  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:28.946  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:28.946  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:28.951  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:28.952  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:28.952  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:28.954  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:29.968 12130 12130 W AccessibilityNodeInfoDumper: Fetch time: 32ms
+11-29 09:59:29.969   486   486 D BatterySaverPolicy: accessibility changed to false, updating policy.
+11-29 09:59:29.971  1816  2153 I A       : NGA disabled due to not being eligible.
+11-29 09:59:29.971  1695  1749 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+11-29 09:59:29.974 12130 12130 D AndroidRuntime: Shutting down VM
+11-29 09:59:29.979  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:29.979  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:29.979  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:29.979  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:29.980  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:29.980  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:29.981  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:29.981  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:30.818  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.onKeyDown():2444 Received KEYCODE_BACK. isAllViewsInvisible=false
+11-29 09:59:30.819   486   508 D AutofillManagerService: onBackKeyPressed()
+11-29 09:59:30.820   486  1605 I ActivityTaskManager: moveTaskToBack: Task{e0cb9d2 #12 type=standard A=10174:com.londkirs.barcodia}
+11-29 09:59:30.823   486   510 D OomAdjuster: Not killing cached processes
+11-29 09:59:30.826  4234  4234 D MainContentCaptureSession: Flushing 1 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=FULL
+11-29 09:59:30.828   486  1732 W AppSearchIcing: icing-search-engine.cc:217: Error: 5, Message: Document (com.google.android.googlequicksearchbox$OneSearchZeroStateGoogleSuggestions/default, zp) not found.
+11-29 09:59:30.828  4234  4354 D OneSearchSuggestProvider: Created the binder channel successfully for end point service =com.google.android.apps.search.googleapp.search.suggest.plugins.onesearch.server.OneSearchSuggestService , mChannel=Q0{delegate=L0{logId=21, target=directaddress:///AndroidComponentAddress%5BIntent%20%7B%20act=grpc.io.action.BIND%20cmp=com.google.android.googlequicksearchbox/com.google.android.apps.search.googleapp.search.suggest.plugins.onesearch.server.OneSearchSuggestService%20%7D%5D}} , mOneSearchConnection=y1.J@2618a56
+11-29 09:59:30.830  3817  3956 D BtGatt.ScanManager: uid 10119 isForeground true scanMode -1
+11-29 09:59:30.831  3817  3956 D BtGatt.ScanManager: uid 10119 isForeground true scanMode -1
+11-29 09:59:30.835  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:30.835  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:30.836  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:30.836  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:30.869   367   381 W TransactionTracing: Could not find layer handle 0x7a5b508068b0
+11-29 09:59:30.869   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50807510
+11-29 09:59:30.904  4234  4234 D MainContentCaptureSession: Flushing 2 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_TREE_APPEARING
+11-29 09:59:30.906  4234  4234 D MainContentCaptureSession: Flushing 32 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_TREE_APPEARED
+11-29 09:59:30.920  1816  1816 I A       : Created gRPC endpoint to "search" for service class com.google.android.apps.search.googleapp.search.suggest.plugins.onesearch.server.OneSearchSuggestService
+11-29 09:59:30.936  1733  1733 I GsaVoiceInteractionSrv: Handling ACTION_START_HOTWORD
+11-29 09:59:30.937  1733  2414 I GsaVoiceInteractionSrv: disregardVoiceMatch: false
+11-29 09:59:30.937  1733  2414 I GsaVoiceInteractionSrv: Cannot start hotword, hotword has been explicitly disabled.
+11-29 09:59:30.989  4234  4234 D MainContentCaptureSession: Flushing 0 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_ROOT
+11-29 09:59:31.053  1695  1695 W ContentCaptureService: handleSendEvents() received empty list of events
+11-29 09:59:31.073   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50807030
+11-29 09:59:31.102  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():3227 
+11-29 09:59:31.105   763   822 D EGL_emulation: app_time_stats: avg=5152.90ms min=5152.90ms max=5152.90ms count=1
+11-29 09:59:31.106  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 0, unlocked = true
+11-29 09:59:31.107  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.google.android.apps.nexuslauncher fieldId=-1 fieldName=null extras=null}, false)
+11-29 09:59:31.107  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.shouldHideHeaderOnInitialState():4008 ShouldHideHeaderOnInitialState = false
+11-29 09:59:31.107  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 2, unlocked = true
+11-29 09:59:31.149  4234  4234 D MainContentCaptureSession: Flushing 1 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_TREE_APPEARING
+11-29 09:59:31.149  4234  4234 D MainContentCaptureSession: Flushing 2 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_TREE_APPEARED
+11-29 09:59:31.199   763   822 D EGL_emulation: app_time_stats: avg=2995.02ms min=849.77ms max=5140.27ms count=2
+11-29 09:59:31.328   486   500 I system_server: NativeAlloc concurrent copying GC freed 686241(23MB) AllocSpace objects, 23(684KB) LOS objects, 49% free, 21MB/42MB, paused 196us,56us total 134.391ms
+11-29 09:59:31.905 12163 12163 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-29 09:59:31.908 12163 12163 I AndroidRuntime: Using default boot image
+11-29 09:59:31.908 12163 12163 I AndroidRuntime: Leaving lock profiling enabled
+11-29 09:59:31.909 12163 12163 I app_process: Core platform API reporting enabled, enforcing=false
+11-29 09:59:31.909 12163 12163 I app_process: Using CollectorTypeCC GC.
+11-29 09:59:31.967 12163 12163 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+11-29 09:59:31.967 12163 12163 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt70l.dat
+11-29 09:59:31.970 12163 12163 W app_process: Unexpected CPU variant for x86: x86_64.
+11-29 09:59:31.970 12163 12163 W app_process: Known variants: atom, sandybridge, silvermont, kabylake, default
+11-29 09:59:31.982 12163 12163 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+11-29 09:59:31.982 12163 12163 W Monkey  : args: [-p, com.londkirs.barcodia, -c, android.intent.category.LAUNCHER, 1]
+11-29 09:59:31.982 12163 12163 W Monkey  :  arg: "-p"
+11-29 09:59:31.982 12163 12163 W Monkey  :  arg: "com.londkirs.barcodia"
+11-29 09:59:31.982 12163 12163 W Monkey  :  arg: "-c"
+11-29 09:59:31.982 12163 12163 W Monkey  :  arg: "android.intent.category.LAUNCHER"
+11-29 09:59:31.982 12163 12163 W Monkey  :  arg: "1"
+11-29 09:59:31.983 12163 12163 W Monkey  : data="com.londkirs.barcodia"
+11-29 09:59:31.983 12163 12163 W Monkey  : data="android.intent.category.LAUNCHER"
+11-29 09:59:31.989   486   518 W BroadcastQueue: Skipping deliver [background] BroadcastRecord{c28d7bc u-1 android.net.conn.CONNECTIVITY_CHANGE} to ReceiverList{6875345 12163 (unknown name)/2000/u-1 remote:3b0e38e}: process gone or crashing
+11-29 09:59:31.992   486   504 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.londkirs.barcodia/.MainActivity} from uid 2000
+11-29 09:59:32.000 12163 12163 I Monkey  : Events injected: 1
+11-29 09:59:32.001  4234  4234 D MainContentCaptureSession: Flushing 1 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=FULL
+11-29 09:59:32.011 12163 12163 I Monkey  : ## Network stats: elapsed time=19ms (0ms mobile, 0ms wifi, 19ms not connected)
+11-29 09:59:32.011 12163 12163 I app_process: System.exit called, status: 0
+11-29 09:59:32.011 12163 12163 I AndroidRuntime: VM exiting with result code 0.
+11-29 09:59:32.047   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50806610
+11-29 09:59:32.048   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50807690
+11-29 09:59:32.056   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50807690
+11-29 09:59:32.057   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50806610
+11-29 09:59:32.057   367   381 W TransactionTracing: Could not find layer handle 0x7a5b508043f0
+11-29 09:59:32.057   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50806970
+11-29 09:59:32.057   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50806610
+11-29 09:59:32.057   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50806610
+11-29 09:59:32.057   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50807690
+11-29 09:59:32.057   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50807690
+11-29 09:59:32.120  1733  1733 I GsaVoiceInteractionSrv: Handling ACTION_STOP_HOTWORD
+11-29 09:59:32.124  1733  2289 E HwDetectorWithState: a: 3
+11-29 09:59:32.177   763   822 D EGL_emulation: app_time_stats: avg=1071.46ms min=1071.46ms max=1071.46ms count=1
+11-29 09:59:32.182  4234  4321 D EGL_emulation: app_time_stats: avg=257.11ms min=50.85ms max=835.93ms count=5
+11-29 09:59:32.189   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50806250
+11-29 09:59:32.218  4234  4234 D MainContentCaptureSession: Flushing 2 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_TREE_APPEARING
+11-29 09:59:32.218  4234  4234 D MainContentCaptureSession: Flushing 2 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_TREE_APPEARED
+11-29 09:59:32.296   486   507 W ziparchive: Unable to open '/data/app/~~TSLIffvhEBlPEvxPNygvhA==/com.londkirs.barcodia-HxlEovcBEw0HOIcl7jYgBA==/base.dm': No such file or directory
+11-29 09:59:32.334  4234  4354 D OneSearchSuggestProvider: Shut down the binder channel
+11-29 09:59:32.354  3817  3956 D BtGatt.ScanManager: uid 10119 isForeground true scanMode -1
+11-29 09:59:32.354  3817  3956 D BtGatt.ScanManager: uid 10119 isForeground true scanMode -1
+11-29 09:59:32.354  4234  4340 I s.nexuslauncher: oneway function results for code 2 on binder at 0x7c0e7c89e4a0 will be dropped but finished with status UNKNOWN_TRANSACTION
+11-29 09:59:32.396   486   504 W InputManager-JNI: Input channel object 'e89b3a8 SnapshotStartingWindow for taskId=12 (client)' was disposed without first being removed with the input manager!
+11-29 09:59:32.408  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():3227 
+11-29 09:59:32.409  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 0, unlocked = true
+11-29 09:59:32.409  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.londkirs.barcodia fieldId=-1 fieldName=null extras=null}, false)
+11-29 09:59:32.409  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.shouldHideHeaderOnInitialState():4008 ShouldHideHeaderOnInitialState = false
+11-29 09:59:32.410  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 2, unlocked = true
+11-29 09:59:32.426   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50806fd0
+11-29 09:59:32.426   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50804570
+11-29 09:59:32.426   367   381 W TransactionTracing: Could not find layer handle 0x7a5b508077b0
+11-29 09:59:32.426   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50804570
+11-29 09:59:32.426   367   381 W TransactionTracing: Could not find layer handle 0x7a5b508077b0
+11-29 09:59:32.426   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50804570
+11-29 09:59:32.426   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50804570
+11-29 09:59:32.457   763   822 D EGL_emulation: app_time_stats: avg=1258.13ms min=1258.13ms max=1258.13ms count=1
+11-29 09:59:32.457   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50806c70
+11-29 09:59:32.458   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50806c70
+11-29 09:59:34.811     0     0 I logd    : logdr: UID=2000 GID=2000 PID=12182 n tail=0 logMask=10 pid=0 start=0ns deadline=0ns
+11-29 09:59:34.824     0     0 I logd    : logdr: UID=2000 GID=2000 PID=12185 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+11-29 09:59:34.694 12193 12193 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+11-29 09:59:34.701   125   125 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+11-29 09:59:34.701 12193 12194 I Gralloc4: mapper 4.x is not supported
+11-29 09:59:34.733 12193 12194 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+11-29 09:59:34.940 12196 12196 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-29 09:59:34.943 12196 12196 I AndroidRuntime: Using default boot image
+11-29 09:59:34.943 12196 12196 I AndroidRuntime: Leaving lock profiling enabled
+11-29 09:59:34.945 12196 12196 I app_process: Core platform API reporting enabled, enforcing=false
+11-29 09:59:34.945 12196 12196 I app_process: Using CollectorTypeCC GC.
+11-29 09:59:35.005 12196 12196 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+11-29 09:59:35.005 12196 12196 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt70l.dat
+11-29 09:59:35.010 12196 12196 W app_process: Unexpected CPU variant for x86: x86_64.
+11-29 09:59:35.010 12196 12196 W app_process: Known variants: atom, sandybridge, silvermont, kabylake, default
+11-29 09:59:35.012 12196 12196 W app_process: ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[] | PCL[/system/framework/android.test.runner.jar*2649186567])
+11-29 09:59:35.024 12196 12196 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+11-29 09:59:35.029   486   486 D BatterySaverPolicy: accessibility changed to true, updating policy.
+11-29 09:59:35.030 12196 12210 V UiAutomation: Init UiAutomation@faca30d[id=130, flags=0]
+11-29 09:59:35.031  1816  2153 I A       : NGA disabled due to not being eligible.
+11-29 09:59:35.032  1695  1707 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+11-29 09:59:35.035  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:35.035  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:35.044  1695  2641 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+11-29 09:59:35.047  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:35.047  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:35.047  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:35.047  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:35.047  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:35.047  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:35.048  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:35.048  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:35.048  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:35.048  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:35.048  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:35.048  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:35.060  5351  5351 V SafetyCenterAccessibilityListener: accessibility event occurred, safety center feature not enabled.
+11-29 09:59:35.061  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:35.061  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:36.069 12196 12196 W AccessibilityNodeInfoDumper: Fetch time: 31ms
+11-29 09:59:36.072  1695  1707 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+11-29 09:59:36.074  1816  2155 I A       : NGA disabled due to not being eligible.
+11-29 09:59:36.075 12196 12196 D AndroidRuntime: Shutting down VM
+11-29 09:59:36.076  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:36.076  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:36.076  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:36.076  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:36.076  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:36.076  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:36.076  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:36.077  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:36.077   486   486 D BatterySaverPolicy: accessibility changed to false, updating policy.
+11-29 09:59:36.102   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50807810
+11-29 09:59:36.789   486   581 D OomAdjuster: Not killing cached processes
+11-29 09:59:36.919  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.onKeyDown():2444 Received KEYCODE_BACK. isAllViewsInvisible=false
+11-29 09:59:36.919   486   508 D AutofillManagerService: onBackKeyPressed()
+11-29 09:59:36.920   486   581 I ActivityTaskManager: moveTaskToBack: Task{e0cb9d2 #12 type=standard A=10174:com.londkirs.barcodia}
+11-29 09:59:36.926  4234  4234 D MainContentCaptureSession: Flushing 1 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=FULL
+11-29 09:59:36.927   486  1732 W AppSearchIcing: icing-search-engine.cc:217: Error: 5, Message: Document (com.google.android.googlequicksearchbox$OneSearchZeroStateGoogleSuggestions/default, zp) not found.
+11-29 09:59:36.930  4234  4354 D OneSearchSuggestProvider: Created the binder channel successfully for end point service =com.google.android.apps.search.googleapp.search.suggest.plugins.onesearch.server.OneSearchSuggestService , mChannel=Q0{delegate=L0{logId=25, target=directaddress:///AndroidComponentAddress%5BIntent%20%7B%20act=grpc.io.action.BIND%20cmp=com.google.android.googlequicksearchbox/com.google.android.apps.search.googleapp.search.suggest.plugins.onesearch.server.OneSearchSuggestService%20%7D%5D}} , mOneSearchConnection=y1.J@bd4a9bb
+11-29 09:59:36.931  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:36.932  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:36.932  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:36.932  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:36.977  1733  1733 I GsaVoiceInteractionSrv: Handling ACTION_START_HOTWORD
+11-29 09:59:36.978  1733  2413 I GsaVoiceInteractionSrv: disregardVoiceMatch: false
+11-29 09:59:36.979  1733  2413 I GsaVoiceInteractionSrv: Cannot start hotword, hotword has been explicitly disabled.
+11-29 09:59:36.984  1816  1816 I A       : Created gRPC endpoint to "search" for service class com.google.android.apps.search.googleapp.search.suggest.plugins.onesearch.server.OneSearchSuggestService
+11-29 09:59:37.031  4234  4234 D MainContentCaptureSession: Flushing 2 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_TREE_APPEARING
+11-29 09:59:37.032  4234  4234 D MainContentCaptureSession: Flushing 32 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_TREE_APPEARED
+11-29 09:59:37.107   763   822 D EGL_emulation: app_time_stats: avg=4929.23ms min=4929.23ms max=4929.23ms count=1
+11-29 09:59:37.296   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50806550
+11-29 09:59:37.296   763   797 W Looper  : Slow delivery took 37ms wmshell.main h=android.os.Handler c=com.android.wm.shell.ShellTaskOrganizer$$ExternalSyntheticLambda2@7309ac4 m=0
+11-29 09:59:37.310  4234  4234 D MainContentCaptureSession: Flushing 0 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_ROOT
+11-29 09:59:37.316  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():3227 
+11-29 09:59:37.317  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 0, unlocked = true
+11-29 09:59:37.317  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.google.android.apps.nexuslauncher fieldId=-1 fieldName=null extras=null}, false)
+11-29 09:59:37.317  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.shouldHideHeaderOnInitialState():4008 ShouldHideHeaderOnInitialState = false
+11-29 09:59:37.317  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 2, unlocked = true
+11-29 09:59:37.358  4234  4234 D MainContentCaptureSession: Flushing 1 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_TREE_APPEARING
+11-29 09:59:37.358  4234  4234 D MainContentCaptureSession: Flushing 2 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_TREE_APPEARED
+11-29 09:59:37.373  1695  1695 W ContentCaptureService: handleSendEvents() received empty list of events
+11-29 09:59:37.401   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50804390
+11-29 09:59:37.621   763   822 D EGL_emulation: app_time_stats: avg=5162.91ms min=5162.91ms max=5162.91ms count=1
+11-29 09:59:37.991 12228 12228 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-29 09:59:37.993 12228 12228 I AndroidRuntime: Using default boot image
+11-29 09:59:37.993 12228 12228 I AndroidRuntime: Leaving lock profiling enabled
+11-29 09:59:37.994 12228 12228 I app_process: Core platform API reporting enabled, enforcing=false
+11-29 09:59:37.994 12228 12228 I app_process: Using CollectorTypeCC GC.
+11-29 09:59:38.044 12228 12228 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+11-29 09:59:38.044 12228 12228 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt70l.dat
+11-29 09:59:38.047 12228 12228 W app_process: Unexpected CPU variant for x86: x86_64.
+11-29 09:59:38.047 12228 12228 W app_process: Known variants: atom, sandybridge, silvermont, kabylake, default
+11-29 09:59:38.058 12228 12228 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+11-29 09:59:38.058 12228 12228 W Monkey  : args: [-p, com.londkirs.barcodia, -c, android.intent.category.LAUNCHER, 1]
+11-29 09:59:38.058 12228 12228 W Monkey  :  arg: "-p"
+11-29 09:59:38.058 12228 12228 W Monkey  :  arg: "com.londkirs.barcodia"
+11-29 09:59:38.058 12228 12228 W Monkey  :  arg: "-c"
+11-29 09:59:38.058 12228 12228 W Monkey  :  arg: "android.intent.category.LAUNCHER"
+11-29 09:59:38.058 12228 12228 W Monkey  :  arg: "1"
+11-29 09:59:38.058 12228 12228 W Monkey  : data="com.londkirs.barcodia"
+11-29 09:59:38.058 12228 12228 W Monkey  : data="android.intent.category.LAUNCHER"
+11-29 09:59:38.064   486   518 W BroadcastQueue: Skipping deliver [background] BroadcastRecord{a971ac8 u-1 android.net.conn.CONNECTIVITY_CHANGE} to ReceiverList{b2f8761 12228 (unknown name)/2000/u-1 remote:53db4ba}: process gone or crashing
+11-29 09:59:38.066   486   581 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.londkirs.barcodia/.MainActivity} from uid 2000
+11-29 09:59:38.068   763   797 W Looper  : Drained
+11-29 09:59:38.071 12228 12228 I Monkey  : Events injected: 1
+11-29 09:59:38.075  4234  4234 D MainContentCaptureSession: Flushing 1 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=FULL
+11-29 09:59:38.077 12228 12228 I Monkey  : ## Network stats: elapsed time=11ms (0ms mobile, 0ms wifi, 11ms not connected)
+11-29 09:59:38.078 12228 12228 I app_process: System.exit called, status: 0
+11-29 09:59:38.078 12228 12228 I AndroidRuntime: VM exiting with result code 0.
+11-29 09:59:38.116   367   381 W TransactionTracing: Could not find layer handle 0x7a5b508070f0
+11-29 09:59:38.119   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50806b50
+11-29 09:59:38.119   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50806b50
+11-29 09:59:38.120   367   381 W TransactionTracing: Could not find layer handle 0x7a5b508070f0
+11-29 09:59:38.150  4234  4321 D EGL_emulation: app_time_stats: avg=178.22ms min=68.77ms max=568.77ms count=6
+11-29 09:59:38.176   763   822 D EGL_emulation: app_time_stats: avg=1068.95ms min=1068.95ms max=1068.95ms count=1
+11-29 09:59:38.273  4234  4234 D MainContentCaptureSession: Flushing 2 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_TREE_APPEARING
+11-29 09:59:38.273  4234  4234 D MainContentCaptureSession: Flushing 2 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_TREE_APPEARED
+11-29 09:59:38.299  1733  1733 I GsaVoiceInteractionSrv: Handling ACTION_STOP_HOTWORD
+11-29 09:59:38.300  1733  2277 E HwDetectorWithState: a: 3
+11-29 09:59:38.300   367   381 W TransactionTracing: Could not find layer handle 0x7a5b508077b0
+11-29 09:59:38.358   486   507 W ziparchive: Unable to open '/data/app/~~TSLIffvhEBlPEvxPNygvhA==/com.londkirs.barcodia-HxlEovcBEw0HOIcl7jYgBA==/base.dm': No such file or directory
+11-29 09:59:38.365  4234  4354 D OneSearchSuggestProvider: Shut down the binder channel
+11-29 09:59:38.367  4234  5692 I s.nexuslauncher: oneway function results for code 2 on binder at 0x7c0e7c872b80 will be dropped but finished with status UNKNOWN_TRANSACTION
+11-29 09:59:38.380  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():3227 
+11-29 09:59:38.381  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 0, unlocked = true
+11-29 09:59:38.381  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.londkirs.barcodia fieldId=-1 fieldName=null extras=null}, false)
+11-29 09:59:38.381  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.shouldHideHeaderOnInitialState():4008 ShouldHideHeaderOnInitialState = false
+11-29 09:59:38.383  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 2, unlocked = true
+11-29 09:59:38.387   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50807090
+11-29 09:59:38.387   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50807810
+11-29 09:59:38.387   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50806fd0
+11-29 09:59:38.461   486   581 W InputManager-JNI: Input channel object '1671b74 SnapshotStartingWindow for taskId=12 (client)' was disposed without first being removed with the input manager!
+11-29 09:59:38.624   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50807b70
+11-29 09:59:40.822     0     0 I logd    : logdr: UID=2000 GID=2000 PID=12247 n tail=0 logMask=10 pid=0 start=0ns deadline=0ns
+11-29 09:59:40.833     0     0 I logd    : logdr: UID=2000 GID=2000 PID=12250 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+11-29 09:59:40.700 12258 12258 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+11-29 09:59:40.709   125   125 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+11-29 09:59:40.711 12258 12259 I Gralloc4: mapper 4.x is not supported
+11-29 09:59:40.742 12258 12259 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+11-29 09:59:40.948 12261 12261 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-29 09:59:40.951 12261 12261 I AndroidRuntime: Using default boot image
+11-29 09:59:40.951 12261 12261 I AndroidRuntime: Leaving lock profiling enabled
+11-29 09:59:40.952 12261 12261 I app_process: Core platform API reporting enabled, enforcing=false
+11-29 09:59:40.952 12261 12261 I app_process: Using CollectorTypeCC GC.
+11-29 09:59:41.010 12261 12261 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+11-29 09:59:41.010 12261 12261 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt70l.dat
+11-29 09:59:41.014 12261 12261 W app_process: Unexpected CPU variant for x86: x86_64.
+11-29 09:59:41.014 12261 12261 W app_process: Known variants: atom, sandybridge, silvermont, kabylake, default
+11-29 09:59:41.015 12261 12261 W app_process: ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[] | PCL[/system/framework/android.test.runner.jar*2649186567])
+11-29 09:59:41.026 12261 12261 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+11-29 09:59:41.030  1695  2641 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+11-29 09:59:41.031  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:41.031  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:41.031  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:41.031  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:41.032  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:41.032  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:41.032  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:41.032  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:41.033  1816  2155 I A       : NGA disabled due to not being eligible.
+11-29 09:59:41.034   486   486 D BatterySaverPolicy: accessibility changed to true, updating policy.
+11-29 09:59:41.035 12261 12275 V UiAutomation: Init UiAutomation@f7c4183[id=131, flags=0]
+11-29 09:59:41.043  1695  1707 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+11-29 09:59:41.051  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:41.051  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:41.051  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:41.052  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:41.057  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:41.058  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:41.058  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:41.058  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:41.059  5351  5351 V SafetyCenterAccessibilityListener: accessibility event occurred, safety center feature not enabled.
+11-29 09:59:42.067 12261 12261 W AccessibilityNodeInfoDumper: Fetch time: 31ms
+11-29 09:59:42.071  1695  2641 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+11-29 09:59:42.071   486   486 D BatterySaverPolicy: accessibility changed to false, updating policy.
+11-29 09:59:42.072  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:42.072  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:42.072  1816  2154 I A       : NGA disabled due to not being eligible.
+11-29 09:59:42.072  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:42.072  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:42.073  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:42.073  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:42.073  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:42.074  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:42.074 12261 12261 D AndroidRuntime: Shutting down VM
+11-29 09:59:42.085   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50807b70
+11-29 09:59:42.916  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.onKeyDown():2444 Received KEYCODE_BACK. isAllViewsInvisible=false
+11-29 09:59:42.917   486   508 D AutofillManagerService: onBackKeyPressed()
+11-29 09:59:42.918   486  2425 I ActivityTaskManager: moveTaskToBack: Task{e0cb9d2 #12 type=standard A=10174:com.londkirs.barcodia}
+11-29 09:59:42.922   486   510 D OomAdjuster: Not killing cached processes
+11-29 09:59:42.926  4234  4234 D MainContentCaptureSession: Flushing 1 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=FULL
+11-29 09:59:42.929   486  1732 W AppSearchIcing: icing-search-engine.cc:217: Error: 5, Message: Document (com.google.android.googlequicksearchbox$OneSearchZeroStateGoogleSuggestions/default, zp) not found.
+11-29 09:59:42.931  4234  4354 D OneSearchSuggestProvider: Created the binder channel successfully for end point service =com.google.android.apps.search.googleapp.search.suggest.plugins.onesearch.server.OneSearchSuggestService , mChannel=Q0{delegate=L0{logId=29, target=directaddress:///AndroidComponentAddress%5BIntent%20%7B%20act=grpc.io.action.BIND%20cmp=com.google.android.googlequicksearchbox/com.google.android.apps.search.googleapp.search.suggest.plugins.onesearch.server.OneSearchSuggestService%20%7D%5D}} , mOneSearchConnection=y1.J@acbb8ac
+11-29 09:59:42.948  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:42.948  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:42.949  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:42.949  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:43.013  4234  4234 D MainContentCaptureSession: Flushing 2 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_TREE_APPEARING
+11-29 09:59:43.014  4234  4234 D MainContentCaptureSession: Flushing 32 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_TREE_APPEARED
+11-29 09:59:43.026   367   381 W TransactionTracing: Could not find layer handle 0x7a5b508057d0
+11-29 09:59:43.026   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50805a10
+11-29 09:59:43.048  1733  1733 I GsaVoiceInteractionSrv: Handling ACTION_START_HOTWORD
+11-29 09:59:43.048  1733  2414 I GsaVoiceInteractionSrv: disregardVoiceMatch: false
+11-29 09:59:43.048  1733  2414 I GsaVoiceInteractionSrv: Cannot start hotword, hotword has been explicitly disabled.
+11-29 09:59:43.064  1816  1816 I A       : Created gRPC endpoint to "search" for service class com.google.android.apps.search.googleapp.search.suggest.plugins.onesearch.server.OneSearchSuggestService
+11-29 09:59:43.160   763   822 D EGL_emulation: app_time_stats: avg=4984.12ms min=4984.12ms max=4984.12ms count=1
+11-29 09:59:43.281  4234  4248 I s.nexuslauncher: NativeAlloc concurrent copying GC freed 340301(9457KB) AllocSpace objects, 26(2424KB) LOS objects, 49% free, 5696KB/11MB, paused 33us,12us total 115.633ms
+11-29 09:59:43.294   486  2454 W system_server: Long monitor contention with owner android.display (510) at void com.android.server.wm.ActivityTaskSupervisor$ActivityTaskSupervisorHandler.handleMessage(android.os.Message)(ActivityTaskSupervisor.java:2427) waiters=1 in int com.android.server.wm.WindowManagerService.relayoutWindow(com.android.server.wm.Session, android.view.IWindow, android.view.WindowManager$LayoutParams, int, int, int, int, int, int, android.window.ClientWindowFrames, android.util.MergedConfiguration, android.view.SurfaceControl, android.view.InsetsState, android.view.InsetsSourceControl[], android.os.Bundle) for 125ms
+11-29 09:59:43.318  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():3227 
+11-29 09:59:43.319  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 0, unlocked = true
+11-29 09:59:43.323  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.google.android.apps.nexuslauncher fieldId=-1 fieldName=null extras=null}, false)
+11-29 09:59:43.323  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.shouldHideHeaderOnInitialState():4008 ShouldHideHeaderOnInitialState = false
+11-29 09:59:43.323  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 2, unlocked = true
+11-29 09:59:43.333  4234  4234 D MainContentCaptureSession: Flushing 0 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_ROOT
+11-29 09:59:43.340  1695  1695 W ContentCaptureService: handleSendEvents() received empty list of events
+11-29 09:59:43.402  4234  4234 D MainContentCaptureSession: Flushing 1 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_TREE_APPEARING
+11-29 09:59:43.402  4234  4234 D MainContentCaptureSession: Flushing 2 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_TREE_APPEARED
+11-29 09:59:43.417  4234  4250 W System  : A resource failed to call release. 
+11-29 09:59:43.417  4234  4250 W System  : A resource failed to call release. 
+11-29 09:59:43.417  4234  4250 W System  : A resource failed to call release. 
+11-29 09:59:43.418  4234  4250 W System  : A resource failed to call release. 
+11-29 09:59:43.418  4234  4250 W System  : A resource failed to call release. 
+11-29 09:59:43.418  4234  4250 W System  : A resource failed to call release. 
+11-29 09:59:43.433   763   822 D EGL_emulation: app_time_stats: avg=2905.87ms min=622.85ms max=5188.89ms count=2
+11-29 09:59:43.474  4234  4250 W System  : A resource failed to call release. 
+11-29 09:59:43.474  4234  4250 W System  : A resource failed to call release. 
+11-29 09:59:43.475  4234  4250 W System  : A resource failed to call release. 
+11-29 09:59:43.475  4234  4250 W System  : A resource failed to call release. 
+11-29 09:59:43.475  4234  4250 W System  : A resource failed to call release. 
+11-29 09:59:43.475  4234  4250 W System  : A resource failed to call release. 
+11-29 09:59:43.475  4234  4250 W System  : A resource failed to call release. 
+11-29 09:59:43.475   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50805e30
+11-29 09:59:43.477  4234  4250 W System  : A resource failed to call release. 
+11-29 09:59:43.477  4234  4250 W System  : A resource failed to call release. 
+11-29 09:59:43.989 12293 12293 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-29 09:59:43.992 12293 12293 I AndroidRuntime: Using default boot image
+11-29 09:59:43.992 12293 12293 I AndroidRuntime: Leaving lock profiling enabled
+11-29 09:59:43.993 12293 12293 I app_process: Core platform API reporting enabled, enforcing=false
+11-29 09:59:43.993 12293 12293 I app_process: Using CollectorTypeCC GC.
+11-29 09:59:44.043 12293 12293 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+11-29 09:59:44.043 12293 12293 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt70l.dat
+11-29 09:59:44.046 12293 12293 W app_process: Unexpected CPU variant for x86: x86_64.
+11-29 09:59:44.046 12293 12293 W app_process: Known variants: atom, sandybridge, silvermont, kabylake, default
+11-29 09:59:44.057 12293 12293 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+11-29 09:59:44.057 12293 12293 W Monkey  : args: [-p, com.londkirs.barcodia, -c, android.intent.category.LAUNCHER, 1]
+11-29 09:59:44.057 12293 12293 W Monkey  :  arg: "-p"
+11-29 09:59:44.057 12293 12293 W Monkey  :  arg: "com.londkirs.barcodia"
+11-29 09:59:44.057 12293 12293 W Monkey  :  arg: "-c"
+11-29 09:59:44.057 12293 12293 W Monkey  :  arg: "android.intent.category.LAUNCHER"
+11-29 09:59:44.057 12293 12293 W Monkey  :  arg: "1"
+11-29 09:59:44.058 12293 12293 W Monkey  : data="com.londkirs.barcodia"
+11-29 09:59:44.058 12293 12293 W Monkey  : data="android.intent.category.LAUNCHER"
+11-29 09:59:44.063   486   518 W BroadcastQueue: Skipping deliver [background] BroadcastRecord{aa498d0 u-1 android.net.conn.CONNECTIVITY_CHANGE} to ReceiverList{f84a0c9 12293 (unknown name)/2000/u-1 remote:6683182}: process gone or crashing
+11-29 09:59:44.065   486  1660 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.londkirs.barcodia/.MainActivity} from uid 2000
+11-29 09:59:44.081 12293 12293 I Monkey  : Events injected: 1
+11-29 09:59:44.094  4234  4234 D MainContentCaptureSession: Flushing 1 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=FULL
+11-29 09:59:44.097 12293 12293 I Monkey  : ## Network stats: elapsed time=18ms (0ms mobile, 0ms wifi, 18ms not connected)
+11-29 09:59:44.099 12293 12293 I app_process: System.exit called, status: 0
+11-29 09:59:44.099 12293 12293 I AndroidRuntime: VM exiting with result code 0.
+11-29 09:59:44.256  1733  1733 I GsaVoiceInteractionSrv: Handling ACTION_STOP_HOTWORD
+11-29 09:59:44.257  1733  2289 E HwDetectorWithState: a: 3
+11-29 09:59:44.286  4234  4234 D MainContentCaptureSession: Flushing 2 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_TREE_APPEARING
+11-29 09:59:44.288  4234  4234 D MainContentCaptureSession: Flushing 2 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_TREE_APPEARED
+11-29 09:59:44.297   763   822 D EGL_emulation: app_time_stats: avg=1136.63ms min=1136.63ms max=1136.63ms count=1
+11-29 09:59:44.315   367   381 W TransactionTracing: Could not find layer handle 0x7a5b508067f0
+11-29 09:59:44.416   486   507 W ziparchive: Unable to open '/data/app/~~TSLIffvhEBlPEvxPNygvhA==/com.londkirs.barcodia-HxlEovcBEw0HOIcl7jYgBA==/base.dm': No such file or directory
+11-29 09:59:44.429  4234  4354 D OneSearchSuggestProvider: Shut down the binder channel
+11-29 09:59:44.430  4234 11920 I s.nexuslauncher: oneway function results for code 2 on binder at 0x7c0e7c86c8e0 will be dropped but finished with status UNKNOWN_TRANSACTION
+11-29 09:59:44.432  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():3227 
+11-29 09:59:44.434  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 0, unlocked = true
+11-29 09:59:44.434  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.londkirs.barcodia fieldId=-1 fieldName=null extras=null}, false)
+11-29 09:59:44.434  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.shouldHideHeaderOnInitialState():4008 ShouldHideHeaderOnInitialState = false
+11-29 09:59:44.434  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 2, unlocked = true
+11-29 09:59:44.469   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50807570
+11-29 09:59:44.472   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50805710
+11-29 09:59:44.519   486   581 W InputManager-JNI: Input channel object '80271fc SnapshotStartingWindow for taskId=12 (client)' was disposed without first being removed with the input manager!
+11-29 09:59:44.548   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50805ef0
+11-29 09:59:44.548   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50806c10
+11-29 09:59:44.548   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50805ef0
+11-29 09:59:44.549   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50806c10
+11-29 09:59:44.610   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50806730
+11-29 09:59:44.610   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50806730
+11-29 09:59:46.988     0     0 I logd    : logdr: UID=2000 GID=2000 PID=12312 n tail=0 logMask=10 pid=0 start=0ns deadline=0ns
+11-29 09:59:47.000     0     0 I logd    : logdr: UID=2000 GID=2000 PID=12315 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+11-29 09:59:46.865 12323 12323 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+11-29 09:59:46.874   125   125 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+11-29 09:59:46.875 12323 12324 I Gralloc4: mapper 4.x is not supported
+11-29 09:59:46.897 12323 12324 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+11-29 09:59:47.099 12326 12326 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-29 09:59:47.102 12326 12326 I AndroidRuntime: Using default boot image
+11-29 09:59:47.102 12326 12326 I AndroidRuntime: Leaving lock profiling enabled
+11-29 09:59:47.104 12326 12326 I app_process: Core platform API reporting enabled, enforcing=false
+11-29 09:59:47.104 12326 12326 I app_process: Using CollectorTypeCC GC.
+11-29 09:59:47.165 12326 12326 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+11-29 09:59:47.165 12326 12326 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt70l.dat
+11-29 09:59:47.169 12326 12326 W app_process: Unexpected CPU variant for x86: x86_64.
+11-29 09:59:47.169 12326 12326 W app_process: Known variants: atom, sandybridge, silvermont, kabylake, default
+11-29 09:59:47.171 12326 12326 W app_process: ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[] | PCL[/system/framework/android.test.runner.jar*2649186567])
+11-29 09:59:47.183 12326 12326 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+11-29 09:59:47.187 12326 12340 V UiAutomation: Init UiAutomation@1ee7a62[id=132, flags=0]
+11-29 09:59:47.188   486   486 D BatterySaverPolicy: accessibility changed to true, updating policy.
+11-29 09:59:47.189  1816  2154 I A       : NGA disabled due to not being eligible.
+11-29 09:59:47.191  1695  1749 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+11-29 09:59:47.194  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:47.194  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:47.195  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:47.195  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:47.196  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:47.197  1695  1729 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+11-29 09:59:47.197  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:47.199  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:47.199  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:47.199  5351  5351 V SafetyCenterAccessibilityListener: accessibility event occurred, safety center feature not enabled.
+11-29 09:59:47.199  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:47.200  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:47.200  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:47.200  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:47.200  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:47.200  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:47.200  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:47.200  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:48.225 12326 12326 W AccessibilityNodeInfoDumper: Fetch time: 28ms
+11-29 09:59:48.227   486   486 D BatterySaverPolicy: accessibility changed to false, updating policy.
+11-29 09:59:48.228 12326 12326 D AndroidRuntime: Shutting down VM
+11-29 09:59:48.228  1816  2155 I A       : NGA disabled due to not being eligible.
+11-29 09:59:48.231  1695  1749 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+11-29 09:59:48.233  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:48.234  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:48.234  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:48.234  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:48.234  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:48.234  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:48.235  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:48.235  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:48.252   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50806730
+11-29 09:59:49.194     0     0 W healthd : battery l=100 v=5000 t=25.0 h=2 st=2 c=900000 fc=3000000 cc=10 chg=a
+11-29 09:59:49.082  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.onKeyDown():2444 Received KEYCODE_BACK. isAllViewsInvisible=false
+11-29 09:59:49.083   486   508 D AutofillManagerService: onBackKeyPressed()
+11-29 09:59:49.084   486  2261 I ActivityTaskManager: moveTaskToBack: Task{e0cb9d2 #12 type=standard A=10174:com.londkirs.barcodia}
+11-29 09:59:49.092   486   510 D OomAdjuster: Not killing cached processes
+11-29 09:59:49.138  4234  4234 D MainContentCaptureSession: Flushing 2 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_TREE_APPEARING
+11-29 09:59:49.139  4234  4234 D MainContentCaptureSession: Flushing 15 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_TREE_APPEARED
+11-29 09:59:49.141  1733  1733 I GsaVoiceInteractionSrv: Handling ACTION_START_HOTWORD
+11-29 09:59:49.142  1733  2413 I GsaVoiceInteractionSrv: disregardVoiceMatch: false
+11-29 09:59:49.142  4234  4234 D MainContentCaptureSession: Flushing 1 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=FULL
+11-29 09:59:49.145  1733  2413 I GsaVoiceInteractionSrv: Cannot start hotword, hotword has been explicitly disabled.
+11-29 09:59:49.146   486  1732 W AppSearchIcing: icing-search-engine.cc:217: Error: 5, Message: Document (com.google.android.googlequicksearchbox$OneSearchZeroStateGoogleSuggestions/default, zp) not found.
+11-29 09:59:49.150  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:49.150  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:49.151  4234  4354 D OneSearchSuggestProvider: Created the binder channel successfully for end point service =com.google.android.apps.search.googleapp.search.suggest.plugins.onesearch.server.OneSearchSuggestService , mChannel=Q0{delegate=L0{logId=33, target=directaddress:///AndroidComponentAddress%5BIntent%20%7B%20act=grpc.io.action.BIND%20cmp=com.google.android.googlequicksearchbox/com.google.android.apps.search.googleapp.search.suggest.plugins.onesearch.server.OneSearchSuggestService%20%7D%5D}} , mOneSearchConnection=y1.J@4ae3879
+11-29 09:59:49.151  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:49.151  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:49.164  1816  1816 I A       : Created gRPC endpoint to "search" for service class com.google.android.apps.search.googleapp.search.suggest.plugins.onesearch.server.OneSearchSuggestService
+11-29 09:59:49.169   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50806010
+11-29 09:59:49.169   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50807270
+11-29 09:59:49.205  4234  4234 D MainContentCaptureSession: Flushing 3 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_TREE_APPEARING
+11-29 09:59:49.205  4234  4234 D MainContentCaptureSession: Flushing 18 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_TREE_APPEARED
+11-29 09:59:49.273   763   822 D EGL_emulation: app_time_stats: avg=4975.86ms min=4975.86ms max=4975.86ms count=1
+11-29 09:59:49.400  4234  4234 D MainContentCaptureSession: Flushing 0 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_ROOT
+11-29 09:59:49.411  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():3227 
+11-29 09:59:49.414  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 0, unlocked = true
+11-29 09:59:49.414  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.google.android.apps.nexuslauncher fieldId=-1 fieldName=null extras=null}, false)
+11-29 09:59:49.414  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.shouldHideHeaderOnInitialState():4008 ShouldHideHeaderOnInitialState = false
+11-29 09:59:49.418  1695  1695 W ContentCaptureService: handleSendEvents() received empty list of events
+11-29 09:59:49.419  1522  1522 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 2, unlocked = true
+11-29 09:59:49.451   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50805bf0
+11-29 09:59:49.505  4234  4234 D MainContentCaptureSession: Flushing 1 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_TREE_APPEARING
+11-29 09:59:49.505  4234  4234 D MainContentCaptureSession: Flushing 2 event(s) for act:com.google.android.apps.nexuslauncher/.NexusLauncherActivity [state=2 (ACTIVE), disabled=false], reason=VIEW_TREE_APPEARED
+11-29 09:59:49.560   763   822 D EGL_emulation: app_time_stats: avg=3063.36ms min=995.81ms max=5130.91ms count=2
+11-29 09:59:50.167 12360 12360 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+11-29 09:59:50.176   125   125 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+11-29 09:59:50.177 12360 12361 I Gralloc4: mapper 4.x is not supported
+11-29 09:59:50.208 12360 12361 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+11-29 09:59:50.916 12363 12363 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-29 09:59:50.920 12363 12363 I AndroidRuntime: Using default boot image
+11-29 09:59:50.920 12363 12363 I AndroidRuntime: Leaving lock profiling enabled
+11-29 09:59:50.921 12363 12363 I app_process: Core platform API reporting enabled, enforcing=false
+11-29 09:59:50.921 12363 12363 I app_process: Using CollectorTypeCC GC.
+11-29 09:59:50.982 12363 12363 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+11-29 09:59:50.982 12363 12363 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt70l.dat
+11-29 09:59:50.986 12363 12363 W app_process: Unexpected CPU variant for x86: x86_64.
+11-29 09:59:50.986 12363 12363 W app_process: Known variants: atom, sandybridge, silvermont, kabylake, default
+11-29 09:59:50.987 12363 12363 W app_process: ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[] | PCL[/system/framework/android.test.runner.jar*2649186567])
+11-29 09:59:50.998 12363 12363 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+11-29 09:59:51.004  1695  1729 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+11-29 09:59:51.007   486   486 D BatterySaverPolicy: accessibility changed to true, updating policy.
+11-29 09:59:51.008 12363 12377 V UiAutomation: Init UiAutomation@9d6499d[id=133, flags=0]
+11-29 09:59:51.009  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:51.009  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:51.010  1816  2155 I A       : NGA disabled due to not being eligible.
+11-29 09:59:51.022  1695  1749 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+11-29 09:59:51.023  5351  5351 V SafetyCenterAccessibilityListener: accessibility event occurred, safety center feature not enabled.
+11-29 09:59:51.028  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:51.028  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:51.028  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:51.028  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:51.028  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:51.029  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:51.029  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:51.032  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:51.034  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:51.034  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:51.034  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:51.034  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:51.035  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:51.035  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:52.016 12363 12363 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@52bc4; boundsInParent: Rect(0, 0 - 0, 49); boundsInScreen: Rect(57, 378 - 57, 427); packageName: com.google.android.apps.nexuslauncher; className: android.widget.TextView; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; viewIdResName: com.google.android.apps.nexuslauncher:id/subtitle_text; uniqueId: null; checkable: false; checked: false; focusable: true; focused: false; selected: false; clickable: true; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: true; visible: false; actions: [AccessibilityAction: ACTION_FOCUS - null, AccessibilityAction: ACTION_SELECT - null, AccessibilityAction: ACTION_CLEAR_SELECTION - null, AccessibilityAction: ACTION_CLICK - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null]; isTextSelectable: false
+11-29 09:59:52.025 12363 12363 W AccessibilityNodeInfoDumper: Fetch time: 12ms
+11-29 09:59:52.026  1695  1729 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+11-29 09:59:52.027  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:52.027  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:52.027  1695  2030 I AiAiEcho: Predicting[0]: 
+11-29 09:59:52.027  1695  2030 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+11-29 09:59:52.027  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:52.027  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:52.027  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+11-29 09:59:52.027  1695  2030 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+11-29 09:59:52.029   486   486 D BatterySaverPolicy: accessibility changed to false, updating policy.
+11-29 09:59:52.030  1816  2154 I A       : NGA disabled due to not being eligible.
+11-29 09:59:52.030 12363 12363 D AndroidRuntime: Shutting down VM
+11-29 09:59:52.058   367   381 W TransactionTracing: Could not find layer handle 0x7a5b50805bf0
+11-29 09:59:53.074     0     0 I logd    : logdr: UID=2000 GID=2000 PID=12381 n tail=0 logMask=10 pid=0 start=0ns deadline=0ns
+11-29 09:59:53.086     0     0 I logd    : logdr: UID=2000 GID=2000 PID=12384 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
