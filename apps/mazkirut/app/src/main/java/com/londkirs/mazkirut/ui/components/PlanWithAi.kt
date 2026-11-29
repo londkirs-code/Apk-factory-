@@ -48,7 +48,7 @@ fun PlanWithAi(project: Project, existingSteps: Int) {
     var plan by remember { mutableStateOf<List<PlannedStep>?>(null) }
 
     if (!Gemini.hasKey(context)) {
-        Text("עם מפתח Gemini (הגדרות ← דיבור ו-Gemini) אפשר לתכנן את השלבים יחד.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("עם מפתח Gemini (הגדרות ← Gemini ודיבור) אפשר לתכנן את השלבים יחד.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         return
     }
     OutlinedButton(onClick = {

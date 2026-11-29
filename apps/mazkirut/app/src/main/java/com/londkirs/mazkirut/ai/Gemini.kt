@@ -30,7 +30,7 @@ object Gemini {
 
     /** Sends one request body to the first model that answers. Returns the model's text. */
     suspend fun generate(context: Context, body: JSONObject, models: List<String> = MODELS): String = withContext(Dispatchers.IO) {
-        val key = key(context) ?: throw AiException("צריך להגדיר מפתח Gemini בהגדרות ← דיבור ובינה")
+        val key = key(context) ?: throw AiException("צריך להגדיר מפתח Gemini בהגדרות ← Gemini ודיבור")
         var last: AiException? = null
         for (model in models) {
             val conn = (URL("$BASE$model:generateContent").openConnection() as HttpURLConnection).apply {

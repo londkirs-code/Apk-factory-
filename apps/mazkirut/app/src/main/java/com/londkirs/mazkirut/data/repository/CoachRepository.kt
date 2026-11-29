@@ -129,7 +129,7 @@ class CoachRepository(private val context: Context) {
         val snap = snapshot()
         QuickAnswers.answer(t, snap)?.let { add(CoachMessage(false, it)); return }
         if (!Gemini.hasKey(context)) {
-            add(CoachMessage(false, "כדי לשוחח איתי חופשי צריך מפתח Gemini (הגדרות ← דיבור ו-Gemini). בינתיים " + QuickAnswers.MENU))
+            add(CoachMessage(false, "כדי לשוחח איתי חופשי צריך מפתח Gemini (הגדרות ← Gemini ודיבור). בינתיים " + QuickAnswers.MENU))
             return
         }
         try {
