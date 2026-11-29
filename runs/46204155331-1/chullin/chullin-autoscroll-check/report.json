@@ -1,0 +1,233 @@
+{
+  "app": "chullin",
+  "package": "com.londkirs.chullin",
+  "mode": "scenario",
+  "passed": true,
+  "device": {
+    "model": "sdk_gphone64_x86_64",
+    "sdk": "33",
+    "release": "13",
+    "abi": "x86_64",
+    "locale": "",
+    "screen": "1080x2400"
+  },
+  "duration_seconds": 166.9,
+  "crashes": [],
+  "warnings": [],
+  "screens": [],
+  "steps": [
+    {
+      "index": 1,
+      "action": "launch",
+      "detail": "clear_data=True",
+      "status": "passed",
+      "seconds": 7.81,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 2,
+      "action": "wait_for",
+      "detail": "text='חולין'",
+      "status": "passed",
+      "seconds": 2.31,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 3,
+      "action": "assert_text",
+      "detail": "text='הכל שוחטין'",
+      "status": "passed",
+      "seconds": 2.76,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 4,
+      "action": "assert_text",
+      "detail": "text='הבא'",
+      "status": "passed",
+      "seconds": 12.61,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 5,
+      "action": "screenshot",
+      "detail": "name='study-start'",
+      "status": "passed",
+      "seconds": 3.38,
+      "error": "",
+      "screenshot": "screenshots/001-study-start.png"
+    },
+    {
+      "index": 6,
+      "action": "tap",
+      "detail": "text='גמרא'",
+      "status": "passed",
+      "seconds": 13.96,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 7,
+      "action": "assert_text",
+      "detail": "text='✓ גמרא'",
+      "status": "passed",
+      "seconds": 2.38,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 8,
+      "action": "tap",
+      "detail": "text='✓ גמרא'",
+      "status": "passed",
+      "seconds": 3.58,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 9,
+      "action": "assert_not_visible",
+      "detail": "text='✓ גמרא'",
+      "status": "passed",
+      "seconds": 3.12,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 10,
+      "action": "tap",
+      "detail": "text='הבא ←'",
+      "status": "passed",
+      "seconds": 13.17,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 11,
+      "action": "wait",
+      "detail": "seconds=1",
+      "status": "passed",
+      "seconds": 1.18,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 12,
+      "action": "screenshot",
+      "detail": "name='after-next'",
+      "status": "passed",
+      "seconds": 2.76,
+      "error": "",
+      "screenshot": "screenshots/002-after-next.png"
+    },
+    {
+      "index": 13,
+      "action": "tap",
+      "detail": "text='→ קודם'",
+      "status": "passed",
+      "seconds": 12.76,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 14,
+      "action": "wait",
+      "detail": "seconds=1",
+      "status": "passed",
+      "seconds": 1.23,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 15,
+      "action": "tap",
+      "detail": "text='סקירה'",
+      "status": "passed",
+      "seconds": 3.97,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 16,
+      "action": "assert_text",
+      "detail": "text='סקירה כללית'",
+      "status": "passed",
+      "seconds": 34.21,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 17,
+      "action": "assert_text",
+      "detail": "text='גמורים: 0'",
+      "status": "passed",
+      "seconds": 2.06,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 18,
+      "action": "screenshot",
+      "detail": "name='overview'",
+      "status": "passed",
+      "seconds": 2.31,
+      "error": "",
+      "screenshot": "screenshots/003-overview.png"
+    },
+    {
+      "index": 19,
+      "action": "tap",
+      "detail": "text='פרקים'",
+      "status": "passed",
+      "seconds": 3.15,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 20,
+      "action": "assert_text",
+      "detail": "text='הכל שוחטין'",
+      "status": "passed",
+      "seconds": 2.03,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 21,
+      "action": "tap",
+      "detail": "text='הכל שוחטין'",
+      "status": "passed",
+      "seconds": 3.05,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 22,
+      "action": "assert_text",
+      "detail": "text='אותו ואת בנו'",
+      "status": "passed",
+      "seconds": 29.39,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 23,
+      "action": "screenshot",
+      "detail": "name='perakim'",
+      "status": "passed",
+      "seconds": 2.28,
+      "error": "",
+      "screenshot": "screenshots/004-perakim.png"
+    }
+  ],
+  "screenshots": [
+    "001-study-start.png",
+    "002-after-next.png",
+    "003-overview.png",
+    "004-perakim.png"
+  ]
+}

@@ -1,0 +1,25 @@
+[ok] 01 launch clear_data=True
+[ok] 02 wait_for text='חולין'
+[ok] 03 assert_text text='הכל שוחטין'
+[ok] 04 assert_text text='הבא'
+[ok] 05 screenshot name='study-start'
+[ok] 06 tap text='גמרא'
+[ok] 07 assert_text text='✓ גמרא'
+[ok] 08 tap text='✓ גמרא'
+[ok] 09 assert_not_visible text='✓ גמרא'
+[ok] 10 tap text='הבא ←'
+[ok] 11 wait seconds=1
+[ok] 12 screenshot name='after-next'
+[ok] 13 tap text='→ קודם'
+[ok] 14 wait seconds=1
+[ok] 15 tap text='סקירה'
+[ok] 16 assert_text text='סקירה כללית'
+[ok] 17 assert_text text='גמורים: 0'
+[ok] 18 screenshot name='overview'
+[ok] 19 tap text='פרקים'
+[ok] 20 assert_text text='הכל שוחטין'
+[ok] 21 tap text='הכל שוחטין'
+[ok] 22 assert_text text='אותו ואת בנו'
+[ok] 23 screenshot name='perakim'
+
+Result: PASSED — 23 steps, 4 screenshots, 0 crashes
