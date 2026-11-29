@@ -25,6 +25,7 @@ class MazkirutApp : Application() {
     val goals by lazy { GoalsRepository(database.goalsDao(), HabitScheduler(this)) }
     val coach by lazy { com.londkirs.mazkirut.data.repository.CoachRepository(this) }
     val unpack by lazy { com.londkirs.mazkirut.data.repository.UnpackRepository(this) }
+    val sync by lazy { com.londkirs.mazkirut.data.sync.SyncManager(this) }
 
     /** Work that must finish even when the screen that started it closes. */
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -34,6 +35,7 @@ class MazkirutApp : Application() {
         super.onCreate()
         Notifications.createChannels(this)
         com.londkirs.mazkirut.receiver.FocusCardReceiver.sync(this, settings.value.focusCard)
+        sync.init()
         // Home-screen widgets follow every change while the app is alive.
         scope.launch {
             combine(database.taskDao().observeTasks(), settings.flow) { t, s -> t to s }

@@ -29,6 +29,8 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ListAlt
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.CenterFocusStrong
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Mic
@@ -67,6 +69,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.material3.Button
+import kotlinx.coroutines.launch
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -96,6 +102,7 @@ import com.londkirs.mazkirut.util.Format
 import com.londkirs.mazkirut.util.Intensity
 
 private enum class Section(val title: String, val subtitle: String, val icon: ImageVector) {
+    ACCOUNT("חשבון וסנכרון", "כניסה עם Google, אותן משימות בכל מכשיר", Icons.Outlined.AccountCircle),
     TOOLS("כלים נוספים", "מה מופיע באפליקציה: הרגלים, פרויקטים, טקסים ועוד", Icons.Outlined.Extension),
     LOOK("מראה ותאריך עברי", "בהיר או כהה, תאריך עברי, עיר", Icons.Outlined.Palette),
     INTENSITY("עוצמת המזכיר", "כמה המזכיר מתערב ביום שלך", Icons.Outlined.Tune),
@@ -169,6 +176,7 @@ fun SettingsScreen(
                 Section.RITUALS -> RitualsSection(settings, onUpdate)
                 Section.CALL -> CallSection(settings, onUpdate)
                 Section.FOCUS -> FocusSection(settings, onUpdate)
+                Section.ACCOUNT -> AccountSection()
                 Section.SPEECH -> com.londkirs.mazkirut.ui.components.SpeechSetup(settings, onUpdate)
                 Section.ZMANIM -> ZmanimSection(settings, onUpdate)
                 Section.LOCK -> LockSection(settings, onUpdate)
@@ -557,6 +565,69 @@ private fun ColumnScope.CallSection(settings: AppSettings, onUpdate: ((AppSettin
         if (!on) onUpdate { it.copy(callCard = false) }
         else if (granted()) onUpdate { it.copy(callCard = true) } else launcher.launch(perms)
     }
+}
+
+@Composable
+private fun ColumnScope.AccountSection() {
+    val context = LocalContext.current
+    val account = com.londkirs.mazkirut.data.sync.Account
+    val sync = context.applicationContext.let { (it as com.londkirs.mazkirut.MazkirutApp).sync }
+    val user by remember { account.observe(context) }.collectAsStateWithLifecycle(account.current())
+    val state by sync.state.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    fun activity(): android.app.Activity? {
+        var c: android.content.Context? = context
+        while (c is android.content.ContextWrapper) { if (c is android.app.Activity) return c; c = c.baseContext }
+        return null
+    }
+    Hint("נכנסים עם חשבון Google שבטלפון, ואז המשימות והרשימות זהות בכל מכשיר שנכנסת בו. גם בלי אינטרנט הכול עובד, והשינויים יוצאים כשיש חיבור.")
+    if (!account.configured(context)) {
+        Hint("הכניסה עוד לא הוגדרה בפרויקט Firebase של האפליקציה. אחרי שתופעל שם, תופיע כאן כניסה עם Google.")
+        return
+    }
+    val u = user
+    if (u == null) {
+        Button(
+            enabled = !busy,
+            onClick = {
+                val a = activity() ?: return@Button
+                busy = true; message = null
+                scope.launch {
+                    message = when (val r = account.signIn(a)) {
+                        com.londkirs.mazkirut.data.sync.Account.Result.Ok -> null
+                        com.londkirs.mazkirut.data.sync.Account.Result.Cancelled -> null
+                        is com.londkirs.mazkirut.data.sync.Account.Result.Failed -> "הכניסה לא הצליחה: ${r.message}"
+                    }
+                    busy = false
+                }
+            },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+        ) { Text(if (busy) "נכנס…" else "כניסה עם Google") }
+    } else {
+        Text(u.name.ifBlank { u.email }, style = MaterialTheme.typography.titleMedium)
+        if (u.name.isNotBlank()) Hint(u.email)
+        val status = when (state.phase) {
+            com.londkirs.mazkirut.data.sync.SyncManager.Phase.CONNECTING -> "מתחבר…"
+            com.londkirs.mazkirut.data.sync.SyncManager.Phase.SYNCED -> "מסונכרן" + syncTime(state.lastSync)
+            com.londkirs.mazkirut.data.sync.SyncManager.Phase.ERROR -> "הסנכרון נתקע: ${state.error.orEmpty()}"
+            com.londkirs.mazkirut.data.sync.SyncManager.Phase.OFF -> "לא מסונכרן"
+        }
+        Text(status, style = MaterialTheme.typography.bodyLarge)
+        OutlinedButton(onClick = { sync.syncNow() }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("לסנכרן עכשיו") }
+        TextButton(onClick = { scope.launch { account.signOut(context) } }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("יציאה מהחשבון") }
+        Hint("ביציאה המשימות נשארות בטלפון הזה. הן רק מפסיקות להתעדכן מול המכשירים האחרים.")
+    }
+    message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    SectionHeader("מה מסתנכרן")
+    Hint("משימות, רשימות וקניות. עוד לא מסתנכרנים: תמונות של משימות, הרגלים, פרויקטים, סדר יום, המגירה וההגדרות. תזכורת חוזרת מגיעה למכשיר השני כמשימה רגילה בכל פעם.")
+}
+
+private fun syncTime(at: Long): String {
+    if (at <= 0L) return ""
+    val t = java.time.Instant.ofEpochMilli(at).atZone(java.time.ZoneId.systemDefault()).toLocalDateTime()
+    return " · " + com.londkirs.mazkirut.util.Format.date(t.toLocalDate().toEpochDay()) + " " + com.londkirs.mazkirut.util.Format.time(t.hour * 60 + t.minute)
 }
 
 @Composable

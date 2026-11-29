@@ -29,7 +29,7 @@ object Priority {
     const val URGENT = 2
 }
 
-@Entity(tableName = "tasks", indices = [Index("listId")])
+@Entity(tableName = "tasks", indices = [Index("listId"), Index("syncId")])
 data class Task(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String,
@@ -66,15 +66,22 @@ data class Task(
     val projectId: Long? = null,
     /** Order of the step inside its project. Added in DB version 6. */
     val stepOrder: Int? = null,
+    /** Same task on every device (sync). Filled by a database trigger. Added in DB version 9. */
+    val syncId: String? = null,
+    /** Last change (epoch millis), kept by a database trigger. Added in DB version 9. */
+    @ColumnInfo(defaultValue = "0") val updatedAt: Long = 0,
 )
 
-@Entity(tableName = "lists")
+@Entity(tableName = "lists", indices = [Index("syncId")])
 data class TaskList(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
     val createdAt: Long = System.currentTimeMillis(),
     /** ListKind name. Added in DB version 2. */
     @ColumnInfo(defaultValue = "LIST") val kind: String = ListKind.LIST.name,
+    /** Sync, as in [Task]. Added in DB version 9. */
+    val syncId: String? = null,
+    @ColumnInfo(defaultValue = "0") val updatedAt: Long = 0,
 ) {
     val listKind: ListKind get() = ListKind.from(kind)
 }
@@ -129,3 +136,12 @@ data class TaskEvent(
 
 /** Stored by name. New types are only appended, so old rows stay readable. */
 enum class EventType { REMINDED, SNOOZED, DONE, DISMISSED, STUCK, FOLLOW_UP, CREATED, EDITED, REOPENED, UNSCHEDULED }
+
+/** A task or list deleted on this device, waiting to be deleted on the others. Written by a trigger. */
+@Entity(tableName = "sync_tombstones")
+data class Tombstone(
+    @PrimaryKey val syncId: String,
+    /** "task" or "list". */
+    val kind: String,
+    val at: Long,
+)

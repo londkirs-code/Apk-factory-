@@ -18,12 +18,13 @@ import com.londkirs.mazkirut.data.model.Task
 import com.londkirs.mazkirut.data.model.TaskEvent
 import com.londkirs.mazkirut.data.model.TaskList
 
-@Database(entities = [Task::class, TaskList::class, ShoppingHistory::class, Series::class, TaskEvent::class, Habit::class, HabitLog::class, Track::class, DayBlock::class, Project::class, DrawerItem::class, com.londkirs.mazkirut.data.model.Draft::class, com.londkirs.mazkirut.data.model.Miss::class], version = 8, exportSchema = false)
+@Database(entities = [Task::class, TaskList::class, ShoppingHistory::class, Series::class, TaskEvent::class, Habit::class, HabitLog::class, Track::class, DayBlock::class, Project::class, DrawerItem::class, com.londkirs.mazkirut.data.model.Draft::class, com.londkirs.mazkirut.data.model.Miss::class, com.londkirs.mazkirut.data.model.Tombstone::class], version = 9, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun taskDao(): TaskDao
     abstract fun goalsDao(): GoalsDao
     abstract fun drawerDao(): DrawerDao
     abstract fun captureDao(): CaptureDao
+    abstract fun syncDao(): SyncDao
 
     companion object {
         /** 0.1.x -> 0.2.0: shopping quantities, list kinds and purchase history. Keeps existing tasks. */
@@ -137,9 +138,63 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** 0.14.x -> 0.15.0: sync between devices (ids that are the same everywhere, change times, deletions). */
+        val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                for (table in listOf("tasks", "lists")) {
+                    db.execSQL("ALTER TABLE `$table` ADD COLUMN `syncId` TEXT")
+                    db.execSQL("ALTER TABLE `$table` ADD COLUMN `updatedAt` INTEGER NOT NULL DEFAULT 0")
+                    db.execSQL("UPDATE `$table` SET `syncId` = lower(hex(randomblob(16))), `updatedAt` = `createdAt`")
+                    db.execSQL("CREATE INDEX IF NOT EXISTS `index_${table}_syncId` ON `$table` (`syncId`)")
+                }
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `sync_tombstones` (`syncId` TEXT NOT NULL, `kind` TEXT NOT NULL, " +
+                        "`at` INTEGER NOT NULL, PRIMARY KEY(`syncId`))"
+                )
+                createSyncTriggers(db)
+            }
+        }
+
+        private const val NOW_MS = "CAST(ROUND((julianday('now') - 2440587.5) * 86400000) AS INTEGER)"
+
+        /**
+         * Keeps syncId and updatedAt right without touching every write in the app:
+         * a new row gets a syncId; any change that did not set a newer updatedAt itself
+         * (that is, every local change) gets "now"; a sync from another device sets its own, newer time.
+         * The app's in-memory copies may hold a null syncId: an update never clears it.
+         * Deleting a row leaves a tombstone, so the other devices delete it too.
+         * Room does not check triggers, so they are created here for new and upgraded databases alike.
+         */
+        fun createSyncTriggers(db: SupportSQLiteDatabase) {
+            for ((table, kind) in listOf("tasks" to "task", "lists" to "list")) {
+                db.execSQL(
+                    "CREATE TRIGGER IF NOT EXISTS `${table}_sync_insert` AFTER INSERT ON `$table` " +
+                        "WHEN NEW.syncId IS NULL OR NEW.updatedAt = 0 BEGIN " +
+                        "UPDATE `$table` SET syncId = COALESCE(NEW.syncId, lower(hex(randomblob(16)))), " +
+                        "updatedAt = CASE WHEN NEW.updatedAt = 0 THEN $NOW_MS ELSE NEW.updatedAt END WHERE id = NEW.id; END"
+                )
+                db.execSQL(
+                    "CREATE TRIGGER IF NOT EXISTS `${table}_sync_update` AFTER UPDATE ON `$table` " +
+                        "WHEN NEW.updatedAt <= OLD.updatedAt OR NEW.syncId IS NULL BEGIN " +
+                        "UPDATE `$table` SET syncId = COALESCE(NEW.syncId, OLD.syncId, lower(hex(randomblob(16)))), " +
+                        "updatedAt = CASE WHEN NEW.updatedAt > OLD.updatedAt THEN NEW.updatedAt ELSE MAX($NOW_MS, OLD.updatedAt + 1) END " +
+                        "WHERE id = NEW.id; END"
+                )
+                db.execSQL(
+                    "CREATE TRIGGER IF NOT EXISTS `${table}_sync_delete` AFTER DELETE ON `$table` " +
+                        "WHEN OLD.syncId IS NOT NULL BEGIN " +
+                        "INSERT OR REPLACE INTO `sync_tombstones` (syncId, kind, at) VALUES (OLD.syncId, '$kind', $NOW_MS); END"
+                )
+            }
+        }
+
         fun build(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "mazkirut.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
+                .addCallback(object : Callback() {
+                    // New installs (onCreate) and restored backups from before 0.15 (onOpen): triggers are idempotent.
+                    override fun onOpen(db: SupportSQLiteDatabase) = createSyncTriggers(db)
+                })
                 .build()
     }
 }
