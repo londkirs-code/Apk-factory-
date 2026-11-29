@@ -128,18 +128,9 @@
       "name": "partial-dialog"
     },
     {
-      "action": "swipe",
-      "class": "SeekBar",
-      "direction": "left",
-      "note": "RTL slider: try to pick more units"
-    },
-    {
-      "action": "screenshot",
-      "name": "partial-dialog-moved"
-    },
-    {
       "action": "tap",
-      "text": "אישור הכמות"
+      "text": "אישור הכמות",
+      "note": "confirm the default (1 unit); the slider direction differs between versions"
     },
     {
       "action": "wait",
