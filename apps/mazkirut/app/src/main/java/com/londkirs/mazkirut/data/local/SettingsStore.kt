@@ -62,6 +62,7 @@ class SettingsStore(context: Context) {
                 ritualEvening = if (contains("ritualEvening")) intOrNull("ritualEvening")?.takeIf { it >= 0 } else d.ritualEvening,
                 weeklySummary = getBoolean("weekly", d.weeklySummary),
                 focusUntil = getLong("focusUntil", 0L),
+                quietUntil = getLong("quietUntil", 0L),
                 callCard = getBoolean("callCard", false),
                 shabbatQuiet = getBoolean("shabbat", d.shabbatQuiet),
                 abroad = getBoolean("abroad", false),
@@ -119,6 +120,7 @@ class SettingsStore(context: Context) {
             putInt("ritualEvening", n.ritualEvening ?: -1)
             putBoolean("weekly", n.weeklySummary)
             putLong("focusUntil", n.focusUntil)
+            putLong("quietUntil", n.quietUntil)
             putBoolean("callCard", n.callCard)
             putBoolean("shabbat", n.shabbatQuiet)
             putBoolean("abroad", n.abroad)

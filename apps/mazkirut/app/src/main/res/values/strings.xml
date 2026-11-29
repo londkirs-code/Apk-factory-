@@ -2,4 +2,8 @@
     <string name="app_name">מזכירות</string>
     <string name="shortcut_meat">אני בשרי</string>
     <string name="shortcut_meat_long">אני בשרי: להודיע כשאפשר חלבי</string>
+    <string name="widget_capture">הוספה מהירה: כותבים ונשמר</string>
+    <string name="widget_now">דחוף עכשיו: מה שחשוב היום</string>
+    <string name="widget_progress">התקדמות היום</string>
+    <string name="widget_quiet">שקט לשעה בנגיעה</string>
 </resources>

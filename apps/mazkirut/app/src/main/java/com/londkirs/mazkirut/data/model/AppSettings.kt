@@ -82,6 +82,8 @@ data class AppSettings(
     val weeklySummary: Boolean = true,
     /** "אווירת עבודה": the app stays quiet until this moment (epoch millis). */
     val focusUntil: Long = 0L,
+    /** Quiet set from the home-screen widget, until this moment (epoch millis). */
+    val quietUntil: Long = 0L,
     /** Pop the drawer note of the person on the phone. */
     val callCard: Boolean = false,
     /** Full quiet from candle lighting until Shabbat / holiday ends; reminders wait until after. */

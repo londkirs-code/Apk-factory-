@@ -92,7 +92,7 @@ object Notifications {
     /** How this task should alert right now, after intensity, importance and quiet hours. */
     fun resolveType(task: Task, settings: AppSettings): AlertType {
         val minute = LocalTime.now().let { it.hour * 60 + it.minute }
-        val focusing = System.currentTimeMillis() < settings.focusUntil
+        val focusing = System.currentTimeMillis().let { it < settings.focusUntil || it < settings.quietUntil }
         val quiet = focusing || settings.quietEnabled && DayClock.inWindow(minute, settings.quietStart, settings.quietEnd)
         return AlertPolicy.resolve(AlertType.from(task.alertType), task.priority, settings.intensity, settings.custom, minute, quiet)
     }

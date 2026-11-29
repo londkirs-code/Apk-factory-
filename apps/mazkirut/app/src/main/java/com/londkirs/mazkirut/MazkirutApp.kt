@@ -9,6 +9,14 @@ import com.londkirs.mazkirut.data.local.SettingsStore
 import com.londkirs.mazkirut.data.repository.TaskRepository
 import android.app.Application
 import android.content.Context
+import com.londkirs.mazkirut.widget.Widgets
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.launch
 
 class MazkirutApp : Application() {
     val database by lazy { AppDatabase.build(this) }
@@ -16,9 +24,19 @@ class MazkirutApp : Application() {
     val settings by lazy { SettingsStore(this) }
     val goals by lazy { GoalsRepository(database.goalsDao(), HabitScheduler(this)) }
 
+    /** Work that must finish even when the screen that started it closes. */
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    @OptIn(FlowPreview::class)
     override fun onCreate() {
         super.onCreate()
         Notifications.createChannels(this)
+        // Home-screen widgets follow every change while the app is alive.
+        scope.launch {
+            combine(database.taskDao().observeTasks(), settings.flow) { t, s -> t to s }
+                .debounce(400)
+                .collect { (t, s) -> Widgets.refreshAll(this@MazkirutApp, t, s) }
+        }
     }
 }
 
