@@ -24,6 +24,7 @@ class BootReceiver : BroadcastReceiver() {
                 context.app.repository.rescheduleAll()
                 context.app.goals.rescheduleAll()
                 com.londkirs.mazkirut.alarm.RitualScheduler(context).scheduleAll(context.app.settings.value)
+                ZmanReceiver.schedule(context, context.app.settings.value)
             } finally {
                 pending.finish()
             }

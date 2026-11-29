@@ -43,6 +43,20 @@ class ReminderReceiver : BroadcastReceiver() {
         // Ignore stale alarms: the task was finished or moved since.
         if (task.done || task.remindAt != remindAt) return
 
+        // Shabbat and holidays: nothing rings; the reminder comes back after nightfall.
+        if (settings.shabbatQuiet) {
+            val zone = java.time.ZoneId.systemDefault()
+            val place = com.londkirs.mazkirut.util.Places.byName(settings.placeName)
+            val now = java.time.LocalDateTime.now()
+            if (com.londkirs.mazkirut.util.Holidays.quietNow(now, place, zone, settings.abroad)) {
+                if (action == ACTION_REMIND) {
+                    val end = com.londkirs.mazkirut.util.Holidays.quietEnds(now, place, zone, settings.abroad)
+                    scheduler.deferTo(task.id, remindAt, end.atZone(zone).toInstant().toEpochMilli())
+                }
+                return
+            }
+        }
+
         when (action) {
             ACTION_REMIND, ACTION_REPEAT -> {
                 val type = Notifications.showReminder(context, task, settings, attempt = count)

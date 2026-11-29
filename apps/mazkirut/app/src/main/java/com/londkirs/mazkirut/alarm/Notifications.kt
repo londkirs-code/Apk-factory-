@@ -31,6 +31,7 @@ object Notifications {
     const val CHANNEL_HABITS = "habits_v1"
     const val CHANNEL_RITUALS = "rituals_v1"
     const val CHANNEL_CALL = "call_v1"
+    const val CHANNEL_ZMANIM = "zmanim_v1"
 
     fun createChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
@@ -71,8 +72,11 @@ object Notifications {
             enableVibration(true)
             vibrationPattern = longArrayOf(0, 120)
         }
+        val zmanim = NotificationChannel(CHANNEL_ZMANIM, "זמני היום", NotificationManager.IMPORTANCE_DEFAULT).apply {
+            description = "תזכורת עדינה לפני זמני היום שבחרת, ו\"אני בשרי\""
+        }
         nm.deleteNotificationChannel(CH_ALARM_OLD)
-        nm.createNotificationChannels(listOf(gentle, normal, full, alarm, followUp, habits, rituals, call))
+        nm.createNotificationChannels(listOf(gentle, normal, full, alarm, followUp, habits, rituals, call, zmanim))
     }
 
     private fun channelFor(type: AlertType) = when (type) {

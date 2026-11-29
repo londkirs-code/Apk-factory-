@@ -411,6 +411,9 @@ fun MainScreen(vm: MainViewModel) {
                         onRitual = { vm.openRitual(it) },
                         projects = projects,
                         onOpenProjects = { tabIndex = Tab.GOALS.ordinal; goalsRoom = GoalsRoom.PROJECTS },
+                        abroad = settings.abroad,
+                        meatUntil = settings.meatUntil,
+                        onCancelMeat = { vm.cancelMeat() },
                         onFollowUp = { t, answer ->
                             when (answer) {
                                 FollowUpAnswer.DONE -> callbacks.onToggleDone(t, true)

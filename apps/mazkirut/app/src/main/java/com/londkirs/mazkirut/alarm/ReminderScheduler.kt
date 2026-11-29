@@ -39,6 +39,11 @@ class ReminderScheduler(private val context: Context) {
         set(at, intent(taskId, ReminderReceiver.ACTION_FOLLOW_UP, SLOT_FOLLOW_UP, remindAt, count), alarmClock = false, taskId = taskId)
     }
 
+    /** Shabbat / holiday: the reminder comes back at [atMs] (same identity, so it is not stale). */
+    fun deferTo(taskId: Long, remindAt: Long, atMs: Long) {
+        set(atMs, intent(taskId, ReminderReceiver.ACTION_REMIND, SLOT_REMIND, remindAt, 0), alarmClock = false, taskId = taskId)
+    }
+
     /** The user answered: no more ringing again (the follow-up stays). */
     fun cancelRepeat(taskId: Long) {
         alarmManager.cancel(intent(taskId, ReminderReceiver.ACTION_REPEAT, SLOT_REPEAT, 0, 0))

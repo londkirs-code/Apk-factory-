@@ -38,6 +38,7 @@ import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material.icons.outlined.WbTwilight
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -97,6 +98,7 @@ private enum class Section(val title: String, val subtitle: String, val icon: Im
     SOUND("צליל ורטט", "צליל, רטט, עוצמה, הבהוב", Icons.AutoMirrored.Outlined.VolumeUp),
     QUIET("שעות שקט", "שעות בלי צליל", Icons.Outlined.Bedtime),
     RITUALS("טקסים וסיכום שבועי", "דקה של סידור בבוקר, בצהריים ובערב", Icons.Outlined.WbTwilight),
+    ZMANIM("זמני היום ושבת", "שקט בשבת ובחג, התראות לפני זמנים, \"אני בשרי\"", Icons.Outlined.WbSunny),
     CALL("כרטיס בזמן שיחה", "\"הוא חייב לך 50\", \"להזכיר לו את הקובץ\"", Icons.Outlined.Call),
     DEVICE("הרשאות הטלפון", "מה מופעל ומה חסר", Icons.Outlined.PhoneAndroid),
     LISTS("רשימות", "צ'קליסטים וקניות", Icons.AutoMirrored.Outlined.ListAlt),
@@ -148,6 +150,7 @@ fun SettingsScreen(
                 Section.QUIET -> QuietSection(settings, onUpdate)
                 Section.RITUALS -> RitualsSection(settings, onUpdate)
                 Section.CALL -> CallSection(settings, onUpdate)
+                Section.ZMANIM -> ZmanimSection(settings, onUpdate)
                 Section.DEVICE -> DeviceSection(onFixPermission)
                 Section.ABOUT -> AboutSection()
                 Section.LISTS -> Unit
@@ -350,6 +353,44 @@ private fun RitualRow(label: String, minute: Int?, default: Int, onChange: (Int?
         TextButton(onClick = { pick = true }, modifier = Modifier.heightIn(min = 48.dp)) { Text("לשנות שעה") }
     }
     if (pick) TimePickDialog(label, minute ?: default, { onChange(it); pick = false }, { pick = false })
+}
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun ColumnScope.ZmanimSection(settings: AppSettings, onUpdate: ((AppSettings) -> AppSettings) -> Unit) {
+    Hint("הזמנים מחושבים בטלפון, בלי אינטרנט ובלי GPS, לפי העיר שבוחרים.")
+    ChoiceField(
+        "עיר", settings.placeName, com.londkirs.mazkirut.util.Places.all.map { it.name }, { it },
+        { name -> onUpdate { it.copy(placeName = name) } }, Modifier.padding(vertical = 4.dp),
+    )
+    SectionHeader("שבת וחג")
+    SwitchRow("שקט מלא בשבת ובחג", settings.shabbatQuiet) { on -> onUpdate { it.copy(shabbatQuiet = on) } }
+    Hint("מהדלקת נרות עד צאת השבת או החג שום דבר לא מצלצל. תזכורת שנופלת באמצע חוזרת במוצאי שבת.")
+    SwitchRow("חוץ לארץ (יום טוב שני)", settings.abroad) { on -> onUpdate { it.copy(abroad = on) } }
+    SectionHeader("התראה לפני זמן")
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
+        com.londkirs.mazkirut.util.Zman.entries.forEach { z ->
+            val on = z.name in settings.zmanAlerts
+            androidx.compose.material3.FilterChip(
+                selected = on,
+                onClick = { onUpdate { it.copy(zmanAlerts = if (on) it.zmanAlerts - z.name else it.zmanAlerts + z.name) } },
+                label = { Text(z.label) },
+                modifier = Modifier.heightIn(min = 48.dp),
+            )
+        }
+    }
+    ChoiceField(
+        "כמה זמן לפני", settings.zmanLead, listOf(5, 10, 15, 20, 30, 45, 60), { "$it דקות" },
+        { m -> onUpdate { it.copy(zmanLead = m) } }, Modifier.padding(vertical = 4.dp),
+    )
+    Hint("התראה רגילה ושקטה יחסית, לא שעון מעורר. בשבת ובחג אין התראות.")
+    SectionHeader("אני בשרי")
+    ChoiceField(
+        "כמה שעות עד חלבי", settings.meatHours, listOf(1f, 3f, 5.5f, 6f),
+        { if (it % 1f == 0f) "${it.toInt()} שעות" else "$it שעות" },
+        { h -> onUpdate { it.copy(meatHours = h) } }, Modifier.padding(vertical = 4.dp),
+    )
+    Hint("מקיצור הדרך \"אני בשרי\" (לחיצה ארוכה על סמל האפליקציה). בסוף הזמן תגיע התראה.")
 }
 
 @Composable

@@ -40,7 +40,8 @@ class HabitReceiver : BroadcastReceiver() {
         val today = LocalDate.now()
         when (action) {
             ACTION_REMIND -> {
-                if (!habit.archived && Permissions.notificationsAllowed(context)) {
+                val holyQuiet = com.londkirs.mazkirut.util.Holidays.quietNow(context.app.settings.value)
+                if (!habit.archived && !holyQuiet && Permissions.notificationsAllowed(context)) {
                     val logs = goals.recentLogs().first().filter { it.habitId == habitId }.associate { it.day to it.status }
                     if (logs[today.toEpochDay()] == null) {
                         val streak = HabitLogic.streak(habit, logs, today)

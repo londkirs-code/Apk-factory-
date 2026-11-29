@@ -150,3 +150,38 @@ object Zmanim {
 
     fun nowIn(zone: ZoneId): LocalDateTime = ZonedDateTime.now(zone).toLocalDateTime()
 }
+
+/** The times of the day that can be shown and alerted. */
+enum class Zman(val label: String, val pick: (DayTimes) -> LocalTime?) {
+    ALOT("עלות השחר", { it.alot }),
+    SUNRISE("הנץ החמה", { it.sunrise }),
+    SHMA_MGA("סוף זמן ק\"ש מג\"א", { it.shmaMga }),
+    SHMA_GRA("סוף זמן ק\"ש גר\"א", { it.shmaGra }),
+    TFILA_GRA("סוף זמן תפילה גר\"א", { it.tfilaGra }),
+    CHATZOT("חצות היום", { it.chatzot }),
+    MINCHA_GEDOLA("מנחה גדולה", { it.minchaGedola }),
+    PLAG("פלג המנחה", { it.plag }),
+    CANDLES("הדלקת נרות", { it.candles }),
+    SUNSET("שקיעה", { it.sunset }),
+    TZEIT("צאת הכוכבים", { it.tzeit }),
+}
+
+object ZmanAlerts {
+    /** The next alert after [now]: [lead] minutes before one of [chosen]. Candle lighting only before Shabbat or a holiday. */
+    fun next(now: LocalDateTime, chosen: Set<Zman>, lead: Int, place: Place, zone: ZoneId, abroad: Boolean): Pair<Zman, LocalDateTime>? {
+        if (chosen.isEmpty()) return null
+        for (i in 0..8) {
+            val day = now.toLocalDate().plusDays(i.toLong())
+            val times = Zmanim.day(day, place, zone)
+            val holy = Holidays.isHoly(day, abroad)
+            val erev = Holidays.isHoly(day.plusDays(1), abroad) && !holy
+            val candidates = chosen.mapNotNull { z ->
+                if (z == Zman.CANDLES && !erev) return@mapNotNull null
+                if (holy) return@mapNotNull null // no alerts on Shabbat or a holiday
+                z.pick(times)?.let { t -> z to day.atTime(t).minusMinutes(lead.toLong()) }
+            }.filter { it.second.isAfter(now) }.sortedBy { it.second }
+            candidates.firstOrNull()?.let { return it }
+        }
+        return null
+    }
+}

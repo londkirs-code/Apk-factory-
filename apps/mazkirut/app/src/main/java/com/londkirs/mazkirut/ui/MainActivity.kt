@@ -50,6 +50,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleIntent(intent: Intent?) {
+        if (intent?.action == "com.londkirs.mazkirut.MEAT") {
+            com.londkirs.mazkirut.receiver.MeatReceiver.start(this)
+            android.widget.Toast.makeText(this, "בשרי. אודיע כשתהיה חלבי", android.widget.Toast.LENGTH_SHORT).show()
+        }
         val id = intent?.getLongExtra(EXTRA_OPEN_TASK, -1L) ?: -1L
         if (id > 0) vm.requestOpenTask(id)
         intent?.getStringExtra(EXTRA_RITUAL)?.let { name ->

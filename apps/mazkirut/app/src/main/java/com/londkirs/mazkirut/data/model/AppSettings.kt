@@ -64,4 +64,14 @@ data class AppSettings(
     val focusUntil: Long = 0L,
     /** Pop the drawer note of the person on the phone. */
     val callCard: Boolean = false,
+    /** Full quiet from candle lighting until Shabbat / holiday ends; reminders wait until after. */
+    val shabbatQuiet: Boolean = true,
+    /** Outside Israel: second holiday days. */
+    val abroad: Boolean = false,
+    /** Times of the day to be reminded of (Zman names) and how long before. */
+    val zmanAlerts: Set<String> = emptySet(),
+    val zmanLead: Int = 15,
+    /** "אני בשרי": dairy allowed from this moment (epoch millis); 0 = not counting. */
+    val meatUntil: Long = 0L,
+    val meatHours: Float = 6f,
 )

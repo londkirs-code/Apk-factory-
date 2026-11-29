@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">מזכירות</string>
+    <string name="shortcut_meat">אני בשרי</string>
+    <string name="shortcut_meat_long">אני בשרי: להודיע כשאפשר חלבי</string>
 </resources>

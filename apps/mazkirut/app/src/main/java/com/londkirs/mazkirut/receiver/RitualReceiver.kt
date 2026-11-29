@@ -19,7 +19,7 @@ class RitualReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val ritual = Ritual.entries.firstOrNull { it.name == intent.getStringExtra(EXTRA) } ?: return
         val settings = context.app.settings.value
-        if (Permissions.notificationsAllowed(context)) {
+        if (Permissions.notificationsAllowed(context) && !com.londkirs.mazkirut.util.Holidays.quietNow(settings)) {
             val (title, text) = when (ritual) {
                 Ritual.MORNING -> "בוקר טוב" to "דקה לסדר את היום: מה יש היום"
                 Ritual.NOON -> "רגע של צהריים" to "מה נשאר להיום"

@@ -63,6 +63,12 @@ class SettingsStore(context: Context) {
                 weeklySummary = getBoolean("weekly", d.weeklySummary),
                 focusUntil = getLong("focusUntil", 0L),
                 callCard = getBoolean("callCard", false),
+                shabbatQuiet = getBoolean("shabbat", d.shabbatQuiet),
+                abroad = getBoolean("abroad", false),
+                zmanAlerts = getStringSet("zmanAlerts", emptySet())?.toSet() ?: emptySet(),
+                zmanLead = getInt("zmanLead", d.zmanLead),
+                meatUntil = getLong("meatUntil", 0L),
+                meatHours = getFloat("meatHours", d.meatHours),
             )
         }
     }
@@ -103,6 +109,12 @@ class SettingsStore(context: Context) {
             putBoolean("weekly", n.weeklySummary)
             putLong("focusUntil", n.focusUntil)
             putBoolean("callCard", n.callCard)
+            putBoolean("shabbat", n.shabbatQuiet)
+            putBoolean("abroad", n.abroad)
+            putStringSet("zmanAlerts", n.zmanAlerts)
+            putInt("zmanLead", n.zmanLead)
+            putLong("meatUntil", n.meatUntil)
+            putFloat("meatHours", n.meatHours)
         }.apply()
         state.value = n
     }

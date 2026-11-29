@@ -114,6 +114,9 @@ class HomeExtras(
     val onRitual: (com.londkirs.mazkirut.alarm.Ritual) -> Unit = {},
     val projects: List<com.londkirs.mazkirut.data.model.Project> = emptyList(),
     val onOpenProjects: () -> Unit = {},
+    val abroad: Boolean = false,
+    val meatUntil: Long = 0L,
+    val onCancelMeat: () -> Unit = {},
 )
 
 enum class FollowUpAnswer { DONE, NOT_YET, IRRELEVANT }
@@ -249,6 +252,7 @@ private fun Header(now: LocalDateTime, today: java.time.LocalDate, extras: HomeE
     ) {
         Column(Modifier.padding(20.dp)) {
             Text(Format.longDate(today), style = MaterialTheme.typography.titleMedium)
+            var showZmanim by remember { mutableStateOf(false) }
             if (extras.hebrewDates) {
                 val hebrewDay = Zmanim.hebrewDayOf(now, extras.place, ZoneId.systemDefault())
                 val after = hebrewDay != now.toLocalDate()
@@ -257,6 +261,18 @@ private fun Header(now: LocalDateTime, today: java.time.LocalDate, extras: HomeE
                     style = MaterialTheme.typography.bodyLarge,
                 )
             }
+            TextButton(onClick = { showZmanim = true }, modifier = Modifier.heightIn(min = 48.dp)) {
+                val sunset = Zmanim.sunset(today, extras.place, ZoneId.systemDefault())
+                Text("🕯️ זמני היום" + (sunset?.let { " · שקיעה " + Format.time(it.hour * 60 + it.minute) } ?: ""))
+            }
+            if (extras.meatUntil > System.currentTimeMillis()) {
+                val until = java.time.Instant.ofEpochMilli(extras.meatUntil).atZone(ZoneId.systemDefault()).toLocalTime()
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("🍖 בשרי עד ${Format.time(until.hour * 60 + until.minute)}", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    TextButton(onClick = extras.onCancelMeat, modifier = Modifier.heightIn(min = 48.dp)) { Text("ביטול") }
+                }
+            }
+            if (showZmanim) ZmanimDialog(extras.place, extras.abroad, now) { showZmanim = false }
             Spacer(Modifier.height(16.dp))
             if (nextUp != null) {
                 Text("הבאה בתור", style = MaterialTheme.typography.labelLarge, modifier = Modifier.semantics { heading() })

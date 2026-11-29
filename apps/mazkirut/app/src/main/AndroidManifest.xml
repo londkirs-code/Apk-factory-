@@ -43,6 +43,9 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
 
         <activity
@@ -109,6 +112,14 @@
                 <action android:name="android.intent.action.PHONE_STATE" />
             </intent-filter>
         </receiver>
+
+        <receiver
+            android:name=".receiver.ZmanReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".receiver.MeatReceiver"
+            android:exported="false" />
 
         <receiver
             android:name=".receiver.BootReceiver"

@@ -249,8 +249,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         repo.getTask(task.id)?.let { repo.save(it.copy(actionTarget = number)) }
     }
 
-    private fun scheduleRituals() =
+    private fun scheduleRituals() {
         com.londkirs.mazkirut.alarm.RitualScheduler(getApplication()).scheduleAll(settings.value)
+        com.londkirs.mazkirut.receiver.ZmanReceiver.schedule(getApplication(), settings.value)
+    }
+
+    fun startMeat() = com.londkirs.mazkirut.receiver.MeatReceiver.start(getApplication())
+    fun cancelMeat() = com.londkirs.mazkirut.receiver.MeatReceiver.cancel(getApplication())
     fun openTaskHandled() { _openTask.value = null }
 
     val series: StateFlow<List<Series>> = repo.series.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
