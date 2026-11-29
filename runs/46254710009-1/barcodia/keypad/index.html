@@ -1,0 +1,46 @@
+<!doctype html><meta charset="utf-8">
+<title>UI test — barcodia</title>
+<style>body{font-family:system-ui,sans-serif;margin:24px;background:#f6f7f9}
+.grid{display:flex;flex-wrap:wrap;gap:16px}figure{margin:0;background:#fff;padding:8px;border-radius:8px;box-shadow:0 1px 3px #0002}
+img{width:240px;display:block}figcaption{font-size:12px;margin-top:4px}table{border-collapse:collapse;background:#fff}
+td,th{border:1px solid #ddd;padding:4px 8px;font-size:13px;text-align:left}tr.failed{background:#fde8e8}tr.skipped{background:#fff7e0}
+pre{background:#222;color:#eee;padding:12px;overflow:auto}</style>
+<h1>UI test — barcodia (scenario): PASSED</h1>
+<p>Package <code>com.londkirs.barcodia</code> · {&quot;model&quot;: &quot;sdk_gphone64_x86_64&quot;, &quot;sdk&quot;: &quot;33&quot;, &quot;release&quot;: &quot;13&quot;, &quot;abi&quot;: &quot;x86_64&quot;, &quot;locale&quot;: &quot;&quot;, &quot;screen&quot;: &quot;1080x2400&quot;}</p>
+<table><tr><th>#</th><th>Action</th><th>Detail</th><th>Result</th><th>Error</th></tr><tr class='passed'><td>1</td><td>launch</td><td>clear_data=True</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>2</td><td>wait</td><td>seconds=3</td><td>passed</td><td></td></tr>
+<tr class='skipped'><td>3</td><td>tap</td><td>text=&#x27;Close app&#x27;</td><td>skipped</td><td>element not found within 10s: text=&#x27;Close app&#x27;</td></tr>
+<tr class='passed'><td>4</td><td>tap</td><td>text=&#x27;דילוג&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>5</td><td>wait</td><td>seconds=2</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>6</td><td>tap</td><td>text=&#x27;While using the app&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>7</td><td>wait</td><td>seconds=2</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>8</td><td>key</td><td>key=&#x27;KEYCODE_0&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>9</td><td>wait_for</td><td>text=&#x27;קיצורי מקשים&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>10</td><td>screenshot</td><td>name=&#x27;01-keys-list&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>11</td><td>key</td><td>key=&#x27;KEYCODE_SOFT_RIGHT&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>12</td><td>wait</td><td>seconds=1</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>13</td><td>key</td><td>key=&#x27;KEYCODE_2&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>14</td><td>wait_for</td><td>text=&#x27;יצירת ברקוד&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>15</td><td>screenshot</td><td>name=&#x27;02-create-by-key-2&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>16</td><td>key</td><td>key=&#x27;KEYCODE_3&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>17</td><td>wait_for</td><td>text=&#x27;חיפוש בתוכן&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>18</td><td>key</td><td>key=&#x27;KEYCODE_4&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>19</td><td>wait_for</td><td>text=&#x27;מדריך והסברים&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>20</td><td>key</td><td>key=&#x27;KEYCODE_9&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>21</td><td>wait_for</td><td>text=&#x27;גישה מהירה לסריקה&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>22</td><td>screenshot</td><td>name=&#x27;03-settings-by-key-9&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>23</td><td>key</td><td>key=&#x27;KEYCODE_1&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>24</td><td>wait_for</td><td>text=&#x27;רציפה&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>25</td><td>key</td><td>key=&#x27;KEYCODE_7&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>26</td><td>wait_for</td><td>text=&#x27;רציפה: פועל&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>27</td><td>screenshot</td><td>name=&#x27;04-scanner-continuous-by-7&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>28</td><td>key</td><td>key=&#x27;KEYCODE_DPAD_DOWN&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>29</td><td>key</td><td>key=&#x27;KEYCODE_DPAD_DOWN&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>30</td><td>screenshot</td><td>name=&#x27;05-dpad-focus&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>31</td><td>assert_foreground</td><td></td><td>passed</td><td></td></tr></table>
+<h2>Screenshots</h2><div class="grid"><figure><a href="screenshots/001-01-keys-list.png"><img src="screenshots/001-01-keys-list.png" loading="lazy"></a><figcaption>001-01-keys-list.png</figcaption></figure>
+<figure><a href="screenshots/002-02-create-by-key-2.png"><img src="screenshots/002-02-create-by-key-2.png" loading="lazy"></a><figcaption>002-02-create-by-key-2.png</figcaption></figure>
+<figure><a href="screenshots/003-03-settings-by-key-9.png"><img src="screenshots/003-03-settings-by-key-9.png" loading="lazy"></a><figcaption>003-03-settings-by-key-9.png</figcaption></figure>
+<figure><a href="screenshots/004-04-scanner-continuous-by-7.png"><img src="screenshots/004-04-scanner-continuous-by-7.png" loading="lazy"></a><figcaption>004-04-scanner-continuous-by-7.png</figcaption></figure>
+<figure><a href="screenshots/005-05-dpad-focus.png"><img src="screenshots/005-05-dpad-focus.png" loading="lazy"></a><figcaption>005-05-dpad-focus.png</figcaption></figure>
+<figure><a href="screenshots/006-final.png"><img src="screenshots/006-final.png" loading="lazy"></a><figcaption>006-final.png</figcaption></figure></div>
