@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "960854352509",
+    "project_id": "mazkirut-ac8f2",
+    "storage_bucket": "mazkirut-ac8f2.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:960854352509:android:99eaaa79c00d12dea1c714",
+        "android_client_info": {
+          "package_name": "com.londkirs.mazkirut"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAYgDi2OH_iRAxyXhblacLK1YnLzvYJnRY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
