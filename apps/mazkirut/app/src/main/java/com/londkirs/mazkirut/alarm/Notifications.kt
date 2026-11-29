@@ -31,6 +31,7 @@ object Notifications {
     const val CHANNEL_HABITS = "habits_v1"
     /** Popup habit card: high importance (needed for the full-screen card), no sound of its own: the app plays a soft tune. */
     const val CHANNEL_HABIT_CARD = "habit_card_v1"
+    const val CHANNEL_FOCUS_CARD = "focus_card_v1"
     const val CHANNEL_RITUALS = "rituals_v1"
     const val CHANNEL_CALL = "call_v1"
     const val CHANNEL_ZMANIM = "zmanim_v1"
@@ -72,6 +73,12 @@ object Notifications {
             vibrationPattern = longArrayOf(0, 80, 120, 80)
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
         }
+        val focusCard = NotificationChannel(CHANNEL_FOCUS_CARD, "כרטיס מיקוד", NotificationManager.IMPORTANCE_HIGH).apply {
+            description = "\"זה המקום שבו רצית להיות?\" אחרי זמן ארוך באפליקציה שבחרת"
+            setSound(null, null)
+            enableVibration(true)
+            vibrationPattern = longArrayOf(0, 60)
+        }
         val rituals = NotificationChannel(CHANNEL_RITUALS, "טקסי בוקר וערב", NotificationManager.IMPORTANCE_DEFAULT).apply {
             description = "דקה לסדר את היום: מה להשאיר, מה למחר ומה לוותר"
         }
@@ -85,7 +92,7 @@ object Notifications {
             description = "תזכורת עדינה לפני זמני היום שבחרת, ו\"אני בשרי\""
         }
         nm.deleteNotificationChannel(CH_ALARM_OLD)
-        nm.createNotificationChannels(listOf(gentle, normal, full, alarm, followUp, habits, habitCard, rituals, call, zmanim))
+        nm.createNotificationChannels(listOf(gentle, normal, full, alarm, followUp, habits, habitCard, focusCard, rituals, call, zmanim))
     }
 
     private fun channelFor(type: AlertType) = when (type) {

@@ -25,6 +25,7 @@ class BootReceiver : BroadcastReceiver() {
                 context.app.goals.rescheduleAll()
                 com.londkirs.mazkirut.alarm.RitualScheduler(context).scheduleAll(context.app.settings.value)
                 ZmanReceiver.schedule(context, context.app.settings.value)
+                FocusCardReceiver.sync(context, context.app.settings.value.focusCard)
             } finally {
                 pending.finish()
             }

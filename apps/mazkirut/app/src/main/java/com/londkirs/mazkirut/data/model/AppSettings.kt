@@ -114,6 +114,14 @@ data class AppSettings(
     val uiScale: UiScale = UiScale.NORMAL,
     /** "משפטי עידוד": a line on "היום" and a warm word when a task is done. */
     val encouragement: Boolean = true,
+    /** "כרטיס מיקוד": after [focusMinutes] in one of [focusApps] (package names), a gentle card. */
+    val focusCard: Boolean = false,
+    val focusApps: Set<String> = emptySet(),
+    val focusMinutes: Int = 20,
+    /** "עוד רבע שעה" until this moment (epoch millis). */
+    val focusSnoozedUntil: Long = 0L,
+    /** Start of the app session the card was already shown for (-1 = none). */
+    val focusShownFor: Long = -1L,
 ) {
     fun has(tool: Tool) = tool.name in tools
     fun inFrame(now: Long = System.currentTimeMillis()) = frameEnd > now && frameStart <= now

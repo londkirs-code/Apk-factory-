@@ -106,6 +106,7 @@ private enum class Section(val title: String, val subtitle: String, val icon: Im
     ZMANIM("זמני היום ושבת", "שקט בשבת ובחג, התראות לפני זמנים, \"אני בשרי\"", Icons.Outlined.WbSunny),
     SPEECH("Gemini ודיבור", "מפתח Gemini: דיבור, \"לפרוק\", המאמן ותכנון", Icons.Outlined.Mic),
     CALL("כרטיס בזמן שיחה", "\"הוא חייב לך 50\", \"להזכיר לו את הקובץ\"", Icons.Outlined.Call),
+    FOCUS("כרטיס מיקוד", "\"זה המקום שבו רצית להיות?\" אחרי זמן ארוך באפליקציה", Icons.Outlined.CenterFocusStrong),
     DEVICE("הרשאות הטלפון", "מה מופעל ומה חסר", Icons.Outlined.PhoneAndroid),
     LOCK("נעילה בקוד", "קוד ספרות לפתיחת האפליקציה", Icons.Outlined.Lock),
     DATA("גיבוי ונתונים", "קובץ גיבוי, שחזור וניקוי", Icons.Outlined.DeleteSweep),
@@ -167,6 +168,7 @@ fun SettingsScreen(
                 Section.QUIET -> QuietSection(settings, onUpdate)
                 Section.RITUALS -> RitualsSection(settings, onUpdate)
                 Section.CALL -> CallSection(settings, onUpdate)
+                Section.FOCUS -> FocusSection(settings, onUpdate)
                 Section.SPEECH -> com.londkirs.mazkirut.ui.components.SpeechSetup(settings, onUpdate)
                 Section.ZMANIM -> ZmanimSection(settings, onUpdate)
                 Section.LOCK -> LockSection(settings, onUpdate)
@@ -555,6 +557,87 @@ private fun ColumnScope.CallSection(settings: AppSettings, onUpdate: ((AppSettin
         if (!on) onUpdate { it.copy(callCard = false) }
         else if (granted()) onUpdate { it.copy(callCard = true) } else launcher.launch(perms)
     }
+}
+
+@Composable
+private fun ColumnScope.FocusSection(settings: AppSettings, onUpdate: ((AppSettings) -> AppSettings) -> Unit) {
+    val context = LocalContext.current
+    val card = com.londkirs.mazkirut.receiver.FocusCardReceiver
+    var allowed by remember { mutableStateOf(card.usageAllowed(context)) }
+    var waitingForAccess by remember { mutableStateOf(false) }
+    var picking by remember { mutableStateOf(false) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                allowed = card.usageAllowed(context)
+                // Coming back from the phone's settings with access given: turn it on as asked.
+                if (waitingForAccess && allowed) {
+                    waitingForAccess = false
+                    onUpdate { it.copy(focusCard = true) }
+                    card.sync(context, true)
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    Hint("אחרי זמן ארוך באחת האפליקציות שבחרת, קופץ כרטיס עדין: \"זה המקום שבו רצית להיות?\", עם המשימה הבאה. אפשר לחזור למשימה, לבקש עוד רבע שעה, או לענות \"אני בסדר\".")
+    Hint("בשביל זה הטלפון צריך לתת \"גישה לנתוני שימוש\". המזכירות בודקת רק איזו אפליקציה פתוחה ומאיזו שעה. שום דבר לא יוצא מהטלפון.")
+    SwitchRow("להפעיל את כרטיס המיקוד", settings.focusCard && allowed) { on ->
+        if (!on) {
+            onUpdate { it.copy(focusCard = false) }
+            card.sync(context, false)
+        } else if (card.usageAllowed(context)) {
+            onUpdate { it.copy(focusCard = true) }
+            card.sync(context, true)
+        } else {
+            waitingForAccess = true
+            runCatching {
+                context.startActivity(android.content.Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+        }
+    }
+    if (settings.focusCard && !allowed) Hint("הגישה לנתוני שימוש כבויה, אז הכרטיס לא יקפוץ. אפשר להדליק אותה שוב במתג.")
+    SectionHeader("אחרי כמה זמן")
+    ChoiceField(
+        "זמן רצוף באפליקציה", settings.focusMinutes, listOf(10, 15, 20, 30, 45, 60, 90), { com.londkirs.mazkirut.util.Format.duration(it) },
+        { m -> onUpdate { it.copy(focusMinutes = m) } }, Modifier.padding(vertical = 4.dp),
+    )
+    SectionHeader("באילו אפליקציות")
+    val names = remember(settings.focusApps) { settings.focusApps.map { card.appLabel(context, it) }.sorted() }
+    Hint(if (names.isEmpty()) "עוד לא נבחרו אפליקציות." else names.joinToString(", "))
+    OutlinedButton(onClick = { picking = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("לבחור אפליקציות") }
+    if (picking) FocusAppsDialog(settings.focusApps, onDone = { chosen -> picking = false; onUpdate { it.copy(focusApps = chosen) } }, onDismiss = { picking = false })
+}
+
+@Composable
+private fun FocusAppsDialog(initial: Set<String>, onDone: (Set<String>) -> Unit, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val apps = remember { com.londkirs.mazkirut.receiver.FocusCardReceiver.launchableApps(context) }
+    var chosen by remember { mutableStateOf(initial) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("באילו אפליקציות לשים לב?") },
+        text = {
+            androidx.compose.foundation.lazy.LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                items(apps.size) { i ->
+                    val (pkg, label) = apps[i]
+                    val on = pkg in chosen
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(on, role = Role.Checkbox) { chosen = if (it) chosen + pkg else chosen - pkg },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        androidx.compose.material3.Checkbox(checked = on, onCheckedChange = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(label)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onDone(chosen) }) { Text("שמירה") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("ביטול") } },
+    )
 }
 
 @Composable

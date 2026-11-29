@@ -33,6 +33,7 @@ class MazkirutApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Notifications.createChannels(this)
+        com.londkirs.mazkirut.receiver.FocusCardReceiver.sync(this, settings.value.focusCard)
         // Home-screen widgets follow every change while the app is alive.
         scope.launch {
             combine(database.taskDao().observeTasks(), settings.flow) { t, s -> t to s }
