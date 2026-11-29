@@ -6,7 +6,10 @@ import com.londkirs.mazkirut.alarm.Permissions
 import com.londkirs.mazkirut.app
 import com.londkirs.mazkirut.data.model.AlertType
 import com.londkirs.mazkirut.data.model.AppSettings
+import com.londkirs.mazkirut.data.model.ListKind
+import com.londkirs.mazkirut.data.model.ShoppingHistory
 import com.londkirs.mazkirut.data.model.Task
+import com.londkirs.mazkirut.util.QuickParse
 import com.londkirs.mazkirut.data.model.TaskList
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
@@ -19,6 +22,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 import java.time.LocalDateTime
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
@@ -27,6 +31,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     val tasks: StateFlow<List<Task>> = repo.tasks.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val lists: StateFlow<List<TaskList>> = repo.lists.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val shoppingHistory: StateFlow<List<ShoppingHistory>> =
+        repo.shoppingHistory.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val settings: StateFlow<AppSettings> = settingsStore.flow
 
     /** Ticks every 30 seconds so "באיחור" and "היום" stay correct while the app is open. */
@@ -77,7 +83,42 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun snoozeTomorrow(task: Task) = viewModelScope.launch { repo.snoozeTomorrow(task.id) }
     fun delete(task: Task) = viewModelScope.launch { repo.delete(task.id) }
 
-    fun addList(name: String) = viewModelScope.launch { if (name.isNotBlank()) repo.addList(name) }
+    /**
+     * The quick-add line: creates the task right away from one line of text.
+     * Regular lists understand "מחר", "17:30" etc.; shopping lists understand amounts ("2 חלב").
+     * Returns the title that was added (for the screen-reader announcement), or null if empty.
+     */
+    fun quickAdd(text: String, listId: Long?, kind: ListKind, dueTodayByDefault: Boolean): String? {
+        if (text.isBlank()) return null
+        val task = when (kind) {
+            ListKind.SHOPPING -> {
+                val item = QuickParse.shopping(text)
+                Task(title = item.title, quantity = item.quantity, listId = listId)
+            }
+            ListKind.LIST -> {
+                val parsed = QuickParse.task(text, LocalDateTime.now())
+                newTask(dueToday = false, listId = listId).copy(
+                    title = parsed.title,
+                    dueDate = parsed.dueDate ?: if (dueTodayByDefault) LocalDate.now().toEpochDay() else null,
+                    dueTime = parsed.dueTime,
+                    reminderOn = parsed.dueTime != null,
+                )
+            }
+        }
+        save(task)
+        return task.title
+    }
+
+    /** One tap on a "קונים בדרך כלל" suggestion. */
+    fun addShoppingSuggestion(name: String, listId: Long) = viewModelScope.launch {
+        repo.save(Task(title = name, listId = listId))
+    }
+
+    fun addList(name: String, kind: ListKind, onCreated: (Long) -> Unit = {}) = viewModelScope.launch {
+        if (name.isNotBlank()) onCreated(repo.addList(name, kind))
+    }
+    fun clearDone(listId: Long?) = viewModelScope.launch { repo.clearDone(listId) }
+    fun finishShopping(listId: Long) = viewModelScope.launch { repo.finishShopping(listId) }
     fun renameList(list: TaskList, name: String) = viewModelScope.launch { if (name.isNotBlank()) repo.renameList(list, name) }
     fun deleteList(list: TaskList) = viewModelScope.launch { repo.deleteList(list.id) }
 

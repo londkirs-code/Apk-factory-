@@ -1,6 +1,7 @@
 package com.londkirs.mazkirut.ui.screens
 
 import com.londkirs.mazkirut.data.model.AlertType
+import com.londkirs.mazkirut.data.model.ListKind
 import com.londkirs.mazkirut.data.model.Priority
 import com.londkirs.mazkirut.data.model.Task
 import com.londkirs.mazkirut.data.model.TaskList
@@ -81,6 +82,7 @@ fun TaskEditor(
     val isNew = initial.id == 0L
     var title by rememberSaveable { mutableStateOf(initial.title) }
     var note by rememberSaveable { mutableStateOf(initial.note) }
+    var quantity by rememberSaveable { mutableStateOf(initial.quantity) }
     var listId by rememberSaveable { mutableStateOf(initial.listId) }
     var priority by rememberSaveable { mutableStateOf(initial.priority) }
     var dueDate by rememberSaveable { mutableStateOf(initial.dueDate) }
@@ -104,7 +106,7 @@ fun TaskEditor(
         }
         onSave(
             initial.copy(
-                title = title, note = note, listId = listId, priority = priority,
+                title = title, note = note, listId = listId, priority = priority, quantity = quantity.trim(),
                 dueDate = dueDate, dueTime = dueTime,
                 reminderOn = reminderOn && dueDate != null && dueTime != null,
                 remindBeforeMin = before, alertType = alert.name,
@@ -115,7 +117,7 @@ fun TaskEditor(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (isNew) "משימה חדשה" else "עריכת משימה") },
+                title = { Text(if (isNew) "משימה חדשה" else "פרטים") },
                 navigationIcon = {
                     IconButton(onClick = onClose) { Icon(Icons.Outlined.Close, contentDescription = "סגירה בלי שמירה") }
                 },
@@ -144,6 +146,17 @@ fun TaskEditor(
                     .fillMaxWidth()
                     .focusRequester(focus),
             )
+            val isShopping = lists.firstOrNull { it.id == listId }?.listKind == ListKind.SHOPPING
+            if (isShopping || quantity.isNotBlank()) {
+                OutlinedTextField(
+                    value = quantity,
+                    onValueChange = { quantity = it },
+                    label = { Text("כמות") },
+                    placeholder = { Text("למשל 2, או 1 ק״ג") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             OutlinedTextField(
                 value = note,
                 onValueChange = { note = it },

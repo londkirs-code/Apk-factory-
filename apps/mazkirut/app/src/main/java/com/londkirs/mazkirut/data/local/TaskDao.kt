@@ -1,9 +1,11 @@
 package com.londkirs.mazkirut.data.local
 
+import com.londkirs.mazkirut.data.model.ShoppingHistory
 import com.londkirs.mazkirut.data.model.Task
 import com.londkirs.mazkirut.data.model.TaskList
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
@@ -52,5 +54,32 @@ abstract class TaskDao {
     open suspend fun deleteListKeepingTasks(listId: Long) {
         detachTasksFromList(listId)
         deleteListRow(listId)
+    }
+
+    /** Done items of one list (listId null = "המשימות שלי"). */
+    @Query("SELECT * FROM tasks WHERE done = 1 AND ((:listId IS NULL AND listId IS NULL) OR listId = :listId)")
+    abstract suspend fun doneIn(listId: Long?): List<Task>
+
+    @Query("DELETE FROM tasks WHERE done = 1 AND ((:listId IS NULL AND listId IS NULL) OR listId = :listId)")
+    abstract suspend fun deleteDoneIn(listId: Long?)
+
+    @Query("SELECT * FROM shopping_history ORDER BY count DESC, lastAt DESC LIMIT 40")
+    abstract fun observeHistory(): Flow<List<ShoppingHistory>>
+
+    @Query("SELECT * FROM shopping_history WHERE name = :name")
+    abstract suspend fun getHistory(name: String): ShoppingHistory?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    abstract suspend fun putHistory(item: ShoppingHistory)
+
+    /** "סיימתי לקנות": remember what was bought, then clear it from the list. */
+    @Transaction
+    open suspend fun finishShopping(listId: Long, now: Long) {
+        doneIn(listId).forEach { item ->
+            val key = item.title.trim()
+            val old = getHistory(key)
+            putHistory(ShoppingHistory(key, (old?.count ?: 0) + 1, now))
+        }
+        deleteDoneIn(listId)
     }
 }

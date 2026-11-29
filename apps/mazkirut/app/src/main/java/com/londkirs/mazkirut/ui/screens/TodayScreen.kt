@@ -98,7 +98,7 @@ fun TodayScreen(
                 EmptyState(
                     icon = Icons.Outlined.WbSunny,
                     title = if (doneToday.isEmpty()) "אין משימות להיום" else "סיימת את כל מה שהיה להיום",
-                    body = "אפשר להוסיף משימה בכפתור ➕ למטה.",
+                    body = "כתבו למטה מה צריך לעשות ולחצו אנטר. אפשר גם \"מחר 17:00\".",
                 )
             }
         }

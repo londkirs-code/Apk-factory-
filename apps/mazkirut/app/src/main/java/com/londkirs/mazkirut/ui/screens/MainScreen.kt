@@ -1,41 +1,49 @@
 package com.londkirs.mazkirut.ui.screens
 
-import com.londkirs.mazkirut.data.model.AlertType
-import com.londkirs.mazkirut.data.model.Task
-import com.londkirs.mazkirut.ui.dialogs.ListsDialog
-import com.londkirs.mazkirut.ui.dialogs.PermissionPrompt
-import com.londkirs.mazkirut.ui.dialogs.TaskActionsSheet
-import com.londkirs.mazkirut.ui.dialogs.openSettings
-import com.londkirs.mazkirut.ui.viewmodel.MainViewModel
-import android.Manifest
-import android.content.ActivityNotFoundException
-import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.net.Uri
-import android.os.Build
-import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.SnackbarDuration
@@ -47,6 +55,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -56,13 +65,30 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.londkirs.mazkirut.data.model.AlertType
+import com.londkirs.mazkirut.data.model.ListKind
+import com.londkirs.mazkirut.data.model.Task
+import com.londkirs.mazkirut.data.model.TaskList
+import com.londkirs.mazkirut.ui.components.QuickAddBar
+import com.londkirs.mazkirut.ui.dialogs.PermissionPrompt
+import com.londkirs.mazkirut.ui.dialogs.TaskActionsSheet
+import com.londkirs.mazkirut.ui.dialogs.openSettings
+import com.londkirs.mazkirut.ui.viewmodel.MainViewModel
+import com.londkirs.mazkirut.util.Format
+import com.londkirs.mazkirut.util.QuickParse
+import com.londkirs.mazkirut.util.ShoppingCategories
 import kotlinx.coroutines.launch
+import java.time.LocalDateTime
 
 private enum class Tab(val label: String, val icon: ImageVector) {
     TODAY("היום", Icons.Outlined.WbSunny),
@@ -71,26 +97,48 @@ private enum class Tab(val label: String, val icon: ImageVector) {
     SETTINGS("הגדרות", Icons.Outlined.Settings),
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun MainScreen(vm: MainViewModel) {
     val context = LocalContext.current
+    val view = LocalView.current
     val tasks by vm.tasks.collectAsStateWithLifecycle()
     val lists by vm.lists.collectAsStateWithLifecycle()
+    val history by vm.shoppingHistory.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
     val now by vm.now.collectAsStateWithLifecycle()
     val needs by vm.pendingNeeds.collectAsStateWithLifecycle()
 
     var tabIndex by rememberSaveable { mutableIntStateOf(0) }
     val tab = Tab.entries[tabIndex]
+    /** Open list in the "משימות" tab: null = all cards, INBOX_LIST = "המשימות שלי", else a list id. */
+    var openList by rememberSaveable { mutableStateOf<Long?>(null) }
     var editing by remember { mutableStateOf<Task?>(null) }
     var actionsFor by remember { mutableStateOf<Task?>(null) }
-    var showLists by remember { mutableStateOf(false) }
+    var newListDialog by remember { mutableStateOf(false) }
+    var renaming by remember { mutableStateOf<TaskList?>(null) }
+    var deleting by remember { mutableStateOf<TaskList?>(null) }
+    var confirmClear by remember { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
-    var filter by remember { mutableStateOf<ListFilter>(ListFilter.All) }
-    var showDone by rememberSaveable { mutableStateOf(false) }
+    var quickText by rememberSaveable { mutableStateOf("") }
+    var focusQuickAdd by remember { mutableIntStateOf(0) }
+    val quickFocus = remember { FocusRequester() }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+
+    val isInbox = openList == INBOX_LIST
+    /** Real list id of the open list, or null for "המשימות שלי" / no list open. */
+    val openListId: Long? = openList?.takeIf { it != INBOX_LIST }
+    val currentList: TaskList? = openListId?.let { id -> lists.firstOrNull { it.id == id } }
+    val inDetail = tab == Tab.TASKS && openList != null
+    val kind = currentList?.listKind ?: ListKind.LIST
+    val targetListId: Long? = if (tab == Tab.TASKS) openListId else null
+    val listMap = lists.associateBy { it.id }
+    val openItems: List<Task> = when {
+        isInbox -> tasks.filter { it.listId == null || it.listId !in listMap }
+        openListId != null -> tasks.filter { it.listId == openListId }
+        else -> emptyList()
+    }
 
     fun toast(message: String) {
         scope.launch {
@@ -99,12 +147,23 @@ fun MainScreen(vm: MainViewModel) {
         }
     }
 
+    fun submitQuickAdd() {
+        val added = vm.quickAdd(quickText, targetListId, kind, dueTodayByDefault = tab == Tab.TODAY) ?: return
+        quickText = ""
+        @Suppress("DEPRECATION")
+        view.announceForAccessibility("נוסף: $added")
+    }
+
+    LaunchedEffect(focusQuickAdd) {
+        if (focusQuickAdd > 0) runCatching { quickFocus.requestFocus() }
+    }
+
     val callbacks = TaskRowCallbacks(
         onToggleDone = { task, done ->
             vm.setDone(task, done)
-            if (done) scope.launch {
+            if (done && task.quantity.isEmpty() && currentList?.listKind != ListKind.SHOPPING) scope.launch {
                 snackbar.currentSnackbarData?.dismiss()
-                val result = snackbar.showSnackbar("\"${task.title}\" סומנה כבוצעה", actionLabel = "ביטול", duration = SnackbarDuration.Short)
+                val result = snackbar.showSnackbar("\"${task.title}\" בוצעה", actionLabel = "ביטול", duration = SnackbarDuration.Short)
                 if (result == SnackbarResult.ActionPerformed) vm.setDone(task, false)
             }
         },
@@ -112,55 +171,108 @@ fun MainScreen(vm: MainViewModel) {
         onActions = { actionsFor = it },
     )
 
+    BackHandler(enabled = editing == null && inDetail) { openList = null }
+
     val current = editing
     if (current != null) {
         TaskEditor(
             initial = current,
             lists = lists,
             onSave = { vm.save(it); editing = null },
-            onDelete = { vm.delete(it); editing = null; toast("המשימה נמחקה") },
+            onDelete = { vm.delete(it); editing = null; toast("נמחק") },
             onClose = { editing = null },
         )
     } else {
+        val imeVisible = WindowInsets.isImeVisible
+        val showQuickAdd = tab == Tab.TODAY || tab == Tab.TASKS
         Scaffold(
             topBar = {
                 TopAppBar(
-                    title = { Text(if (tab == Tab.TOGETHER) "ביחד" else tab.label) },
+                    title = {
+                        Text(
+                            when {
+                                inDetail -> currentList?.name ?: if (isInbox) "המשימות שלי" else ""
+                                else -> tab.label
+                            }
+                        )
+                    },
+                    navigationIcon = {
+                        if (inDetail) {
+                            IconButton(onClick = { openList = null }) {
+                                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "חזרה לכל הרשימות")
+                            }
+                        }
+                    },
+                    actions = {
+                        if (inDetail) {
+                            IconButton(onClick = { shareList(context, currentList?.name ?: "המשימות שלי", kind, openItems) }) {
+                                Icon(Icons.Outlined.Share, contentDescription = "שליחת הרשימה כטקסט (למשל בוואטסאפ)")
+                            }
+                            if (currentList != null) {
+                                var menu by remember { mutableStateOf(false) }
+                                IconButton(onClick = { menu = true }) {
+                                    Icon(Icons.Outlined.MoreVert, contentDescription = "עוד אפשרויות לרשימה")
+                                }
+                                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                    DropdownMenuItem(text = { Text("שינוי שם") }, onClick = { menu = false; renaming = currentList })
+                                    DropdownMenuItem(text = { Text("מחיקת הרשימה") }, onClick = { menu = false; deleting = currentList })
+                                }
+                            }
+                        }
+                    },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
                 )
             },
             bottomBar = {
-                NavigationBar {
-                    Tab.entries.forEachIndexed { index, t ->
-                        NavigationBarItem(
-                            selected = index == tabIndex,
-                            onClick = { tabIndex = index },
-                            // The visible label names the tab for TalkBack, so the icon itself is not read twice.
-                            icon = { Icon(t.icon, contentDescription = null) },
-                            label = { Text(t.label) },
+                Column(Modifier.imePadding()) {
+                    if (showQuickAdd) {
+                        QuickAddBar(
+                            text = quickText,
+                            onText = { quickText = it },
+                            placeholder = when {
+                                tab == Tab.TODAY -> "מה צריך לעשות היום?"
+                                kind == ListKind.SHOPPING -> "מה לקנות? למשל: 2 חלב"
+                                openListId != null -> "פריט חדש…"
+                                else -> "משימה חדשה…"
+                            },
+                            hint = quickHint(quickText, kind, now),
+                            onSubmit = ::submitQuickAdd,
+                            onMic = { toast("הוספה בדיבור תגיע בקרוב") },
+                            focusRequester = quickFocus,
                         )
+                    }
+                    // While typing, the keyboard takes the bottom; the tabs come back when it closes.
+                    if (!imeVisible) {
+                        NavigationBar {
+                            Tab.entries.forEachIndexed { index, t ->
+                                NavigationBarItem(
+                                    selected = index == tabIndex,
+                                    onClick = {
+                                        if (index == tabIndex && t == Tab.TASKS) openList = null
+                                        tabIndex = index
+                                    },
+                                    // The visible label names the tab for TalkBack, so the icon itself is not read twice.
+                                    icon = { Icon(t.icon, contentDescription = null) },
+                                    label = { Text(t.label) },
+                                )
+                            }
+                        }
                     }
                 }
             },
             floatingActionButton = {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SmallFloatingActionButton(
-                        onClick = { toast("הוספה בדיבור תגיע בקרוב") },
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    ) {
-                        Icon(Icons.Outlined.Mic, contentDescription = "הוספה בדיבור (בקרוב)")
-                    }
-                    FloatingActionButton(
-                        onClick = {
-                            editing = vm.newTask(
-                                dueToday = tab == Tab.TODAY,
-                                listId = (filter as? ListFilter.OfList)?.id?.takeIf { tab == Tab.TASKS },
-                            )
-                        },
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                    ) {
-                        Icon(Icons.Outlined.Add, contentDescription = "הוספת משימה")
+                // Screens without the quick-add bar still get ➕ and 🎤.
+                if (!showQuickAdd) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        SmallFloatingActionButton(
+                            onClick = { toast("הוספה בדיבור תגיע בקרוב") },
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        ) { Icon(Icons.Outlined.Mic, contentDescription = "הוספה בדיבור (בקרוב)") }
+                        FloatingActionButton(
+                            onClick = { tabIndex = Tab.TODAY.ordinal; focusQuickAdd++ },
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                        ) { Icon(Icons.Outlined.Add, contentDescription = "הוספת משימה") }
                     }
                 }
             },
@@ -171,25 +283,39 @@ fun MainScreen(vm: MainViewModel) {
                 start = inner.calculateStartPadding(dir) + 16.dp,
                 end = inner.calculateEndPadding(dir) + 16.dp,
                 top = inner.calculateTopPadding(),
-                // Leave room so the last item is never hidden behind the ➕ and 🎤 buttons.
-                bottom = inner.calculateBottomPadding() + 140.dp,
+                bottom = inner.calculateBottomPadding() + if (showQuickAdd) 16.dp else 140.dp,
             )
-            val listMap = lists.associateBy { it.id }
             when (tab) {
                 Tab.TODAY -> TodayScreen(tasks, listMap, now, callbacks, padding)
-                Tab.TASKS -> TasksScreen(
-                    tasks = tasks, lists = lists, now = now,
-                    query = query, onQuery = { query = it },
-                    filter = filter, onFilter = { filter = it },
-                    showDone = showDone, onShowDone = { showDone = it },
-                    onManageLists = { showLists = true },
-                    callbacks = callbacks, contentPadding = padding,
-                )
+                Tab.TASKS -> if (openList == null) {
+                    ListsScreen(
+                        tasks = tasks, lists = lists, now = now,
+                        query = query, onQuery = { query = it },
+                        onOpen = { openList = it },
+                        onNewList = { newListDialog = true },
+                        callbacks = callbacks, contentPadding = padding,
+                    )
+                } else {
+                    ListDetailScreen(
+                        kind = kind,
+                        items = openItems,
+                        history = history,
+                        now = now,
+                        callbacks = callbacks,
+                        onAddSuggestion = { name -> openListId?.let { vm.addShoppingSuggestion(name, it) } },
+                        onClearDone = { confirmClear = true },
+                        onFinishShopping = {
+                            openListId?.let { vm.finishShopping(it) }
+                            toast("כל הכבוד! מה שקניתם יופיע בהצעות לפעם הבאה")
+                        },
+                        contentPadding = padding,
+                    )
+                }
                 Tab.TOGETHER -> TogetherScreen(padding)
                 Tab.SETTINGS -> SettingsScreen(
                     settings = settings,
                     onUpdate = { vm.updateSettings(it) },
-                    onManageLists = { showLists = true },
+                    onManageLists = { tabIndex = Tab.TASKS.ordinal; openList = null },
                     onTestNotification = { type ->
                         if (vm.sendTestNotification(type)) {
                             toast(
@@ -214,23 +340,161 @@ fun MainScreen(vm: MainViewModel) {
             onSnooze10 = { vm.snooze10(task); toast("נדחתה ב־10 דקות") },
             onTomorrow = { vm.snoozeTomorrow(task); toast("הועברה למחר") },
             onEdit = { editing = task },
-            onDelete = { vm.delete(task); toast("המשימה נמחקה") },
+            onDelete = { vm.delete(task); toast("נמחק") },
         )
     }
 
-    if (showLists) {
-        ListsDialog(
-            lists = lists,
-            tasks = tasks,
-            onAdd = vm::addList,
-            onRename = vm::renameList,
-            onDelete = { list ->
-                vm.deleteList(list)
-                if (filter == ListFilter.OfList(list.id)) filter = ListFilter.All
+    if (newListDialog) {
+        NewListDialog(
+            onCreate = { name, listKind ->
+                newListDialog = false
+                vm.addList(name, listKind) { id ->
+                    tabIndex = Tab.TASKS.ordinal
+                    openList = id
+                    focusQuickAdd++ // straight to typing the first item
+                }
             },
-            onDismiss = { showLists = false },
+            onDismiss = { newListDialog = false },
+        )
+    }
+
+    renaming?.let { list ->
+        var name by remember(list.id) { mutableStateOf(list.name) }
+        AlertDialog(
+            onDismissRequest = { renaming = null },
+            title = { Text("שינוי שם") },
+            text = { OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, label = { Text("שם הרשימה") }) },
+            confirmButton = { TextButton(enabled = name.isNotBlank(), onClick = { vm.renameList(list, name); renaming = null }) { Text("שמירה") } },
+            dismissButton = { TextButton(onClick = { renaming = null }) { Text("ביטול") } },
+        )
+    }
+
+    deleting?.let { list ->
+        AlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text("למחוק את \"${list.name}\"?") },
+            text = { Text("הרשימה תימחק. הפריטים שבה לא יימחקו: הם יעברו ל\"המשימות שלי\".") },
+            confirmButton = {
+                TextButton(onClick = { vm.deleteList(list); deleting = null; openList = null }) {
+                    Text("מחיקה", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text("ביטול") } },
+        )
+    }
+
+    if (confirmClear) {
+        AlertDialog(
+            onDismissRequest = { confirmClear = false },
+            title = { Text("לנקות את מה שבוצע?") },
+            text = { Text("הפריטים שסומנו כבוצעו יימחקו מהרשימה.") },
+            confirmButton = { TextButton(onClick = { vm.clearDone(openListId); confirmClear = false }) { Text("ניקוי") } },
+            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("ביטול") } },
         )
     }
 
     PermissionPrompt(needs.firstOrNull(), onHandled = vm::needHandled)
+}
+
+/** Shows what the quick-add line understood, before Enter is pressed. */
+private fun quickHint(text: String, kind: ListKind, now: LocalDateTime): String? {
+    if (text.isBlank()) return null
+    return when (kind) {
+        ListKind.SHOPPING -> {
+            val item = QuickParse.shopping(text)
+            val category = ShoppingCategories.categorize(item.title)
+            listOfNotNull(
+                item.quantity.takeIf { it.isNotEmpty() }?.let { "כמות: $it" },
+                category.title.takeIf { category != ShoppingCategories.other },
+            ).joinToString(" · ").ifEmpty { null }
+        }
+        ListKind.LIST -> {
+            val parsed = QuickParse.task(text, now)
+            if (parsed.dueDate == null) null
+            else buildString {
+                append("יתווסף ל")
+                append(Format.dueLabel(Task(title = "", dueDate = parsed.dueDate, dueTime = parsed.dueTime), now.toLocalDate()))
+                if (parsed.dueTime != null) append(" · עם תזכורת")
+            }
+        }
+    }
+}
+
+/** Sends the list as plain text to any app (WhatsApp, SMS...). Shopping lists keep their sections. */
+private fun shareList(context: android.content.Context, name: String, kind: ListKind, items: List<Task>) {
+    val open = items.filter { !it.done }
+    fun line(t: Task) = "• ${t.title}" + if (t.quantity.isNotBlank()) " × ${t.quantity}" else ""
+    val body = if (kind == ListKind.SHOPPING) {
+        open.groupBy { ShoppingCategories.categorize(it.title) }
+            .toSortedMap(compareBy<com.londkirs.mazkirut.util.ShoppingCategory> { ShoppingCategories.order(it) })
+            .entries.joinToString("\n\n") { (c, g) -> c.title + "\n" + g.joinToString("\n", transform = ::line) }
+    } else {
+        open.sortedWith(taskOrder).joinToString("\n") { t ->
+            line(t) + Format.dueLabel(t).let { if (it.isEmpty()) "" else " ($it)" }
+        }
+    }
+    val text = "$name\n\n" + body.ifEmpty { "(הרשימה ריקה)" }
+    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+    context.startActivity(Intent.createChooser(send, "שליחת הרשימה").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+}
+
+/** Name + type, nothing more. Enter creates the list and opens it, ready for the first item. */
+@Composable
+private fun NewListDialog(onCreate: (String, ListKind) -> Unit, onDismiss: () -> Unit) {
+    var name by rememberSaveable { mutableStateOf("") }
+    var kind by rememberSaveable { mutableStateOf(ListKind.LIST) }
+    var kindTouched by rememberSaveable { mutableStateOf(false) }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    fun create() { if (name.isNotBlank()) onCreate(name.trim(), kind) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("רשימה חדשה") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = {
+                        name = it
+                        // "קניות" in the name suggests a shopping list, unless the user already chose.
+                        if (!kindTouched) kind = if (it.contains("קניות") || it.contains("סופר")) ListKind.SHOPPING else ListKind.LIST
+                    },
+                    label = { Text("שם הרשימה") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { create() }),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                )
+                Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    KindOption("📝 רשימה / צ'קליסט", "כל דבר: משימות, ציוד לטיול, דברים לזכור", kind == ListKind.LIST) {
+                        kind = ListKind.LIST; kindTouched = true
+                    }
+                    KindOption("🛒 רשימת קניות", "מסודרת לפי מחלקות בסופר, עם כמויות והצעות", kind == ListKind.SHOPPING) {
+                        kind = ListKind.SHOPPING; kindTouched = true
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(enabled = name.isNotBlank(), onClick = ::create) { Text("יצירה") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("ביטול") } },
+    )
+}
+
+@Composable
+private fun KindOption(title: String, detail: String, selected: Boolean, onClick: () -> Unit) {
+    OutlinedCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .selectable(selected = selected, onClick = onClick, role = Role.RadioButton),
+    ) {
+        Row(Modifier.padding(12.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            RadioButton(selected = selected, onClick = null)
+            Spacer(Modifier.width(8.dp))
+            Column {
+                Text(title, style = MaterialTheme.typography.bodyLarge)
+                Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
 }
