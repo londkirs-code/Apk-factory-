@@ -4,8 +4,10 @@ import android.content.Context
 import android.util.Log
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentChange
+import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
+import com.londkirs.mazkirut.alarm.HabitScheduler
 import com.londkirs.mazkirut.alarm.ReminderScheduler
 import com.londkirs.mazkirut.app
 import com.londkirs.mazkirut.util.TaskTime
@@ -23,8 +25,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * "אותן משימות בכל מכשיר". Tasks and lists live in Room as always; when signed in, they are mirrored to
- * Firestore under users/{uid}/. Every change here is pushed a moment later, and every change from
+ * "אותו מידע בכל מכשיר". Everything lives in Room as always; when signed in, it is mirrored to Firestore
+ * under users/{uid}/<collection>/<syncId>. Every change here is pushed a moment later, and every change from
  * another device arrives through a live listener. The newer change wins (updatedAt).
  * Firestore keeps its own offline queue, so changes made without a connection go out later.
  */
@@ -41,12 +43,13 @@ class SyncManager(private val context: Context) {
     private val lock = Mutex()
     private val prefs = context.getSharedPreferences("sync", Context.MODE_PRIVATE)
     private val dao by lazy { context.app.database.syncDao() }
-    private val scheduler by lazy { ReminderScheduler(context) }
+    private val reminders by lazy { ReminderScheduler(context) }
+    private val habitAlarms by lazy { HabitScheduler(context) }
     private var uid: String? = null
-    private var listeners = mutableListOf<ListenerRegistration>()
+    private val listeners = mutableListOf<ListenerRegistration>()
     private var pushJob: Job? = null
 
-    /** Rows just written from the cloud (syncId -> updatedAt): not sent back. */
+    /** Documents just written from the cloud ("collection/id" -> updatedAt): not sent back. */
     private val fromCloud = HashMap<String, Long>()
 
     /** Starts following the signed-in account, now and whenever it changes. */
@@ -65,32 +68,39 @@ class SyncManager(private val context: Context) {
         // A different account than last time: send everything, not only what changed since.
         if (prefs.getString("uid", null) != id) prefs.edit().putString("uid", id).putLong("pushed", 0L).apply()
         _state.value = State(Phase.CONNECTING, prefs.getLong("lastSync", 0L))
-        val root = FirebaseFirestore.getInstance().collection("users").document(id)
-        var tasksStarted = false
-        listeners += root.collection("lists").addSnapshotListener { snap, e ->
-            if (e != null) return@addSnapshotListener fail(e)
-            snap ?: return@addSnapshotListener
-            val changes = snap.documentChanges.filter { it.type != DocumentChange.Type.REMOVED && !it.document.metadata.hasPendingWrites() }
-            scope.launch {
-                lock.withLock { changes.forEach { applyList(it.document.id, it.document.data) } }
-                // Tasks after the first lists, so a task finds its list.
-                if (!tasksStarted) {
-                    tasksStarted = true
-                    listeners += root.collection("tasks").addSnapshotListener { tSnap, tErr ->
-                        if (tErr != null) return@addSnapshotListener fail(tErr)
-                        tSnap ?: return@addSnapshotListener
-                        val tChanges = tSnap.documentChanges.filter { it.type != DocumentChange.Type.REMOVED && !it.document.metadata.hasPendingWrites() }
-                        scope.launch {
-                            lock.withLock { tChanges.forEach { applyTask(it.document.id, it.document.data) } }
-                            synced()
-                        }
-                    }
-                }
-            }
-        }
+        listenFrom(0, FirebaseFirestore.getInstance().collection("users").document(id))
         pushJob = scope.launch {
             push()
             dao.observeLastChange().drop(1).debounce(1500).collect { push() }
+        }
+    }
+
+    /**
+     * Listens to [ORDER] one collection after the other: each starts after the first answer of the one before,
+     * so a task finds its list, repeating reminder and project, and a habit finds its goal.
+     */
+    private fun listenFrom(index: Int, root: DocumentReference) {
+        if (index >= ORDER.size) return
+        val collection = ORDER[index]
+        var first = true
+        listeners += root.collection(collection).addSnapshotListener { snap, e ->
+            if (e != null) return@addSnapshotListener fail(e)
+            snap ?: return@addSnapshotListener
+            val changes = snap.documentChanges
+                .filter { it.type != DocumentChange.Type.REMOVED && !it.document.metadata.hasPendingWrites() }
+                .map { it.document.id to it.document.data }
+            scope.launch {
+                lock.withLock {
+                    changes.forEach { (docId, data) ->
+                        try { apply(collection, docId, data) } catch (x: Exception) { Log.e(TAG, "Apply $collection/$docId", x) }
+                    }
+                }
+                if (first) {
+                    first = false
+                    listenFrom(index + 1, root)
+                }
+                synced()
+            }
         }
     }
 
@@ -119,76 +129,211 @@ class SyncManager(private val context: Context) {
         _state.value = _state.value.copy(phase = Phase.ERROR, error = e.message)
     }
 
+    // ---- Sending ----
+
+    private class Out(val collection: String, val id: String, val at: Long, val data: Map<String, Any?>)
+
     private suspend fun push() = lock.withLock {
         val id = uid ?: return@withLock
         try {
             val since = prefs.getLong("pushed", 0L)
-            val lists = dao.listsChangedSince(since)
-            val tasks = dao.tasksChangedSince(since)
-            val tombs = dao.tombstonesSince(since)
-            if (lists.isEmpty() && tasks.isEmpty() && tombs.isEmpty()) return@withLock
-            val listSync = dao.allLists().associate { it.id to it.syncId }
-            val root = FirebaseFirestore.getInstance().collection("users").document(id)
-            val writes = mutableListOf<Pair<com.google.firebase.firestore.DocumentReference, Map<String, Any?>>>()
-            // Rows that just came from the cloud carry another phone's clock: neither sent back nor used for the mark.
-            val ownLists = lists.filter { fromCloud[it.syncId] != it.updatedAt }
-            val ownTasks = tasks.filter { fromCloud[it.syncId] != it.updatedAt }
-            ownLists.forEach { writes += root.collection("lists").document(it.syncId!!) to SyncCodec.list(it) }
-            ownTasks.forEach {
-                writes += root.collection("tasks").document(it.syncId!!) to SyncCodec.task(it, it.listId?.let { l -> listSync[l] })
+            val out = mutableListOf<Out>()
+            fun add(collection: String, syncId: String?, at: Long, data: () -> Map<String, Any?>) {
+                syncId ?: return
+                // Rows that just came from the cloud carry another phone's clock: neither sent back nor used for the mark.
+                if (fromCloud["$collection/$syncId"] == at) return
+                out += Out(collection, syncId, at, data())
             }
-            tombs.forEach { writes += root.collection(if (it.kind == "list") "lists" else "tasks").document(it.syncId) to SyncCodec.deleted(it.at) }
+            val listSync = HashMap<Long, String?>()
+            suspend fun listSyncOf(id: Long?) = id?.let { l -> listSync.getOrPut(l) { dao.listById(l)?.syncId } }
+
+            dao.listsChangedSince(since).forEach { add("lists", it.syncId, it.updatedAt) { SyncCodec.list(it) } }
+            dao.seriesChangedSince(since).forEach { s -> val l = listSyncOf(s.listId); add("series", s.syncId, s.updatedAt) { SyncCodec.series(s, l) } }
+            dao.projectsChangedSince(since).forEach { add("projects", it.syncId, it.updatedAt) { SyncCodec.project(it) } }
+            dao.tracksChangedSince(since).forEach { add("tracks", it.syncId, it.updatedAt) { SyncCodec.track(it) } }
+            dao.tasksChangedSince(since).forEach { t ->
+                val links = SyncCodec.TaskLinks(
+                    list = listSyncOf(t.listId),
+                    series = t.seriesId?.let { dao.seriesById(it)?.syncId },
+                    project = t.projectId?.let { dao.projectsById(it)?.syncId },
+                )
+                add("tasks", t.syncId, t.updatedAt) { SyncCodec.task(t, links.list, links) }
+            }
+            dao.habitsChangedSince(since).forEach { h ->
+                val track = h.trackId?.let { dao.tracksById(it)?.syncId }
+                add("habits", h.syncId, h.updatedAt) { SyncCodec.habit(h, track) }
+            }
+            dao.habitLogsChangedSince(since).forEach { log ->
+                val habit = dao.habitsById(log.habitId)?.syncId ?: return@forEach
+                add("habit_logs", SyncCodec.habitLogId(habit, log.day), log.at) { SyncCodec.habitLog(log) }
+            }
+            dao.dayblocksChangedSince(since).forEach { add("blocks", it.syncId, it.updatedAt) { SyncCodec.block(it) } }
+            dao.drawerChangedSince(since).forEach { add("drawer", it.syncId, it.updatedAt) { SyncCodec.drawer(it) } }
+            dao.tombstonesSince(since).forEach { add(collectionOfKind(it.kind), it.syncId, it.at) { SyncCodec.deleted(it.at) } }
+            if (out.isEmpty()) return@withLock
+
+            // The same document twice (deleted, then made again: a habit's day, a repeating reminder's time): the newer wins.
+            val newestPerDoc = out.groupBy { it.collection + "/" + it.id }.values.map { same -> same.maxBy { it.at } }
+            val root = FirebaseFirestore.getInstance().collection("users").document(id)
             // Firestore accepts the batch into its offline queue at once; there is no need to wait for the server.
-            writes.chunked(400).forEach { chunk ->
+            newestPerDoc.chunked(400).forEach { chunk ->
                 val batch = FirebaseFirestore.getInstance().batch()
-                chunk.forEach { (doc, data) -> batch.set(doc, data) }
+                chunk.forEach { batch.set(root.collection(it.collection).document(it.id), it.data) }
                 batch.commit().addOnFailureListener { fail(it) }
             }
-            val newest = (ownLists.map { it.updatedAt } + ownTasks.map { it.updatedAt } + tombs.map { it.at } + since).max()
-            prefs.edit().putLong("pushed", newest).apply()
+            prefs.edit().putLong("pushed", (out.map { it.at } + since).max()).apply()
             synced()
         } catch (e: Exception) {
             fail(e)
         }
     }
 
-    private suspend fun applyList(syncId: String, m: Map<String, Any?>) {
-        val local = dao.listBySync(syncId)
-        if (SyncCodec.isDeleted(m)) {
-            if (local != null) {
-                dao.detachTasks(local.id)
-                dao.deleteListBySync(syncId)
+    // ---- Receiving ----
+
+    private suspend fun apply(collection: String, docId: String, m: Map<String, Any?>) {
+        val at = SyncCodec.updatedAt(m)
+        val deleted = SyncCodec.isDeleted(m)
+        when (collection) {
+            "lists" -> {
+                val local = dao.listBySync(docId)
+                if (!SyncCodec.isNewer(at, local?.updatedAt)) return
+                if (deleted) {
+                    local ?: return
+                    dao.detachTasks(local.id); dao.deleteListBySync(docId); dao.forgetTombstone(docId)
+                } else mark(collection, docId, at) {
+                    val row = SyncCodec.toList(docId, m, local)
+                    if (local == null) dao.insertList(row.copy(id = 0)) else dao.updateList(row)
+                }
             }
-            return
+            "series" -> {
+                val local = dao.seriesBySync(docId)
+                if (!SyncCodec.isNewer(at, local?.updatedAt)) return
+                if (deleted) {
+                    local ?: return
+                    dao.deleteSeriesBySync(docId); dao.forgetTombstone(docId)
+                } else mark(collection, docId, at) {
+                    val row = SyncCodec.toSeries(docId, m, local, listIdOf(m["list"]))
+                    if (local == null) dao.insertSeries(row.copy(id = 0)) else dao.updateSeries(row)
+                }
+            }
+            "projects" -> {
+                val local = dao.projectsBySync(docId)
+                if (!SyncCodec.isNewer(at, local?.updatedAt)) return
+                if (deleted) {
+                    local ?: return
+                    dao.detachSteps(local.id); dao.deleteProjectBySync(docId); dao.forgetTombstone(docId)
+                } else mark(collection, docId, at) {
+                    val row = SyncCodec.toProject(docId, m, local)
+                    if (local == null) dao.insertProject(row.copy(id = 0)) else dao.updateProject(row)
+                }
+            }
+            "tracks" -> {
+                val local = dao.tracksBySync(docId)
+                if (!SyncCodec.isNewer(at, local?.updatedAt)) return
+                if (deleted) {
+                    local ?: return
+                    dao.detachHabits(local.id); dao.deleteTrackBySync(docId); dao.forgetTombstone(docId)
+                } else mark(collection, docId, at) {
+                    val row = SyncCodec.toTrack(docId, m, local)
+                    if (local == null) dao.insertTrack(row.copy(id = 0)) else dao.updateTrack(row)
+                }
+            }
+            "tasks" -> applyTask(docId, m, at, deleted)
+            "habits" -> {
+                val local = dao.habitsBySync(docId)
+                if (!SyncCodec.isNewer(at, local?.updatedAt)) return
+                if (deleted) {
+                    local ?: return
+                    habitAlarms.cancel(local.id)
+                    // The habit first: then deleting its days leaves no tombstones (their trigger needs the habit).
+                    dao.deleteHabitBySync(docId); dao.deleteHabitLogs(local.id); dao.forgetTombstone(docId)
+                    return
+                }
+                mark(collection, docId, at) {
+                    val row = SyncCodec.toHabit(docId, m, local, (m["track"] as? String)?.let { dao.tracksBySync(it)?.id })
+                    val id = if (local == null) dao.insertHabit(row.copy(id = 0)) else row.id.also { dao.updateHabit(row) }
+                    dao.habitsById(id)?.let { context.app.goals.reschedule(it) }
+                }
+            }
+            "habit_logs" -> {
+                val (habitSync, day) = SyncCodec.parseHabitLogId(docId) ?: return
+                val habit = dao.habitsBySync(habitSync) ?: return
+                val local = dao.habitLog(habit.id, day)
+                if (!SyncCodec.isNewer(at, local?.at)) return
+                if (deleted) {
+                    local ?: return
+                    dao.deleteHabitLog(habit.id, day); dao.forgetTombstone(docId)
+                } else mark(collection, docId, at) {
+                    dao.putHabitLog(SyncCodec.toHabitLog(habit.id, day, m))
+                }
+                context.app.goals.reschedule(habit)
+            }
+            "blocks" -> {
+                val local = dao.dayblocksBySync(docId)
+                if (!SyncCodec.isNewer(at, local?.updatedAt)) return
+                if (deleted) {
+                    local ?: return
+                    dao.deleteDayBlockBySync(docId); dao.forgetTombstone(docId)
+                } else mark(collection, docId, at) {
+                    val row = SyncCodec.toBlock(docId, m, local)
+                    if (local == null) dao.insertDayBlock(row.copy(id = 0)) else dao.updateDayBlock(row)
+                }
+            }
+            "drawer" -> {
+                val local = dao.drawerBySync(docId)
+                if (!SyncCodec.isNewer(at, local?.updatedAt)) return
+                if (deleted) {
+                    local ?: return
+                    dao.deleteDrawerItemBySync(docId); dao.forgetTombstone(docId)
+                } else mark(collection, docId, at) {
+                    val row = SyncCodec.toDrawer(docId, m, local)
+                    if (local == null) dao.insertDrawerItem(row.copy(id = 0)) else dao.updateDrawerItem(row)
+                }
+            }
         }
-        if (!SyncCodec.isNewer(SyncCodec.updatedAt(m), local?.updatedAt)) return
-        val list = SyncCodec.toList(syncId, m, local)
-        fromCloud[syncId] = list.updatedAt
-        if (local == null) dao.insertList(list.copy(id = 0)) else dao.updateList(list)
     }
 
-    private suspend fun applyTask(syncId: String, m: Map<String, Any?>) {
+    private suspend fun applyTask(syncId: String, m: Map<String, Any?>, at: Long, deleted: Boolean) {
         val local = dao.taskBySync(syncId)
-        if (SyncCodec.isDeleted(m)) {
-            if (local != null) {
-                scheduler.cancel(local.id)
-                dao.deleteTaskBySync(syncId)
-            }
+        if (!SyncCodec.isNewer(at, local?.updatedAt)) return
+        if (deleted) {
+            local ?: return
+            reminders.cancel(local.id)
+            dao.deleteTaskBySync(syncId); dao.forgetTombstone(syncId)
             return
         }
-        if (!SyncCodec.isNewer(SyncCodec.updatedAt(m), local?.updatedAt)) return
-        val listId = (m["list"] as? String)?.let { dao.listBySync(it)?.id }
-        val merged = SyncCodec.toTask(syncId, m, local, listId)
+        val merged = SyncCodec.toTask(
+            syncId, m, local, listIdOf(m["list"]),
+            seriesId = (m["series"] as? String)?.let { dao.seriesBySync(it)?.id } ?: local?.seriesId,
+            projectId = (m["project"] as? String)?.let { dao.projectsBySync(it)?.id } ?: local?.projectId,
+        )
         val task = merged.copy(remindAt = if (merged.done) null else TaskTime.computeRemindAt(merged))
-        fromCloud[syncId] = task.updatedAt
+        fromCloud["tasks/$syncId"] = task.updatedAt
         val saved = if (local == null) task.copy(id = dao.insertTask(task.copy(id = 0))) else task.also { dao.updateTask(it) }
-        scheduler.schedule(saved, allowRecentPast = false)
-        // Done on another phone: a repeating reminder here lines up its next occurrence.
-        val series = local?.seriesId
-        if (series != null && !local.done && saved.done) context.app.repository.advanceSeries(series, local)
+        reminders.schedule(saved, allowRecentPast = false)
+        // Done on another phone: a repeating reminder here lines up its next occurrence (same id on both phones).
+        val series = saved.seriesId
+        if (series != null && local?.done != true && saved.done) context.app.repository.advanceSeries(series, saved)
+    }
+
+    private suspend fun listIdOf(listSync: Any?): Long? = (listSync as? String)?.let { dao.listBySync(it)?.id }
+
+    private suspend inline fun mark(collection: String, docId: String, at: Long, write: () -> Unit) {
+        fromCloud["$collection/$docId"] = at
+        write()
     }
 
     companion object {
         private const val TAG = "Sync"
+
+        /** Parents before children. */
+        val ORDER = listOf("lists", "series", "projects", "tracks", "tasks", "habits", "habit_logs", "blocks", "drawer")
+
+        /** Tombstone kinds: 0.14 wrote "task" and "list"; newer tables use their collection's name. */
+        fun collectionOfKind(kind: String) = when (kind) {
+            "task" -> "tasks"
+            "list" -> "lists"
+            else -> kind
+        }
     }
 }

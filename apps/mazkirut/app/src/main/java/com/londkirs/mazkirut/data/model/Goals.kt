@@ -1,5 +1,6 @@
 package com.londkirs.mazkirut.data.model
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -7,7 +8,7 @@ import androidx.room.PrimaryKey
 enum class HabitFrequency { DAILY, DAYS, RANDOM }
 
 /** A small thing to do regularly. RANDOM = once a day at a surprise time inside a window. */
-@Entity(tableName = "habits", indices = [Index("trackId")])
+@Entity(tableName = "habits", indices = [Index("trackId"), Index("syncId")])
 data class Habit(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String,
@@ -25,6 +26,9 @@ data class Habit(
     val trackId: Long? = null,
     val archived: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
+    /** Sync (see Task.syncId). Added in DB version 10. */
+    val syncId: String? = null,
+    @ColumnInfo(defaultValue = "0") val updatedAt: Long = 0,
 )
 
 /** One day of one habit. status: DONE, or SKIP ("לא היום"). */
@@ -37,13 +41,16 @@ data class HabitLog(
 )
 
 /** A goal ("מסלול") with the reason it matters; habits are its small steps. */
-@Entity(tableName = "tracks")
+@Entity(tableName = "tracks", indices = [Index("syncId")])
 data class Track(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String,
     val why: String = "",
     val archived: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
+    /** Sync (see Task.syncId). Added in DB version 10. */
+    val syncId: String? = null,
+    @ColumnInfo(defaultValue = "0") val updatedAt: Long = 0,
 )
 
 enum class BlockKind(val label: String, val emoji: String) {
@@ -56,7 +63,7 @@ enum class BlockKind(val label: String, val emoji: String) {
 }
 
 /** A fixed part of the day ("סדר יום"): work, commute, prayer, sleep... */
-@Entity(tableName = "day_blocks")
+@Entity(tableName = "day_blocks", indices = [Index("syncId")])
 data class DayBlock(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String,
@@ -65,12 +72,15 @@ data class DayBlock(
     val startMinute: Int,
     val endMinute: Int,
     val daysMask: Int = 0b1111111,
+    /** Sync (see Task.syncId). Added in DB version 10. */
+    val syncId: String? = null,
+    @ColumnInfo(defaultValue = "0") val updatedAt: Long = 0,
 )
 
 enum class ProjectStatus { ACTIVE, DONE, ARCHIVED }
 
 /** A big goal made of steps (the steps are tasks with projectId set). */
-@Entity(tableName = "projects")
+@Entity(tableName = "projects", indices = [Index("syncId")])
 data class Project(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String,
@@ -81,4 +91,7 @@ data class Project(
     val status: String = ProjectStatus.ACTIVE.name,
     val createdAt: Long = System.currentTimeMillis(),
     val doneAt: Long? = null,
+    /** Sync (see Task.syncId). Added in DB version 10. */
+    val syncId: String? = null,
+    @ColumnInfo(defaultValue = "0") val updatedAt: Long = 0,
 )

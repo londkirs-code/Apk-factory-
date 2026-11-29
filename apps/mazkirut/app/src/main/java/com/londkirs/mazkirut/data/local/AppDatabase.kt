@@ -18,7 +18,7 @@ import com.londkirs.mazkirut.data.model.Task
 import com.londkirs.mazkirut.data.model.TaskEvent
 import com.londkirs.mazkirut.data.model.TaskList
 
-@Database(entities = [Task::class, TaskList::class, ShoppingHistory::class, Series::class, TaskEvent::class, Habit::class, HabitLog::class, Track::class, DayBlock::class, Project::class, DrawerItem::class, com.londkirs.mazkirut.data.model.Draft::class, com.londkirs.mazkirut.data.model.Miss::class, com.londkirs.mazkirut.data.model.Tombstone::class], version = 9, exportSchema = false)
+@Database(entities = [Task::class, TaskList::class, ShoppingHistory::class, Series::class, TaskEvent::class, Habit::class, HabitLog::class, Track::class, DayBlock::class, Project::class, DrawerItem::class, com.londkirs.mazkirut.data.model.Draft::class, com.londkirs.mazkirut.data.model.Miss::class, com.londkirs.mazkirut.data.model.Tombstone::class], version = 10, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun taskDao(): TaskDao
     abstract fun goalsDao(): GoalsDao
@@ -151,9 +151,29 @@ abstract class AppDatabase : RoomDatabase() {
                     "CREATE TABLE IF NOT EXISTS `sync_tombstones` (`syncId` TEXT NOT NULL, `kind` TEXT NOT NULL, " +
                         "`at` INTEGER NOT NULL, PRIMARY KEY(`syncId`))"
                 )
+                createSyncTriggers(db, SYNCED_TABLES.take(2))
+            }
+        }
+
+        /** 0.15.x -> 0.16.0: sync of everything else: repeating reminders, habits and their days, goals, projects, schedule, drawer. */
+        val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                for ((table, _) in SYNCED_TABLES.drop(2)) {
+                    db.execSQL("ALTER TABLE `$table` ADD COLUMN `syncId` TEXT")
+                    db.execSQL("ALTER TABLE `$table` ADD COLUMN `updatedAt` INTEGER NOT NULL DEFAULT 0")
+                    db.execSQL("UPDATE `$table` SET `syncId` = lower(hex(randomblob(16))), `updatedAt` = $NOW_MS")
+                    db.execSQL("CREATE INDEX IF NOT EXISTS `index_${table}_syncId` ON `$table` (`syncId`)")
+                }
                 createSyncTriggers(db)
             }
         }
+
+        /** Table -> cloud collection (also the tombstone kind; tasks and lists keep their 0.14 kinds). */
+        val SYNCED_TABLES = listOf(
+            "tasks" to "task", "lists" to "list",
+            "series" to "series", "habits" to "habits", "tracks" to "tracks",
+            "projects" to "projects", "day_blocks" to "blocks", "drawer" to "drawer",
+        )
 
         private const val NOW_MS = "CAST(ROUND((julianday('now') - 2440587.5) * 86400000) AS INTEGER)"
 
@@ -165,8 +185,8 @@ abstract class AppDatabase : RoomDatabase() {
          * Deleting a row leaves a tombstone, so the other devices delete it too.
          * Room does not check triggers, so they are created here for new and upgraded databases alike.
          */
-        fun createSyncTriggers(db: SupportSQLiteDatabase) {
-            for ((table, kind) in listOf("tasks" to "task", "lists" to "list")) {
+        fun createSyncTriggers(db: SupportSQLiteDatabase, tables: List<Pair<String, String>> = SYNCED_TABLES) {
+            for ((table, kind) in tables) {
                 db.execSQL(
                     "CREATE TRIGGER IF NOT EXISTS `${table}_sync_insert` AFTER INSERT ON `$table` " +
                         "WHEN NEW.syncId IS NULL OR NEW.updatedAt = 0 BEGIN " +
@@ -186,11 +206,20 @@ abstract class AppDatabase : RoomDatabase() {
                         "INSERT OR REPLACE INTO `sync_tombstones` (syncId, kind, at) VALUES (OLD.syncId, '$kind', $NOW_MS); END"
                 )
             }
+            if (tables.none { it.first == "habits" }) return
+            // A habit's day has no row id: in the cloud it is "<habit syncId>:<day>". REPLACE (marking again)
+            // does not fire delete triggers, so only a real "unmark" leaves a tombstone.
+            db.execSQL(
+                "CREATE TRIGGER IF NOT EXISTS `habit_logs_sync_delete` AFTER DELETE ON `habit_logs` " +
+                    "WHEN (SELECT syncId FROM habits WHERE id = OLD.habitId) IS NOT NULL BEGIN " +
+                    "INSERT OR REPLACE INTO `sync_tombstones` (syncId, kind, at) VALUES " +
+                    "((SELECT syncId FROM habits WHERE id = OLD.habitId) || ':' || OLD.day, 'habit_logs', $NOW_MS); END"
+            )
         }
 
         fun build(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "mazkirut.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
                 .addCallback(object : Callback() {
                     // New installs (onCreate) and restored backups from before 0.15 (onOpen): triggers are idempotent.
                     override fun onOpen(db: SupportSQLiteDatabase) = createSyncTriggers(db)

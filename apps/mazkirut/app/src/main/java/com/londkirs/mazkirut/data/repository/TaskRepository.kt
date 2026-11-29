@@ -211,6 +211,9 @@ class TaskRepository(private val dao: TaskDao, private val scheduler: ReminderSc
                 title = series.title, note = series.note, listId = series.listId,
                 priority = series.priority, alertType = series.alertType,
                 dueDate = day, dueTime = minute, reminderOn = true, seriesId = series.id,
+                // The same occurrence gets the same id on every phone, so two phones that both line it up
+                // end up with one task, not two.
+                syncId = (series.syncId ?: dao.getSeries(series.id)?.syncId)?.let { "$it@$day:$minute" },
             )
         )
     }

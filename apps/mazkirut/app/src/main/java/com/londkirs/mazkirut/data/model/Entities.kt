@@ -95,7 +95,7 @@ data class ShoppingHistory(
 )
 
 /** A repeating reminder. Each upcoming occurrence is a [Task] with [Task.seriesId] = id. */
-@Entity(tableName = "series")
+@Entity(tableName = "series", indices = [Index("syncId")])
 data class Series(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String,
@@ -121,6 +121,9 @@ data class Series(
     /** Stopped for good: no more occurrences. */
     val stopped: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
+    /** Sync (see Task.syncId). Added in DB version 10. */
+    val syncId: String? = null,
+    @ColumnInfo(defaultValue = "0") val updatedAt: Long = 0,
 )
 
 /** What happened to a task and when (for "התקדמות" statistics). */
