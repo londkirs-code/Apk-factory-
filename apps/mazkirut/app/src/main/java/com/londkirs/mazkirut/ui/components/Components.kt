@@ -16,6 +16,12 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import com.londkirs.mazkirut.data.model.Priority
+import com.londkirs.mazkirut.util.Format
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -160,23 +166,18 @@ fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit, detail: Stri
 }
 
 /** Low / regular / important / urgent, as one row of segmented buttons. */
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PrioritySelector(priority: Int, onChange: (Int) -> Unit) {
-    val options = listOf(
-        com.londkirs.mazkirut.data.model.Priority.LOW,
-        com.londkirs.mazkirut.data.model.Priority.REGULAR,
-        com.londkirs.mazkirut.data.model.Priority.IMPORTANT,
-        com.londkirs.mazkirut.data.model.Priority.URGENT,
-    )
-    androidx.compose.material3.SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+    val options = listOf(Priority.LOW, Priority.REGULAR, Priority.IMPORTANT, Priority.URGENT)
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
         options.forEachIndexed { index, p ->
-            androidx.compose.material3.SegmentedButton(
+            SegmentedButton(
                 selected = priority == p,
                 onClick = { onChange(p) },
-                shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(index, options.size),
+                shape = SegmentedButtonDefaults.itemShape(index, options.size),
                 modifier = Modifier.heightIn(min = 48.dp),
-            ) { Text(com.londkirs.mazkirut.util.Format.priorityName(p)) }
+            ) { Text(Format.priorityName(p)) }
         }
     }
 }
