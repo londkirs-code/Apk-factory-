@@ -56,6 +56,11 @@ class SettingsStore(context: Context) {
                 torchFlash = getBoolean("torch", d.torchFlash),
                 hebrewDates = getBoolean("hebrewDates", d.hebrewDates),
                 placeName = getString("place", d.placeName) ?: d.placeName,
+                tasksGrid = getBoolean("grid", d.tasksGrid),
+                ritualMorning = if (contains("ritualMorning")) intOrNull("ritualMorning")?.takeIf { it >= 0 } else d.ritualMorning,
+                ritualNoon = if (contains("ritualNoon")) intOrNull("ritualNoon")?.takeIf { it >= 0 } else d.ritualNoon,
+                ritualEvening = if (contains("ritualEvening")) intOrNull("ritualEvening")?.takeIf { it >= 0 } else d.ritualEvening,
+                weeklySummary = getBoolean("weekly", d.weeklySummary),
             )
         }
     }
@@ -89,6 +94,11 @@ class SettingsStore(context: Context) {
             putBoolean("torch", n.torchFlash)
             putBoolean("hebrewDates", n.hebrewDates)
             putString("place", n.placeName)
+            putBoolean("grid", n.tasksGrid)
+            putInt("ritualMorning", n.ritualMorning ?: -1)
+            putInt("ritualNoon", n.ritualNoon ?: -1)
+            putInt("ritualEvening", n.ritualEvening ?: -1)
+            putBoolean("weekly", n.weeklySummary)
         }.apply()
         state.value = n
     }

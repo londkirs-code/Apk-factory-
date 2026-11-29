@@ -75,6 +75,8 @@ class TaskRowCallbacks(
     val onToggleDone: (Task, Boolean) -> Unit,
     val onOpen: (Task) -> Unit,
     val onActions: (Task) -> Unit,
+    /** Saves the number picked for a one-tap call/message. */
+    val onSaveTarget: (Task, String) -> Unit = { _, _ -> },
 )
 
 fun LazyListScope.taskItems(
@@ -92,6 +94,7 @@ fun LazyListScope.taskItems(
             onToggleDone = { callbacks.onToggleDone(task, it) },
             onOpen = { callbacks.onOpen(task) },
             onActions = { callbacks.onActions(task) },
+            onSaveTarget = callbacks.onSaveTarget,
             modifier = Modifier.padding(vertical = 4.dp),
         )
     }
@@ -108,6 +111,7 @@ class HomeExtras(
     val onOpenSchedule: () -> Unit,
     val onAdd: () -> Unit,
     val onFollowUp: (Task, FollowUpAnswer) -> Unit,
+    val onRitual: (com.londkirs.mazkirut.alarm.Ritual) -> Unit = {},
 )
 
 enum class FollowUpAnswer { DONE, NOT_YET, IRRELEVANT }
@@ -256,6 +260,11 @@ private fun Header(now: LocalDateTime, today: java.time.LocalDate, extras: HomeE
                 Text("אין משימות דחופות", style = MaterialTheme.typography.headlineSmall)
                 Text("זה זמן טוב לפרוק מחשבות, או לתכנן משהו קטן.", style = MaterialTheme.typography.bodyLarge)
             }
+            val evening = now.hour >= 17
+            TextButton(
+                onClick = { extras.onRitual(if (evening) com.londkirs.mazkirut.alarm.Ritual.EVENING else com.londkirs.mazkirut.alarm.Ritual.MORNING) },
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(if (evening) "סגירת היום" else "לסדר את היום") }
         }
     }
 }
@@ -346,6 +355,7 @@ private fun ListCard(title: String, tasks: List<Task>, now: LocalDateTime, callb
                     onToggleDone = { callbacks.onToggleDone(t, it) },
                     onOpen = { callbacks.onOpen(t) },
                     onActions = { callbacks.onActions(t) },
+                    onSaveTarget = callbacks.onSaveTarget,
                 )
             }
         }

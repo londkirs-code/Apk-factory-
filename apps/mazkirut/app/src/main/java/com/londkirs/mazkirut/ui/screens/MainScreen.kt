@@ -117,6 +117,7 @@ fun MainScreen(vm: MainViewModel) {
     val tracks by vm.tracks.collectAsStateWithLifecycle()
     val habitLogs by vm.habitLogs.collectAsStateWithLifecycle()
     val blocks by vm.blocks.collectAsStateWithLifecycle()
+    val ritual by vm.ritual.collectAsStateWithLifecycle()
     var goalsRoom by rememberSaveable { mutableStateOf<GoalsRoom?>(null) }
     androidx.compose.runtime.SideEffect { Format.showHebrewForFarDates = settings.hebrewDates }
 
@@ -205,6 +206,7 @@ fun MainScreen(vm: MainViewModel) {
         },
         onOpen = { editing = it },
         onActions = { actionsFor = it },
+        onSaveTarget = { t, number -> vm.saveActionTarget(t, number) },
     )
 
     BackHandler(enabled = editing == null && inDetail) { openList = null }
@@ -213,7 +215,21 @@ fun MainScreen(vm: MainViewModel) {
 
     val currentSeries = editingSeries
     val current = editing
-    if (currentSeries != null) {
+    val currentRitual = ritual
+    if (currentRitual != null) {
+        RitualScreen(
+            ritual = currentRitual, tasks = tasks, habits = habits, habitLogs = habitLogs, now = now,
+            onChoice = { t, c ->
+                when (c) {
+                    RitualChoice.KEEP -> Unit
+                    RitualChoice.LESS -> vm.lessUrgent(t)
+                    RitualChoice.TOMORROW -> vm.snoozeTomorrow(t)
+                    RitualChoice.DROP -> vm.dismiss(t)
+                }
+            },
+            onClose = { vm.closeRitual() },
+        )
+    } else if (currentSeries != null) {
         SeriesEditorScreen(
             initial = currentSeries,
             onSave = { s ->
@@ -352,6 +368,7 @@ fun MainScreen(vm: MainViewModel) {
                         onOpenHabits = { tabIndex = Tab.GOALS.ordinal; goalsRoom = GoalsRoom.HABITS },
                         onOpenSchedule = { tabIndex = Tab.GOALS.ordinal; goalsRoom = GoalsRoom.SCHEDULE },
                         onAdd = { focusQuickAdd++ },
+                        onRitual = { vm.openRitual(it) },
                         onFollowUp = { t, answer ->
                             when (answer) {
                                 FollowUpAnswer.DONE -> callbacks.onToggleDone(t, true)
@@ -435,6 +452,7 @@ fun MainScreen(vm: MainViewModel) {
                             toast("כל הכבוד! מה שקניתם יופיע בהצעות לפעם הבאה")
                         },
                         contentPadding = padding,
+                        grid = settings.tasksGrid,
                     )
                 }
                 Tab.TOGETHER -> TogetherScreen(padding)

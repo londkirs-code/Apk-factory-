@@ -86,6 +86,9 @@ fun TaskEditor(
     var title by rememberSaveable { mutableStateOf(initial.title) }
     var note by rememberSaveable { mutableStateOf(initial.note) }
     var quantity by rememberSaveable { mutableStateOf(initial.quantity) }
+    var emoji by rememberSaveable { mutableStateOf(initial.emoji) }
+    var imagePath by rememberSaveable { mutableStateOf(initial.imagePath) }
+    var actionTarget by rememberSaveable { mutableStateOf(initial.actionTarget.orEmpty()) }
     var listId by rememberSaveable { mutableStateOf(initial.listId) }
     var priority by rememberSaveable { mutableStateOf(initial.priority) }
     var dueDate by rememberSaveable { mutableStateOf(initial.dueDate) }
@@ -110,6 +113,7 @@ fun TaskEditor(
         onSave(
             initial.copy(
                 title = title, note = note, listId = listId, priority = priority, quantity = quantity.trim(),
+                emoji = emoji.trim(), imagePath = imagePath, actionTarget = actionTarget.trim().ifEmpty { null },
                 dueDate = dueDate, dueTime = dueTime,
                 reminderOn = reminderOn && dueDate != null && dueTime != null,
                 remindBeforeMin = before, alertType = alert.name,
@@ -149,6 +153,39 @@ fun TaskEditor(
                     .fillMaxWidth()
                     .focusRequester(focus),
             )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = emoji,
+                    onValueChange = { emoji = it.take(4) },
+                    label = { Text("סמל") },
+                    placeholder = { Text(com.londkirs.mazkirut.util.TaskEmoji.guess(title).ifEmpty { "🙂" }) },
+                    singleLine = true,
+                    modifier = Modifier.width(96.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    "ריק = סמל אוטומטי לפי המילים",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            val action = com.londkirs.mazkirut.util.TaskActions.detect(title)
+            if (action != null && action.kind in setOf(
+                    com.londkirs.mazkirut.util.ActionKind.CALL, com.londkirs.mazkirut.util.ActionKind.SMS, com.londkirs.mazkirut.util.ActionKind.WHATSAPP,
+                )
+            ) {
+                OutlinedTextField(
+                    value = actionTarget,
+                    onValueChange = { actionTarget = it },
+                    label = { Text("מספר טלפון של ${action.target}") },
+                    placeholder = { Text("ריק = בחירה מאנשי הקשר בלחיצה הראשונה") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Phone),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            com.londkirs.mazkirut.ui.components.TaskImageEditor(imagePath) { imagePath = it }
+
             val isShopping = lists.firstOrNull { it.id == listId }?.listKind == ListKind.SHOPPING
             if (isShopping || quantity.isNotBlank()) {
                 OutlinedTextField(

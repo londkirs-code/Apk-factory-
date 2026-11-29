@@ -170,6 +170,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _openTask = MutableStateFlow<Long?>(null)
     val openTask: StateFlow<Long?> = _openTask.asStateFlow()
     fun requestOpenTask(id: Long) { _openTask.value = id }
+
+    private val _ritual = MutableStateFlow<com.londkirs.mazkirut.alarm.Ritual?>(null)
+    val ritual: StateFlow<com.londkirs.mazkirut.alarm.Ritual?> = _ritual.asStateFlow()
+    fun openRitual(r: com.londkirs.mazkirut.alarm.Ritual) { _ritual.value = r }
+    fun closeRitual() { _ritual.value = null }
+
+    /** "פחות דחוף": one step down in importance. */
+    fun lessUrgent(task: Task) = save(task.copy(priority = (task.priority - 1).coerceAtLeast(com.londkirs.mazkirut.data.model.Priority.LOW)))
+
+    fun saveActionTarget(task: Task, number: String) = viewModelScope.launch {
+        repo.getTask(task.id)?.let { repo.save(it.copy(actionTarget = number)) }
+    }
+
+    private fun scheduleRituals() =
+        com.londkirs.mazkirut.alarm.RitualScheduler(getApplication()).scheduleAll(settings.value)
     fun openTaskHandled() { _openTask.value = null }
 
     val series: StateFlow<List<Series>> = repo.series.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -189,9 +204,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun stopSeries(series: Series) = viewModelScope.launch { repo.stopSeries(series.id) }
     fun deleteSeries(series: Series) = viewModelScope.launch { repo.deleteSeries(series.id) }
 
-    fun updateSettings(transform: (AppSettings) -> AppSettings) = settingsStore.update(transform)
+    fun updateSettings(transform: (AppSettings) -> AppSettings) {
+        settingsStore.update(transform)
+        scheduleRituals()
+    }
 
-    fun rescheduleAll() = viewModelScope.launch { repo.rescheduleAll(); goals.rescheduleAll() }
+    fun rescheduleAll() = viewModelScope.launch { repo.rescheduleAll(); goals.rescheduleAll(); scheduleRituals() }
 
     /** Shows a sample notification of the chosen type right away. Returns false if notifications are blocked. */
     fun sendTestNotification(type: AlertType): Boolean {

@@ -22,6 +22,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.londkirs.mazkirut.data.model.Task
 import com.londkirs.mazkirut.util.Format
+import com.londkirs.mazkirut.util.TaskEmoji
 import com.londkirs.mazkirut.util.TaskTime
 import java.time.LocalDateTime
 
@@ -35,6 +36,7 @@ fun ChecklistRow(
     onOpen: () -> Unit,
     onActions: () -> Unit,
     modifier: Modifier = Modifier,
+    onSaveTarget: (Task, String) -> Unit = { _, _ -> },
 ) {
     val colors = MaterialTheme.colorScheme
     Row(
@@ -60,8 +62,9 @@ fun ChecklistRow(
             },
         )
         Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
+            val emoji = task.emoji.ifEmpty { if (task.quantity.isEmpty()) TaskEmoji.guess(task.title) else "" }
             Text(
-                task.title,
+                listOf(emoji, task.title, if (task.imagePath != null) "📷" else "").filter { it.isNotEmpty() }.joinToString(" "),
                 style = MaterialTheme.typography.bodyLarge,
                 color = if (task.done) colors.onSurfaceVariant else colors.onSurface,
                 textDecoration = if (task.done) TextDecoration.LineThrough else null,
@@ -78,6 +81,7 @@ fun ChecklistRow(
             if (task.note.isNotBlank()) {
                 Text(task.note, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, maxLines = 1)
             }
+            if (!task.done) TaskActionChip(task, onSaveTarget)
         }
         if (task.quantity.isNotBlank()) {
             Surface(

@@ -1,10 +1,12 @@
 package com.londkirs.mazkirut.ui.screens
 
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -56,6 +58,7 @@ fun ListDetailScreen(
     onClearDone: () -> Unit,
     onFinishShopping: () -> Unit,
     contentPadding: PaddingValues,
+    grid: Boolean = false,
 ) {
     val shopping = kind == ListKind.SHOPPING
     val open = items.filter { !it.done }
@@ -111,6 +114,14 @@ fun ListDetailScreen(
                     item(key = "h-${category.id}") { SectionHeader("${category.title} · ${group.size}") }
                     rows(group.sortedBy { it.createdAt }, now, callbacks)
                 }
+        } else if (grid) {
+            // Two small tiles per row.
+            items(open.sortedWith(taskOrder).chunked(2), key = { row -> "g-" + row.joinToString("-") { it.id.toString() } }) { row ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { t -> GridTile(t, now, callbacks, Modifier.weight(1f)) }
+                    if (row.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
         } else {
             rows(open.sortedWith(taskOrder), now, callbacks)
         }
@@ -149,7 +160,32 @@ private fun androidx.compose.foundation.lazy.LazyListScope.rows(
             onToggleDone = { callbacks.onToggleDone(task, it) },
             onOpen = { callbacks.onOpen(task) },
             onActions = { callbacks.onActions(task) },
+            onSaveTarget = callbacks.onSaveTarget,
             modifier = Modifier.animateItem(),
         )
+    }
+}
+
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun GridTile(task: Task, now: LocalDateTime, callbacks: TaskRowCallbacks, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    androidx.compose.material3.Card(
+        modifier = modifier
+            .heightIn(min = 96.dp)
+            .combinedClickable(
+                onClick = { callbacks.onOpen(task) }, onClickLabel = "פרטים",
+                onLongClick = { callbacks.onActions(task) }, onLongClickLabel = "פעולות",
+            ),
+        colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = colors.surfaceContainerLowest),
+        border = androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant),
+    ) {
+        Column(Modifier.padding(10.dp)) {
+            val emoji = task.emoji.ifEmpty { com.londkirs.mazkirut.util.TaskEmoji.guess(task.title) }
+            Text(listOf(emoji, task.title).filter { it.isNotEmpty() }.joinToString(" "), style = MaterialTheme.typography.bodyLarge, maxLines = 3)
+            val due = com.londkirs.mazkirut.util.Format.dueLabel(task, now.toLocalDate())
+            if (due.isNotEmpty()) Text(due, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            androidx.compose.material3.TextButton(onClick = { callbacks.onToggleDone(task, true) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("בוצע") }
+        }
     }
 }

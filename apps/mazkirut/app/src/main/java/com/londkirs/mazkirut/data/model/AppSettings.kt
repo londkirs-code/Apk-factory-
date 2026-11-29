@@ -52,4 +52,12 @@ data class AppSettings(
     val hebrewDates: Boolean = true,
     /** City for sunset and the times of the day (a name from Places). */
     val placeName: String = "ירושלים",
+    /** Lists shown as tiles instead of rows. */
+    val tasksGrid: Boolean = false,
+    /** Short daily check-ins ("טקסים"); minute of the day, null = off. */
+    val ritualMorning: Int? = 8 * 60,
+    val ritualNoon: Int? = null,
+    val ritualEvening: Int? = 21 * 60,
+    /** Friday summary of the week. */
+    val weeklySummary: Boolean = true,
 )

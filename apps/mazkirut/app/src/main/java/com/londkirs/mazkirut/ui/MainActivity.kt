@@ -52,10 +52,19 @@ class MainActivity : ComponentActivity() {
     private fun handleIntent(intent: Intent?) {
         val id = intent?.getLongExtra(EXTRA_OPEN_TASK, -1L) ?: -1L
         if (id > 0) vm.requestOpenTask(id)
+        intent?.getStringExtra(EXTRA_RITUAL)?.let { name ->
+            com.londkirs.mazkirut.alarm.Ritual.entries.firstOrNull { it.name == name }?.let { vm.openRitual(it) }
+        }
     }
 
     companion object {
         private const val EXTRA_OPEN_TASK = "openTask"
+        private const val EXTRA_RITUAL = "ritual"
+
+        fun openRitual(context: Context, ritual: com.londkirs.mazkirut.alarm.Ritual): Intent =
+            Intent(context, MainActivity::class.java)
+                .putExtra(EXTRA_RITUAL, ritual.name)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
 
         /** Opens the app straight into the details of one task. */
         fun openTask(context: Context, taskId: Long): Intent =

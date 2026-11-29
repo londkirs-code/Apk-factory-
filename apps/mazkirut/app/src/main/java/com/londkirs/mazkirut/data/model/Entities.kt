@@ -60,6 +60,8 @@ data class Task(
     @ColumnInfo(defaultValue = "") val emoji: String = "",
     /** Photo attached to the task (app-private file). Added in DB version 3. */
     val imagePath: String? = null,
+    /** Phone number (or other target) remembered for the one-tap action. Added in DB version 5. */
+    val actionTarget: String? = null,
 )
 
 @Entity(tableName = "lists")

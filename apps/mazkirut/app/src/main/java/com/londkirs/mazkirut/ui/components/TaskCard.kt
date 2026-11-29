@@ -4,6 +4,7 @@ import com.londkirs.mazkirut.data.model.AlertType
 import com.londkirs.mazkirut.data.model.Priority
 import com.londkirs.mazkirut.data.model.Task
 import com.londkirs.mazkirut.util.Format
+import com.londkirs.mazkirut.util.TaskEmoji
 import com.londkirs.mazkirut.util.TaskTime
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -64,6 +65,7 @@ fun TaskCard(
     onOpen: () -> Unit,
     onActions: () -> Unit,
     modifier: Modifier = Modifier,
+    onSaveTarget: (Task, String) -> Unit = { _, _ -> },
 ) {
     val overdue = TaskTime.isOverdue(task, now)
     val colors = MaterialTheme.colorScheme
@@ -99,8 +101,9 @@ fun TaskCard(
                     .padding(vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
+                val emoji = task.emoji.ifEmpty { TaskEmoji.guess(task.title) }
                 Text(
-                    text = task.title,
+                    text = listOf(emoji, task.title, if (task.imagePath != null) "📷" else "").filter { it.isNotEmpty() }.joinToString(" "),
                     style = MaterialTheme.typography.bodyLarge,
                     color = if (task.done) colors.onSurfaceVariant else colors.onSurface,
                     textDecoration = if (task.done) TextDecoration.LineThrough else null,
@@ -139,6 +142,7 @@ fun TaskCard(
                         if (listName != null) MetaText(listName, colors.onSurfaceVariant)
                     }
                 }
+                if (!task.done) TaskActionChip(task, onSaveTarget)
             }
             IconButton(onClick = onActions) {
                 Icon(Icons.Outlined.MoreVert, contentDescription = "פעולות נוספות: ${task.title}")

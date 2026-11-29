@@ -37,6 +37,7 @@ import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.WbTwilight
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -94,6 +95,7 @@ private enum class Section(val title: String, val subtitle: String, val icon: Im
     REMINDERS("תזכורות", "\"ביצעת כבר?\", צלצול חוזר, סוף היום", Icons.Outlined.Notifications),
     SOUND("צליל ורטט", "צליל, רטט, עוצמה, הבהוב", Icons.AutoMirrored.Outlined.VolumeUp),
     QUIET("שעות שקט", "שעות בלי צליל", Icons.Outlined.Bedtime),
+    RITUALS("טקסים וסיכום שבועי", "דקה של סידור בבוקר, בצהריים ובערב", Icons.Outlined.WbTwilight),
     DEVICE("הרשאות הטלפון", "מה מופעל ומה חסר", Icons.Outlined.PhoneAndroid),
     LISTS("רשימות", "צ'קליסטים וקניות", Icons.AutoMirrored.Outlined.ListAlt),
     ABOUT("אודות", "גרסה ומה בקרוב", Icons.Outlined.Info),
@@ -142,6 +144,7 @@ fun SettingsScreen(
                 Section.REMINDERS -> RemindersSection(settings, onUpdate, onTestNotification)
                 Section.SOUND -> SoundSection(settings, onUpdate)
                 Section.QUIET -> QuietSection(settings, onUpdate)
+                Section.RITUALS -> RitualsSection(settings, onUpdate)
                 Section.DEVICE -> DeviceSection(onFixPermission)
                 Section.ABOUT -> AboutSection()
                 Section.LISTS -> Unit
@@ -163,6 +166,7 @@ private fun ColumnScope.LookSection(settings: AppSettings, onUpdate: ((AppSettin
         }
     }
     Hint("גודל הטקסט נקבע לפי הגדרת הגופן בטלפון.")
+    SwitchRow("רשימות בתצוגת ריבועים", settings.tasksGrid) { on -> onUpdate { it.copy(tasksGrid = on) } }
     SectionHeader("תאריך עברי")
     SwitchRow("להציג גם את התאריך העברי", settings.hebrewDates) { on -> onUpdate { it.copy(hebrewDates = on) } }
     Hint("בראש מסך הבית, וליד מועדים רחוקים משבוע. אחרי השקיעה הוא עובר ליום הבא.")
@@ -324,6 +328,25 @@ private fun ColumnScope.QuietSection(settings: AppSettings, onUpdate: ((AppSetti
     if (settings.quietEnabled) {
         TimeRange(settings.quietStart, settings.quietEnd) { from, to -> onUpdate { it.copy(quietStart = from, quietEnd = to) } }
     }
+}
+
+@Composable
+private fun ColumnScope.RitualsSection(settings: AppSettings, onUpdate: ((AppSettings) -> AppSettings) -> Unit) {
+    Hint("ישיבת עבודה קצרה עם עצמך: מה יש היום, ומה להשאיר, לדחות או לוותר. מגיעה כהתראה שקטה.")
+    RitualRow("טקס בוקר", settings.ritualMorning, 8 * 60) { m -> onUpdate { it.copy(ritualMorning = m) } }
+    RitualRow("טקס צהריים", settings.ritualNoon, 13 * 60) { m -> onUpdate { it.copy(ritualNoon = m) } }
+    RitualRow("טקס ערב", settings.ritualEvening, 21 * 60) { m -> onUpdate { it.copy(ritualEvening = m) } }
+    SwitchRow("סיכום שבועי ביום שישי ב־12:00", settings.weeklySummary) { on -> onUpdate { it.copy(weeklySummary = on) } }
+}
+
+@Composable
+private fun RitualRow(label: String, minute: Int?, default: Int, onChange: (Int?) -> Unit) {
+    var pick by remember { mutableStateOf(false) }
+    SwitchRow(label + (minute?.let { " · ${Format.time(it)}" } ?: ""), minute != null) { on -> onChange(if (on) default else null) }
+    if (minute != null) {
+        TextButton(onClick = { pick = true }, modifier = Modifier.heightIn(min = 48.dp)) { Text("לשנות שעה") }
+    }
+    if (pick) TimePickDialog(label, minute ?: default, { onChange(it); pick = false }, { pick = false })
 }
 
 @Composable
