@@ -135,6 +135,15 @@ class Adb:
         raise StepError("uiautomator dump failed 6 times: " + " | ".join(dict.fromkeys(errors)))
 
     def foreground_package(self) -> str:
+        """Package of the resumed (top) activity. Window focus ("mCurrentFocus") is not used first:
+        during transitions, popups and dialogs it briefly points at the launcher or at no app."""
+        out = self.shell("dumpsys activity activities", check=False)
+        for pat in (r"topResumedActivity=ActivityRecord\{\S+ u\d+ ([\w.]+)/",
+                    r"mResumedActivity: ActivityRecord\{\S+ u\d+ ([\w.]+)/",
+                    r"ResumedActivity.*?\s([\w.]+)/"):
+            m = re.search(pat, out)
+            if m:
+                return m.group(1)
         out = self.shell("dumpsys window", check=False)
         for key in ("mCurrentFocus", "mFocusedApp"):
             for line in out.splitlines():
@@ -356,10 +365,19 @@ class Runner:
 
     def handle_interruptions(self, nodes: list[Node] | None = None) -> bool:
         """Tap a known interruption (permission dialog, consent screen, ...) if one is visible."""
-        if not self.dismissers:
-            return False
         if nodes is None:
             nodes = self.nodes()
+        # The notification shade / quick settings pulled down over the app (e.g. by a swipe that
+        # started near the top edge): close it instead of failing the step.
+        pkgs = {n.package for n in nodes}
+        if nodes and self.package not in pkgs and "com.android.systemui" in pkgs and len(pkgs) <= 2 \
+                and self.dismissed.get("notification shade", 0) < 10:
+            self.dismissed["notification shade"] = self.dismissed.get("notification shade", 0) + 1
+            self.adb.shell("cmd statusbar collapse", check=False)
+            self.settle(0.8)
+            return True
+        if not self.dismissers:
+            return False
         for sel in self.dismissers:
             hit = next((n for n in nodes if matches(n, {k: v for k, v in sel.items() if k != "note"})), None)
             if hit is None:
@@ -671,9 +689,18 @@ class Runner:
             if self.find(s):
                 raise StepError(f"unexpectedly visible: {describe_selector(s)}")
         elif action == "assert_foreground":
-            fg = self.adb.foreground_package()
-            if fg != self.package:
-                raise StepError(f"foreground app is {fg or 'unknown'}, expected {self.package}")
+            # Poll briefly: right after a tap/back the activity stack can still be switching, and a
+            # permission dialog may be in front (it is dismissed like in wait_for).
+            deadline = time.time() + float(s.get("timeout", 5))
+            while True:
+                fg = self.adb.foreground_package()
+                if fg == self.package:
+                    break
+                if fg and "permissioncontroller" in fg or fg in ("android", "com.android.systemui"):
+                    self.handle_interruptions()
+                if time.time() >= deadline:
+                    raise StepError(f"foreground app is {fg or 'unknown'}, expected {self.package}")
+                time.sleep(0.8)
         elif action == "dump":
             name = self.slug(str(s.get("name", "ui")))
             (self.ui / f"{name}.xml").write_text(self.adb.ui_xml(), encoding="utf-8")

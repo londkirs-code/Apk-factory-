@@ -254,7 +254,7 @@ jobs:
           path: |
             ~/.android/avd/*
             ~/.android/adb*
-          key: avd-v1-api${{ steps.resolve.outputs.api }}-google_apis-x86_64
+          key: avd-v2-api${{ steps.resolve.outputs.api }}-google_apis-x86_64
 
       - name: Create emulator snapshot (first run per API level only)
         if: steps.resolve.outputs.skip != 'true' && steps.avd-cache.outputs.cache-hit != 'true'
@@ -265,7 +265,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           force-avd-creation: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated -camera-front none
           disable-animations: false
           script: echo "Emulator snapshot generated."
 
@@ -287,7 +287,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           force-avd-creation: false
-          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated -camera-front none
           disable-animations: true
           script: bash tools/ui-testing/run-ci.sh
 

@@ -203,7 +203,42 @@ class FlakyDumpAdb(FakeAdb):
         return super().shell_out(cmd)
 
 
+class TransitionAdb(FakeAdb):
+    """Window focus says launcher (a transition), the activity stack says our app."""
+    def __init__(self, shade=False):
+        super().__init__()
+        self.shade = shade
+        self.collapsed = 0
+
+    def shell_out(self, cmd):
+        if cmd == "dumpsys activity activities":
+            return f"  topResumedActivity=ActivityRecord{{1a2b u0 {PKG}/.MainActivity t12}}"
+        if cmd == "dumpsys window":
+            return "  mCurrentFocus=Window{abc u0 com.google.android.apps.nexuslauncher/.Launcher}"
+        if cmd.startswith("cat /sdcard/apkf-ui.xml") and self.shade:
+            return ('<?xml version="1.0"?><hierarchy><node class="android.widget.FrameLayout" package="com.android.systemui" '
+                    'text="Bluetooth" resource-id="" content-desc="" clickable="true" enabled="true" bounds="[0,0][1080,900]"/></hierarchy>')
+        if cmd == "cmd statusbar collapse":
+            self.collapsed += 1
+            self.shade = False
+            return ""
+        return super().shell_out(cmd)
+
+
 class RootFixTests(unittest.TestCase):
+    def test_foreground_uses_resumed_activity_not_window_focus(self):
+        adb = TransitionAdb()
+        self.assertEqual(adb.foreground_package(), PKG)
+
+    def test_notification_shade_is_collapsed(self):
+        adb = TransitionAdb(shade=True)
+        r = d.Runner(adb, Path(tempfile.mkdtemp()), PKG, "demo", "scenario")
+        r.collect_device_info()
+        r.settle = lambda *_: None
+        res = r.run_step(1, {"action": "tap", "text": "Settings", "timeout": 3})
+        self.assertEqual(res.status, "passed", res.error)
+        self.assertEqual(adb.collapsed, 1)
+
     def test_stale_uiautomator_is_killed_and_dump_recovers(self):
         adb = FlakyDumpAdb()
         orig = d.time.sleep
