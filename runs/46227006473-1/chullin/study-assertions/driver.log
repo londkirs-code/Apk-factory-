@@ -1,0 +1,23 @@
+[ok] 01 launch clear_data=True
+[ok] 02 wait_for text='חולין'
+[ok] 03 assert_text text='הכל שוחטין'
+[ok] 04 scroll_to text='הבא'
+[ok] 05 assert_text text='הבא'
+[ok] 06 screenshot name='study-start'
+[ok] 07 scroll_to text="מתני' הכל שוחטין"
+[ok] 08 tap text="מתני' הכל שוחטין"
+[ok] 09 wait seconds=1
+[ok] 10 assert_text text='נלמדו 1 מתוך 6'
+[ok] 11 tap text="מתני' הכל שוחטין"
+[ok] 12 wait seconds=1
+[ok] 13 assert_text text='נלמדו 0 מתוך 6'
+[ok] 14 swipe direction='down'
+[ok] 15 swipe direction='down'
+[ok] 16 swipe direction='down'
+[ok] 17 wait seconds=2
+[ok] 18 tap text='⚙'
+[FAIL] 19 wait_for text='ערכת נושא' element not found within 10s (also searched by scrolling): text='ערכת נושא' | on screen: חולין; חולין • עמוד יומי; ⚙; דף ב ע"א; פרק א' - הכל שוחטין; תאריך עברי: י״ט בכסלו תשפ״ז; טרם הושלם; גמרא; רש"י; תוספות; נלמדו 6 מתוך 6 (יעד: 3); 50% ראשונות
+First failure: step 19 wait_for text='ערכת נושא' — element not found within 10s (also searched by scrolling): text='ערכת נושא' | on screen: חולין; חולין • עמוד יומי; ⚙; דף ב ע"א; פרק א' - הכל שוחטין; תאריך עברי: י״ט בכסלו תשפ״ז; טרם הושלם; גמרא; רש"י; תוספות; נלמדו 6 מתוך 6 (יעד: 3); 50% ראשונות
+3 later steps were not run because of the failure.
+
+Result: FAILED — 22 steps, 2 screenshots, 0 crashes

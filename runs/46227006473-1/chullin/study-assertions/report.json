@@ -2,20 +2,18 @@
   "app": "chullin",
   "package": "com.londkirs.chullin",
   "mode": "scenario",
-  "passed": true,
+  "passed": false,
   "device": {
     "model": "sdk_gphone64_x86_64",
     "sdk": "33",
     "release": "13",
     "abi": "x86_64",
-    "locale": "he-IL",
+    "locale": "",
     "screen": "1080x2400"
   },
-  "duration_seconds": 70.4,
+  "duration_seconds": 90.3,
   "crashes": [],
-  "warnings": [
-    "UI dump for 002-dark-theme.png failed: uiautomator dump failed: "
-  ],
+  "warnings": [],
   "screens": [],
   "steps": [
     {
@@ -23,7 +21,7 @@
       "action": "launch",
       "detail": "clear_data=True",
       "status": "passed",
-      "seconds": 4.33,
+      "seconds": 8.53,
       "error": "",
       "screenshot": ""
     },
@@ -32,7 +30,7 @@
       "action": "wait_for",
       "detail": "text='חולין'",
       "status": "passed",
-      "seconds": 2.62,
+      "seconds": 2.64,
       "error": "",
       "screenshot": ""
     },
@@ -41,7 +39,7 @@
       "action": "assert_text",
       "detail": "text='הכל שוחטין'",
       "status": "passed",
-      "seconds": 2.48,
+      "seconds": 2.77,
       "error": "",
       "screenshot": ""
     },
@@ -50,7 +48,7 @@
       "action": "scroll_to",
       "detail": "text='הבא'",
       "status": "passed",
-      "seconds": 6.52,
+      "seconds": 13.98,
       "error": "",
       "screenshot": ""
     },
@@ -59,7 +57,7 @@
       "action": "assert_text",
       "detail": "text='הבא'",
       "status": "passed",
-      "seconds": 2.54,
+      "seconds": 2.35,
       "error": "",
       "screenshot": ""
     },
@@ -68,7 +66,7 @@
       "action": "screenshot",
       "detail": "name='study-start'",
       "status": "passed",
-      "seconds": 2.56,
+      "seconds": 3.3,
       "error": "",
       "screenshot": "screenshots/001-study-start.png"
     },
@@ -77,7 +75,7 @@
       "action": "scroll_to",
       "detail": "text=\"מתני' הכל שוחטין\"",
       "status": "passed",
-      "seconds": 2.3,
+      "seconds": 3.27,
       "error": "",
       "screenshot": ""
     },
@@ -86,7 +84,7 @@
       "action": "tap",
       "detail": "text=\"מתני' הכל שוחטין\"",
       "status": "passed",
-      "seconds": 3.52,
+      "seconds": 3.58,
       "error": "",
       "screenshot": ""
     },
@@ -95,7 +93,7 @@
       "action": "wait",
       "detail": "seconds=1",
       "status": "passed",
-      "seconds": 1.09,
+      "seconds": 1.14,
       "error": "",
       "screenshot": ""
     },
@@ -104,7 +102,7 @@
       "action": "assert_text",
       "detail": "text='נלמדו 1 מתוך 6'",
       "status": "passed",
-      "seconds": 2.51,
+      "seconds": 3.15,
       "error": "",
       "screenshot": ""
     },
@@ -113,7 +111,7 @@
       "action": "tap",
       "detail": "text=\"מתני' הכל שוחטין\"",
       "status": "passed",
-      "seconds": 3.32,
+      "seconds": 4.06,
       "error": "",
       "screenshot": ""
     },
@@ -122,7 +120,7 @@
       "action": "wait",
       "detail": "seconds=1",
       "status": "passed",
-      "seconds": 1.08,
+      "seconds": 1.18,
       "error": "",
       "screenshot": ""
     },
@@ -131,7 +129,7 @@
       "action": "assert_text",
       "detail": "text='נלמדו 0 מתוך 6'",
       "status": "passed",
-      "seconds": 2.73,
+      "seconds": 2.78,
       "error": "",
       "screenshot": ""
     },
@@ -140,7 +138,7 @@
       "action": "swipe",
       "detail": "direction='down'",
       "status": "passed",
-      "seconds": 1.44,
+      "seconds": 1.42,
       "error": "",
       "screenshot": ""
     },
@@ -149,7 +147,7 @@
       "action": "swipe",
       "detail": "direction='down'",
       "status": "passed",
-      "seconds": 1.34,
+      "seconds": 1.39,
       "error": "",
       "screenshot": ""
     },
@@ -158,7 +156,7 @@
       "action": "swipe",
       "detail": "direction='down'",
       "status": "passed",
-      "seconds": 1.59,
+      "seconds": 1.58,
       "error": "",
       "screenshot": ""
     },
@@ -167,7 +165,7 @@
       "action": "wait",
       "detail": "seconds=2",
       "status": "passed",
-      "seconds": 2.1,
+      "seconds": 2.17,
       "error": "",
       "screenshot": ""
     },
@@ -176,7 +174,7 @@
       "action": "tap",
       "detail": "text='⚙'",
       "status": "passed",
-      "seconds": 3.66,
+      "seconds": 3.34,
       "error": "",
       "screenshot": ""
     },
@@ -184,41 +182,41 @@
       "index": 19,
       "action": "wait_for",
       "detail": "text='ערכת נושא'",
-      "status": "passed",
-      "seconds": 2.42,
-      "error": "",
-      "screenshot": ""
+      "status": "failed",
+      "seconds": 21.87,
+      "error": "element not found within 10s (also searched by scrolling): text='ערכת נושא' | on screen: חולין; חולין • עמוד יומי; ⚙; דף ב ע\"א; פרק א' - הכל שוחטין; תאריך עברי: י״ט בכסלו תשפ״ז; טרם הושלם; גמרא; רש\"י; תוספות; נלמדו 6 מתוך 6 (יעד: 3); 50% ראשונות",
+      "screenshot": "screenshots/002-step19-wait_for-FAILED.png"
     },
     {
       "index": 20,
       "action": "tap",
       "detail": "text='כהה'",
-      "status": "passed",
-      "seconds": 3.36,
-      "error": "",
+      "status": "blocked",
+      "seconds": 0,
+      "error": "not run: step 19 failed",
       "screenshot": ""
     },
     {
       "index": 21,
       "action": "wait",
       "detail": "seconds=2",
-      "status": "passed",
-      "seconds": 2.18,
-      "error": "",
+      "status": "blocked",
+      "seconds": 0,
+      "error": "not run: step 19 failed",
       "screenshot": ""
     },
     {
       "index": 22,
       "action": "screenshot",
       "detail": "name='dark-theme'",
-      "status": "passed",
-      "seconds": 13.06,
-      "error": "",
-      "screenshot": "screenshots/002-dark-theme.png"
+      "status": "blocked",
+      "seconds": 0,
+      "error": "not run: step 19 failed",
+      "screenshot": ""
     }
   ],
   "screenshots": [
     "001-study-start.png",
-    "002-dark-theme.png"
+    "002-step19-wait_for-FAILED.png"
   ]
 }
