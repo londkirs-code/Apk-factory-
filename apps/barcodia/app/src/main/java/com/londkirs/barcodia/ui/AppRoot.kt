@@ -132,6 +132,7 @@ fun AppRoot(vm: AppViewModel) {
                             is Overlay.Display -> DisplayScreen(vm, o.item)
                             is Overlay.Onboarding -> OnboardingScreen(vm)
                             is Overlay.About -> AboutScreen(vm)
+                            is Overlay.Keys -> com.londkirs.barcodia.ui.keys.KeysScreen(vm)
                         }
                         SnackbarHost(snackbar, Modifier.align(androidx.compose.ui.Alignment.BottomCenter).padding(bottom = 90.dp))
                     }

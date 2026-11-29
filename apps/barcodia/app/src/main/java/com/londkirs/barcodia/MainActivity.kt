@@ -47,6 +47,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Keypad phones: digits, *, #, soft keys, call and camera keys (see ui/keys/Keypad.kt). */
+    override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean {
+        if (com.londkirs.barcodia.ui.keys.Keypad.onKey(this, vm, keyCode, event)) return true
+        return super.onKeyDown(keyCode, event)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)

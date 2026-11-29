@@ -109,6 +109,7 @@ private fun appTypography(): Typography {
 
 val MonoStyle = TextStyle(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun BarcodiaTheme(mode: ThemeMode, dynamic: Boolean, content: @Composable () -> Unit) {
     val dark = when (mode) {
@@ -125,7 +126,14 @@ fun BarcodiaTheme(mode: ThemeMode, dynamic: Boolean, content: @Composable () -> 
     }
     MaterialTheme(colorScheme = colors, typography = appTypography(), shapes = AppShapes) {
         // The whole interface is Hebrew: always lay it out right-to-left.
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        CompositionLocalProvider(
+            LocalLayoutDirection provides LayoutDirection.Rtl,
+            androidx.compose.material3.LocalRippleConfiguration provides androidx.compose.material3.RippleConfiguration(
+                rippleAlpha = androidx.compose.material.ripple.RippleAlpha(
+                    draggedAlpha = 0.16f, focusedAlpha = 0.32f, hoveredAlpha = 0.08f, pressedAlpha = 0.14f,
+                ),
+            ),
+        ) {
             content()
         }
     }

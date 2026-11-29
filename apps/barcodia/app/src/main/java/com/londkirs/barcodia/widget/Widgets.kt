@@ -105,19 +105,6 @@ class FavoriteCodeWidget : AppWidgetProvider() {
     }
 }
 
-/** 1×1 home-screen widget: a single scan button that opens the camera. */
-class ScanIconWidget : AppWidgetProvider() {
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        ids.forEach { id ->
-            runCatching {
-                val v = RemoteViews(context.packageName, R.layout.widget_scan_icon)
-                v.setOnClickPendingIntent(R.id.w_icon_root, appIntent(context, MainActivity.ACTION_SCAN, 41))
-                manager.updateAppWidget(id, v)
-            }
-        }
-    }
-}
-
 object WidgetUpdater {
     /** Refreshes the favorite-code widgets after the history changed. Safe to call from any thread. */
     fun updateAll(context: Context) {
@@ -134,7 +121,7 @@ object WidgetUpdater {
 
     fun canPin(context: Context): Boolean = AppWidgetManager.getInstance(context)?.isRequestPinAppWidgetSupported == true
 
-    enum class Kind { QUICK, FAVORITE, ICON }
+    enum class Kind { QUICK, FAVORITE }
 
     /** Asks the launcher to place the widget on the home screen (Android 8+, supported launchers). */
     fun requestPin(context: Context, kind: Kind): Boolean = runCatching { pin(context, kind) }.getOrDefault(false)
@@ -145,24 +132,8 @@ object WidgetUpdater {
         val cls = when (kind) {
             Kind.QUICK -> QuickActionsWidget::class.java
             Kind.FAVORITE -> FavoriteCodeWidget::class.java
-            Kind.ICON -> ScanIconWidget::class.java
         }
         return manager.requestPinAppWidget(ComponentName(context, cls), null, null)
     }
 
-    /** Adds a home-screen shortcut icon that opens the scanner directly. */
-    fun requestScanShortcut(context: Context): Boolean = runCatching { pinShortcut(context) }.getOrDefault(false)
-
-    private fun pinShortcut(context: Context): Boolean {
-        if (!androidx.core.content.pm.ShortcutManagerCompat.isRequestPinShortcutSupported(context)) return false
-        val intent = Intent(context, MainActivity::class.java).setAction(MainActivity.ACTION_SCAN)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        val info = androidx.core.content.pm.ShortcutInfoCompat.Builder(context, "pinned_scan")
-            .setShortLabel(context.getString(R.string.w_scan))
-            .setLongLabel(context.getString(R.string.tile_scan))
-            .setIcon(androidx.core.graphics.drawable.IconCompat.createWithResource(context, R.mipmap.ic_scan_shortcut))
-            .setIntent(intent)
-            .build()
-        return androidx.core.content.pm.ShortcutManagerCompat.requestPinShortcut(context, info, null)
-    }
 }

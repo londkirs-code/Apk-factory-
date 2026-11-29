@@ -44,6 +44,7 @@ sealed class Overlay {
     data class Display(val item: HistoryItem) : Overlay()
     data object Onboarding : Overlay()
     data object About : Overlay()
+    data object Keys : Overlay()
 }
 
 data class CreatorState(
@@ -70,6 +71,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var busy by mutableStateOf(false)
 
     private val ids = AtomicLong(System.currentTimeMillis() * 1000)
+
+    // Scanner controls (shared with keypad shortcuts)
+    var torch by mutableStateOf(false)
+    var zoom by mutableStateOf(0f)
+    var frontCamera by mutableStateOf(false)
+
+    /** One-shot requests from keypad shortcuts to the create screen. */
+    var requestCreateShare by mutableStateOf(false)
+    var requestCreateFullscreen by mutableStateOf(false)
 
     /** Last code handled by the live scanner (debounce across camera restarts). */
     var lastScanText = ""

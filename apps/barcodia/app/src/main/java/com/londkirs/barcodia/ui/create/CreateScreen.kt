@@ -201,6 +201,20 @@ fun CreateScreen(vm: AppViewModel) {
         return item
     }
 
+    // Keypad shortcuts: 6 = share, 7 = full screen.
+    androidx.compose.runtime.LaunchedEffect(vm.requestCreateShare) {
+        if (vm.requestCreateShare) {
+            vm.requestCreateShare = false
+            if (ready) { save(); showShare = true } else vm.toast("יש להזין תוכן לפני השיתוף")
+        }
+    }
+    androidx.compose.runtime.LaunchedEffect(vm.requestCreateFullscreen) {
+        if (vm.requestCreateFullscreen) {
+            vm.requestCreateFullscreen = false
+            if (ready) save()?.let { vm.push(Overlay.Display(it)) } else vm.toast("יש להזין תוכן לפני ההצגה")
+        }
+    }
+
     Scaffold(
         topBar = {
             AppTopBar(

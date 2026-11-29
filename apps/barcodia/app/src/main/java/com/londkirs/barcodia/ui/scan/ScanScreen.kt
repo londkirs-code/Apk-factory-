@@ -230,9 +230,10 @@ private fun LiveScanner(vm: AppViewModel, settings: AppSettings, paused: Boolean
 
     val engine = remember(settings.enabledFormats, settings.tryHarder) { ScanEngine(settings.enabledFormats, settings.tryHarder) }
     val controls = remember { CameraControls() }
-    var torch by rememberSaveable { mutableStateOf(false) }
-    var zoom by rememberSaveable { mutableFloatStateOf(0f) }
-    var front by rememberSaveable { mutableStateOf(false) }
+    // Held in the ViewModel so keypad shortcuts (6 torch, 8 camera, * / # zoom) can drive them.
+    var torch by vm::torch
+    var zoom by vm::zoom
+    var front by vm::frontCamera
     // Kept in the ViewModel so the same code is not re-read the moment the camera restarts.
     var lastText by vm::lastScanText
     var lastTime by vm::lastScanTime
@@ -340,6 +341,16 @@ private fun LiveScanner(vm: AppViewModel, settings: AppSettings, paused: Boolean
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
                 )
+            }
+            if (com.londkirs.barcodia.ui.keys.Keypad.isKeypadDevice(androidx.compose.ui.platform.LocalConfiguration.current)) {
+                Spacer(Modifier.height(8.dp))
+                Surface(shape = RoundedCornerShape(50), color = Color.Black.copy(alpha = 0.55f)) {
+                    Text(
+                        "6 פנס · 7 רציפה · 5 מתמונה · * # זום · 0 כל המקשים",
+                        color = Color.White, style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                    )
+                }
             }
             Spacer(Modifier.height(14.dp))
 
