@@ -29,6 +29,8 @@ object Notifications {
     private const val CH_FOLLOW_UP = "followup_v1"
     const val TEST_ID = Int.MAX_VALUE - 1
     const val CHANNEL_HABITS = "habits_v1"
+    /** Popup habit card: high importance (needed for the full-screen card), no sound of its own: the app plays a soft tune. */
+    const val CHANNEL_HABIT_CARD = "habit_card_v1"
     const val CHANNEL_RITUALS = "rituals_v1"
     const val CHANNEL_CALL = "call_v1"
     const val CHANNEL_ZMANIM = "zmanim_v1"
@@ -63,6 +65,13 @@ object Notifications {
         val habits = NotificationChannel(CHANNEL_HABITS, "הרגלים", NotificationManager.IMPORTANCE_DEFAULT).apply {
             description = "תזכורת עדינה לזמן של הרגל"
         }
+        val habitCard = NotificationChannel(CHANNEL_HABIT_CARD, "כרטיס הרגל קופץ", NotificationManager.IMPORTANCE_HIGH).apply {
+            description = "כרטיס קטן על המסך בזמן של הרגל, עם מנגינה עדינה"
+            setSound(null, null)
+            enableVibration(true)
+            vibrationPattern = longArrayOf(0, 80, 120, 80)
+            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+        }
         val rituals = NotificationChannel(CHANNEL_RITUALS, "טקסי בוקר וערב", NotificationManager.IMPORTANCE_DEFAULT).apply {
             description = "דקה לסדר את היום: מה להשאיר, מה למחר ומה לוותר"
         }
@@ -76,7 +85,7 @@ object Notifications {
             description = "תזכורת עדינה לפני זמני היום שבחרת, ו\"אני בשרי\""
         }
         nm.deleteNotificationChannel(CH_ALARM_OLD)
-        nm.createNotificationChannels(listOf(gentle, normal, full, alarm, followUp, habits, rituals, call, zmanim))
+        nm.createNotificationChannels(listOf(gentle, normal, full, alarm, followUp, habits, habitCard, rituals, call, zmanim))
     }
 
     private fun channelFor(type: AlertType) = when (type) {

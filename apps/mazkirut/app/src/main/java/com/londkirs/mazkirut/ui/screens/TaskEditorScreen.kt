@@ -81,6 +81,8 @@ fun TaskEditor(
     onClose: () -> Unit,
     /** Opens the repeating-reminder editor for this task (convert, or edit its series). */
     onRecurring: (Task) -> Unit = {},
+    /** "מה קרה עם המשימה", oldest first. Empty for a new task. */
+    history: List<com.londkirs.mazkirut.util.TaskHistory.Line> = emptyList(),
 ) {
     val isNew = initial.id == 0L
     var title by rememberSaveable { mutableStateOf(initial.title) }
@@ -302,6 +304,8 @@ fun TaskEditor(
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             ) { Text(if (initial.seriesId != null) "עריכת התזכורת החוזרת" else "להפוך לתזכורת חוזרת") }
 
+            if (!isNew && history.isNotEmpty()) TaskHistorySection(history)
+
             Button(onClick = ::save, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("שמירה") }
             if (!isNew) {
                 TextButton(onClick = { confirmDelete = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
@@ -365,5 +369,31 @@ fun TaskEditor(
             },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("ביטול") } },
         )
+    }
+}
+
+@Composable
+private fun TaskHistorySection(lines: List<com.londkirs.mazkirut.util.TaskHistory.Line>) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    TextButton(onClick = { open = !open }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+        Text(if (open) "להסתיר את מה שקרה עם המשימה" else "מה קרה עם המשימה (${lines.size})")
+    }
+    if (open) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            // Newest first: what happened last is what the user usually wants to see.
+            lines.asReversed().forEach { line ->
+                Row(verticalAlignment = Alignment.Top) {
+                    Text(line.icon, modifier = Modifier.width(32.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(line.text, style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            com.londkirs.mazkirut.util.TaskHistory.stamp(line.at),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
     }
 }

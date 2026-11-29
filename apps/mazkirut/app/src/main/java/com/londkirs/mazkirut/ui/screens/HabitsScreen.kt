@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -305,6 +306,24 @@ fun HabitEditorDialog(initial: Habit, tracks: List<Track>, onSave: (Habit) -> Un
                             Text(h.timeMinutes?.let { "תזכורת ב־${Format.time(it)}" } ?: "בלי תזכורת")
                         }
                         if (h.timeMinutes != null) TextButton({ h = h.copy(timeMinutes = null) }, Modifier.heightIn(min = 48.dp)) { Text("בלי") }
+                    }
+                }
+                if (freq == HabitFrequency.RANDOM || h.timeMinutes != null) {
+                    val card = h.alertType == com.londkirs.mazkirut.data.model.AlertType.FULL_SCREEN.name
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(
+                            card, role = androidx.compose.ui.semantics.Role.Switch,
+                            onValueChange = { on ->
+                                h = h.copy(alertType = (if (on) com.londkirs.mazkirut.data.model.AlertType.FULL_SCREEN else com.londkirs.mazkirut.data.model.AlertType.NORMAL).name)
+                            },
+                        ),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text("כרטיס קופץ עם מנגינה עדינה")
+                            Text("במקום התראה רגילה: כרטיס קטן על המסך", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        androidx.compose.material3.Switch(checked = card, onCheckedChange = null)
                     }
                 }
                 if (tracks.isNotEmpty()) {

@@ -236,7 +236,8 @@ fun MainScreen(vm: MainViewModel) {
             vm.setDone(task, done)
             if (done && task.quantity.isEmpty() && currentList?.listKind != ListKind.SHOPPING) scope.launch {
                 snackbar.currentSnackbarData?.dismiss()
-                val result = snackbar.showSnackbar("\"${task.title}\" בוצעה", actionLabel = "ביטול", duration = SnackbarDuration.Short)
+                val word = if (settings.encouragement) " · " + doneWord(task, tasks) else ""
+                val result = snackbar.showSnackbar("\"${task.title}\" בוצעה$word", actionLabel = "ביטול", duration = SnackbarDuration.Short)
                 if (result == SnackbarResult.ActionPerformed) vm.setDone(task, false)
             }
         },
@@ -287,8 +288,12 @@ fun MainScreen(vm: MainViewModel) {
             onClose = { editingSeries = null; convertingFrom = null },
         )
     } else if (current != null) {
+        val events by remember(current.id) {
+            if (current.id == 0L) kotlinx.coroutines.flow.flowOf(emptyList()) else vm.eventsFor(current.id)
+        }.collectAsStateWithLifecycle(emptyList())
         TaskEditor(
             initial = current,
+            history = remember(current, events) { com.londkirs.mazkirut.util.TaskHistory.lines(current, events) },
             lists = lists,
             onSave = { vm.save(it); editing = null },
             onDelete = { vm.delete(it); editing = null; toast("נמחק") },
@@ -778,4 +783,17 @@ private fun KindOption(title: String, detail: String, selected: Boolean, onClick
             }
         }
     }
+}
+
+/** The encouraging word for a task that was just marked done ([all] = the tasks before the change). */
+private fun doneWord(task: Task, all: List<Task>): String {
+    val today = java.time.LocalDate.now()
+    val zone = java.time.ZoneId.systemDefault()
+    val todayDay = today.toEpochDay()
+    val doneToday = all.count { it.id != task.id && it.done && !it.dismissed && it.doneAt != null &&
+        java.time.Instant.ofEpochMilli(it.doneAt).atZone(zone).toLocalDate() == today }
+    val openToday = all.count { it.id != task.id && !it.done && it.dueDate != null && it.dueDate <= todayDay }
+    val dueToday = task.dueDate != null && task.dueDate <= todayDay
+    val moment = com.londkirs.mazkirut.util.Encourage.momentOf(task.snoozeCount, dueToday, openToday, doneToday)
+    return com.londkirs.mazkirut.util.Encourage.forMoment(moment, task.id + todayDay)
 }

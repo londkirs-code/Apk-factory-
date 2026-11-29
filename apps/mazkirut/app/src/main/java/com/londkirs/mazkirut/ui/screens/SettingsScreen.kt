@@ -205,6 +205,8 @@ private fun ColumnScope.LookSection(settings: AppSettings, onUpdate: ((AppSettin
     }
     Hint("מקטין את כל האפליקציה באותו יחס. גודל הטקסט עצמו נקבע לפי הגדרת הגופן בטלפון.")
     SwitchRow("רשימות בתצוגת ריבועים", settings.tasksGrid) { on -> onUpdate { it.copy(tasksGrid = on) } }
+    SwitchRow("משפטי עידוד", settings.encouragement) { on -> onUpdate { it.copy(encouragement = on) } }
+    Hint("משפט קצר בראש מסך הבית, ומילה טובה כשמסמנים משימה כבוצעה.")
     SectionHeader("תאריך עברי")
     SwitchRow("להציג גם את התאריך העברי", settings.hebrewDates) { on -> onUpdate { it.copy(hebrewDates = on) } }
     Hint("בראש מסך הבית, וליד מועדים רחוקים משבוע. אחרי השקיעה הוא עובר ליום הבא.")

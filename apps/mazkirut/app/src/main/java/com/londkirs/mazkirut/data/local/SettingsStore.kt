@@ -64,6 +64,7 @@ class SettingsStore(context: Context) {
                 focusUntil = getLong("focusUntil", 0L),
                 quietUntil = getLong("quietUntil", 0L),
                 callCard = getBoolean("callCard", false),
+                encouragement = getBoolean("encouragement", d.encouragement),
                 shabbatQuiet = getBoolean("shabbat", d.shabbatQuiet),
                 abroad = getBoolean("abroad", false),
                 zmanAlerts = getStringSet("zmanAlerts", emptySet())?.toSet() ?: emptySet(),
@@ -123,6 +124,7 @@ class SettingsStore(context: Context) {
             putLong("focusUntil", n.focusUntil)
             putLong("quietUntil", n.quietUntil)
             putBoolean("callCard", n.callCard)
+            putBoolean("encouragement", n.encouragement)
             putBoolean("shabbat", n.shabbatQuiet)
             putBoolean("abroad", n.abroad)
             putStringSet("zmanAlerts", n.zmanAlerts)

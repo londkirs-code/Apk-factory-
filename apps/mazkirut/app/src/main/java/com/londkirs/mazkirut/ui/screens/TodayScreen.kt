@@ -266,6 +266,14 @@ private fun Header(now: LocalDateTime, today: java.time.LocalDate, extras: HomeE
                     style = MaterialTheme.typography.bodyLarge,
                 )
             }
+            if (extras.settings.encouragement) {
+                Text(
+                    com.londkirs.mazkirut.util.Encourage.ofDay(today),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
             var showFrame by remember { mutableStateOf(false) }
             val s = extras.settings
             if (s.frameEnd > System.currentTimeMillis()) {

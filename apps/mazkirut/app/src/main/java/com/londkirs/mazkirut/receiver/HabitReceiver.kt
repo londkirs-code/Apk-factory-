@@ -36,7 +36,7 @@ class HabitReceiver : BroadcastReceiver() {
     private suspend fun handle(context: Context, action: String, habitId: Long) {
         val goals = context.app.goals
         val habit = goals.getHabit(habitId) ?: return
-        val notificationId = NOTIFICATION_BASE + habitId.toInt()
+        val notificationId = notificationId(habitId)
         val today = LocalDate.now()
         when (action) {
             ACTION_REMIND -> {
@@ -47,7 +47,8 @@ class HabitReceiver : BroadcastReceiver() {
                         val streak = HabitLogic.streak(habit, logs, today)
                         val text = if (streak >= 2) "$streak ימים ברצף, אל תשבור אותו" else "זמן להרגל קטן"
                         val scheduler = HabitScheduler(context)
-                        val n = NotificationCompat.Builder(context, Notifications.CHANNEL_HABITS)
+                        val card = habit.alertType == com.londkirs.mazkirut.data.model.AlertType.FULL_SCREEN.name
+                        val n = NotificationCompat.Builder(context, if (card) Notifications.CHANNEL_HABIT_CARD else Notifications.CHANNEL_HABITS)
                             .setSmallIcon(R.drawable.ic_notification)
                             .setContentTitle(listOf(habit.emoji, habit.title).filter { it.isNotBlank() }.joinToString(" "))
                             .setContentText(text)
@@ -55,8 +56,22 @@ class HabitReceiver : BroadcastReceiver() {
                             .addAction(0, "עשיתי", scheduler.pending(habitId, ACTION_DONE))
                             .addAction(0, "עוד 10 דק'", scheduler.pending(habitId, ACTION_LATER))
                             .addAction(0, "לא היום", scheduler.pending(habitId, ACTION_SKIP))
-                            .build()
-                        try { NotificationManagerCompat.from(context).notify(notificationId, n) } catch (_: SecurityException) { }
+                        if (card) {
+                            // "כרטיס הרגל קופץ": the card opens over the screen; when the phone is in use,
+                            // Android shows it as a heads-up notification and a tap opens the card.
+                            val open = android.app.PendingIntent.getActivity(
+                                context, notificationId,
+                                com.londkirs.mazkirut.ui.HabitCardActivity.intent(context, habitId),
+                                android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
+                            )
+                            n.setFullScreenIntent(open, true)
+                                .setContentIntent(open)
+                                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                                .setCategory(NotificationCompat.CATEGORY_REMINDER)
+                                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                        }
+                        val shown = try { NotificationManagerCompat.from(context).notify(notificationId, n.build()); true } catch (_: SecurityException) { false }
+                        if (shown && card) com.londkirs.mazkirut.alarm.HabitChime.play(context)
                     }
                 }
                 goals.reschedule(habit)
@@ -76,6 +91,8 @@ class HabitReceiver : BroadcastReceiver() {
         const val ACTION_LATER = "com.londkirs.mazkirut.HABIT_LATER"
         const val ACTION_SKIP = "com.londkirs.mazkirut.HABIT_SKIP"
         private const val NOTIFICATION_BASE = 1_500_000_000
+
+        fun notificationId(habitId: Long) = NOTIFICATION_BASE + habitId.toInt()
 
         fun slot(action: String) = when (action) {
             ACTION_DONE -> 1

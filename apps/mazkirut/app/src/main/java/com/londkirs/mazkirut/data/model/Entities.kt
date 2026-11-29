@@ -127,4 +127,5 @@ data class TaskEvent(
     val detail: String = "",
 )
 
-enum class EventType { REMINDED, SNOOZED, DONE, DISMISSED, STUCK, FOLLOW_UP }
+/** Stored by name. New types are only appended, so old rows stay readable. */
+enum class EventType { REMINDED, SNOOZED, DONE, DISMISSED, STUCK, FOLLOW_UP, CREATED, EDITED, REOPENED, UNSCHEDULED }

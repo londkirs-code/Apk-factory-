@@ -26,4 +26,13 @@ class ToneSynthTest {
         assertEquals("WAVE", String(bytes, 8, 4))
         assertEquals("data", String(bytes, 36, 4))
     }
+
+    @Test
+    fun habitMelodyIsShortAndSoft() {
+        val m = ToneSynth.habitMelody()
+        assertTrue(m.size in ToneSynth.RATE * 2..ToneSynth.RATE * 3)
+        val peak = m.maxOf { kotlin.math.abs(it.toInt()) }
+        assertTrue("too loud: $peak", peak <= Short.MAX_VALUE * 0.36)
+        assertTrue("silent", peak > Short.MAX_VALUE * 0.3)
+    }
 }

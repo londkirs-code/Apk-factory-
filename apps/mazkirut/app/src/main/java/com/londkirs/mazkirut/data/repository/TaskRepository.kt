@@ -11,6 +11,7 @@ import com.londkirs.mazkirut.data.model.TaskEvent
 import com.londkirs.mazkirut.data.model.TaskList
 import com.londkirs.mazkirut.util.BestHour
 import com.londkirs.mazkirut.util.Recurrence
+import com.londkirs.mazkirut.util.TaskHistory
 import com.londkirs.mazkirut.util.TaskTime
 import com.londkirs.mazkirut.util.toRule
 import kotlinx.coroutines.flow.Flow
@@ -28,6 +29,9 @@ class TaskRepository(private val dao: TaskDao, private val scheduler: ReminderSc
     /** Events of the last four weeks, for "התקדמות". */
     fun recentEvents(): Flow<List<TaskEvent>> = dao.observeEventsSince(System.currentTimeMillis() - 28L * 86_400_000L)
 
+    /** "מה קרה עם המשימה": everything logged for one task, oldest first. */
+    fun eventsFor(taskId: Long): Flow<List<TaskEvent>> = dao.observeEventsFor(taskId)
+
     suspend fun getTask(id: Long): Task? = dao.getTask(id)
     suspend fun getList(id: Long): TaskList? = dao.getList(id)
     suspend fun getSeries(id: Long): Series? = dao.getSeries(id)
@@ -35,8 +39,12 @@ class TaskRepository(private val dao: TaskDao, private val scheduler: ReminderSc
     suspend fun log(taskId: Long, type: EventType, detail: String = "") =
         dao.insertEvent(TaskEvent(taskId = taskId, type = type.name, detail = detail))
 
-    /** Saves a task and (re)schedules its reminder. Returns the saved task. */
-    suspend fun save(task: Task): Task {
+    /**
+     * Saves a task and (re)schedules its reminder. Returns the saved task.
+     * A new task logs CREATED; [logEdit] = true (the editor) logs EDITED with what changed.
+     */
+    suspend fun save(task: Task, logEdit: Boolean = false): Task {
+        val before = if (task.id != 0L && logEdit) dao.getTask(task.id) else null
         val prepared = task.copy(
             title = task.title.trim(),
             note = task.note.trim(),
@@ -44,10 +52,13 @@ class TaskRepository(private val dao: TaskDao, private val scheduler: ReminderSc
         )
         val withReminder = prepared.copy(remindAt = TaskTime.computeRemindAt(prepared))
         val saved = if (withReminder.id == 0L) {
-            withReminder.copy(id = dao.insertTask(withReminder))
+            withReminder.copy(id = dao.insertTask(withReminder)).also { log(it.id, EventType.CREATED) }
         } else {
             dao.updateTask(withReminder)
             withReminder
+        }
+        if (before != null) {
+            TaskHistory.changes(before, saved).takeIf { it.isNotEmpty() }?.let { log(saved.id, EventType.EDITED, it) }
         }
         scheduler.schedule(saved, allowRecentPast = true)
         return saved
@@ -65,6 +76,8 @@ class TaskRepository(private val dao: TaskDao, private val scheduler: ReminderSc
         if (done) {
             log(id, EventType.DONE)
             task.seriesId?.let { advanceSeries(it, afterTask = task) }
+        } else if (task.done) {
+            log(id, EventType.REOPENED)
         }
     }
 
@@ -97,6 +110,7 @@ class TaskRepository(private val dao: TaskDao, private val scheduler: ReminderSc
     suspend fun unschedule(id: Long) {
         val task = dao.getTask(id) ?: return
         update(task.copy(dueDate = null, dueTime = null, reminderOn = false, remindAt = null), false)
+        log(id, EventType.UNSCHEDULED)
     }
 
     /**

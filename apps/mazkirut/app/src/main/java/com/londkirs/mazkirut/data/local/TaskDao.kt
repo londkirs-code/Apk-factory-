@@ -123,6 +123,9 @@ abstract class TaskDao {
     @Query("SELECT * FROM task_events WHERE at >= :since")
     abstract fun observeEventsSince(since: Long): Flow<List<TaskEvent>>
 
+    @Query("SELECT * FROM task_events WHERE taskId = :taskId ORDER BY at, id")
+    abstract fun observeEventsFor(taskId: Long): Flow<List<TaskEvent>>
+
     @Query("DELETE FROM tasks WHERE done = 1")
     abstract suspend fun deleteAllDone(): Int
 }

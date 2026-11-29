@@ -91,6 +91,16 @@
             android:exported="false" />
 
         <activity
+            android:name=".ui.HabitCardActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:showWhenLocked="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Mazkirut.Dialog"
+            android:turnScreenOn="true" />
+
+        <activity
             android:name=".ui.CaptureActivity"
             android:exported="false"
             android:excludeFromRecents="true"

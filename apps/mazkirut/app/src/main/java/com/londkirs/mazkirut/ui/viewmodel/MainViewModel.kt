@@ -45,7 +45,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun saveHabit(habit: Habit) = viewModelScope.launch {
         goals.saveHabit(habit)
-        if (habit.timeMinutes != null || habit.frequency == "RANDOM") askFor(Permissions.missingFor(getApplication(), AlertType.NORMAL))
+        if (habit.timeMinutes != null || habit.frequency == "RANDOM") askFor(Permissions.missingFor(getApplication(), if (habit.alertType == AlertType.FULL_SCREEN.name) AlertType.FULL_SCREEN else AlertType.NORMAL))
     }
     fun deleteHabit(habit: Habit) = viewModelScope.launch { goals.deleteHabit(habit.id) }
     fun markHabit(habit: Habit, status: String?) = viewModelScope.launch { goals.mark(habit.id, LocalDate.now(), status) }
@@ -179,8 +179,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
+    fun eventsFor(taskId: Long) = repo.eventsFor(taskId)
+
     fun save(task: Task) = viewModelScope.launch {
-        val saved = repo.save(task)
+        val saved = repo.save(task, logEdit = true)
         if (saved.remindAt != null) askFor(Permissions.missingFor(getApplication(), AlertType.from(saved.alertType)))
     }
 

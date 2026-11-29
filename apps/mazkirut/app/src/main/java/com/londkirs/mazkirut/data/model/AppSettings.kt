@@ -112,6 +112,8 @@ data class AppSettings(
     /** Names and words that often come up, comma separated; helps speech and understanding. */
     val personalWords: String = "",
     val uiScale: UiScale = UiScale.NORMAL,
+    /** "משפטי עידוד": a line on "היום" and a warm word when a task is done. */
+    val encouragement: Boolean = true,
 ) {
     fun has(tool: Tool) = tool.name in tools
     fun inFrame(now: Long = System.currentTimeMillis()) = frameEnd > now && frameStart <= now

@@ -37,12 +37,25 @@ object ToneSynth {
     /** Mono 16-bit samples, peak about 80% of full scale. */
     fun render(style: SoundStyle): ShortArray {
         val (seconds, list) = voices(style)
+        return mixDown(seconds, list, chirp = style == SoundStyle.BIRDS, level = 0.8)
+    }
+
+    /**
+     * The popup habit card's tune: three soft, slow bell notes going up (a major chord), played once,
+     * at about a third of full scale, so it invites rather than alarms.
+     */
+    fun habitMelody(): ShortArray = mixDown(
+        2.6,
+        listOf(67, 71, 74).mapIndexed { i, n -> Voice(i * 0.42, note(n), 1.8, listOf(1.0 to 1.0, 2.0 to 0.18, 3.0 to 0.05), decay = 2.2, attack = 0.03) },
+        chirp = false, level = 0.35,
+    )
+
+    private fun mixDown(seconds: Double, list: List<Voice>, chirp: Boolean, level: Double): ShortArray {
         val total = (seconds * RATE).toInt()
         val mix = DoubleArray(total)
         for (v in list) {
             val from = (v.start * RATE).toInt()
             val count = min((v.length * RATE).toInt(), total - from)
-            val chirp = style == SoundStyle.BIRDS
             for (i in 0 until count) {
                 val t = i.toDouble() / RATE
                 val env = min(1.0, t / v.attack) * exp(-v.decay * t)
@@ -56,7 +69,7 @@ object ToneSynth {
         val fade = min(total, RATE / 20)
         for (i in 0 until fade) mix[total - 1 - i] *= i.toDouble() / fade
         val peak = mix.maxOfOrNull { kotlin.math.abs(it) }?.takeIf { it > 0 } ?: 1.0
-        return ShortArray(total) { (mix[it] / peak * 0.8 * Short.MAX_VALUE).toInt().toShort() }
+        return ShortArray(total) { (mix[it] / peak * level * Short.MAX_VALUE).toInt().toShort() }
     }
 
     /** A playable WAV file (PCM, mono, 16-bit). */
