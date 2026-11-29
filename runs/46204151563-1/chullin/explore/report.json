@@ -1,0 +1,75 @@
+{
+  "app": "chullin",
+  "package": "com.londkirs.chullin",
+  "mode": "explore",
+  "passed": true,
+  "device": {
+    "model": "sdk_gphone64_x86_64",
+    "sdk": "33",
+    "release": "13",
+    "abi": "x86_64",
+    "locale": "",
+    "screen": "1080x2400"
+  },
+  "duration_seconds": 606.8,
+  "crashes": [],
+  "warnings": [
+    "explore: uiautomator dump failed 6 times: ERROR: null root node returned by UiTestAutomationBridge.",
+    "explore: uiautomator dump failed 6 times: ERROR: null root node returned by UiTestAutomationBridge.",
+    "explore: uiautomator dump failed 6 times: ERROR: null root node returned by UiTestAutomationBridge.",
+    "explore: uiautomator dump failed 6 times: ERROR: null root node returned by UiTestAutomationBridge.",
+    "explore: uiautomator dump failed 6 times: ERROR: null root node returned by UiTestAutomationBridge.",
+    "explore: uiautomator dump failed 6 times: ERROR: null root node returned by UiTestAutomationBridge.",
+    "explore: uiautomator dump failed 6 times: ERROR: null root node returned by UiTestAutomationBridge.",
+    "explore: uiautomator dump failed 6 times: ERROR: null root node returned by UiTestAutomationBridge.",
+    "explore: uiautomator dump failed 6 times: ERROR: null root node returned by UiTestAutomationBridge.",
+    "explore: uiautomator dump failed 6 times: ERROR: null root node returned by UiTestAutomationBridge.",
+    "explore: uiautomator dump failed 6 times: ERROR: null root node returned by UiTestAutomationBridge.",
+    "explore: uiautomator dump failed 6 times: ERROR: null root node returned by UiTestAutomationBridge.",
+    "explore: uiautomator dump failed 6 times: ERROR: null root node returned by UiTestAutomationBridge.",
+    "explore: uiautomator dump failed 6 times: ERROR: null root node returned by UiTestAutomationBridge.",
+    "explore: uiautomator dump failed 6 times: ERROR: null root node returned by UiTestAutomationBridge.",
+    "explore: uiautomator dump failed 6 times: ERROR: null root node returned by UiTestAutomationBridge.",
+    "explore: uiautomator dump failed 6 times: ERROR: null root node returned by UiTestAutomationBridge.",
+    "explore: uiautomator dump failed 6 times: ERROR: null root node returned by UiTestAutomationBridge.",
+    "explore: 2 distinct screens, 2 elements tapped, 0 relaunches, 571s",
+    "UI dump for 003-final.png failed: uiautomator dump failed 6 times: ERROR: null root node returned by UiTestAutomationBridge."
+  ],
+  "screens": [
+    {
+      "signature": "bb34f2395c39",
+      "screenshot": "screenshots/001-screen-1.png",
+      "found_at_action": "0"
+    },
+    {
+      "signature": "77a3235f4a43",
+      "screenshot": "screenshots/002-screen-2.png",
+      "found_at_action": "1"
+    }
+  ],
+  "steps": [
+    {
+      "index": 1,
+      "action": "explore-tap",
+      "detail": "⚙",
+      "status": "passed",
+      "seconds": 1.25,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 2,
+      "action": "explore-tap",
+      "detail": "בהיר",
+      "status": "passed",
+      "seconds": 1.26,
+      "error": "",
+      "screenshot": ""
+    }
+  ],
+  "screenshots": [
+    "001-screen-1.png",
+    "002-screen-2.png",
+    "003-final.png"
+  ]
+}

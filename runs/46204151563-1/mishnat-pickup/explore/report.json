@@ -1,0 +1,263 @@
+{
+  "app": "mishnat-pickup",
+  "package": "org.mishnatyosef.pickup",
+  "mode": "explore",
+  "passed": true,
+  "device": {
+    "model": "sdk_gphone64_x86_64",
+    "sdk": "33",
+    "release": "13",
+    "abi": "x86_64",
+    "locale": "",
+    "screen": "1080x2400"
+  },
+  "duration_seconds": 135.4,
+  "crashes": [],
+  "warnings": [
+    "explore: 11 distinct screens, 19 elements tapped, 0 relaunches, 125s"
+  ],
+  "screens": [
+    {
+      "signature": "1ac24e090322",
+      "screenshot": "screenshots/001-screen-1.png",
+      "found_at_action": "0"
+    },
+    {
+      "signature": "033bc21395cc",
+      "screenshot": "screenshots/002-screen-2.png",
+      "found_at_action": "2"
+    },
+    {
+      "signature": "ea9b79124840",
+      "screenshot": "screenshots/003-screen-3.png",
+      "found_at_action": "3"
+    },
+    {
+      "signature": "02590769e513",
+      "screenshot": "screenshots/004-screen-4.png",
+      "found_at_action": "4"
+    },
+    {
+      "signature": "8083f9de451a",
+      "screenshot": "screenshots/005-screen-5.png",
+      "found_at_action": "6"
+    },
+    {
+      "signature": "c0089e226dd3",
+      "screenshot": "screenshots/006-screen-6.png",
+      "found_at_action": "8"
+    },
+    {
+      "signature": "fcc50c6eb33d",
+      "screenshot": "screenshots/007-screen-7.png",
+      "found_at_action": "10"
+    },
+    {
+      "signature": "0addffab9ac4",
+      "screenshot": "screenshots/008-screen-8.png",
+      "found_at_action": "12"
+    },
+    {
+      "signature": "146156223ed2",
+      "screenshot": "screenshots/009-screen-9.png",
+      "found_at_action": "13"
+    },
+    {
+      "signature": "72798c8a52c5",
+      "screenshot": "screenshots/010-screen-10.png",
+      "found_at_action": "16"
+    },
+    {
+      "signature": "0e44e88594a3",
+      "screenshot": "screenshots/011-screen-11.png",
+      "found_at_action": "19"
+    }
+  ],
+  "steps": [
+    {
+      "index": 1,
+      "action": "explore-tap",
+      "detail": "לא להציג שוב (עד העדכון הבא)",
+      "status": "passed",
+      "seconds": 1.67,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 2,
+      "action": "explore-tap",
+      "detail": "הבנתי ומסכים",
+      "status": "passed",
+      "seconds": 1.49,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 3,
+      "action": "explore-tap",
+      "detail": "הגדרות",
+      "status": "passed",
+      "seconds": 1.51,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 4,
+      "action": "explore-tap",
+      "detail": "סגירת ההגדרות",
+      "status": "passed",
+      "seconds": 1.54,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 5,
+      "action": "explore-tap",
+      "detail": "הגדרות",
+      "status": "passed",
+      "seconds": 1.5,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 6,
+      "action": "explore-tap",
+      "detail": "✨\nמה חדש / מה חדש בגרסה 2.24",
+      "status": "passed",
+      "seconds": 1.67,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 7,
+      "action": "explore-tap",
+      "detail": "סגירה",
+      "status": "passed",
+      "seconds": 1.65,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 8,
+      "action": "explore-tap",
+      "detail": "⌨️\nמדריך המקשים",
+      "status": "passed",
+      "seconds": 1.56,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 9,
+      "action": "explore-tap",
+      "detail": "✕",
+      "status": "passed",
+      "seconds": 1.56,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 10,
+      "action": "explore-tap",
+      "detail": "🎨\nתצוגה וצליל",
+      "status": "passed",
+      "seconds": 1.54,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 11,
+      "action": "explore-tap",
+      "detail": "חזרה",
+      "status": "passed",
+      "seconds": 1.64,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 12,
+      "action": "explore-tap",
+      "detail": "👤\nהוספת חשבון",
+      "status": "passed",
+      "seconds": 1.38,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 13,
+      "action": "explore-tap",
+      "detail": "name@example.com",
+      "status": "passed",
+      "seconds": 1.25,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 14,
+      "action": "explore-tap",
+      "detail": "name@example.com",
+      "status": "passed",
+      "seconds": 1.28,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 15,
+      "action": "explore-tap",
+      "detail": "הקלידו את הסיסמה",
+      "status": "passed",
+      "seconds": 1.26,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 16,
+      "action": "explore-tap",
+      "detail": "🔐  התחברות",
+      "status": "passed",
+      "seconds": 1.25,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 17,
+      "action": "explore-tap",
+      "detail": "name@example.com",
+      "status": "passed",
+      "seconds": 1.25,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 18,
+      "action": "explore-tap",
+      "detail": "הקלידו את הסיסמה",
+      "status": "passed",
+      "seconds": 1.26,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 19,
+      "action": "explore-tap",
+      "detail": "name@example.com",
+      "status": "passed",
+      "seconds": 1.26,
+      "error": "",
+      "screenshot": ""
+    }
+  ],
+  "screenshots": [
+    "001-screen-1.png",
+    "002-screen-2.png",
+    "003-screen-3.png",
+    "004-screen-4.png",
+    "005-screen-5.png",
+    "006-screen-6.png",
+    "007-screen-7.png",
+    "008-screen-8.png",
+    "009-screen-9.png",
+    "010-screen-10.png",
+    "011-screen-11.png",
+    "012-final.png"
+  ]
+}

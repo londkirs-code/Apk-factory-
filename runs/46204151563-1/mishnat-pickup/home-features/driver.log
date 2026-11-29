@@ -1,0 +1,49 @@
+[ok] 01 clear_data
+[ok] 02 push src='fixtures/ui-test-features.txt', dest='/sdcard/Download/ui-test-features.txt'
+[ok] 03 launch
+[ok] 04 wait_for text='כניסה לחשבון'
+[ok] 05 scroll_to text='ייבוא רשימה מקובץ'
+[ok] 06 tap text='ייבוא רשימה מקובץ'
+[ok] 07 tap text='ui-test-features'
+[ok] 08 wait_for text='נמצאו 1 רשימות'
+[ok] 09 tap text='ייבא רשימות'
+[ok] 10 wait_for 1+2+3+4+1.5 units
+[ok] 11 screenshot name='imported-5-items'
+[ok] 12 assert_text decimal quantity kept
+--- section: search
+[ok] 14 tap text='חיפוש פריט'
+[ok] 15 type value='Pasta', hide_keyboard=True
+[ok] 16 wait seconds=1
+[ok] 17 screenshot name='search-pasta'
+[ok] 18 assert_text text='Pasta'
+[ok] 19 assert_not_visible search filters other items
+[ok] 20 type class='EditText'
+[ok] 21 wait seconds=1
+[FAIL] 22 assert_text cleared search shows all items element not found within 5s (also searched by scrolling): text='מלפפון' | on screen: הגדרות; איפוס ליקוט; רשימה מקובץ טקסט  🔄; נאספו 0 מתוך 11.5 יחידות; 0%; Pasta; הייבוא הושלם בהצלחה.; ממתינים לליקוט; ללא קטגוריה  ·  1; Pasta, כמות 4; רשימה מקובץ טקסט 4 (whole wheat · יחידה:; 4
+--- section: partial collection
+[ok] 24 long_press text='Pasta'
+[FAIL] 25 wait_for text='איסוף כמות חלקית' element not found within 5s (also searched by scrolling): text='איסוף כמות חלקית' | on screen: הגדרות; איפוס ליקוט; רשימה מקובץ טקסט  🔄; נאספו 0 מתוך 11.5 יחידות; 0%; Pasta; הייבוא הושלם בהצלחה.; ממתינים לליקוט; ללא קטגוריה  ·  1; Pasta, כמות 4; רשימה מקובץ טקסט 4 (whole wheat · יחידה:; 4
+--- section: reset
+[ok] 35 tap desc='איפוס ליקוט'
+[FAIL] 36 wait_for text='להחזיר את כל המוצרים' element not found within 5s (also searched by scrolling): text='להחזיר את כל המוצרים' | on screen: הגדרות; איפוס ליקוט; רשימה מקובץ טקסט  🔄; נאספו 0 מתוך 11.5 יחידות; 0%; Pasta; הייבוא הושלם בהצלחה.; ממתינים לליקוט; ללא קטגוריה  ·  1; Pasta, כמות 4; רשימה מקובץ טקסט 4 (whole wheat · יחידה:; 4
+--- section: view modes and rotation
+[FAIL] 41 tap desc='רשימה לפי חשבון' element not found within 10s (also searched by scrolling): desc='רשימה לפי חשבון' | on screen: הגדרות; איפוס ליקוט; רשימה מקובץ טקסט  🔄; נאספו 0 מתוך 11.5 יחידות; 0%; Pasta; הייבוא הושלם בהצלחה.; ממתינים לליקוט; ללא קטגוריה  ·  1; Pasta, כמות 4; רשימה מקובץ טקסט 4 (whole wheat · יחידה:; 4
+--- section: settings and saved lists
+[ok] 56 tap desc='הגדרות'
+[ok] 57 wait_for text='תצוגה וצליל'
+[ok] 58 screenshot name='settings-top'
+[ok] 59 swipe direction='up'
+[ok] 60 screenshot name='settings-middle'
+[ok] 61 swipe direction='up'
+[ok] 62 swipe direction='up'
+[ok] 63 screenshot name='settings-bottom'
+[ok] 64 scroll_to text='רשימות שמורות'
+[FAIL] 65 tap text='רשימות שמורות' element not found within 10s (also searched by scrolling): text='רשימות שמורות' | on screen: סגירת ההגדרות; הגדרות; 🎨 תצוגה וצליל; ⌨️ מדריך המקשים; ✨ מה חדש; חשבונות; 👤 רשימה מקובץ טקסט מיובאת; 👤 הוספת חשבון; רשימות; 📚 רשימות שמורות; 🕘 הזמנות קודמות; 🔄 סנכרון עם האתר
+--- section: explore from the list screen
+[ok] 74 screenshot name='before-explore'
+[ok] 75 explore auto-explore from the list screen
+[ok] 76 assert_foreground
+First failure: step 22 assert_text cleared search shows all items — element not found within 5s (also searched by scrolling): text='מלפפון' | on screen: הגדרות; איפוס ליקוט; רשימה מקובץ טקסט  🔄; נאספו 0 מתוך 11.5 יחידות; 0%; Pasta; הייבוא הושלם בהצלחה.; ממתינים לליקוט; ללא קטגוריה  ·  1; Pasta, כמות 4; רשימה מקובץ טקסט 4 (whole wheat · יחידה:; 4
+31 later steps were not run because of the failure.
+
+Result: FAILED — 108 steps, 27 screenshots, 0 crashes
