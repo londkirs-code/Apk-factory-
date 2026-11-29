@@ -13,6 +13,7 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.Result
 import com.google.zxing.client.result.*
 import com.londkirs.barcodia.core.*
+import com.londkirs.barcodia.model.BarcodeType
 import java.util.Calendar
 import java.util.concurrent.Executors
 
@@ -107,6 +108,10 @@ class LegacyActivity: Activity() {
         label("1 מצלמה · 2 יצירה · 3 היסטוריה · 4 מדריך · 5 תמונה · 9 הגדרות · 0 עזרה. השתמשו בחיצים לבחירה ובמקש האמצעי לאישור.")
         label("כוונו את המצלמה אל הברקוד כולו והשאירו שוליים בהירים מסביב. לחדות טובה יותר הקישו על התצוגה למיקוד או התרחקו מעט. בסורק: 6 פנס, 7 סריקה רציפה, 8 החלפת מצלמה, * ו־# זום.")
         label("במצב רציף כל קוד שונה נשמר פעם אחת ברשימה. לסריקת צילום מסך בחרו סריקה מתמונה או שתפו תמונה אל האפליקציה.")
+        for(type in BarcodeType.values()) button(type.title+" · "+type.hebName) {
+            AlertDialog.Builder(this).setTitle(type.title).setMessage(listOf(type.description,type.usage,type.capacity).joinToString("\n\n"))
+                .setPositiveButton("סגירה",null).show()
+        }
         button("חזרה") { home() }
     }
     private fun settings() {
@@ -127,9 +132,10 @@ class LegacyActivity: Activity() {
         }
         if (Camera.getNumberOfCameras() == 0) { label("אין מצלמה זמינה"); button("סריקה מתמונה") { pickImage() }; return }
         val controls = LinearLayout(this)
-        val frame = Preview(this,cameraId,{ hit ->
+        val frame = Preview(this,cameraId,{ hit,bytes,w,h ->
             if (!batch || hit.format+"|"+hit.text !in collected) {
                 val entry = records.add(hit.text,hit.format,false)
+                Photos.camera(this,entry.id,bytes,w,h)
                 feedback()
                 if (batch) { collected[hit.format+"|"+hit.text] = entry.id; title = "סריקה רציפה · " + collected.size }
                 else result(entry)
@@ -182,7 +188,11 @@ class LegacyActivity: Activity() {
             val hit = runCatching { Codec.fromPhoto(this,uri) }.getOrNull()
             runOnUiThread { if(token==generation) {
                 if(hit==null) { home(); tell("לא זוהה ברקוד בתמונה") }
-                else { feedback(); result(records.add(hit.text,hit.format,false)) }
+                else {
+                    feedback()
+                    val e=records.add(hit.text,hit.format,false)
+                    Photos.fromUri(this,e.id,uri); result(e)
+                }
             } }
         }
     }
@@ -237,14 +247,45 @@ class LegacyActivity: Activity() {
         val formats=if(t.matrixOnly) listOf(BarcodeFormat.QR_CODE,BarcodeFormat.AZTEC,BarcodeFormat.PDF_417,BarcodeFormat.DATA_MATRIX) else Codec.writers
         val spinner=Spinner(this); spinner.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,formats.map { it.name })
         body.addView(spinner)
-        button("יצירת ברקוד") {
+        var style=Styles.get(this,0)
+        val previewImage=ImageView(this); previewImage.contentDescription="תצוגה מקדימה"; body.addView(previewImage,-1,dp(140))
+        val status=label("")
+        fun prepared():Pair<BarcodeType,Prepared> {
+            val fmt=formats[spinner.selectedItemPosition.coerceAtLeast(0)]
+            val type=BarcodeType.valueOf(fmt.name)
             val payload=ContentBuilder.build(t,fields.mapValues { it.value() })
+            return type to (payload.content?.let { BarcodeValidator.prepare(type,it) } ?: Prepared(null,payload.error))
+        }
+        val refresh=Runnable {
+            if(page!="draft" || !previewImage.isShown) return@Runnable
+            val (type,payload)=prepared()
+            val image=payload.content?.let { runCatching { BarcodeGenerator.render(type,it,style,320) }.getOrNull() }
+            previewImage.setImageBitmap(image); status.text=payload.note ?: payload.error.orEmpty()
+        }
+        fun schedule() { previewImage.removeCallbacks(refresh); previewImage.postDelayed(refresh,250) }
+        for(i in 0 until body.childCount) when(val input=body.getChildAt(i)) {
+            is EditText -> input.addTextChangedListener(object:android.text.TextWatcher {
+                override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int) {}
+                override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int) { schedule() }
+                override fun afterTextChanged(s:android.text.Editable?) {}
+            })
+            is Spinner -> input.onItemSelectedListener=object:AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(p:AdapterView<*>?,v:View?,position:Int,id:Long){ schedule() }
+                override fun onNothingSelected(p:AdapterView<*>?) {}
+            }
+            is CheckBox -> input.setOnCheckedChangeListener { _,_ -> schedule() }
+        }
+        button("עיצוב הברקוד") { Styles.edit(this,style) { style=it; Styles.put(this,0,it); schedule() } }
+        schedule()
+        button("יצירת ברקוד") {
+            val (type,payload)=prepared()
             val text=payload.content
             if(text==null) tell(payload.error ?: "יש לבדוק את השדות") else {
-                val format=formats[spinner.selectedItemPosition]
-                runCatching { Codec.encode(text,format) }.fold(
-                    onSuccess={ result(records.add(text,format.name,true)) },
-                    onFailure={ tell("התוכן אינו מתאים לסוג הברקוד שנבחר. אפשר לנסות QR או טקסט קצר יותר.") })
+                runCatching { BarcodeGenerator.encode(type,text,style.ecLevel) }.fold(
+                    onSuccess={
+                        val entry=records.add(text,type.name,true)
+                        Styles.put(this,entry.id,style); result(entry)
+                    },onFailure={ tell(it.message ?: "לא ניתן ליצור את הברקוד") })
             }
         }
     }
@@ -296,20 +337,26 @@ class LegacyActivity: Activity() {
     private fun result(e: Entry) {
         screen("result","פרטי הברקוד"); current=e
         val format = runCatching { BarcodeFormat.valueOf(e.format) }.getOrNull()
-        val matrix = runCatching { Codec.encode(e.text,requireNotNull(format)) }.getOrNull()
-        if(matrix!=null) {
-            val bmp=Codec.bitmap(matrix)
+        val type=BarcodeType.byName(e.format)
+        val style=Styles.get(this,e.id)
+        val bmp=type?.let { runCatching { BarcodeGenerator.render(it,e.text,style,640) }.getOrNull() }
+        if(bmp!=null && type!=null) {
             val img=ImageView(this); img.contentDescription="תצוגת ברקוד"; img.setImageBitmap(bmp); body.addView(img,-1,dp(155))
+            button("עיצוב הברקוד") { Styles.edit(this,style) { Styles.put(this,e.id,it); FavoriteWidget.refresh(this); result(e) } }
             displayCode={ full(bmp) }; button("מסך מלא") { full(bmp) }
             button("שמירה בגלריה") { saveGallery(bmp) }
-            if(Build.VERSION.SDK_INT>=19) button("הדפסה") { KitKatPrint.print(this,matrix) }
+            if(Build.VERSION.SDK_INT>=19) button("הדפסה") { KitKatPrint.print(this,bmp) }
             button("שיתוף הברקוד כקובץ") { menu("סוג קובץ",listOf("תמונה PNG","קובץ SVG","קובץ PDF")) { i ->
                 val ext=listOf("png","svg","pdf")[i]
                 runCatching { ExportProvider.create(this,ext) { out ->
                     when(i) { 0 -> check(bmp.compress(Bitmap.CompressFormat.PNG,100,out))
-                        1 -> Exports.svg(matrix,out); else -> Exports.pdf(matrix,out) }
+                        1 -> out.write(BarcodeGenerator.toSvg(type,e.text,style).toByteArray(Charsets.UTF_8)); else -> Exports.pdf(bmp,out) }
                 } }.onSuccess { sendFile(it) }.onFailure { tell("יצירת הקובץ נכשלה") }
             } }
+        }
+        Photos.get(this,e.id)?.let { photo ->
+            val img=ImageView(this); img.setImageBitmap(photo); img.contentDescription="התמונה שנסרקה"
+            img.setOnClickListener { full(photo) }; body.addView(img,-1,dp(100))
         }
         label(e.format); label(e.text).setTextIsSelectable(true)
         val parsed=ResultParser.parseResult(Result(e.text,null,null,format ?: BarcodeFormat.QR_CODE))
@@ -340,7 +387,7 @@ class LegacyActivity: Activity() {
                 val v=e.copy(note=input.text.toString()); records.update(v); FavoriteWidget.refresh(this); result(v)
             }.setNegativeButton("ביטול",null).show() }
         button("מחיקה מההיסטוריה") { AlertDialog.Builder(this).setMessage("למחוק את הברקוד הזה?")
-            .setPositiveButton("מחיקה"){ _,_ -> records.remove(e.id); FavoriteWidget.refresh(this); history() }.setNegativeButton("ביטול",null).show() }
+            .setPositiveButton("מחיקה"){ _,_ -> records.remove(e.id); Photos.delete(this,e.id); Styles.remove(this,e.id); FavoriteWidget.refresh(this); history() }.setNegativeButton("ביטול",null).show() }
         button("סריקה נוספת") { scan() }
     }
     private fun saveGallery(bmp:Bitmap) {

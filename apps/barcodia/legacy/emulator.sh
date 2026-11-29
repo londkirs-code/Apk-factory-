@@ -49,6 +49,7 @@ fi
 export ANDROID_HOME="$work" ANDROID_SDK_ROOT="$work"
 export ANDROID_SERIAL=emulator-5554
 adb start-server
+export LD_LIBRARY_PATH="$work/tools/lib64/qt/lib:$work/tools/lib64:${LD_LIBRARY_PATH:-}"
 "$work/tools/emulator64-$cpu" -avd legacy -no-window -no-audio -gpu off -no-boot-anim -no-snapshot -port 5554 > "$work/boot.log" 2>&1 &
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true' EXIT

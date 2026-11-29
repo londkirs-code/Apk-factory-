@@ -9,12 +9,18 @@ def zxing = tasks.register('prepareLegacyZxing', Sync) {
     include 'com/**/*.java'
     filteringCharset = 'UTF-8'
     filter { line -> line.replace('import java.nio.charset.StandardCharsets;', '')
+        .replace('import java.util.Objects;', 'import com.londkirs.barcodia.legacy.OldObjects;')
+        .replace('Objects.equals(', 'OldObjects.equals(').replace('Objects.hashCode(', 'OldObjects.hashCode(')
+        .replace('StandardCharsets.UTF_16BE', 'java.nio.charset.Charset.forName("UTF-16BE")')
+        .replace('StandardCharsets.UTF_16', 'java.nio.charset.Charset.forName("UTF-16")')
+        .replace('StandardCharsets.US_ASCII', 'java.nio.charset.Charset.forName("US-ASCII")')
         .replace('StandardCharsets.UTF_8', 'java.nio.charset.Charset.forName("UTF-8")')
         .replace('StandardCharsets.ISO_8859_1', 'java.nio.charset.Charset.forName("ISO-8859-1")') }
     into(layout.buildDirectory.dir('generated/zxing'))
 }
 def shared = tasks.register('prepareSharedContent', Sync) {
-    from('../app/src/main/java/com/londkirs/barcodia/core') { include 'ContentBuilder.kt' }
+    from('../app/src/main/java/com/londkirs/barcodia/core') { include 'ContentBuilder.kt', 'BarcodeValidator.kt', 'BarcodeGenerator.kt' }
+    from('../app/src/main/java/com/londkirs/barcodia/model') { include 'BarcodeType.kt' }
     into(layout.buildDirectory.dir('generated/templates'))
 }
 def icons = tasks.register('prepareLegacyIcon', Sync) {
@@ -62,5 +68,5 @@ android {
 }
 tasks.named('preBuild') { dependsOn shared, icons, zxing }
 dependencies {
-    legacyZxingSources 'com.google.zxing:core:3.3.3:sources@jar'
+    legacyZxingSources 'com.google.zxing:core:3.5.3:sources@jar'
 }

@@ -8,7 +8,7 @@ import com.google.zxing.Result
 import java.util.concurrent.Executors
 
 @Suppress("DEPRECATION")
-class Preview(private val activity: Activity, private val cameraId: Int, val found: (ScanHit)->Unit,
+class Preview(private val activity: Activity, private val cameraId: Int, val found: (ScanHit,ByteArray,Int,Int)->Unit,
               val failure: ()->Unit) : SurfaceView(activity), SurfaceHolder.Callback {
     private var camera: Camera? = null
     private val worker = Executors.newSingleThreadExecutor()
@@ -60,7 +60,7 @@ class Preview(private val activity: Activity, private val cameraId: Int, val fou
                     val key = result?.let { it.format + it.text }.orEmpty()
                     val accept = result != null && key == previous
                     previous = key
-                    if (accept) found(result!!)
+                    if (accept) found(result!!,bytes,size.width,size.height)
                     if (!closed && active === camera) postDelayed({ next(active) }, 100)
                 }
             }

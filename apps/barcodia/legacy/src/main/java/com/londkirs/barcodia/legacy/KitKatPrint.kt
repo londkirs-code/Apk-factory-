@@ -5,12 +5,12 @@ import android.app.Activity
 import android.content.Context
 import android.os.*
 import android.print.*
-import com.google.zxing.common.BitMatrix
+import android.graphics.Bitmap
 import java.io.FileOutputStream
 
 @TargetApi(19)
 object KitKatPrint {
-    fun print(activity: Activity, matrix:BitMatrix) {
+    fun print(activity: Activity, bitmap:Bitmap) {
         val manager=activity.getSystemService(Context.PRINT_SERVICE) as PrintManager
         manager.print("ברקוד",object:PrintDocumentAdapter() {
             override fun onLayout(old:PrintAttributes?,new:PrintAttributes?,signal:CancellationSignal,
@@ -22,7 +22,7 @@ object KitKatPrint {
             override fun onWrite(pages:Array<out PageRange>,destination:ParcelFileDescriptor,signal:CancellationSignal,
                                  result:WriteResultCallback) {
                 if(signal.isCanceled) { result.onWriteCancelled(); return }
-                runCatching { FileOutputStream(destination.fileDescriptor).use { Exports.pdf(matrix,it) } }
+                runCatching { FileOutputStream(destination.fileDescriptor).use { Exports.pdf(bitmap,it) } }
                     .onSuccess { result.onWriteFinished(arrayOf(PageRange(0,0))) }
                     .onFailure { result.onWriteFailed("כתיבת הקובץ נכשלה") }
             }

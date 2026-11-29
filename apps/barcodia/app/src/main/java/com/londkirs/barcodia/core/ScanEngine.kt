@@ -8,6 +8,7 @@ import android.graphics.Rect
 import android.net.Uri
 import android.os.Build
 import androidx.camera.core.ImageProxy
+import com.londkirs.barcodia.model.ReaderFormats
 import com.londkirs.barcodia.model.BarcodeType
 import android.util.Log
 import zxingcpp.BarcodeReader
@@ -27,7 +28,7 @@ class ScanEngine(formats: Set<BarcodeType>, tryHarder: Boolean, forImages: Boole
     private val reader = BarcodeReader(
         BarcodeReader.Options().apply {
             this.formats = if (formats.size >= BarcodeType.entries.size) emptySet()
-            else formats.map { BarcodeType.toReader(it) }.toSet()
+            else formats.map { ReaderFormats.toReader(it) }.toSet()
             this.tryHarder = tryHarder || forImages
             this.tryRotate = true
             this.tryInvert = tryHarder || forImages
@@ -39,7 +40,7 @@ class ScanEngine(formats: Set<BarcodeType>, tryHarder: Boolean, forImages: Boole
     )
 
     private fun convert(results: List<BarcodeReader.Result>): List<ScanHit> = results.mapNotNull { r ->
-        val type = BarcodeType.fromReader(r.format) ?: return@mapNotNull null
+        val type = ReaderFormats.fromReader(r.format) ?: return@mapNotNull null
         val bytes = r.bytes
         val text = r.text ?: (bytes?.let { String(it, Charsets.ISO_8859_1) } ?: "")
         if (text.isEmpty()) return@mapNotNull null
@@ -183,3 +184,4 @@ class ScanEngine(formats: Set<BarcodeType>, tryHarder: Boolean, forImages: Boole
         }
     }
 }
+

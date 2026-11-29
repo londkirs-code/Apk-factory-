@@ -1,43 +1,44 @@
 package com.londkirs.barcodia.legacy
 
-import com.google.zxing.common.BitMatrix
+import android.graphics.Bitmap
 import java.io.ByteArrayOutputStream
 import java.io.OutputStream
 import java.util.Locale
+import java.util.zip.DeflaterOutputStream
 
 object Exports {
-    private inline fun runs(matrix: BitMatrix, draw: (Int,Int,Int)->Unit) {
-        for(y in 0 until matrix.height) {
-            var x=0
-            while(x<matrix.width) {
-                if(!matrix[x,y]) { x++; continue }
-                val start=x++
-                while(x<matrix.width && matrix[x,y]) x++
-                draw(start,y,x-start)
+    /** Embed losslessly compressed RGB rows. Works on API 14 and preserves Hebrew captions. */
+    fun pdf(image:Bitmap,out:OutputStream) {
+        val compressed=ByteArrayOutputStream()
+        DeflaterOutputStream(compressed).use { z ->
+            val pixels=IntArray(image.width)
+            val rgb=ByteArray(image.width*3)
+            for(y in 0 until image.height) {
+                image.getPixels(pixels,0,image.width,0,y,image.width,1)
+                for(i in pixels.indices) {
+                    val color=pixels[i]; rgb[3*i]=(color shr 16).toByte()
+                    rgb[3*i+1]=(color shr 8).toByte(); rgb[3*i+2]=color.toByte()
+                }
+                z.write(rgb)
             }
         }
-    }
-    fun svg(m:BitMatrix,out:OutputStream) {
-        val w=out.bufferedWriter(Charsets.UTF_8)
-        w.write("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${m.width} ${m.height}' shape-rendering='crispEdges'><rect width='100%' height='100%' fill='white'/><path d='")
-        runs(m) { x,y,n -> w.write("M$x ${y}h${n}v1h-${n}z") }
-        w.write("'/></svg>"); w.flush()
-    }
-    fun pdf(m:BitMatrix,out:OutputStream) {
         val data=ByteArrayOutputStream()
         fun put(s:String) { data.write(s.toByteArray(Charsets.US_ASCII)) }
         val offsets=ArrayList<Int>()
-        fun obj(s:String) { offsets.add(data.size()); put("${offsets.size} 0 obj\n$s\nendobj\n") }
+        fun start() { offsets.add(data.size()); put("${offsets.size} 0 obj\n") }
+        fun obj(s:String) { start(); put("$s\nendobj\n") }
         put("%PDF-1.4\n")
         obj("<< /Type /Catalog /Pages 2 0 R >>")
         obj("<< /Type /Pages /Count 1 /Kids [3 0 R] >>")
-        obj("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${m.width} ${m.height}] /Resources << >> /Contents 4 0 R >>")
-        val stream=buildString { runs(m) { x,y,n -> append("$x ${m.height-1-y} $n 1 re f\n") } }
-        obj("<< /Length ${stream.length} >>\nstream\n${stream}endstream")
-        val start=data.size()
-        put("xref\n0 5\n0000000000 65535 f \n")
+        obj("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${image.width} ${image.height}] /Resources << /XObject << /Code 5 0 R >> >> /Contents 4 0 R >>")
+        val draw="q ${image.width} 0 0 ${image.height} 0 0 cm /Code Do Q\n"
+        obj("<< /Length ${draw.length} >>\nstream\n${draw}endstream")
+        start()
+        put("<< /Type /XObject /Subtype /Image /Width ${image.width} /Height ${image.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /Length ${compressed.size()} >>\nstream\n")
+        compressed.writeTo(data); put("\nendstream\nendobj\n")
+        val start=data.size(); put("xref\n0 6\n0000000000 65535 f \n")
         offsets.forEach { put(String.format(Locale.US,"%010d 00000 n \n",it)) }
-        put("trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n$start\n%%EOF\n")
+        put("trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n$start\n%%EOF\n")
         data.writeTo(out)
     }
 }

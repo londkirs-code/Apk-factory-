@@ -4,6 +4,8 @@ import android.test.ActivityInstrumentationTestCase2
 import android.graphics.Bitmap
 import com.google.zxing.BarcodeFormat
 import java.io.StringWriter
+import com.londkirs.barcodia.core.*
+import com.londkirs.barcodia.model.BarcodeType
 
 @Suppress("DEPRECATION")
 class LegacyTest: ActivityInstrumentationTestCase2<LegacyActivity>(LegacyActivity::class.java) {
@@ -45,6 +47,42 @@ class LegacyTest: ActivityInstrumentationTestCase2<LegacyActivity>(LegacyActivit
         val hit=NativeReader.decode(pixels,width,height,true)
         assertEquals("RMQR",hit?.format)
         assertEquals("ABCDEFG",hit?.text)
+    }
+    fun testEveryWriterAndStyledExports() {
+        val c=instrumentation.targetContext
+        val style=BarcodeStyle(caption="בדיקת הדפסה")
+        assertEquals(13,BarcodeType.creatable.size)
+        for(type in BarcodeType.creatable) {
+            val payload=BarcodeValidator.prepare(type,type.example)
+            val value=assertNotNullText(payload.content,type.title+": "+payload.error)
+            val bmp=BarcodeGenerator.render(type,value,style,480)
+            assertTrue(type.title,bmp.width>0 && bmp.height>0)
+            val xml=BarcodeGenerator.toSvg(type,value,style)
+            assertTrue(xml.contains("<svg") && xml.contains("בדיקת הדפסה"))
+            if(type==BarcodeType.QR_CODE) {
+                val out=java.io.ByteArrayOutputStream()
+                Exports.pdf(bmp,out)
+                assertTrue(out.toByteArray().copyOfRange(0,5).toString(Charsets.US_ASCII)=="%PDF-")
+                val uri=ExportProvider.create(c,"png") { bmp.compress(Bitmap.CompressFormat.PNG,100,it) }
+                assertEquals(value,Codec.fromPhoto(c,uri)?.text)
+            }
+            bmp.recycle()
+        }
+        assertEquals("5901234123457",BarcodeValidator.prepare(BarcodeType.EAN_13,"590123412345").content)
+    }
+    private fun assertNotNullText(v:String?,message:String):String {
+        assertNotNull(message,v)
+        return v!!
+    }
+    fun testCameraCanReopenAfterNavigation() {
+        if(android.hardware.Camera.getNumberOfCameras()==0) return
+        activity
+        sendKeys("1")
+        instrumentation.waitForIdleSync()
+        assertEquals("סריקת ברקוד", activity.title)
+        sendKeys("BACK 1")
+        instrumentation.waitForIdleSync()
+        assertEquals("סריקת ברקוד",activity.title)
     }
     fun testHistoryExportAndReopen() {
         val c=instrumentation.targetContext
