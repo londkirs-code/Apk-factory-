@@ -71,6 +71,10 @@ class DriverTests(unittest.TestCase):
         self.assertTrue(any(d.matches(n, {"id": "settings"}) for n in nodes))
         self.assertTrue(any(d.matches(n, {"any": "search"}) for n in nodes))
         self.assertFalse(any(d.matches(n, {"text": "Sett", "exact": True}) for n in nodes))
+        deco = d.Node({"text": "♻️  איפוס", "class": "b"}, (0, 0, 9, 9))
+        self.assertTrue(d.matches(deco, {"text": "איפוס", "exact": True}))
+        title = d.Node({"text": "איפוס האיסוף", "class": "t"}, (0, 0, 9, 9))
+        self.assertFalse(d.matches(title, {"text": "איפוס", "exact": True}))
         rlm = d.Node({"text": "\u200fPasta", "class": "x"}, (0, 0, 10, 10))
         self.assertTrue(d.matches(rlm, {"text": "Pasta", "exact": True}))
 

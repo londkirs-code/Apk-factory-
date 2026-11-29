@@ -340,5 +340,21 @@
       "exact": true,
       "note": "disclaimer shown on every launch (2.24+)"
     }
+  ],
+  "section_reset": [
+    {
+      "action": "tap",
+      "text": "סגירה",
+      "exact": true,
+      "timeout": 2,
+      "scroll": false
+    },
+    {
+      "action": "tap",
+      "text": "ביטול",
+      "exact": true,
+      "timeout": 1,
+      "scroll": false
+    }
   ]
 }

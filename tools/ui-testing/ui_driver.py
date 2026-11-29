@@ -220,7 +220,9 @@ def matches(node: Node, sel: dict[str, Any]) -> bool:
     def cmp(value: str, wanted: str) -> bool:
         value = strip_bidi(value)
         if exact:
-            return value == wanted
+            # Apps often decorate labels ("♻️  איפוס", "✓ גמרא", "הבא ←"): ignore leading/trailing
+            # emoji, symbols and spaces unless the wanted text itself contains them.
+            return value == wanted or strip_decor(value) == strip_decor(wanted)
         return wanted.casefold() in value.casefold()
 
     if "text" in sel and not cmp(node.text, str(sel["text"])):
@@ -245,6 +247,13 @@ def matches(node: Node, sel: dict[str, Any]) -> bool:
 
 
 _BIDI_MARKS = dict.fromkeys(map(ord, "\u200e\u200f\u061c\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069"))
+
+
+_DECOR = re.compile(r"^[\W_]+|[\W_]+$", re.UNICODE)
+
+
+def strip_decor(text: str) -> str:
+    return _DECOR.sub("", text)
 
 
 def strip_bidi(text: str) -> str:
@@ -1098,10 +1107,14 @@ def main(argv: list[str] | None = None) -> int:
         # A section with "critical": true behaves the same way.
         blocked_by = 0
         critical = True
+        last_section_index = 0
         for i, step in enumerate(steps, 1):
             action = str(step.get("action", "")).lower()
             if action == "section":
                 name = str(step.get("name", ""))
+                previous_failed = bool(blocked_by) or any(x.status == "failed" for x in runner.report.steps
+                                                            if x.index > last_section_index)
+                last_section_index = i
                 if blocked_by and critical:
                     runner.report.steps.append(StepResult(i, "section", name, "blocked", 0,
                                                           f"not run: setup/critical step {blocked_by} failed"))
@@ -1110,6 +1123,11 @@ def main(argv: list[str] | None = None) -> int:
                 critical = bool(step.get("critical", False))
                 runner.report.steps.append(StepResult(i, "section", name, "passed", 0))
                 print(f"--- section: {name}", flush=True)
+                if previous_failed:
+                    # Leave the state of a failed section behind (open dialog, search text, ...).
+                    for k, rs in enumerate(scenario.get("section_reset", []), 1):
+                        r = runner.run_step(i, dict(rs, optional=True, screenshot=False))
+                        print(f"    reset {k}: {r.status} {r.error}".rstrip(), flush=True)
                 continue
             if blocked_by:
                 runner.report.steps.append(StepResult(i, action, step_detail(step), "blocked", 0,
