@@ -1,0 +1,136 @@
+--- a/core/src/BitMatrixIO.cpp
++++ b/core/src/BitMatrixIO.cpp
+@@ -33,7 +33,7 @@
+ 
+ std::string ToString(const BitMatrix& matrix, bool inverted)
+ {
+-	constexpr auto map = std::array{" ", "▀", "▄", "█"};
++	constexpr auto map = std::array<const char*, 4>{" ", "▀", "▄", "█"};
+ 	std::string res;
+ 
+ 	for (int y = 0; y < matrix.height(); y += 2) {
+--- a/core/src/ConcentricFinder.cpp
++++ b/core/src/ConcentricFinder.cpp
+@@ -169,7 +169,7 @@
+ 	corners[1] = std::max_element(&points[Size(points) * 1 / 8], &points[Size(points) * 3 / 8], dist2Diagonal);
+ 	corners[3] = std::max_element(&points[Size(points) * 5 / 8], &points[Size(points) * 7 / 8], dist2Diagonal);
+ 
+-	std::array lines{RegressionLine{corners[0] + 1, corners[1]}, RegressionLine{corners[1] + 1, corners[2]},
++	std::array<RegressionLine, 4> lines{RegressionLine{corners[0] + 1, corners[1]}, RegressionLine{corners[1] + 1, corners[2]},
+ 					 RegressionLine{corners[2] + 1, corners[3]}, RegressionLine{corners[3] + 1, &points.back() + 1}};
+ 
+ 	if (std::any_of(lines.begin(), lines.end(), [](auto line) { return !line.isValid(); }))
+--- a/core/src/datamatrix/DMDetector.cpp
++++ b/core/src/datamatrix/DMDetector.cpp
+@@ -262,7 +262,7 @@
+ 	// Point A and D are across the diagonal from one another,
+ 	// as are B and C. Figure out which are the solid black lines
+ 	// by counting transitions
+-	std::array transitions = {
++	std::array<decltype(TransitionsBetween(image, pointA, pointB)), 4> transitions = {
+ 		TransitionsBetween(image, pointA, pointB),
+ 		TransitionsBetween(image, pointA, pointC),
+ 		TransitionsBetween(image, pointB, pointD),
+--- a/core/src/oned/ODDataBarCommon.cpp
++++ b/core/src/oned/ODDataBarCommon.cpp
+@@ -36,11 +36,7 @@
+ 	return val;
+ }
+ 
+-#ifdef __cpp_lib_span
+-int GetValue(const std::span<int> widths, int maxWidth, bool noNarrow)
+-#else
+-int GetValue(const Array4I& widths, int maxWidth, bool noNarrow)
+-#endif
++template<size_t N> int GetValue(const std::array<int, N>& widths, int maxWidth, bool noNarrow)
+ {
+ 	int elements = Size(widths);
+ 	int n = Reduce(widths);
+@@ -68,6 +64,9 @@
+ 	}
+ 	return val;
+ }
++
++template int GetValue(const std::array<int,4>&, int, bool);
++template int GetValue(const std::array<int,7>&, int, bool);
+ 
+ using Array4F = std::array<float, 4>;
+ 
+--- a/core/src/oned/ODDataBarCommon.h
++++ b/core/src/oned/ODDataBarCommon.h
+@@ -188,11 +188,7 @@
+ bool ReadDataCharacterRaw(const PatternView& view, int numModules, bool reversed, Array4I& oddPattern,
+ 						  Array4I& evnPattern);
+ 
+-#ifdef __cpp_lib_span
+-int GetValue(const std::span<int> widths, int maxWidth, bool noNarrow);
+-#else
+-int GetValue(const Array4I& widths, int maxWidth, bool noNarrow);
+-#endif
++template<size_t N> int GetValue(const std::array<int, N>& widths, int maxWidth, bool noNarrow);
+ 
+ Position EstimatePosition(const Pair& first, const Pair& last);
+ int EstimateLineCount(const Pair& first, const Pair& last);
+--- a/core/src/oned/ODDataBarLimitedReader.cpp
++++ b/core/src/oned/ODDataBarLimitedReader.cpp
+@@ -58,14 +58,9 @@
+ 
+ 	int oddWidest = ODD_WIDEST[group];
+ 	int evnWidest = 9 - oddWidest;
+-#ifndef __cpp_lib_span
+-#pragma message("DataBarLimited not supported without std::span<> (c++20 feature)")
+-	int vOdd = 0;
+-	int vEvn = 0;
+-#else
+ 	int vOdd = GetValue(oddPattern, oddWidest, false);
+ 	int vEvn = GetValue(evnPattern, evnWidest, true);
+-#endif
++
+ 	int tEvn = T_EVEN[group];
+ 	int gSum = G_SUM[group];
+ 
+--- a/core/src/qrcode/QRCodecMode.cpp
++++ b/core/src/qrcode/QRCodecMode.cpp
+@@ -41,11 +41,11 @@
+ 	int number = version.versionNumber();
+ 	if (version.isMicro()) {
+ 		switch (mode) {
+-		case CodecMode::NUMERIC:      return std::array{3, 4, 5, 6}[number - 1];
+-		case CodecMode::ALPHANUMERIC: return std::array{3, 4, 5}[number - 2];
+-		case CodecMode::BYTE:         return std::array{4, 5}[number - 3];
++		case CodecMode::NUMERIC:      return std::array<int, 4>{3, 4, 5, 6}[number - 1];
++		case CodecMode::ALPHANUMERIC: return std::array<int, 3>{3, 4, 5}[number - 2];
++		case CodecMode::BYTE:         return std::array<int, 2>{4, 5}[number - 3];
+ 		case CodecMode::KANJI:        [[fallthrough]];
+-		case CodecMode::HANZI:        return std::array{3, 4}[number - 3];
++		case CodecMode::HANZI:        return std::array<int, 2>{3, 4}[number - 3];
+ 		default: return 0;
+ 		}
+ 	}
+@@ -73,11 +73,11 @@
+ 		i = 2;
+ 
+ 	switch (mode) {
+-	case CodecMode::NUMERIC:      return std::array{10, 12, 14}[i];
+-	case CodecMode::ALPHANUMERIC: return std::array{9, 11, 13}[i];
+-	case CodecMode::BYTE:         return std::array{8, 16, 16}[i];
++	case CodecMode::NUMERIC:      return std::array<int, 3>{10, 12, 14}[i];
++	case CodecMode::ALPHANUMERIC: return std::array<int, 3>{9, 11, 13}[i];
++	case CodecMode::BYTE:         return std::array<int, 3>{8, 16, 16}[i];
+ 	case CodecMode::KANJI:        [[fallthrough]];
+-	case CodecMode::HANZI:        return std::array{8, 10, 12}[i];
++	case CodecMode::HANZI:        return std::array<int, 3>{8, 10, 12}[i];
+ 	default:                      return 0;
+ 	}
+ }
+--- a/core/src/qrcode/QRDataMask.h
++++ b/core/src/qrcode/QRDataMask.h
+@@ -25,7 +25,7 @@
+ 	if (isMicro) {
+ 		if (maskIndex < 0 || maskIndex >= 4)
+ 			throw std::invalid_argument("QRCode maskIndex out of range");
+-		maskIndex = std::array{1, 4, 6, 7}[maskIndex]; // map from MQR to QR indices
++		maskIndex = std::array<int, 4>{1, 4, 6, 7}[maskIndex]; // map from MQR to QR indices
+ 	}
+ 
+ 	switch (maskIndex) {

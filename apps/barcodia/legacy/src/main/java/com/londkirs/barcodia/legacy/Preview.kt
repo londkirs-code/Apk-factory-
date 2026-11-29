@@ -8,7 +8,7 @@ import com.google.zxing.Result
 import java.util.concurrent.Executors
 
 @Suppress("DEPRECATION")
-class Preview(private val activity: Activity, private val cameraId: Int, val found: (Result)->Unit,
+class Preview(private val activity: Activity, private val cameraId: Int, val found: (ScanHit)->Unit,
               val failure: ()->Unit) : SurfaceView(activity), SurfaceHolder.Callback {
     private var camera: Camera? = null
     private val worker = Executors.newSingleThreadExecutor()
@@ -46,17 +46,18 @@ class Preview(private val activity: Activity, private val cameraId: Int, val fou
             val size = active.parameters.previewSize
             worker.execute {
                 val result = runCatching {
+                    if (NativeReader.initialize(activity)) NativeReader.decode(bytes,size.width,size.height,false)?.let { return@runCatching it }
                     val source = PlanarYUVLuminanceSource(bytes, size.width, size.height, 0, 0, size.width, size.height, false)
-                    Codec.decode(source, false) ?: run {
+                    (Codec.decode(source, false) ?: run {
                         val rotated = ByteArray(size.width * size.height)
                         for (y in 0 until size.height) for (x in 0 until size.width)
                             rotated[x * size.height + size.height - y - 1] = bytes[y * size.width + x]
                         Codec.decode(PlanarYUVLuminanceSource(rotated, size.height, size.width, 0, 0, size.height, size.width, false), false)
-                    }
+                    })?.let { ScanHit(it.text,it.barcodeFormat.name) }
                 }.getOrNull()
                 post {
                     if (active !== camera || closed) return@post
-                    val key = result?.let { it.barcodeFormat.name + it.text }.orEmpty()
+                    val key = result?.let { it.format + it.text }.orEmpty()
                     val accept = result != null && key == previous
                     previous = key
                     if (accept) found(result!!)

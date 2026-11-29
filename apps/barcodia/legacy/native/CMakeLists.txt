@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.16)
+project(barcodia4 LANGUAGES C CXX)
+set(ZXING_WRITERS OFF CACHE BOOL "" FORCE)
+set(BUILD_SHARED_LIBS OFF)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+add_subdirectory("${ZXING_SOURCE}/core" zxing)
+add_library(barcodia4 SHARED decoder.cpp)
+target_link_libraries(barcodia4 PRIVATE ZXing)

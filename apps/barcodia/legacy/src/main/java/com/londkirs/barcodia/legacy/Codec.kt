@@ -43,7 +43,7 @@ object Codec {
         return null
     }
 
-    fun fromPhoto(context: Context, uri: Uri): Result? {
+    fun fromPhoto(context: Context, uri: Uri): ScanHit? {
         val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         fun read() = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
         read()
@@ -57,9 +57,11 @@ object Codec {
         val height = bmp.height
         val pixels = IntArray(width * height)
         try { bmp.getPixels(pixels, 0, width, 0, 0, width, height) } finally { bmp.recycle() }
-        decode(RGBLuminanceSource(width, height, pixels), true)?.let { return it }
+        val source = RGBLuminanceSource(width,height,pixels)
+        if(NativeReader.initialize(context)) NativeReader.decode(source.matrix,width,height,true)?.let { return it }
+        decode(source,true)?.let { return ScanHit(it.text,it.barcodeFormat.name) }
         val rotated = IntArray(pixels.size)
         for (y in 0 until height) for (x in 0 until width) rotated[x * height + height - y - 1] = pixels[y * width + x]
-        return decode(RGBLuminanceSource(height, width, rotated), true)
+        return decode(RGBLuminanceSource(height, width, rotated), true)?.let { ScanHit(it.text,it.barcodeFormat.name) }
     }
 }

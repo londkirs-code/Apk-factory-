@@ -3,6 +3,16 @@ plugins {
     id 'org.jetbrains.kotlin.android'
 }
 
+configurations { legacyZxingSources }
+def zxing = tasks.register('prepareLegacyZxing', Sync) {
+    from({ configurations.legacyZxingSources.collect { zipTree(it) } })
+    include 'com/**/*.java'
+    filteringCharset = 'UTF-8'
+    filter { line -> line.replace('import java.nio.charset.StandardCharsets;', '')
+        .replace('StandardCharsets.UTF_8', 'java.nio.charset.Charset.forName("UTF-8")')
+        .replace('StandardCharsets.ISO_8859_1', 'java.nio.charset.Charset.forName("ISO-8859-1")') }
+    into(layout.buildDirectory.dir('generated/zxing'))
+}
 def shared = tasks.register('prepareSharedContent', Sync) {
     from('../app/src/main/java/com/londkirs/barcodia/core') { include 'ContentBuilder.kt' }
     into(layout.buildDirectory.dir('generated/templates'))
@@ -19,16 +29,15 @@ android {
     defaultConfig {
         applicationId 'com.londkirs.barcodia.legacy'
         minSdk 14
-        multiDexEnabled true
-        targetSdk 28
+        targetSdk 35
         versionCode 1
         versionName '1.0'
         testInstrumentationRunner 'android.test.InstrumentationTestRunner'
     }
     sourceSets.main.java.srcDir(layout.buildDirectory.dir('generated/templates'))
+    sourceSets.main.java.srcDir(layout.buildDirectory.dir('generated/zxing'))
     sourceSets.main.res.srcDir(layout.buildDirectory.dir('generated/icon'))
     compileOptions {
-        coreLibraryDesugaringEnabled true
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
     }
@@ -51,9 +60,7 @@ android {
         if (signingConfigs.findByName('release')) signingConfig signingConfigs.release
     }
 }
-tasks.named('preBuild') { dependsOn shared, icons }
+tasks.named('preBuild') { dependsOn shared, icons, zxing }
 dependencies {
-    implementation "androidx.multidex:multidex:2.0.1"
-    implementation 'com.google.zxing:core:3.3.3'
-    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'
+    legacyZxingSources 'com.google.zxing:core:3.3.3:sources@jar'
 }

@@ -23,6 +23,29 @@ class LegacyTest: ActivityInstrumentationTestCase2<LegacyActivity>(LegacyActivit
             bmp.recycle()
         }
     }
+    fun testRectangularMicroQrOnOldRuntime() {
+        val c=instrumentation.targetContext
+        assertTrue("Native Android 4 reader failed to load", NativeReader.initialize(c))
+        // ZXing-C++ RMQRDecoderTest.RMQRCodeR7x43M, Apache-2.0, copyright gitlost.
+        val rows=listOf(
+            "XXXXXXX X X X X X X XXX X X X X X X X X XXX",
+            "X     X  X XXX  XXXXX XXX      X X XX   X X",
+            "X XXX X X XXX X X X XXXX XXXX X  X XXXXXXXX",
+            "X XXX X  XX    XXXXX   XXXXXX   X X   X   X",
+            "X XXX X   XX  XXX   XXXXXXX  X X  XX  X X X",
+            "X     X XXXXX XXX XXX XXXXX    XXXXXX X   X",
+            "XXXXXXX X X X X X X XXX X X X X X X X XXXXX")
+        val width=(rows.first().length+8)*4
+        val height=(rows.size+8)*4
+        val pixels=ByteArray(width*height) { i ->
+            val y=i/width/4-4
+            val x=i%width/4-4
+            if(y in rows.indices && x in rows[y].indices && rows[y][x]=='X') 0 else -1
+        }
+        val hit=NativeReader.decode(pixels,width,height,true)
+        assertEquals("RMQR",hit?.format)
+        assertEquals("ABCDEFG",hit?.text)
+    }
     fun testHistoryExportAndReopen() {
         val c=instrumentation.targetContext
         val db=Records(c)

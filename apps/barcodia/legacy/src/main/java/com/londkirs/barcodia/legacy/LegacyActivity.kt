@@ -115,10 +115,10 @@ class LegacyActivity: Activity() {
         if (Camera.getNumberOfCameras() == 0) { label("אין מצלמה זמינה"); button("סריקה מתמונה") { pickImage() }; return }
         val controls = LinearLayout(this)
         val frame = Preview(this,cameraId,{ hit ->
-            if (!batch || hit.barcodeFormat.name+"|"+hit.text !in collected) {
-                val entry = records.add(hit.text,hit.barcodeFormat.name,false)
+            if (!batch || hit.format+"|"+hit.text !in collected) {
+                val entry = records.add(hit.text,hit.format,false)
                 feedback()
-                if (batch) { collected[hit.barcodeFormat.name+"|"+hit.text] = entry.id; title = "סריקה רציפה · " + collected.size }
+                if (batch) { collected[hit.format+"|"+hit.text] = entry.id; title = "סריקה רציפה · " + collected.size }
                 else result(entry)
             }
         },{ tell("המצלמה אינה זמינה. אפשר לבחור תמונה מהגלריה.") })
@@ -164,7 +164,7 @@ class LegacyActivity: Activity() {
             val hit = runCatching { Codec.fromPhoto(this,uri) }.getOrNull()
             runOnUiThread { if(token==generation) {
                 if(hit==null) { home(); tell("לא זוהה ברקוד בתמונה") }
-                else { feedback(); result(records.add(hit.text,hit.barcodeFormat.name,false)) }
+                else { feedback(); result(records.add(hit.text,hit.format,false)) }
             } }
         }
     }
@@ -277,8 +277,8 @@ class LegacyActivity: Activity() {
     }
     private fun result(e: Entry) {
         screen("result","פרטי הברקוד"); current=e
-        val format = BarcodeFormat.valueOf(e.format)
-        val matrix = runCatching { Codec.encode(e.text,format) }.getOrNull()
+        val format = runCatching { BarcodeFormat.valueOf(e.format) }.getOrNull()
+        val matrix = runCatching { Codec.encode(e.text,requireNotNull(format)) }.getOrNull()
         if(matrix!=null) {
             val bmp=Codec.bitmap(matrix)
             val img=ImageView(this); img.contentDescription="תצוגת ברקוד"; img.setImageBitmap(bmp); body.addView(img,-1,dp(155))
@@ -292,7 +292,7 @@ class LegacyActivity: Activity() {
             } }
         }
         label(e.format); label(e.text).setTextIsSelectable(true)
-        val parsed=ResultParser.parseResult(Result(e.text,null,null,format))
+        val parsed=ResultParser.parseResult(Result(e.text,null,null,format ?: BarcodeFormat.QR_CODE))
         val action=when(parsed) {
             is URIParsedResult -> Uri.parse(parsed.uri).takeIf { it.scheme?.lowercase() in listOf("https","http") }?.let { Intent(Intent.ACTION_VIEW,it) }
             is TelParsedResult -> Intent(Intent.ACTION_DIAL,Uri.fromParts("tel",parsed.number,null))

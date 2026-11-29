@@ -3,7 +3,7 @@
     <uses-permission android:name="android.permission.VIBRATE"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
-    <application android:name="androidx.multidex.MultiDexApplication" android:theme="@android:style/Theme.Holo.Light" android:icon="@drawable/ic_launcher"
+    <application android:theme="@android:style/Theme.Holo.Light" android:icon="@drawable/ic_launcher"
         android:label="ברקוד אופליין" android:supportsRtl="true" android:allowBackup="false">
         <activity android:name=".LegacyActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
