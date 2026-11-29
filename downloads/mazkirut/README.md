@@ -1,1 +1,1 @@
-APK for mazkirut, versionName 0.7.0, versionCode 9, built from commit 6acead34e8b19f2a2c7691097a15c2a0e189df3f.
+APK for mazkirut, versionName 0.8.0, versionCode 10, built from commit d65984e150339d25117792bd725e2ac88e27d6fb.
