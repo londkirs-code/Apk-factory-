@@ -12,9 +12,28 @@ object Format {
     private val shortFmt = DateTimeFormatter.ofPattern("EEE, d 'ב'MMMM", HEBREW)
     private val yearFmt = DateTimeFormatter.ofPattern("d 'ב'MMMM yyyy", HEBREW)
 
+    /** "45 דק'", "שעה", "שעה ו־20 דק'", "3 שעות". */
+    fun duration(minutes: Int): String {
+        val h = minutes / 60
+        val m = minutes % 60
+        val hours = when (h) { 0 -> ""; 1 -> "שעה"; 2 -> "שעתיים"; else -> "$h שעות" }
+        return when {
+            h == 0 -> "$m דק'"
+            m == 0 -> hours
+            else -> "$hours ו־$m דק'"
+        }
+    }
+
     fun time(minutes: Int): String = "%02d:%02d".format(minutes / 60, minutes % 60)
 
     fun longDate(date: LocalDate): String = longFmt.format(date)
+
+    /** "ט״ו בכסלו תשפ״ז" for the given (already sunset-adjusted) day. */
+    fun hebrewDate(day: LocalDate, withYear: Boolean = true): String =
+        HebrewCalendar.format(HebrewCalendar.fromGregorian(day), withYear)
+
+    /** Shown next to dates more than a week away: "(ט״ו בכסלו)". Turned on in settings. */
+    var showHebrewForFarDates: Boolean = true
 
     fun date(epochDay: Long, today: LocalDate = LocalDate.now()): String {
         val date = LocalDate.ofEpochDay(epochDay)
@@ -22,7 +41,11 @@ object Format {
             0L -> "היום"
             1L -> "מחר"
             -1L -> "אתמול"
-            else -> if (date.year == today.year) shortFmt.format(date) else yearFmt.format(date)
+            else -> {
+                val g = if (date.year == today.year) shortFmt.format(date) else yearFmt.format(date)
+                if (showHebrewForFarDates && kotlin.math.abs(epochDay - today.toEpochDay()) > 7)
+                    "$g (${hebrewDate(date, withYear = false)})" else g
+            }
         }
     }
 

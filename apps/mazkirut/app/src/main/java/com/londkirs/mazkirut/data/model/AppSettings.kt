@@ -48,4 +48,8 @@ data class AppSettings(
     val ringOnSilent: Boolean = true,
     val flashOnSilent: Boolean = true,
     val torchFlash: Boolean = false,
+    /** Show the Hebrew date at the top of "היום" and next to far dates. */
+    val hebrewDates: Boolean = true,
+    /** City for sunset and the times of the day (a name from Places). */
+    val placeName: String = "ירושלים",
 )

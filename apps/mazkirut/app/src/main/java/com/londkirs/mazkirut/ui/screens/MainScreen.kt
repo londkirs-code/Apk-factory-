@@ -30,6 +30,7 @@ import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.TaskAlt
+import androidx.compose.material.icons.outlined.TrackChanges
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -94,6 +95,7 @@ import java.time.LocalDateTime
 private enum class Tab(val label: String, val icon: ImageVector) {
     TODAY("היום", Icons.Outlined.WbSunny),
     TASKS("משימות", Icons.Outlined.TaskAlt),
+    GOALS("יעדים", Icons.Outlined.TrackChanges),
     TOGETHER("ביחד", Icons.Outlined.Groups),
     SETTINGS("הגדרות", Icons.Outlined.Settings),
 }
@@ -111,6 +113,12 @@ fun MainScreen(vm: MainViewModel) {
     val needs by vm.pendingNeeds.collectAsStateWithLifecycle()
     val seriesList by vm.series.collectAsStateWithLifecycle()
     val openTaskRequest by vm.openTask.collectAsStateWithLifecycle()
+    val habits by vm.habits.collectAsStateWithLifecycle()
+    val tracks by vm.tracks.collectAsStateWithLifecycle()
+    val habitLogs by vm.habitLogs.collectAsStateWithLifecycle()
+    val blocks by vm.blocks.collectAsStateWithLifecycle()
+    var goalsRoom by rememberSaveable { mutableStateOf<GoalsRoom?>(null) }
+    androidx.compose.runtime.SideEffect { Format.showHebrewForFarDates = settings.hebrewDates }
 
     var tabIndex by rememberSaveable { mutableIntStateOf(0) }
     val tab = Tab.entries[tabIndex]
@@ -200,6 +208,8 @@ fun MainScreen(vm: MainViewModel) {
     )
 
     BackHandler(enabled = editing == null && inDetail) { openList = null }
+    val inRoom = tab == Tab.GOALS && goalsRoom != null
+    BackHandler(enabled = editing == null && inRoom) { goalsRoom = null }
 
     val currentSeries = editingSeries
     val current = editing
@@ -231,6 +241,7 @@ fun MainScreen(vm: MainViewModel) {
                     title = {
                         Text(
                             when {
+                                inRoom -> goalsRoom?.title ?: ""
                                 inDetail && isSeries -> "תזכורות חוזרות"
                                 inDetail -> currentList?.name ?: if (isInbox) "המשימות שלי" else ""
                                 else -> tab.label
@@ -238,7 +249,11 @@ fun MainScreen(vm: MainViewModel) {
                         )
                     },
                     navigationIcon = {
-                        if (inDetail) {
+                        if (inRoom) {
+                            IconButton(onClick = { goalsRoom = null }) {
+                                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "חזרה ליעדים")
+                            }
+                        } else if (inDetail) {
                             IconButton(onClick = { openList = null }) {
                                 Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "חזרה לכל הרשימות")
                             }
@@ -290,6 +305,7 @@ fun MainScreen(vm: MainViewModel) {
                                     selected = index == tabIndex,
                                     onClick = {
                                         if (index == tabIndex && t == Tab.TASKS) openList = null
+                                        if (index == tabIndex && t == Tab.GOALS) goalsRoom = null
                                         tabIndex = index
                                     },
                                     // The visible label names the tab for TalkBack, so the icon itself is not read twice.
@@ -327,7 +343,57 @@ fun MainScreen(vm: MainViewModel) {
                 bottom = inner.calculateBottomPadding() + if (showQuickAdd) 16.dp else 140.dp,
             )
             when (tab) {
-                Tab.TODAY -> TodayScreen(tasks, listMap, now, callbacks, padding, settings.dayEndsHour)
+                Tab.TODAY -> TodayScreen(
+                    tasks, listMap, now, callbacks, padding, settings.dayEndsHour,
+                    HomeExtras(
+                        hebrewDates = settings.hebrewDates,
+                        place = com.londkirs.mazkirut.util.Places.byName(settings.placeName),
+                        habits = habits, habitLogs = habitLogs, blocks = blocks,
+                        onOpenHabits = { tabIndex = Tab.GOALS.ordinal; goalsRoom = GoalsRoom.HABITS },
+                        onOpenSchedule = { tabIndex = Tab.GOALS.ordinal; goalsRoom = GoalsRoom.SCHEDULE },
+                        onAdd = { focusQuickAdd++ },
+                        onFollowUp = { t, answer ->
+                            when (answer) {
+                                FollowUpAnswer.DONE -> callbacks.onToggleDone(t, true)
+                                FollowUpAnswer.IRRELEVANT -> { vm.dismiss(t); toast("סומנה כלא רלוונטית") }
+                                FollowUpAnswer.NOT_YET -> Unit
+                            }
+                        },
+                    ),
+                )
+                Tab.GOALS -> when (goalsRoom) {
+                    null -> {
+                        val today = java.time.LocalDate.now()
+                        val todays = habits.filter { com.londkirs.mazkirut.util.HabitLogic.isScheduled(it, today) }
+                        val done = todays.count { h -> habitLogs.any { it.habitId == h.id && it.day == today.toEpochDay() && it.status == "DONE" } }
+                        GoalsHub(
+                            habitsSummary = if (habits.isEmpty()) "" else "היום: $done מתוך ${todays.size} · ${tracks.size} מסלולים",
+                            scheduleSummary = if (blocks.isEmpty()) "" else "${blocks.size} חלקים קבועים ביום",
+                            onOpen = { goalsRoom = it },
+                            contentPadding = padding,
+                        )
+                    }
+                    GoalsRoom.HABITS -> HabitsScreen(
+                        habits = habits, tracks = tracks, logs = habitLogs, today = java.time.LocalDate.now(),
+                        onMark = { h, status -> vm.markHabit(h, status) },
+                        onSaveHabit = { vm.saveHabit(it) },
+                        onDeleteHabit = { vm.deleteHabit(it); toast("נמחק") },
+                        onSaveTrack = { vm.saveTrack(it) },
+                        onDeleteTrack = { vm.deleteTrack(it) },
+                        onTemplate = { vm.addTemplate(it); toast("נוסף מסלול: ${it.title}") },
+                        contentPadding = padding,
+                    )
+                    GoalsRoom.SCHEDULE -> ScheduleScreen(
+                        blocks = blocks, tasks = tasks, now = now,
+                        onBuild = { vm.buildSchedule(it); toast("סדר היום נשמר") },
+                        onSaveBlock = { vm.saveBlock(it) },
+                        onDeleteBlock = { vm.deleteBlock(it) },
+                        onClear = { vm.clearSchedule() },
+                        onPlace = { t, m -> vm.placeAt(t, m) },
+                        onOpenTask = { editing = it },
+                        contentPadding = padding,
+                    )
+                }
                 Tab.TASKS -> if (openList == null) {
                     ListsScreen(
                         tasks = tasks, lists = lists, now = now,

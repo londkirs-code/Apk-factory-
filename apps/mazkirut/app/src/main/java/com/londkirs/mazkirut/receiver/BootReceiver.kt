@@ -22,6 +22,7 @@ class BootReceiver : BroadcastReceiver() {
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
                 context.app.repository.rescheduleAll()
+                context.app.goals.rescheduleAll()
             } finally {
                 pending.finish()
             }

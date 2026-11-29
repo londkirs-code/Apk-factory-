@@ -50,6 +50,10 @@
             android:exported="false" />
 
         <receiver
+            android:name=".receiver.HabitReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".receiver.BootReceiver"
             android:exported="true">
             <intent-filter>

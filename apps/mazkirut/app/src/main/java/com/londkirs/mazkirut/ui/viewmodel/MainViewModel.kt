@@ -7,6 +7,12 @@ import com.londkirs.mazkirut.app
 import com.londkirs.mazkirut.data.model.AlertType
 import com.londkirs.mazkirut.data.model.AppSettings
 import com.londkirs.mazkirut.data.model.ListKind
+import com.londkirs.mazkirut.data.model.DayBlock
+import com.londkirs.mazkirut.data.model.Habit
+import com.londkirs.mazkirut.data.model.HabitLog
+import com.londkirs.mazkirut.data.model.Track
+import com.londkirs.mazkirut.data.repository.PathTemplate
+import com.londkirs.mazkirut.util.DayAnswers
 import com.londkirs.mazkirut.data.model.Series
 import com.londkirs.mazkirut.data.model.ShoppingHistory
 import com.londkirs.mazkirut.data.model.Task
@@ -30,6 +36,32 @@ import java.time.LocalDateTime
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val repo = application.app.repository
     private val settingsStore = application.app.settings
+    private val goals = application.app.goals
+
+    val habits: StateFlow<List<Habit>> = goals.habits.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val tracks: StateFlow<List<Track>> = goals.tracks.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val habitLogs: StateFlow<List<HabitLog>> = goals.recentLogs().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val blocks: StateFlow<List<DayBlock>> = goals.blocks.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    fun saveHabit(habit: Habit) = viewModelScope.launch {
+        goals.saveHabit(habit)
+        if (habit.timeMinutes != null || habit.frequency == "RANDOM") askFor(Permissions.missingFor(getApplication(), AlertType.NORMAL))
+    }
+    fun deleteHabit(habit: Habit) = viewModelScope.launch { goals.deleteHabit(habit.id) }
+    fun markHabit(habit: Habit, status: String?) = viewModelScope.launch { goals.mark(habit.id, LocalDate.now(), status) }
+    fun saveTrack(track: Track, onSaved: (Long) -> Unit = {}) = viewModelScope.launch { onSaved(goals.saveTrack(track)) }
+    fun deleteTrack(track: Track) = viewModelScope.launch { goals.deleteTrack(track.id) }
+    fun addTemplate(t: PathTemplate) = viewModelScope.launch { goals.addTemplate(t) }
+
+    fun buildSchedule(a: DayAnswers) = viewModelScope.launch { goals.buildSchedule(a) }
+    fun saveBlock(b: DayBlock) = viewModelScope.launch { goals.saveBlock(b) }
+    fun deleteBlock(b: DayBlock) = viewModelScope.launch { goals.deleteBlock(b.id) }
+    fun clearSchedule() = viewModelScope.launch { goals.clearSchedule() }
+
+    /** "שבץ": gives a task a time today, with a reminder. */
+    fun placeAt(task: Task, minute: Int) = save(
+        task.copy(dueDate = LocalDate.now().toEpochDay(), dueTime = minute, reminderOn = true)
+    )
 
     val tasks: StateFlow<List<Task>> = repo.tasks.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val lists: StateFlow<List<TaskList>> = repo.lists.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -159,7 +191,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun updateSettings(transform: (AppSettings) -> AppSettings) = settingsStore.update(transform)
 
-    fun rescheduleAll() = viewModelScope.launch { repo.rescheduleAll() }
+    fun rescheduleAll() = viewModelScope.launch { repo.rescheduleAll(); goals.rescheduleAll() }
 
     /** Shows a sample notification of the chosen type right away. Returns false if notifications are blocked. */
     fun sendTestNotification(type: AlertType): Boolean {

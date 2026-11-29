@@ -89,7 +89,7 @@ import com.londkirs.mazkirut.util.Format
 import com.londkirs.mazkirut.util.Intensity
 
 private enum class Section(val title: String, val subtitle: String, val icon: ImageVector) {
-    LOOK("מראה", "בהיר, כהה או לפי הטלפון", Icons.Outlined.Palette),
+    LOOK("מראה ותאריך עברי", "בהיר או כהה, תאריך עברי, עיר", Icons.Outlined.Palette),
     INTENSITY("עוצמת המזכיר", "כמה המזכיר מתערב ביום שלך", Icons.Outlined.Tune),
     REMINDERS("תזכורות", "\"ביצעת כבר?\", צלצול חוזר, סוף היום", Icons.Outlined.Notifications),
     SOUND("צליל ורטט", "צליל, רטט, עוצמה, הבהוב", Icons.AutoMirrored.Outlined.VolumeUp),
@@ -163,6 +163,13 @@ private fun ColumnScope.LookSection(settings: AppSettings, onUpdate: ((AppSettin
         }
     }
     Hint("גודל הטקסט נקבע לפי הגדרת הגופן בטלפון.")
+    SectionHeader("תאריך עברי")
+    SwitchRow("להציג גם את התאריך העברי", settings.hebrewDates) { on -> onUpdate { it.copy(hebrewDates = on) } }
+    Hint("בראש מסך הבית, וליד מועדים רחוקים משבוע. אחרי השקיעה הוא עובר ליום הבא.")
+    ChoiceField(
+        "עיר (לשקיעה ולזמני היום)", settings.placeName, com.londkirs.mazkirut.util.Places.all.map { it.name }, { it },
+        { name -> onUpdate { it.copy(placeName = name) } }, Modifier.padding(vertical = 4.dp),
+    )
 }
 
 @Composable
@@ -345,7 +352,7 @@ private fun ColumnScope.AboutSection() {
         style = MaterialTheme.typography.bodyLarge,
     )
     SectionHeader("בקרוב")
-    Hint("טקסי בוקר וערב, מגירה, זמני היום ושבת, הרגלים ופרויקטים, הוספה בדיבור, ושיתוף עם אנשים קרובים.")
+    Hint("טקסי בוקר וערב, מגירה, זמני היום ושבת, פרויקטים, הוספה בדיבור, ושיתוף עם אנשים קרובים.")
 }
 
 // ---------------- small building blocks ----------------

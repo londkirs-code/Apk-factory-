@@ -1,33 +1,67 @@
 package com.londkirs.mazkirut.ui.screens
 
-import com.londkirs.mazkirut.data.model.Task
-import com.londkirs.mazkirut.data.model.TaskList
-import com.londkirs.mazkirut.ui.components.EmptyState
-import com.londkirs.mazkirut.ui.components.SectionHeader
-import com.londkirs.mazkirut.ui.components.TaskCard
-import com.londkirs.mazkirut.util.Format
-import com.londkirs.mazkirut.util.TaskTime
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Spa
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.londkirs.mazkirut.data.model.BlockKind
+import com.londkirs.mazkirut.data.model.DayBlock
+import com.londkirs.mazkirut.data.model.Habit
+import com.londkirs.mazkirut.data.model.HabitLog
+import com.londkirs.mazkirut.data.model.Priority
+import com.londkirs.mazkirut.data.model.Task
+import com.londkirs.mazkirut.data.model.TaskList
+import com.londkirs.mazkirut.ui.components.ChecklistRow
+import com.londkirs.mazkirut.ui.components.TaskCard
+import com.londkirs.mazkirut.util.DayClock
+import com.londkirs.mazkirut.util.DayPlan
+import com.londkirs.mazkirut.util.Format
+import com.londkirs.mazkirut.util.HabitLogic
+import com.londkirs.mazkirut.util.RepeatRule
+import com.londkirs.mazkirut.util.TaskTime
+import com.londkirs.mazkirut.util.Zmanim
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -63,6 +97,21 @@ fun LazyListScope.taskItems(
     }
 }
 
+/** What the home screen needs beyond the tasks. */
+class HomeExtras(
+    val hebrewDates: Boolean,
+    val place: com.londkirs.mazkirut.util.Place,
+    val habits: List<Habit>,
+    val habitLogs: List<HabitLog>,
+    val blocks: List<DayBlock>,
+    val onOpenHabits: () -> Unit,
+    val onOpenSchedule: () -> Unit,
+    val onAdd: () -> Unit,
+    val onFollowUp: (Task, FollowUpAnswer) -> Unit,
+)
+
+enum class FollowUpAnswer { DONE, NOT_YET, IRRELEVANT }
+
 @Composable
 fun TodayScreen(
     tasks: List<Task>,
@@ -71,59 +120,234 @@ fun TodayScreen(
     callbacks: TaskRowCallbacks,
     contentPadding: PaddingValues,
     dayEndsHour: Int = 0,
+    extras: HomeExtras,
 ) {
     // After midnight, until the chosen hour, it is still "today".
-    val today = com.londkirs.mazkirut.util.DayClock.logicalToday(now, dayEndsHour)
+    val today = DayClock.logicalToday(now, dayEndsHour)
     val todayDay = today.toEpochDay()
-    val overdue = tasks.filter { TaskTime.isOverdue(it, now) }.sortedWith(taskOrder)
-    val dueToday = tasks.filter { !it.done && it.dueDate == todayDay && !TaskTime.isOverdue(it, now) }.sortedWith(taskOrder)
+    val nowMs = now.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    val open = tasks.filter { !it.done && it.quantity.isEmpty() }
+    val overdue = open.filter { TaskTime.isOverdue(it, now) }.sortedWith(taskOrder)
+    val dueToday = open.filter { it.dueDate == todayDay && !TaskTime.isOverdue(it, now) }.sortedWith(taskOrder)
+    val nextUp = dueToday.firstOrNull { it.dueTime != null } ?: overdue.firstOrNull()
+    val important = dueToday.filter { it != nextUp && it.priority >= Priority.IMPORTANT }
+    val later = dueToday.filter { it != nextUp && it.priority < Priority.IMPORTANT }
     val doneToday = tasks.filter { t ->
-        t.done && t.doneAt != null &&
-            Instant.ofEpochMilli(t.doneAt).atZone(ZoneId.systemDefault()).toLocalDate() == today
+        t.done && t.doneAt != null && Instant.ofEpochMilli(t.doneAt).atZone(ZoneId.systemDefault()).toLocalDate() == today
     }.sortedByDescending { it.doneAt }
+    var hiddenFollowUps by remember { mutableStateOf(setOf<Long>()) }
+    val followUps = open.filter {
+        it.remindAt != null && it.remindAt < nowMs - 15 * 60_000L && it.dueDate != null && it.dueDate >= todayDay - 1 && it.id !in hiddenFollowUps
+    }.take(3)
     var showDone by rememberSaveable { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = contentPadding,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        item(key = "date") {
-            Text(
-                Format.longDate(today),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(vertical = 8.dp),
-            )
+        item(key = "header") { Header(now, today, extras, nextUp, callbacks) }
+
+        if (followUps.isNotEmpty()) {
+            items(followUps, key = { "f-${it.id}" }) { t ->
+                FollowUpCard(t) { answer ->
+                    if (answer == FollowUpAnswer.NOT_YET) hiddenFollowUps = hiddenFollowUps + t.id
+                    extras.onFollowUp(t, answer)
+                }
+            }
         }
-        if (overdue.isEmpty() && dueToday.isEmpty()) {
+
+        item(key = "tiles") {
+            val totalToday = dueToday.size + overdue.size + doneToday.size
+            val todaysHabits = extras.habits.filter { HabitLogic.isScheduled(it, today) }
+            val habitsDone = todaysHabits.count { h -> extras.habitLogs.any { it.habitId == h.id && it.day == todayDay && it.status == HabitLogic.DONE } }
+            val minute = now.hour * 60 + now.minute
+            val todayBlocks = DayPlan.blocksOn(extras.blocks, RepeatRule.bit(today.dayOfWeek))
+            val currentBlock = todayBlocks.firstOrNull { minute in it.startMinute until it.endMinute }
+            val nextBlock = todayBlocks.firstOrNull { it.startMinute > minute }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ProgressTile(doneToday.size, totalToday, Modifier.weight(1f))
+                    Tile(
+                        icon = Icons.Outlined.Spa, title = "הרגלים",
+                        value = if (todaysHabits.isEmpty()) "להתחיל" else "$habitsDone מתוך ${todaysHabits.size}",
+                        detail = if (todaysHabits.isEmpty()) "צעד קטן כל יום" else if (habitsDone == todaysHabits.size) "הכל בוצע" else "להיום",
+                        onClick = extras.onOpenHabits, modifier = Modifier.weight(1f),
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Tile(
+                        icon = Icons.Outlined.Schedule, title = "סדר יום",
+                        value = when {
+                            todayBlocks.isEmpty() -> "לתכנן"
+                            currentBlock != null -> "${BlockKind.from(currentBlock.kind).emoji} ${currentBlock.title}"
+                            else -> "זמן פנוי"
+                        },
+                        detail = when {
+                            todayBlocks.isEmpty() -> "שאלות קצרות, ואז הצעה"
+                            nextBlock != null -> "הבא: ${nextBlock.title} ב־${Format.time(nextBlock.startMinute)}"
+                            else -> "היום נגמר"
+                        },
+                        onClick = extras.onOpenSchedule, modifier = Modifier.weight(1f),
+                    )
+                    Tile(icon = Icons.Outlined.Add, title = "משימה חדשה", value = "כתבו ולחצו אנטר", detail = "בשורה שלמטה", onClick = extras.onAdd, modifier = Modifier.weight(1f))
+                }
+            }
+        }
+
+        if (overdue.isEmpty() && dueToday.isEmpty() && doneToday.isEmpty()) {
             item(key = "empty") {
-                EmptyState(
-                    icon = Icons.Outlined.WbSunny,
-                    title = if (doneToday.isEmpty()) "אין משימות להיום" else "סיימת את כל מה שהיה להיום",
-                    body = "כתבו למטה מה צריך לעשות ולחצו אנטר. אפשר גם \"מחר 17:00\".",
+                Text(
+                    "אין משימות להיום. כתבו למטה מה צריך לעשות ולחצו אנטר. אפשר גם \"מחר 17:00\".",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
                 )
             }
         }
-        if (overdue.isNotEmpty()) {
-            item(key = "h-overdue") { SectionHeader("באיחור · ${overdue.size}") }
-            taskItems(overdue, lists, now, callbacks)
-        }
-        if (dueToday.isNotEmpty()) {
-            item(key = "h-today") { SectionHeader("היום · ${dueToday.size}") }
-            taskItems(dueToday, lists, now, callbacks)
-        }
+        val overdueRest = overdue.filter { it != nextUp }
+        if (overdueRest.isNotEmpty()) item(key = "overdue") { ListCard("באיחור", overdueRest, now, callbacks) }
+        if (important.isNotEmpty()) item(key = "important") { ListCard("החשובות להיום", important, now, callbacks) }
+        if (later.isNotEmpty()) item(key = "later") { ListCard("בהמשך היום", later, now, callbacks) }
         if (doneToday.isNotEmpty()) {
-            item(key = "h-done") {
-                SectionHeader("בוצעו היום · ${doneToday.size}") {
+            item(key = "done") {
+                ListCard("בוצעו היום · ${doneToday.size}", if (showDone) doneToday else emptyList(), now, callbacks) {
                     IconButton(onClick = { showDone = !showDone }) {
-                        Icon(
-                            if (showDone) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                            contentDescription = if (showDone) "הסתרת המשימות שבוצעו" else "הצגת המשימות שבוצעו",
-                        )
+                        Icon(if (showDone) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                            contentDescription = if (showDone) "הסתרת מה שבוצע" else "הצגת מה שבוצע")
                     }
                 }
             }
-            if (showDone) taskItems(doneToday, lists, now, callbacks)
+        }
+    }
+}
+
+@Composable
+private fun Header(now: LocalDateTime, today: java.time.LocalDate, extras: HomeExtras, nextUp: Task?, callbacks: TaskRowCallbacks) {
+    val colors = MaterialTheme.colorScheme
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.primaryContainer, contentColor = colors.onPrimaryContainer),
+        shape = MaterialTheme.shapes.extraLarge,
+    ) {
+        Column(Modifier.padding(20.dp)) {
+            Text(Format.longDate(today), style = MaterialTheme.typography.titleMedium)
+            if (extras.hebrewDates) {
+                val hebrewDay = Zmanim.hebrewDayOf(now, extras.place, ZoneId.systemDefault())
+                val after = hebrewDay != now.toLocalDate()
+                Text(
+                    (if (after) "אור ל" else "") + Format.hebrewDate(hebrewDay),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+            if (nextUp != null) {
+                Text("הבאה בתור", style = MaterialTheme.typography.labelLarge, modifier = Modifier.semantics { heading() })
+                Text(nextUp.title, style = MaterialTheme.typography.headlineSmall)
+                val due = Format.dueLabel(nextUp, today)
+                if (due.isNotEmpty()) Text(if (TaskTime.isOverdue(nextUp, now)) "באיחור · $due" else due, style = MaterialTheme.typography.bodyLarge)
+                Spacer(Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { callbacks.onToggleDone(nextUp, true) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("בוצע") }
+                    OutlinedButton(onClick = { callbacks.onActions(nextUp) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("לדחות או לשנות") }
+                }
+            } else {
+                Text("אין משימות דחופות", style = MaterialTheme.typography.headlineSmall)
+                Text("זה זמן טוב לפרוק מחשבות, או לתכנן משהו קטן.", style = MaterialTheme.typography.bodyLarge)
+            }
+        }
+    }
+}
+
+@Composable
+private fun FollowUpCard(task: Task, onAnswer: (FollowUpAnswer) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLowest),
+        border = BorderStroke(1.dp, colors.primary),
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Text("ביצעת כבר?", style = MaterialTheme.typography.labelLarge, color = colors.primary)
+            Text(task.title, style = MaterialTheme.typography.titleMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(onClick = { onAnswer(FollowUpAnswer.DONE) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("כן, בוצע") }
+                TextButton(onClick = { onAnswer(FollowUpAnswer.NOT_YET) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("עדיין לא") }
+                TextButton(onClick = { onAnswer(FollowUpAnswer.IRRELEVANT) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("לא רלוונטי") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProgressTile(done: Int, total: Int, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Card(
+        modifier = modifier.heightIn(min = 120.dp).semantics { contentDescription = "התקדמות היום: $done מתוך $total" },
+        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLowest),
+        border = BorderStroke(1.dp, colors.outlineVariant),
+    ) {
+        Column(Modifier.padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(
+                    progress = { if (total == 0) 0f else done.toFloat() / total },
+                    modifier = Modifier.size(56.dp),
+                    color = colors.primary, trackColor = colors.surfaceVariant, strokeWidth = 6.dp,
+                )
+                Text("$done/$total", style = MaterialTheme.typography.labelLarge)
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                when { total == 0 -> "יום פנוי"; done == total -> "הכל בוצע היום"; else -> "${total - done} נשארו להיום" },
+                style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Composable
+private fun Tile(icon: ImageVector, title: String, value: String, detail: String, onClick: () -> Unit, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Card(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 120.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLowest),
+        border = BorderStroke(1.dp, colors.outlineVariant),
+    ) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(icon, contentDescription = null, tint = colors.primary)
+                Spacer(Modifier.size(6.dp))
+                Text(title, style = MaterialTheme.typography.labelLarge, color = colors.primary)
+            }
+            Text(value, style = MaterialTheme.typography.titleMedium, maxLines = 2)
+            Text(detail, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, maxLines = 2)
+        }
+    }
+}
+
+@Composable
+private fun ListCard(title: String, tasks: List<Task>, now: LocalDateTime, callbacks: TaskRowCallbacks, trailing: (@Composable () -> Unit)? = null) {
+    val colors = MaterialTheme.colorScheme
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLowest),
+        border = BorderStroke(1.dp, colors.outlineVariant),
+    ) {
+        Column(Modifier.padding(vertical = 6.dp)) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(title, style = MaterialTheme.typography.titleSmall, color = colors.primary, modifier = Modifier.weight(1f).semantics { heading() })
+                trailing?.invoke()
+            }
+            tasks.forEach { t ->
+                ChecklistRow(
+                    task = t, now = now,
+                    onToggleDone = { callbacks.onToggleDone(t, it) },
+                    onOpen = { callbacks.onOpen(t) },
+                    onActions = { callbacks.onActions(t) },
+                )
+            }
         }
     }
 }

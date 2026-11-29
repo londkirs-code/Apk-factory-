@@ -54,6 +54,8 @@ class SettingsStore(context: Context) {
                 ringOnSilent = getBoolean("ringOnSilent", d.ringOnSilent),
                 flashOnSilent = getBoolean("flashOnSilent", d.flashOnSilent),
                 torchFlash = getBoolean("torch", d.torchFlash),
+                hebrewDates = getBoolean("hebrewDates", d.hebrewDates),
+                placeName = getString("place", d.placeName) ?: d.placeName,
             )
         }
     }
@@ -85,6 +87,8 @@ class SettingsStore(context: Context) {
             putBoolean("ringOnSilent", n.ringOnSilent)
             putBoolean("flashOnSilent", n.flashOnSilent)
             putBoolean("torch", n.torchFlash)
+            putBoolean("hebrewDates", n.hebrewDates)
+            putString("place", n.placeName)
         }.apply()
         state.value = n
     }

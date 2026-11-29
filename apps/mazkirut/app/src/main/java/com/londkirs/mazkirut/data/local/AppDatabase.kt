@@ -6,15 +6,20 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.londkirs.mazkirut.data.model.DayBlock
+import com.londkirs.mazkirut.data.model.Habit
+import com.londkirs.mazkirut.data.model.HabitLog
 import com.londkirs.mazkirut.data.model.Series
+import com.londkirs.mazkirut.data.model.Track
 import com.londkirs.mazkirut.data.model.ShoppingHistory
 import com.londkirs.mazkirut.data.model.Task
 import com.londkirs.mazkirut.data.model.TaskEvent
 import com.londkirs.mazkirut.data.model.TaskList
 
-@Database(entities = [Task::class, TaskList::class, ShoppingHistory::class, Series::class, TaskEvent::class], version = 3, exportSchema = false)
+@Database(entities = [Task::class, TaskList::class, ShoppingHistory::class, Series::class, TaskEvent::class, Habit::class, HabitLog::class, Track::class, DayBlock::class], version = 4, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun taskDao(): TaskDao
+    abstract fun goalsDao(): GoalsDao
 
     companion object {
         /** 0.1.x -> 0.2.0: shopping quantities, list kinds and purchase history. Keeps existing tasks. */
@@ -54,9 +59,35 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** 0.3.x -> 0.4.0: habits, goal paths and the daily schedule. */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `habits` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`title` TEXT NOT NULL, `emoji` TEXT NOT NULL, `frequency` TEXT NOT NULL, `daysMask` INTEGER NOT NULL, " +
+                        "`timeMinutes` INTEGER, `windowStart` INTEGER NOT NULL, `windowEnd` INTEGER NOT NULL, " +
+                        "`alertType` TEXT NOT NULL, `trackId` INTEGER, `archived` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)"
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_habits_trackId` ON `habits` (`trackId`)")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `habit_logs` (`habitId` INTEGER NOT NULL, `day` INTEGER NOT NULL, " +
+                        "`status` TEXT NOT NULL, `at` INTEGER NOT NULL, PRIMARY KEY(`habitId`, `day`))"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `tracks` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`title` TEXT NOT NULL, `why` TEXT NOT NULL, `archived` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `day_blocks` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`title` TEXT NOT NULL, `kind` TEXT NOT NULL, `startMinute` INTEGER NOT NULL, " +
+                        "`endMinute` INTEGER NOT NULL, `daysMask` INTEGER NOT NULL)"
+                )
+            }
+        }
+
         fun build(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "mazkirut.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .build()
     }
 }
