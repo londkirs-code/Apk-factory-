@@ -181,10 +181,7 @@ private fun ProjectDetail(
                 keyboardActions = KeyboardActions(onDone = { onAddStep(p.id, newStep, steps.size); newStep = "" }),
                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
             )
-            Text(
-                "תכנון שלבים עם AI יגיע כשנחבר את ה־AI. בינתיים מוסיפים שלבים ידנית.",
-                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            com.londkirs.mazkirut.ui.components.PlanWithAi(p, steps.size)
         }
         item(key = "actions") {
             Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

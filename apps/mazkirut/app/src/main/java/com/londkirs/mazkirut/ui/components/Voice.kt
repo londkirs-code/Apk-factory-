@@ -84,6 +84,7 @@ fun VoiceDialog(
     onAdd: (String) -> Unit,
     onEdit: (String) -> Unit,
     onDismiss: () -> Unit,
+    addLabel: String = "הוספה",
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -211,7 +212,7 @@ fun VoiceDialog(
                 Phase.RECORDING -> Button(onClick = { recorder?.stop() }, modifier = Modifier.heightIn(min = 48.dp)) { Text("סיום") }
                 Phase.RESULT -> Row {
                     TextButton(onClick = { onEdit(text) }, enabled = text.isNotBlank()) { Text("לעריכה") }
-                    Button(onClick = { onAdd(text) }, enabled = text.isNotBlank(), modifier = Modifier.heightIn(min = 48.dp)) { Text("הוספה") }
+                    Button(onClick = { onAdd(text) }, enabled = text.isNotBlank(), modifier = Modifier.heightIn(min = 48.dp)) { Text(addLabel) }
                 }
                 else -> Unit
             }

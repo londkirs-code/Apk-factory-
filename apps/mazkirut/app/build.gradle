@@ -14,7 +14,7 @@ android {
         minSdk 26
         targetSdk 35
         versionCode 12
-        versionName '0.11.0'
+        versionName '0.12.0'
     }
     buildTypes {
         release {
@@ -81,6 +81,8 @@ dependencies {
     implementation libs.androidx.room.ktx
     ksp libs.androidx.room.compiler
     testImplementation libs.junit
+    // org.json is part of Android, but not of plain JVM unit tests.
+    testImplementation 'org.json:json:20240303'
 }
 
 // The APK Factory workflow only runs assembleRelease. Run the unit tests as part of it,

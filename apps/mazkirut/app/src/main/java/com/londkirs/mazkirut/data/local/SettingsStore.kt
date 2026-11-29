@@ -81,6 +81,7 @@ class SettingsStore(context: Context) {
                 tools = getStringSet("tools", null)?.toSet() ?: d.tools,
                 look = enum("look", d.look),
                 speechEngine = enum("speechEngine", d.speechEngine),
+                personalWords = getString("personalWords", "") ?: "",
                 uiScale = enum("uiScale", d.uiScale),
             )
         }
@@ -140,6 +141,7 @@ class SettingsStore(context: Context) {
             putStringSet("tools", n.tools)
             putString("look", n.look.name)
             putString("speechEngine", n.speechEngine.name)
+            putString("personalWords", n.personalWords)
             putString("uiScale", n.uiScale.name)
         }.apply()
         state.value = n

@@ -117,6 +117,8 @@ data class AppSettings(
     val tools: Set<String> = Tool.entries.map { it.name }.toSet(),
     val look: Look = Look.CALM,
     val speechEngine: SpeechEngine = SpeechEngine.AUTO,
+    /** Names and words that often come up, comma separated; helps speech and understanding. */
+    val personalWords: String = "",
     val uiScale: UiScale = UiScale.NORMAL,
 ) {
     fun has(tool: Tool) = tool.name in tools

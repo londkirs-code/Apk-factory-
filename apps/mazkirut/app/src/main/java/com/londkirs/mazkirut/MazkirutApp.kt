@@ -23,6 +23,8 @@ class MazkirutApp : Application() {
     val repository by lazy { TaskRepository(database.taskDao(), ReminderScheduler(this)) }
     val settings by lazy { SettingsStore(this) }
     val goals by lazy { GoalsRepository(database.goalsDao(), HabitScheduler(this)) }
+    val coach by lazy { com.londkirs.mazkirut.data.repository.CoachRepository(this) }
+    val unpack by lazy { com.londkirs.mazkirut.data.repository.UnpackRepository(this) }
 
     /** Work that must finish even when the screen that started it closes. */
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

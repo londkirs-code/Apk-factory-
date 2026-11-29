@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.Landscape
 import androidx.compose.material.icons.outlined.Schedule
@@ -33,7 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 
-enum class GoalsRoom(val title: String) { HABITS("הרגלים"), SCHEDULE("סדר יום"), PROJECTS("פרויקטים"), PROGRESS("התקדמות") }
+enum class GoalsRoom(val title: String) { HABITS("הרגלים"), SCHEDULE("סדר יום"), PROJECTS("פרויקטים"), PROGRESS("התקדמות"), COACH("המאמן") }
 
 /** "יעדים": where the bigger things live. */
 @Composable
@@ -49,12 +50,13 @@ fun GoalsHub(tools: Set<String>, habitsSummary: String, scheduleSummary: String,
             modifier = Modifier.padding(top = 8.dp),
         )
         if (tools.none { it in setOf("HABITS", "SCHEDULE", "PROJECTS", "PROGRESS") }) {
-            Text("כל הכלים כאן כבויים. אפשר להדליק אותם בהגדרות ← כלים נוספים.", style = MaterialTheme.typography.bodyLarge)
+            Text("הכלים כאן כבויים, חוץ מהמאמן. אפשר להדליק אותם בהגדרות ← כלים נוספים.", style = MaterialTheme.typography.bodyLarge)
         }
         if ("HABITS" in tools) RoomCard(Icons.Outlined.Spa, "הרגלים", habitsSummary.ifEmpty { "מסלולים: מטרה ו\"למה\", וצעדים קטנים כל יום, עם רצף" }) { onOpen(GoalsRoom.HABITS) }
         if ("SCHEDULE" in tools) RoomCard(Icons.Outlined.Schedule, "סדר יום", scheduleSummary.ifEmpty { "שאלות קצרות, ואז מבנה ליום ושיבוץ משימות בזמן הפנוי" }) { onOpen(GoalsRoom.SCHEDULE) }
         if ("PROJECTS" in tools) RoomCard(Icons.Outlined.Landscape, "פרויקטים", projectsSummary.ifEmpty { "מטרות גדולות, צעד אחד בכל פעם" }) { onOpen(GoalsRoom.PROJECTS) }
         if ("PROGRESS" in tools) RoomCard(Icons.Outlined.Insights, "התקדמות", "מה הצלחת השבוע, ומה עובד לך עם תזכורות") { onOpen(GoalsRoom.PROGRESS) }
+        RoomCard(Icons.Outlined.Forum, "המאמן", "שיחה קצרה על הרגלים וצעדים קטנים, ותשובות מהירות: מה היום, מה לקנות, מי חייב לי") { onOpen(GoalsRoom.COACH) }
     }
 }
 

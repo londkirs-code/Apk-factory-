@@ -27,6 +27,8 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.Mic
+import com.londkirs.mazkirut.app
+import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
@@ -101,6 +103,10 @@ private enum class Tab(val label: String, val icon: ImageVector) {
     GOALS("יעדים", Icons.Outlined.TrackChanges),
     TOGETHER("ביחד", Icons.Outlined.Groups),
     SETTINGS("הגדרות", Icons.Outlined.Settings),
+    UNPACK("לפרוק", Icons.Outlined.Psychology);
+
+    /** Opened from the top bar, not shown in the bottom bar. */
+    val overlay: Boolean get() = this == SETTINGS || this == UNPACK
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -126,6 +132,7 @@ fun MainScreen(vm: MainViewModel) {
     var drawerSection by rememberSaveable { mutableStateOf<com.londkirs.mazkirut.data.model.DrawerSection?>(com.londkirs.mazkirut.data.model.DrawerSection.PEOPLE) }
     var tabBeforeSettings by rememberSaveable { mutableIntStateOf(0) }
     var searching by rememberSaveable { mutableStateOf(false) }
+    val pendingDrafts by context.app.unpack.drafts.collectAsStateWithLifecycle(initialValue = emptyList())
     val events by vm.events.collectAsStateWithLifecycle()
     var focusStepId by rememberSaveable { mutableStateOf<Long?>(null) }
     var goalsRoom by rememberSaveable { mutableStateOf<GoalsRoom?>(null) }
@@ -241,6 +248,7 @@ fun MainScreen(vm: MainViewModel) {
     BackHandler(enabled = editing == null && inDetail) { openList = null }
     val inRoom = tab == Tab.GOALS && goalsRoom != null
     BackHandler(enabled = editing == null && inRoom) { goalsRoom = null }
+    BackHandler(enabled = tab == Tab.UNPACK) { tabIndex = tabBeforeSettings }
 
     val currentSeries = editingSeries
     val current = editing
@@ -305,9 +313,9 @@ fun MainScreen(vm: MainViewModel) {
                         )
                     },
                     navigationIcon = {
-                        if (tab == Tab.SETTINGS) {
+                        if (tab.overlay) {
                             IconButton(onClick = { tabIndex = tabBeforeSettings }) {
-                                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "סגירת ההגדרות")
+                                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "חזרה")
                             }
                         } else if (inRoom) {
                             IconButton(onClick = { goalsRoom = null }) {
@@ -320,7 +328,17 @@ fun MainScreen(vm: MainViewModel) {
                         }
                     },
                     actions = {
-                        if (tab != Tab.SETTINGS && !inDetail && !inRoom) {
+                        if (!tab.overlay && !inDetail && !inRoom) {
+                            IconButton(onClick = { tabBeforeSettings = tabIndex; tabIndex = Tab.UNPACK.ordinal }) {
+                                androidx.compose.material3.BadgedBox(badge = {
+                                    if (pendingDrafts.isNotEmpty()) androidx.compose.material3.Badge { Text("${pendingDrafts.size}") }
+                                }) {
+                                    Icon(
+                                        Icons.Outlined.Psychology,
+                                        contentDescription = if (pendingDrafts.isEmpty()) "לפרוק: לכתוב או להגיד הכל, ולסדר" else "לפרוק, ${pendingDrafts.size} מחכים לבדיקה",
+                                    )
+                                }
+                            }
                             IconButton(onClick = { searching = true }) {
                                 Icon(Icons.Outlined.Search, contentDescription = "חיפוש בכל האפליקציה")
                             }
@@ -375,7 +393,7 @@ fun MainScreen(vm: MainViewModel) {
                     // While typing, the keyboard takes the bottom; the tabs come back when it closes.
                     if (!imeVisible) {
                         NavigationBar {
-                            Tab.entries.forEachIndexed { index, t -> if (t != Tab.SETTINGS)
+                            Tab.entries.forEachIndexed { index, t -> if (!t.overlay)
                                 NavigationBarItem(
                                     selected = index == tabIndex,
                                     onClick = {
@@ -499,6 +517,7 @@ fun MainScreen(vm: MainViewModel) {
                         contentPadding = padding,
                     )
                     GoalsRoom.PROGRESS -> ProgressScreen(tasks, habits, habitLogs, events, padding)
+                    GoalsRoom.COACH -> CoachScreen(settings, { vm.updateSettings(it) }, padding)
                     GoalsRoom.SCHEDULE -> ScheduleScreen(
                         blocks = blocks, tasks = tasks, now = now,
                         onBuild = { vm.buildSchedule(it); toast("סדר היום נשמר") },
@@ -565,6 +584,7 @@ fun MainScreen(vm: MainViewModel) {
                     onClearDone = { vm.clearDrawerDone(it) },
                     contentPadding = padding,
                 )
+                Tab.UNPACK -> UnpackScreen(settings, { vm.updateSettings(it) }, padding)
                 Tab.SETTINGS -> SettingsScreen(
                     settings = settings,
                     onUpdate = { vm.updateSettings(it) },
