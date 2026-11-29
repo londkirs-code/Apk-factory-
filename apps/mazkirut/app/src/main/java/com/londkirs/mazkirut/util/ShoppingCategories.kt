@@ -86,23 +86,36 @@ object ShoppingCategories {
         return if (clean.length > 3 && clean.startsWith("ה")) listOf(clean, clean.substring(1)) else listOf(clean)
     }
 
-    /** The section an item belongs to. Ties go to the section listed first. */
+    /** How strongly one word points to a category (0 = not at all). */
+    private fun wordScore(category: ShoppingCategory, word: String): Int {
+        if (category.words.any { exact -> pluralEndings.any { word == exact + it } }) return 10
+        return category.prefixes.filter { word.startsWith(it) }.maxOfOrNull { it.length } ?: 0
+    }
+
+    /**
+     * The section an item belongs to. Each word votes only for the section it matches best
+     * ("שוקולד" -> pantry, not dairy's "שוקו"); the section with most votes wins, ties go to the
+     * section listed first.
+     */
     fun categorize(title: String): ShoppingCategory {
-        val words = title.split(' ').filter { it.isNotBlank() }.flatMap(::normalize)
-        var best = other
-        var bestScore = 0
-        for (category in all) {
-            var score = 0
-            for (w in words) {
-                if (category.words.any { exact -> pluralEndings.any { w == exact + it } }) score += 10
-                category.prefixes.filter { w.startsWith(it) }.maxOfOrNull { it.length }?.let { score += it }
+        val totals = IntArray(all.size)
+        for (raw in title.split(' ').filter { it.isNotBlank() }) {
+            var bestIndex = -1
+            var bestScore = 0
+            for (form in normalize(raw)) {
+                all.forEachIndexed { index, category ->
+                    val score = wordScore(category, form)
+                    if (score > bestScore) {
+                        bestScore = score
+                        bestIndex = index
+                    }
+                }
             }
-            if (score > bestScore) {
-                best = category
-                bestScore = score
-            }
+            if (bestIndex >= 0) totals[bestIndex] += bestScore
         }
-        return best
+        var best = -1
+        totals.forEachIndexed { index, total -> if (total > 0 && (best < 0 || total > totals[best])) best = index }
+        return if (best < 0) other else all[best]
     }
 
     /** Position for sorting sections in the list. */
