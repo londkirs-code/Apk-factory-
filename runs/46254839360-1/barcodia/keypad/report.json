@@ -1,0 +1,307 @@
+{
+  "app": "barcodia",
+  "package": "com.londkirs.barcodia",
+  "mode": "scenario",
+  "passed": true,
+  "device": {
+    "model": "sdk_gphone64_x86_64",
+    "sdk": "33",
+    "release": "13",
+    "abi": "x86_64",
+    "locale": "",
+    "screen": "1080x2400"
+  },
+  "duration_seconds": 66.2,
+  "crashes": [],
+  "warnings": [],
+  "screens": [],
+  "steps": [
+    {
+      "index": 1,
+      "action": "launch",
+      "detail": "clear_data=True",
+      "status": "passed",
+      "seconds": 3.62,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 2,
+      "action": "wait",
+      "detail": "seconds=3",
+      "status": "passed",
+      "seconds": 3.02,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 3,
+      "action": "tap",
+      "detail": "text='Close app'",
+      "status": "skipped",
+      "seconds": 10.25,
+      "error": "element not found within 10s: text='Close app'",
+      "screenshot": ""
+    },
+    {
+      "index": 4,
+      "action": "tap",
+      "detail": "text='דילוג'",
+      "status": "passed",
+      "seconds": 3.01,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 5,
+      "action": "wait",
+      "detail": "seconds=2",
+      "status": "passed",
+      "seconds": 2.02,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 6,
+      "action": "tap",
+      "detail": "text='While using the app'",
+      "status": "passed",
+      "seconds": 3.1,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 7,
+      "action": "wait",
+      "detail": "seconds=2",
+      "status": "passed",
+      "seconds": 2.03,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 8,
+      "action": "key",
+      "detail": "key='KEYCODE_0'",
+      "status": "passed",
+      "seconds": 0.95,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 9,
+      "action": "wait_for",
+      "detail": "text='קיצורי מקשים'",
+      "status": "passed",
+      "seconds": 2.03,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 10,
+      "action": "screenshot",
+      "detail": "name='01-keys-list'",
+      "status": "passed",
+      "seconds": 2.25,
+      "error": "",
+      "screenshot": "screenshots/001-01-keys-list.png"
+    },
+    {
+      "index": 11,
+      "action": "key",
+      "detail": "key='KEYCODE_SOFT_RIGHT'",
+      "status": "passed",
+      "seconds": 0.84,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 12,
+      "action": "wait",
+      "detail": "seconds=1",
+      "status": "passed",
+      "seconds": 1.02,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 13,
+      "action": "key",
+      "detail": "key='KEYCODE_2'",
+      "status": "passed",
+      "seconds": 0.84,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 14,
+      "action": "wait_for",
+      "detail": "text='יצירת ברקוד'",
+      "status": "passed",
+      "seconds": 2.05,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 15,
+      "action": "screenshot",
+      "detail": "name='02-create-by-key-2'",
+      "status": "passed",
+      "seconds": 2.21,
+      "error": "",
+      "screenshot": "screenshots/002-02-create-by-key-2.png"
+    },
+    {
+      "index": 16,
+      "action": "key",
+      "detail": "key='KEYCODE_3'",
+      "status": "passed",
+      "seconds": 0.84,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 17,
+      "action": "wait_for",
+      "detail": "text='חיפוש בתוכן'",
+      "status": "passed",
+      "seconds": 2.01,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 18,
+      "action": "key",
+      "detail": "key='KEYCODE_4'",
+      "status": "passed",
+      "seconds": 0.84,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 19,
+      "action": "wait_for",
+      "detail": "text='מדריך והסברים'",
+      "status": "passed",
+      "seconds": 2.15,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 20,
+      "action": "key",
+      "detail": "key='KEYCODE_9'",
+      "status": "passed",
+      "seconds": 1.0,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 21,
+      "action": "wait_for",
+      "detail": "text='גישה מהירה לסריקה'",
+      "status": "passed",
+      "seconds": 2.25,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 22,
+      "action": "screenshot",
+      "detail": "name='03-settings-by-key-9'",
+      "status": "passed",
+      "seconds": 2.2,
+      "error": "",
+      "screenshot": "screenshots/003-03-settings-by-key-9.png"
+    },
+    {
+      "index": 23,
+      "action": "key",
+      "detail": "key='KEYCODE_1'",
+      "status": "passed",
+      "seconds": 0.84,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 24,
+      "action": "wait_for",
+      "detail": "text='רציפה'",
+      "status": "passed",
+      "seconds": 2.0,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 25,
+      "action": "key",
+      "detail": "key='KEYCODE_7'",
+      "status": "passed",
+      "seconds": 0.84,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 26,
+      "action": "wait_for",
+      "detail": "text='רציפה: פועל'",
+      "status": "passed",
+      "seconds": 2.01,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 27,
+      "action": "screenshot",
+      "detail": "name='04-scanner-continuous-by-7'",
+      "status": "passed",
+      "seconds": 2.2,
+      "error": "",
+      "screenshot": "screenshots/004-04-scanner-continuous-by-7.png"
+    },
+    {
+      "index": 28,
+      "action": "key",
+      "detail": "key='KEYCODE_DPAD_DOWN'",
+      "status": "passed",
+      "seconds": 0.84,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 29,
+      "action": "key",
+      "detail": "key='KEYCODE_DPAD_DOWN'",
+      "status": "passed",
+      "seconds": 0.84,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 30,
+      "action": "screenshot",
+      "detail": "name='05-dpad-focus'",
+      "status": "passed",
+      "seconds": 2.2,
+      "error": "",
+      "screenshot": "screenshots/005-05-dpad-focus.png"
+    },
+    {
+      "index": 31,
+      "action": "assert_foreground",
+      "detail": "",
+      "status": "passed",
+      "seconds": 0.05,
+      "error": "",
+      "screenshot": ""
+    }
+  ],
+  "screenshots": [
+    "001-01-keys-list.png",
+    "002-02-create-by-key-2.png",
+    "003-03-settings-by-key-9.png",
+    "004-04-scanner-continuous-by-7.png",
+    "005-05-dpad-focus.png",
+    "006-final.png"
+  ]
+}

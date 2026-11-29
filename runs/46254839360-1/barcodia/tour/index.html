@@ -1,0 +1,103 @@
+<!doctype html><meta charset="utf-8">
+<title>UI test — barcodia</title>
+<style>body{font-family:system-ui,sans-serif;margin:24px;background:#f6f7f9}
+.grid{display:flex;flex-wrap:wrap;gap:16px}figure{margin:0;background:#fff;padding:8px;border-radius:8px;box-shadow:0 1px 3px #0002}
+img{width:240px;display:block}figcaption{font-size:12px;margin-top:4px}table{border-collapse:collapse;background:#fff}
+td,th{border:1px solid #ddd;padding:4px 8px;font-size:13px;text-align:left}tr.failed{background:#fde8e8}tr.skipped{background:#fff7e0}
+pre{background:#222;color:#eee;padding:12px;overflow:auto}</style>
+<h1>UI test — barcodia (scenario): PASSED</h1>
+<p>Package <code>com.londkirs.barcodia</code> · {&quot;model&quot;: &quot;sdk_gphone64_x86_64&quot;, &quot;sdk&quot;: &quot;33&quot;, &quot;release&quot;: &quot;13&quot;, &quot;abi&quot;: &quot;x86_64&quot;, &quot;locale&quot;: &quot;&quot;, &quot;screen&quot;: &quot;1080x2400&quot;}</p>
+<table><tr><th>#</th><th>Action</th><th>Detail</th><th>Result</th><th>Error</th></tr><tr class='passed'><td>1</td><td>launch</td><td>clear_data=True</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>2</td><td>wait</td><td>seconds=3</td><td>passed</td><td></td></tr>
+<tr class='skipped'><td>3</td><td>tap</td><td>text=&#x27;Close app&#x27;</td><td>skipped</td><td>element not found within 10s: text=&#x27;Close app&#x27;</td></tr>
+<tr class='skipped'><td>4</td><td>tap</td><td>text=&#x27;Wait&#x27;</td><td>skipped</td><td>element not found within 10s: text=&#x27;Wait&#x27;</td></tr>
+<tr class='passed'><td>5</td><td>wait_for</td><td>text=&#x27;סורקים כל ברקוד&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>6</td><td>screenshot</td><td>name=&#x27;01-onboarding&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>7</td><td>tap</td><td>text=&#x27;הבא&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>8</td><td>tap</td><td>text=&#x27;הבא&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>9</td><td>tap</td><td>text=&#x27;הבא&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>10</td><td>wait_for</td><td>text=&#x27;אופליין ופרטי לגמרי&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>11</td><td>screenshot</td><td>name=&#x27;02-onboarding-last&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>12</td><td>tap</td><td>text=&#x27;מתחילים&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>13</td><td>wait</td><td>seconds=3</td><td>passed</td><td></td></tr>
+<tr class='skipped'><td>14</td><td>tap</td><td>text=&#x27;אישור גישה למצלמה&#x27;</td><td>skipped</td><td>element not found within 10s: text=&#x27;אישור גישה למצלמה&#x27;</td></tr>
+<tr class='passed'><td>15</td><td>tap</td><td>text=&#x27;Allow&#x27;</td><td>passed</td><td></td></tr>
+<tr class='skipped'><td>16</td><td>tap</td><td>text=&#x27;אישור&#x27;</td><td>skipped</td><td>element not found within 10s: text=&#x27;אישור&#x27;</td></tr>
+<tr class='passed'><td>17</td><td>tap</td><td>text=&#x27;While using&#x27;</td><td>passed</td><td></td></tr>
+<tr class='skipped'><td>18</td><td>tap</td><td>text=&#x27;בזמן השימוש&#x27;</td><td>skipped</td><td>element not found within 10s: text=&#x27;בזמן השימוש&#x27;</td></tr>
+<tr class='passed'><td>19</td><td>wait</td><td>seconds=2</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>20</td><td>screenshot</td><td>name=&#x27;03-scan&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>21</td><td>tap</td><td>text=&#x27;יצירה&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>22</td><td>wait_for</td><td>text=&#x27;מה תרצו לקודד&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>23</td><td>screenshot</td><td>name=&#x27;04-create&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>24</td><td>tap</td><td>text=&#x27;טקסט&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>25</td><td>type</td><td>class=&#x27;android.widget.EditText&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>26</td><td>wait</td><td>seconds=1</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>27</td><td>screenshot</td><td>name=&#x27;05-create-typed&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>28</td><td>scroll_to</td><td>text=&#x27;עיצוב והתאמה&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>29</td><td>tap</td><td>text=&#x27;עיצוב והתאמה&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>30</td><td>wait</td><td>seconds=1</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>31</td><td>screenshot</td><td>name=&#x27;06-design&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>32</td><td>swipe</td><td>direction=&#x27;down&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>33</td><td>swipe</td><td>direction=&#x27;down&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>34</td><td>tap</td><td>text=&#x27;הברקוד הנפוץ&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>35</td><td>wait</td><td>seconds=1</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>36</td><td>screenshot</td><td>name=&#x27;07-type-picker&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>37</td><td>tap</td><td>text=&#x27;אצטק&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>38</td><td>wait</td><td>seconds=1</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>39</td><td>screenshot</td><td>name=&#x27;08-aztec&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>40</td><td>swipe</td><td>direction=&#x27;down&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>41</td><td>swipe</td><td>direction=&#x27;down&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>42</td><td>tap</td><td>text=&#x27;רשת Wi&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>43</td><td>wait</td><td>seconds=1</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>44</td><td>screenshot</td><td>name=&#x27;09-wifi-template&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>45</td><td>tap</td><td>text=&#x27;עוד 6 סוגים&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>46</td><td>wait</td><td>seconds=1</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>47</td><td>screenshot</td><td>name=&#x27;09b-more-types&#x27;</td><td>passed</td><td></td></tr>
+<tr class='skipped'><td>48</td><td>tap</td><td>text=&#x27;טקסט&#x27;</td><td>skipped</td><td>element not found within 10s: text=&#x27;טקסט&#x27;</td></tr>
+<tr class='passed'><td>49</td><td>tap</td><td>text=&#x27;שיתוף&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>50</td><td>wait</td><td>seconds=2</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>51</td><td>screenshot</td><td>name=&#x27;10-share-sheet&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>52</td><td>back</td><td></td><td>passed</td><td></td></tr>
+<tr class='passed'><td>53</td><td>tap</td><td>text=&#x27;היסטוריה&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>54</td><td>wait</td><td>seconds=1</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>55</td><td>screenshot</td><td>name=&#x27;11-history&#x27;</td><td>passed</td><td></td></tr>
+<tr class='skipped'><td>56</td><td>tap</td><td>text=&#x27;Hello Barcodia&#x27;</td><td>skipped</td><td>element not found within 10s: text=&#x27;Hello Barcodia&#x27;</td></tr>
+<tr class='passed'><td>57</td><td>wait</td><td>seconds=2</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>58</td><td>screenshot</td><td>name=&#x27;12-result&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>59</td><td>back</td><td></td><td>passed</td><td></td></tr>
+<tr class='passed'><td>60</td><td>tap</td><td>text=&#x27;מדריך&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>61</td><td>wait</td><td>seconds=1</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>62</td><td>screenshot</td><td>name=&#x27;13-guide&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>63</td><td>scroll_to</td><td>text=&#x27;קוד QR&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>64</td><td>screenshot</td><td>name=&#x27;14-guide-types&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>65</td><td>tap</td><td>text=&#x27;קוד QR&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>66</td><td>wait</td><td>seconds=2</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>67</td><td>screenshot</td><td>name=&#x27;15-type-info&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>68</td><td>back</td><td></td><td>passed</td><td></td></tr>
+<tr class='passed'><td>69</td><td>tap</td><td>text=&#x27;סריקה&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>70</td><td>tap</td><td>desc=&#x27;הגדרות&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>71</td><td>wait</td><td>seconds=1</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>72</td><td>screenshot</td><td>name=&#x27;16-settings&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>73</td><td>back</td><td></td><td>passed</td><td></td></tr>
+<tr class='passed'><td>74</td><td>screenshot</td><td>name=&#x27;17-settings-quick-access&#x27;</td><td>passed</td><td></td></tr>
+<tr class='passed'><td>75</td><td>assert_foreground</td><td></td><td>passed</td><td></td></tr></table>
+<h2>Screenshots</h2><div class="grid"><figure><a href="screenshots/001-01-onboarding.png"><img src="screenshots/001-01-onboarding.png" loading="lazy"></a><figcaption>001-01-onboarding.png</figcaption></figure>
+<figure><a href="screenshots/002-02-onboarding-last.png"><img src="screenshots/002-02-onboarding-last.png" loading="lazy"></a><figcaption>002-02-onboarding-last.png</figcaption></figure>
+<figure><a href="screenshots/003-03-scan.png"><img src="screenshots/003-03-scan.png" loading="lazy"></a><figcaption>003-03-scan.png</figcaption></figure>
+<figure><a href="screenshots/004-04-create.png"><img src="screenshots/004-04-create.png" loading="lazy"></a><figcaption>004-04-create.png</figcaption></figure>
+<figure><a href="screenshots/005-05-create-typed.png"><img src="screenshots/005-05-create-typed.png" loading="lazy"></a><figcaption>005-05-create-typed.png</figcaption></figure>
+<figure><a href="screenshots/006-06-design.png"><img src="screenshots/006-06-design.png" loading="lazy"></a><figcaption>006-06-design.png</figcaption></figure>
+<figure><a href="screenshots/007-07-type-picker.png"><img src="screenshots/007-07-type-picker.png" loading="lazy"></a><figcaption>007-07-type-picker.png</figcaption></figure>
+<figure><a href="screenshots/008-08-aztec.png"><img src="screenshots/008-08-aztec.png" loading="lazy"></a><figcaption>008-08-aztec.png</figcaption></figure>
+<figure><a href="screenshots/009-09-wifi-template.png"><img src="screenshots/009-09-wifi-template.png" loading="lazy"></a><figcaption>009-09-wifi-template.png</figcaption></figure>
+<figure><a href="screenshots/010-09b-more-types.png"><img src="screenshots/010-09b-more-types.png" loading="lazy"></a><figcaption>010-09b-more-types.png</figcaption></figure>
+<figure><a href="screenshots/011-10-share-sheet.png"><img src="screenshots/011-10-share-sheet.png" loading="lazy"></a><figcaption>011-10-share-sheet.png</figcaption></figure>
+<figure><a href="screenshots/012-11-history.png"><img src="screenshots/012-11-history.png" loading="lazy"></a><figcaption>012-11-history.png</figcaption></figure>
+<figure><a href="screenshots/013-12-result.png"><img src="screenshots/013-12-result.png" loading="lazy"></a><figcaption>013-12-result.png</figcaption></figure>
+<figure><a href="screenshots/014-13-guide.png"><img src="screenshots/014-13-guide.png" loading="lazy"></a><figcaption>014-13-guide.png</figcaption></figure>
+<figure><a href="screenshots/015-14-guide-types.png"><img src="screenshots/015-14-guide-types.png" loading="lazy"></a><figcaption>015-14-guide-types.png</figcaption></figure>
+<figure><a href="screenshots/016-15-type-info.png"><img src="screenshots/016-15-type-info.png" loading="lazy"></a><figcaption>016-15-type-info.png</figcaption></figure>
+<figure><a href="screenshots/017-16-settings.png"><img src="screenshots/017-16-settings.png" loading="lazy"></a><figcaption>017-16-settings.png</figcaption></figure>
+<figure><a href="screenshots/018-17-settings-quick-access.png"><img src="screenshots/018-17-settings-quick-access.png" loading="lazy"></a><figcaption>018-17-settings-quick-access.png</figcaption></figure>
+<figure><a href="screenshots/019-final.png"><img src="screenshots/019-final.png" loading="lazy"></a><figcaption>019-final.png</figcaption></figure></div>
