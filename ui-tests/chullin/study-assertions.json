@@ -30,153 +30,73 @@
       "name": "study-start"
     },
     {
-      "action": "swipe",
-      "direction": "down"
-    },
-    {
-      "action": "swipe",
-      "direction": "down"
-    },
-    {
-      "action": "swipe",
-      "direction": "down"
-    },
-    {
-      "action": "wait",
-      "seconds": 1
-    },
-    {
-      "action": "tap",
-      "text": "גמרא",
-      "exact": true
-    },
-    {
-      "action": "swipe",
-      "direction": "down"
-    },
-    {
-      "action": "swipe",
-      "direction": "down"
-    },
-    {
-      "action": "swipe",
-      "direction": "down"
-    },
-    {
-      "action": "wait",
-      "seconds": 1
-    },
-    {
-      "action": "assert_text",
-      "text": "✓ גמרא"
-    },
-    {
-      "action": "swipe",
-      "direction": "down"
-    },
-    {
-      "action": "swipe",
-      "direction": "down"
-    },
-    {
-      "action": "swipe",
-      "direction": "down"
-    },
-    {
-      "action": "wait",
-      "seconds": 1
-    },
-    {
-      "action": "tap",
-      "text": "✓ גמרא",
-      "exact": true
-    },
-    {
-      "action": "assert_not_visible",
-      "text": "✓ גמרא"
-    },
-    {
       "action": "scroll_to",
-      "text": "הבא",
+      "text": "מתני' הכל שוחטין",
       "direction": "up",
       "max_swipes": 6
     },
     {
       "action": "tap",
-      "text": "הבא ←"
+      "text": "מתני' הכל שוחטין"
     },
     {
       "action": "wait",
       "seconds": 1
     },
     {
-      "action": "screenshot",
-      "name": "after-next"
-    },
-    {
-      "action": "scroll_to",
-      "text": "הבא",
-      "direction": "up",
-      "max_swipes": 6
+      "action": "assert_text",
+      "text": "נלמדו 1 מתוך 6"
     },
     {
       "action": "tap",
-      "text": "→ קודם"
+      "text": "מתני' הכל שוחטין"
     },
     {
       "action": "wait",
       "seconds": 1
     },
     {
+      "action": "assert_text",
+      "text": "נלמדו 0 מתוך 6"
+    },
+    {
+      "action": "swipe",
+      "direction": "down"
+    },
+    {
+      "action": "swipe",
+      "direction": "down"
+    },
+    {
+      "action": "swipe",
+      "direction": "down"
+    },
+    {
+      "action": "wait",
+      "seconds": 2
+    },
+    {
       "action": "tap",
-      "text": "סקירה",
+      "text": "⚙",
       "exact": true
     },
     {
-      "action": "scroll_to",
-      "text": "סקירה כללית",
-      "direction": "down",
-      "max_swipes": 10
-    },
-    {
-      "action": "assert_text",
-      "text": "סקירה כללית"
-    },
-    {
-      "action": "assert_text",
-      "text": "גמורים: 0"
-    },
-    {
-      "action": "screenshot",
-      "name": "overview"
+      "action": "wait_for",
+      "text": "ערכת נושא",
+      "timeout": 10
     },
     {
       "action": "tap",
-      "text": "פרקים",
+      "text": "כהה",
       "exact": true
     },
     {
-      "action": "scroll_to",
-      "text": "הכל שוחטין",
-      "direction": "down",
-      "max_swipes": 10
-    },
-    {
-      "action": "assert_text",
-      "text": "הכל שוחטין"
-    },
-    {
-      "action": "tap",
-      "text": "הכל שוחטין"
-    },
-    {
-      "action": "assert_text",
-      "text": "אותו ואת בנו",
-      "optional": true
+      "action": "wait",
+      "seconds": 2
     },
     {
       "action": "screenshot",
-      "name": "perakim"
+      "name": "dark-theme"
     }
   ]
 }
