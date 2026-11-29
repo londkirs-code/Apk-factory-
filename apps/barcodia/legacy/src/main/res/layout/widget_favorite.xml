@@ -1,0 +1,6 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/open_favorite"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"
+    android:background="#ffffff" android:gravity="center">
+    <ImageView android:id="@+id/favorite_code" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:scaleType="fitCenter" android:contentDescription="ברקוד מועדף"/>
+    <TextView android:id="@+id/favorite_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:textColor="#24183a"/>
+</LinearLayout>

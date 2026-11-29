@@ -29,9 +29,13 @@ class LegacyActivity: Activity() {
     private var generation = 0
     private var resumed = false
     private var current: Entry? = null
+    private var primary: (() -> Unit)? = null
+    private var savePending: Bitmap? = null
+    private var displayCode: (() -> Unit)? = null
     private val prefs by lazy { getSharedPreferences("options", MODE_PRIVATE) }
 
     override fun onCreate(state: Bundle?) {
+        if(prefs.getBoolean("night",false)) setTheme(android.R.style.Theme_Holo)
         super.onCreate(state)
         records = Records(this)
         cameraId = state?.getInt("camera") ?: 0
@@ -44,9 +48,15 @@ class LegacyActivity: Activity() {
             when (state.getString("page")) {
                 "scan" -> scan()
                 "history" -> history()
+                "settings" -> settings()
                 "result" -> records.get(state.getLong("entry"))?.let { result(it) }
                 "draft" -> draft(ContentTemplate.valueOf(state.getString("template") ?: "TEXT"),
                     state.getBundle("fields")?.let { b -> b.keySet().associateWith { b.getString(it).orEmpty() } }.orEmpty())
+            }
+        } else if(intent.action?.startsWith("com.londkirs.barcodia.legacy.")==true) {
+            when(intent.action!!.substringAfterLast('.')) {
+                "scan" -> scan(); "create" -> create(); "history" -> history()
+                "favorite" -> records.entries("",true,1).firstOrNull()?.let { result(it) } ?: history("",true)
             }
         } else if (intent.action == Intent.ACTION_SEND) {
             if (intent.type?.startsWith("image/") == true) intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)?.let { image(it) }
@@ -66,6 +76,7 @@ class LegacyActivity: Activity() {
     private fun dp(n: Int) = (resources.displayMetrics.density*n+0.5f).toInt()
     private fun screen(name: String, heading: String, scroll: Boolean = true) {
         generation++
+        primary=null; displayCode=null; savePending=null
         preview?.close(); preview = null
         page = name; title = heading
         body = LinearLayout(this).apply {
@@ -100,6 +111,8 @@ class LegacyActivity: Activity() {
     }
     private fun settings() {
         screen("settings","הגדרות")
+        body.addView(CheckBox(this).apply { text="מצב לילה"; isChecked=prefs.getBoolean("night",false)
+            setOnCheckedChangeListener { _,on -> prefs.edit().putBoolean("night",on).apply(); recreate() } })
         for ((key,name) in listOf("vibrate" to "רטט בזיהוי","sound" to "צליל בזיהוי")) {
             body.addView(CheckBox(this).apply { text = name; isChecked = prefs.getBoolean(key,true)
                 setOnCheckedChangeListener { _,on -> prefs.edit().putBoolean(key,on).apply() } })
@@ -147,6 +160,11 @@ class LegacyActivity: Activity() {
     override fun onRequestPermissionsResult(code:Int,permissions:Array<out String>,results:IntArray) {
         super.onRequestPermissionsResult(code,permissions,results)
         if(code==7 && page=="scan") scan()
+        if(code==8) {
+            val bmp=savePending; savePending=null
+            if(results.firstOrNull()==PackageManager.PERMISSION_GRANTED && bmp!=null) saveGallery(bmp)
+            else tell("השמירה בגלריה דורשת הרשאת אחסון")
+        }
     }
     private fun pickImage(code:Int = 10) {
         try { startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE),code) }
@@ -282,7 +300,9 @@ class LegacyActivity: Activity() {
         if(matrix!=null) {
             val bmp=Codec.bitmap(matrix)
             val img=ImageView(this); img.contentDescription="תצוגת ברקוד"; img.setImageBitmap(bmp); body.addView(img,-1,dp(155))
-            button("מסך מלא") { full(bmp) }
+            displayCode={ full(bmp) }; button("מסך מלא") { full(bmp) }
+            button("שמירה בגלריה") { saveGallery(bmp) }
+            if(Build.VERSION.SDK_INT>=19) button("הדפסה") { KitKatPrint.print(this,matrix) }
             button("שיתוף הברקוד כקובץ") { menu("סוג קובץ",listOf("תמונה PNG","קובץ SVG","קובץ PDF")) { i ->
                 val ext=listOf("png","svg","pdf")[i]
                 runCatching { ExportProvider.create(this,ext) { out ->
@@ -305,20 +325,47 @@ class LegacyActivity: Activity() {
                 .putExtra("title",parsed.summary).putExtra("beginTime",parsed.startTimestamp).putExtra("endTime",parsed.endTimestamp)
             else -> null
         }
-        if(action!=null) button("פתיחה ביישום מתאים") { safeStart(action) }
+        if(action!=null) {
+            primary={ safeStart(action) }
+            button("פתיחה ביישום מתאים") { primary?.invoke() }
+        }
         if(parsed is WifiParsedResult) {
             button("העתקת סיסמת Wi-Fi") { copy(parsed.password.orEmpty()) }
             button("פתיחת הגדרות Wi-Fi") { safeStart(Intent(android.provider.Settings.ACTION_WIFI_SETTINGS)) }
         }
         button("העתקה") { copy(e.text) }; button("שיתוף טקסט") { share(e.text) }
-        button(if(e.fav) "הסרה ממועדפים" else "הוספה למועדפים") { val v=e.copy(fav=!e.fav); records.update(v); result(v) }
+        button(if(e.fav) "הסרה ממועדפים" else "הוספה למועדפים") { val v=e.copy(fav=!e.fav); records.update(v); FavoriteWidget.refresh(this); result(v) }
         button("הערה "+e.note) { val input=EditText(this); input.setText(e.note)
             AlertDialog.Builder(this).setTitle("הערה").setView(input).setPositiveButton("שמירה") { _,_ ->
-                val v=e.copy(note=input.text.toString()); records.update(v); result(v)
+                val v=e.copy(note=input.text.toString()); records.update(v); FavoriteWidget.refresh(this); result(v)
             }.setNegativeButton("ביטול",null).show() }
         button("מחיקה מההיסטוריה") { AlertDialog.Builder(this).setMessage("למחוק את הברקוד הזה?")
-            .setPositiveButton("מחיקה"){ _,_ -> records.remove(e.id); history() }.setNegativeButton("ביטול",null).show() }
+            .setPositiveButton("מחיקה"){ _,_ -> records.remove(e.id); FavoriteWidget.refresh(this); history() }.setNegativeButton("ביטול",null).show() }
         button("סריקה נוספת") { scan() }
+    }
+    private fun saveGallery(bmp:Bitmap) {
+        if(Build.VERSION.SDK_INT in 23..28 && checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)!=PackageManager.PERMISSION_GRANTED) {
+            savePending=bmp; requestPermissions(arrayOf(android.Manifest.permission.WRITE_EXTERNAL_STORAGE),8); return
+        }
+        var uri:Uri?=null
+        try {
+            val values=ContentValues().apply {
+                put("_display_name","Barcodia-"+System.currentTimeMillis()+".png"); put("mime_type","image/png")
+                if(Build.VERSION.SDK_INT>=29) { put("relative_path","Pictures/Barcodia"); put("is_pending",1) }
+                else {
+                    val dir=java.io.File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES),"Barcodia")
+                    require(dir.isDirectory || dir.mkdirs())
+                    put("_data",java.io.File(dir,getAsString("_display_name")).absolutePath)
+                }
+            }
+            val target=requireNotNull(contentResolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI,values))
+            uri=target
+            requireNotNull(contentResolver.openOutputStream(target)).use { check(bmp.compress(Bitmap.CompressFormat.PNG,100,it)) }
+            if(Build.VERSION.SDK_INT>=29) contentResolver.update(target,ContentValues().apply { put("is_pending",0) },null,null)
+            tell("הברקוד נשמר בגלריה")
+        } catch(_:Exception) {
+            uri?.let { runCatching { contentResolver.delete(it,null,null) } }; tell("השמירה בגלריה נכשלה")
+        }
     }
     private fun full(bitmap: Bitmap) {
         val image=ImageView(this); image.setBackgroundColor(-1); image.setImageBitmap(bitmap)
@@ -346,14 +393,17 @@ class LegacyActivity: Activity() {
             KeyEvent.KEYCODE_STAR,KeyEvent.KEYCODE_POUND -> { preview?.zoom(if(key==KeyEvent.KEYCODE_STAR) -1 else 1); return true }
         }
         if(page=="result" && current!=null) when(key) {
+            KeyEvent.KEYCODE_1,KeyEvent.KEYCODE_CALL -> { primary?.invoke() ?: copy(current!!.text); return true }
+            KeyEvent.KEYCODE_5 -> { displayCode?.invoke(); return true }
             KeyEvent.KEYCODE_2 -> { copy(current!!.text); return true }
             KeyEvent.KEYCODE_3 -> { share(current!!.text); return true }
-            KeyEvent.KEYCODE_4 -> { val e=current!!.copy(fav=!current!!.fav); records.update(e); result(e); return true }
+            KeyEvent.KEYCODE_4 -> { val e=current!!.copy(fav=!current!!.fav); records.update(e); FavoriteWidget.refresh(this); result(e); return true }
         }
         when(key) {
-            KeyEvent.KEYCODE_1,KeyEvent.KEYCODE_CAMERA -> scan()
+            KeyEvent.KEYCODE_1,KeyEvent.KEYCODE_CAMERA,KeyEvent.KEYCODE_CALL -> scan()
+            KeyEvent.KEYCODE_SOFT_RIGHT -> onBackPressed()
             KeyEvent.KEYCODE_2 -> create(); KeyEvent.KEYCODE_3 -> history()
-            KeyEvent.KEYCODE_4,KeyEvent.KEYCODE_0,KeyEvent.KEYCODE_MENU -> guide()
+            KeyEvent.KEYCODE_4,KeyEvent.KEYCODE_0,KeyEvent.KEYCODE_MENU,KeyEvent.KEYCODE_SOFT_LEFT -> guide()
             KeyEvent.KEYCODE_5 -> pickImage(); KeyEvent.KEYCODE_9 -> settings()
             else -> return super.onKeyDown(key,event)
         }

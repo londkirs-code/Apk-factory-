@@ -36,6 +36,17 @@ tag.id=default
 target=android-$api
 CFG
 if [[ $cpu == arm ]]; then echo 'hw.cpu.model=cortex-a8' >> "$avd/config.ini"; fi
+# Some hosted images have the SDK installed without platform-tools on PATH.
+if ! command -v adb >/dev/null; then
+  if [[ -x "${ANDROID_HOME:-/usr/local/lib/android/sdk}/platform-tools/adb" ]]; then
+    export PATH="${ANDROID_HOME:-/usr/local/lib/android/sdk}/platform-tools:$PATH"
+  else
+    fetch https://dl.google.com/android/repository/platform-tools-latest-linux.zip "$work/platform-tools.zip"
+    unzip -oq "$work/platform-tools.zip" -d "$work"
+    export PATH="$work/platform-tools:$PATH"
+  fi
+fi
+export ANDROID_HOME="$work" ANDROID_SDK_ROOT="$work"
 export ANDROID_SERIAL=emulator-5554
 adb start-server
 "$work/tools/emulator64-$cpu" -avd legacy -no-window -no-audio -gpu off -no-boot-anim -no-snapshot -port 5554 > "$work/boot.log" 2>&1 &
