@@ -1,0 +1,48 @@
+[ok] 01 clear_data
+[ok] 02 push src='fixtures/ui-test-features.txt', dest='/sdcard/Download/ui-test-features.txt'
+[ok] 03 launch
+[ok] 04 wait_for text='כניסה לחשבון'
+[ok] 05 scroll_to text='ייבוא רשימה מקובץ'
+[ok] 06 tap text='ייבוא רשימה מקובץ'
+[ok] 07 tap text='ui-test-features'
+[ok] 08 wait_for text='נמצאו 1 רשימות'
+[ok] 09 tap text='ייבא רשימות'
+[ok] 10 wait_for 1+2+3+4+1.5 units
+[ok] 11 screenshot name='imported-5-items'
+[ok] 12 assert_text decimal quantity kept
+--- section: search
+[ok] 14 tap text='חיפוש פריט'
+[ok] 15 type value='Pasta', hide_keyboard=True
+[ok] 16 wait seconds=1
+[ok] 17 screenshot name='search-pasta'
+[ok] 18 assert_text text='Pasta'
+[ok] 19 assert_not_visible search filters other items
+[ok] 20 type class='EditText'
+[ok] 21 wait seconds=1
+[ok] 22 assert_text cleared search shows all items
+--- section: partial collection
+[ok] 24 long_press text='Pasta'
+[ok] 25 wait_for text='איסוף כמות חלקית'
+[ok] 26 screenshot name='partial-dialog'
+[ok] 27 swipe RTL slider: try to pick more units
+[ok] 28 screenshot name='partial-dialog-moved'
+[ok] 29 tap text='אישור הכמות'
+[ok] 30 wait seconds=1
+[FAIL] 31 scroll_to the partial card sits in the collected section, below the fold not found after scrolling: text='נאספו חלקית' | on screen: הגדרות; איפוס ליקוט; רשימה מקובץ טקסט  🔄; נאספו 4 מתוך 11.5 יחידות; 35%; חיפוש פריט ברשימה…; הייבוא הושלם בהצלחה.; ממתינים לליקוט; ירקות  ·  1; מלפפון, כמות 3; מלפפון; רשימה מקובץ טקסט 3 (יחידה: יח' · ירקות)
+--- section: reset
+[ok] 35 tap desc='איפוס ליקוט'
+[ok] 36 wait_for text='להחזיר את כל המוצרים'
+[ok] 37 screenshot name='reset-confirm'
+[FAIL] 38 tap text='איפוס' element not found within 10s (also searched by scrolling): text='איפוס' | on screen: סגירה; איפוס האיסוף; להחזיר את כל המוצרים לרשימת הממתינים?; ♻️  איפוס
+--- section: view modes and rotation
+[FAIL] 41 tap desc='רשימה לפי חשבון' element not found within 10s (also searched by scrolling): desc='רשימה לפי חשבון' | on screen: סגירה; איפוס האיסוף; להחזיר את כל המוצרים לרשימת הממתינים?; ♻️  איפוס
+--- section: settings and saved lists
+[FAIL] 56 tap desc='הגדרות' element not found within 10s (also searched by scrolling): desc='הגדרות' | on screen: סגירה; איפוס האיסוף; להחזיר את כל המוצרים לרשימת הממתינים?; ♻️  איפוס
+--- section: explore from the list screen
+[ok] 74 screenshot name='before-explore'
+[ok] 75 explore auto-explore from the list screen
+[ok] 76 assert_foreground
+First failure: step 31 scroll_to the partial card sits in the collected section, below the fold — not found after scrolling: text='נאספו חלקית' | on screen: הגדרות; איפוס ליקוט; רשימה מקובץ טקסט  🔄; נאספו 4 מתוך 11.5 יחידות; 35%; חיפוש פריט ברשימה…; הייבוא הושלם בהצלחה.; ממתינים לליקוט; ירקות  ·  1; מלפפון, כמות 3; מלפפון; רשימה מקובץ טקסט 3 (יחידה: יח' · ירקות)
+32 later steps were not run because of the failure.
+
+Result: FAILED — 107 steps, 26 screenshots, 0 crashes
