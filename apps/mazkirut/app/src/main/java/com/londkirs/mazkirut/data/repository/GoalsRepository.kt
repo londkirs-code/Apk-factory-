@@ -18,6 +18,12 @@ class GoalsRepository(private val dao: GoalsDao, private val scheduler: HabitSch
     val habits: Flow<List<Habit>> = dao.observeHabits()
     val tracks: Flow<List<Track>> = dao.observeTracks()
     val blocks: Flow<List<DayBlock>> = dao.observeBlocks()
+    val projects: Flow<List<com.londkirs.mazkirut.data.model.Project>> = dao.observeProjects()
+
+    suspend fun saveProject(p: com.londkirs.mazkirut.data.model.Project): Long =
+        if (p.id == 0L) dao.insertProject(p.copy(title = p.title.trim(), goal = p.goal.trim())) else p.id.also { dao.updateProject(p) }
+
+    suspend fun deleteProjectRow(id: Long) = dao.deleteProjectRow(id)
 
     /** Logs of the last ~2 months (enough for streaks and weekly numbers). */
     fun recentLogs(): Flow<List<HabitLog>> = dao.observeLogs(LocalDate.now().minusDays(60).toEpochDay())

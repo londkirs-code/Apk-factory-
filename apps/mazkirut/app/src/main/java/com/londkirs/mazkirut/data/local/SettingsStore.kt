@@ -61,6 +61,7 @@ class SettingsStore(context: Context) {
                 ritualNoon = if (contains("ritualNoon")) intOrNull("ritualNoon")?.takeIf { it >= 0 } else d.ritualNoon,
                 ritualEvening = if (contains("ritualEvening")) intOrNull("ritualEvening")?.takeIf { it >= 0 } else d.ritualEvening,
                 weeklySummary = getBoolean("weekly", d.weeklySummary),
+                focusUntil = getLong("focusUntil", 0L),
             )
         }
     }
@@ -99,6 +100,7 @@ class SettingsStore(context: Context) {
             putInt("ritualNoon", n.ritualNoon ?: -1)
             putInt("ritualEvening", n.ritualEvening ?: -1)
             putBoolean("weekly", n.weeklySummary)
+            putLong("focusUntil", n.focusUntil)
         }.apply()
         state.value = n
     }

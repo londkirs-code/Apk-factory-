@@ -66,3 +66,19 @@ data class DayBlock(
     val endMinute: Int,
     val daysMask: Int = 0b1111111,
 )
+
+enum class ProjectStatus { ACTIVE, DONE, ARCHIVED }
+
+/** A big goal made of steps (the steps are tasks with projectId set). */
+@Entity(tableName = "projects")
+data class Project(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val title: String,
+    /** What "done" looks like. */
+    val goal: String = "",
+    val targetDay: Long? = null,
+    /** ProjectStatus name. */
+    val status: String = ProjectStatus.ACTIVE.name,
+    val createdAt: Long = System.currentTimeMillis(),
+    val doneAt: Long? = null,
+)

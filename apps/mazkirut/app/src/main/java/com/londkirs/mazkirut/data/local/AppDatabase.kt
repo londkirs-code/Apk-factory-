@@ -9,6 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.londkirs.mazkirut.data.model.DayBlock
 import com.londkirs.mazkirut.data.model.Habit
 import com.londkirs.mazkirut.data.model.HabitLog
+import com.londkirs.mazkirut.data.model.Project
 import com.londkirs.mazkirut.data.model.Series
 import com.londkirs.mazkirut.data.model.Track
 import com.londkirs.mazkirut.data.model.ShoppingHistory
@@ -16,7 +17,7 @@ import com.londkirs.mazkirut.data.model.Task
 import com.londkirs.mazkirut.data.model.TaskEvent
 import com.londkirs.mazkirut.data.model.TaskList
 
-@Database(entities = [Task::class, TaskList::class, ShoppingHistory::class, Series::class, TaskEvent::class, Habit::class, HabitLog::class, Track::class, DayBlock::class], version = 5, exportSchema = false)
+@Database(entities = [Task::class, TaskList::class, ShoppingHistory::class, Series::class, TaskEvent::class, Habit::class, HabitLog::class, Track::class, DayBlock::class, Project::class], version = 6, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun taskDao(): TaskDao
     abstract fun goalsDao(): GoalsDao
@@ -92,9 +93,22 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** 0.5.x -> 0.6.0: projects and their steps. */
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `tasks` ADD COLUMN `projectId` INTEGER")
+                db.execSQL("ALTER TABLE `tasks` ADD COLUMN `stepOrder` INTEGER")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `projects` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`title` TEXT NOT NULL, `goal` TEXT NOT NULL, `targetDay` INTEGER, `status` TEXT NOT NULL, " +
+                        "`createdAt` INTEGER NOT NULL, `doneAt` INTEGER)"
+                )
+            }
+        }
+
         fun build(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "mazkirut.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                 .build()
     }
 }

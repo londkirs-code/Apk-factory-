@@ -60,4 +60,6 @@ data class AppSettings(
     val ritualEvening: Int? = 21 * 60,
     /** Friday summary of the week. */
     val weeklySummary: Boolean = true,
+    /** "אווירת עבודה": the app stays quiet until this moment (epoch millis). */
+    val focusUntil: Long = 0L,
 )

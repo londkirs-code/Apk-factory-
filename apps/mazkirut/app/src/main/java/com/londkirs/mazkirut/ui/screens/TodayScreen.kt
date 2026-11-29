@@ -112,6 +112,8 @@ class HomeExtras(
     val onAdd: () -> Unit,
     val onFollowUp: (Task, FollowUpAnswer) -> Unit,
     val onRitual: (com.londkirs.mazkirut.alarm.Ritual) -> Unit = {},
+    val projects: List<com.londkirs.mazkirut.data.model.Project> = emptyList(),
+    val onOpenProjects: () -> Unit = {},
 )
 
 enum class FollowUpAnswer { DONE, NOT_YET, IRRELEVANT }
@@ -214,6 +216,16 @@ fun TodayScreen(
         if (overdueRest.isNotEmpty()) item(key = "overdue") { ListCard("באיחור", overdueRest, now, callbacks) }
         if (important.isNotEmpty()) item(key = "important") { ListCard("החשובות להיום", important, now, callbacks) }
         if (later.isNotEmpty()) item(key = "later") { ListCard("בהמשך היום", later, now, callbacks) }
+        val nextSteps = extras.projects.filter { it.status == "ACTIVE" }.mapNotNull { p ->
+            tasks.filter { it.projectId == p.id && !it.done }.minByOrNull { it.stepOrder ?: 0 }
+        }
+        if (nextSteps.isNotEmpty()) {
+            item(key = "steps") {
+                ListCard("הצעד הבא בפרויקטים", nextSteps, now, callbacks) {
+                    TextButton(onClick = extras.onOpenProjects, modifier = Modifier.heightIn(min = 48.dp)) { Text("כל הפרויקטים") }
+                }
+            }
+        }
         if (doneToday.isNotEmpty()) {
             item(key = "done") {
                 ListCard("בוצעו היום · ${doneToday.size}", if (showDone) doneToday else emptyList(), now, callbacks) {

@@ -25,6 +25,8 @@ class TaskRepository(private val dao: TaskDao, private val scheduler: ReminderSc
     val lists: Flow<List<TaskList>> = dao.observeLists()
     val shoppingHistory: Flow<List<ShoppingHistory>> = dao.observeHistory()
     val series: Flow<List<Series>> = dao.observeSeries()
+    /** Events of the last four weeks, for "התקדמות". */
+    fun recentEvents(): Flow<List<TaskEvent>> = dao.observeEventsSince(System.currentTimeMillis() - 28L * 86_400_000L)
 
     suspend fun getTask(id: Long): Task? = dao.getTask(id)
     suspend fun getList(id: Long): TaskList? = dao.getList(id)

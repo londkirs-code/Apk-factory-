@@ -119,4 +119,7 @@ abstract class TaskDao {
 
     @Query("SELECT doneAt FROM tasks WHERE doneAt IS NOT NULL AND dismissed = 0 ORDER BY doneAt DESC LIMIT 200")
     abstract suspend fun recentDoneTimes(): List<Long>
+
+    @Query("SELECT * FROM task_events WHERE at >= :since")
+    abstract fun observeEventsSince(since: Long): Flow<List<TaskEvent>>
 }

@@ -62,6 +62,10 @@ data class Task(
     val imagePath: String? = null,
     /** Phone number (or other target) remembered for the one-tap action. Added in DB version 5. */
     val actionTarget: String? = null,
+    /** A step of this project, if any. Added in DB version 6. */
+    val projectId: Long? = null,
+    /** Order of the step inside its project. Added in DB version 6. */
+    val stepOrder: Int? = null,
 )
 
 @Entity(tableName = "lists")

@@ -8,6 +8,7 @@ import androidx.room.Update
 import com.londkirs.mazkirut.data.model.DayBlock
 import com.londkirs.mazkirut.data.model.Habit
 import com.londkirs.mazkirut.data.model.HabitLog
+import com.londkirs.mazkirut.data.model.Project
 import com.londkirs.mazkirut.data.model.Track
 import kotlinx.coroutines.flow.Flow
 
@@ -72,4 +73,16 @@ interface GoalsDao {
 
     @Query("DELETE FROM day_blocks")
     suspend fun clearBlocks()
+
+    @Query("SELECT * FROM projects WHERE status != 'ARCHIVED' ORDER BY createdAt")
+    fun observeProjects(): Flow<List<Project>>
+
+    @Insert
+    suspend fun insertProject(project: Project): Long
+
+    @Update
+    suspend fun updateProject(project: Project)
+
+    @Query("DELETE FROM projects WHERE id = :id")
+    suspend fun deleteProjectRow(id: Long)
 }

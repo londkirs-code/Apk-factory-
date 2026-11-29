@@ -118,6 +118,9 @@ fun MainScreen(vm: MainViewModel) {
     val habitLogs by vm.habitLogs.collectAsStateWithLifecycle()
     val blocks by vm.blocks.collectAsStateWithLifecycle()
     val ritual by vm.ritual.collectAsStateWithLifecycle()
+    val projects by vm.projects.collectAsStateWithLifecycle()
+    val events by vm.events.collectAsStateWithLifecycle()
+    var focusStepId by rememberSaveable { mutableStateOf<Long?>(null) }
     var goalsRoom by rememberSaveable { mutableStateOf<GoalsRoom?>(null) }
     androidx.compose.runtime.SideEffect { Format.showHebrewForFarDates = settings.hebrewDates }
 
@@ -216,7 +219,15 @@ fun MainScreen(vm: MainViewModel) {
     val currentSeries = editingSeries
     val current = editing
     val currentRitual = ritual
-    if (currentRitual != null) {
+    val focusStep = focusStepId?.let { id -> tasks.firstOrNull { it.id == id } }
+    if (focusStep != null && settings.focusUntil > 0L) {
+        FocusScreen(
+            step = focusStep, until = settings.focusUntil,
+            onDone = { vm.setDone(focusStep, true); vm.stopFocus(); focusStepId = null; toast("כל הכבוד! ✓") },
+            onMore = { vm.startFocus(25) },
+            onStop = { vm.stopFocus(); focusStepId = null },
+        )
+    } else if (currentRitual != null) {
         RitualScreen(
             ritual = currentRitual, tasks = tasks, habits = habits, habitLogs = habitLogs, now = now,
             onChoice = { t, c ->
@@ -369,6 +380,8 @@ fun MainScreen(vm: MainViewModel) {
                         onOpenSchedule = { tabIndex = Tab.GOALS.ordinal; goalsRoom = GoalsRoom.SCHEDULE },
                         onAdd = { focusQuickAdd++ },
                         onRitual = { vm.openRitual(it) },
+                        projects = projects,
+                        onOpenProjects = { tabIndex = Tab.GOALS.ordinal; goalsRoom = GoalsRoom.PROJECTS },
                         onFollowUp = { t, answer ->
                             when (answer) {
                                 FollowUpAnswer.DONE -> callbacks.onToggleDone(t, true)
@@ -386,6 +399,7 @@ fun MainScreen(vm: MainViewModel) {
                         GoalsHub(
                             habitsSummary = if (habits.isEmpty()) "" else "היום: $done מתוך ${todays.size} · ${tracks.size} מסלולים",
                             scheduleSummary = if (blocks.isEmpty()) "" else "${blocks.size} חלקים קבועים ביום",
+                            projectsSummary = if (projects.isEmpty()) "" else "${projects.size} בתנועה",
                             onOpen = { goalsRoom = it },
                             contentPadding = padding,
                         )
@@ -400,6 +414,18 @@ fun MainScreen(vm: MainViewModel) {
                         onTemplate = { vm.addTemplate(it); toast("נוסף מסלול: ${it.title}") },
                         contentPadding = padding,
                     )
+                    GoalsRoom.PROJECTS -> ProjectsScreen(
+                        projects = projects, tasks = tasks,
+                        onSave = { vm.saveProject(it) },
+                        onDelete = { vm.deleteProject(it); toast("נמחק") },
+                        onAddStep = { id, title, order -> vm.addStep(id, title, order) },
+                        onMoveStep = { steps, step, delta -> vm.moveStep(steps, step, delta) },
+                        onToggleStep = { t, done -> vm.setDone(t, done) },
+                        onOpenStep = { editing = it },
+                        onFocus = { step -> focusStepId = step.id; vm.startFocus(25) },
+                        contentPadding = padding,
+                    )
+                    GoalsRoom.PROGRESS -> ProgressScreen(tasks, habits, habitLogs, events, padding)
                     GoalsRoom.SCHEDULE -> ScheduleScreen(
                         blocks = blocks, tasks = tasks, now = now,
                         onBuild = { vm.buildSchedule(it); toast("סדר היום נשמר") },

@@ -53,6 +53,47 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun deleteTrack(track: Track) = viewModelScope.launch { goals.deleteTrack(track.id) }
     fun addTemplate(t: PathTemplate) = viewModelScope.launch { goals.addTemplate(t) }
 
+    val projects: StateFlow<List<com.londkirs.mazkirut.data.model.Project>> =
+        goals.projects.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val events: StateFlow<List<com.londkirs.mazkirut.data.model.TaskEvent>> =
+        repo.recentEvents().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun saveProject(p: com.londkirs.mazkirut.data.model.Project, onSaved: (Long) -> Unit = {}) =
+        viewModelScope.launch { onSaved(goals.saveProject(p)) }
+
+    fun addStep(projectId: Long, title: String, order: Int) = viewModelScope.launch {
+        if (title.isNotBlank()) repo.save(Task(title = title.trim(), projectId = projectId, stepOrder = order))
+    }
+
+    /** Moves a step up or down by swapping orders with its neighbour. */
+    fun moveStep(steps: List<Task>, step: Task, delta: Int) = viewModelScope.launch {
+        val sorted = steps.sortedBy { it.stepOrder ?: 0 }
+        val i = sorted.indexOfFirst { it.id == step.id }
+        val j = i + delta
+        if (i < 0 || j !in sorted.indices) return@launch
+        val a = sorted[i]
+        val b = sorted[j]
+        repo.save(a.copy(stepOrder = j))
+        repo.save(b.copy(stepOrder = i))
+    }
+
+    fun deleteProject(p: com.londkirs.mazkirut.data.model.Project) = viewModelScope.launch {
+        tasks.value.filter { it.projectId == p.id }.forEach { repo.delete(it.id) }
+        goals.deleteProjectRow(p.id)
+    }
+
+    /** "אווירת עבודה": the app's reminders stay quiet for [minutes], then asks how it went. */
+    fun startFocus(minutes: Int) {
+        val until = System.currentTimeMillis() + minutes * 60_000L
+        settingsStore.update { it.copy(focusUntil = until) }
+        com.londkirs.mazkirut.receiver.FocusReceiver.schedule(getApplication(), until)
+    }
+
+    fun stopFocus() {
+        settingsStore.update { it.copy(focusUntil = 0L) }
+        com.londkirs.mazkirut.receiver.FocusReceiver.cancel(getApplication())
+    }
+
     fun buildSchedule(a: DayAnswers) = viewModelScope.launch { goals.buildSchedule(a) }
     fun saveBlock(b: DayBlock) = viewModelScope.launch { goals.saveBlock(b) }
     fun deleteBlock(b: DayBlock) = viewModelScope.launch { goals.deleteBlock(b.id) }

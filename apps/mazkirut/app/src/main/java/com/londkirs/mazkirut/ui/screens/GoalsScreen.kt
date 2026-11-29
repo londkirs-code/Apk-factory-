@@ -33,11 +33,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 
-enum class GoalsRoom(val title: String) { HABITS("הרגלים"), SCHEDULE("סדר יום") }
+enum class GoalsRoom(val title: String) { HABITS("הרגלים"), SCHEDULE("סדר יום"), PROJECTS("פרויקטים"), PROGRESS("התקדמות") }
 
 /** "יעדים": where the bigger things live. */
 @Composable
-fun GoalsHub(habitsSummary: String, scheduleSummary: String, onOpen: (GoalsRoom) -> Unit, contentPadding: PaddingValues) {
+fun GoalsHub(habitsSummary: String, scheduleSummary: String, projectsSummary: String, onOpen: (GoalsRoom) -> Unit, contentPadding: PaddingValues) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -50,8 +50,8 @@ fun GoalsHub(habitsSummary: String, scheduleSummary: String, onOpen: (GoalsRoom)
         )
         RoomCard(Icons.Outlined.Spa, "הרגלים", habitsSummary.ifEmpty { "מסלולים: מטרה ו\"למה\", וצעדים קטנים כל יום, עם רצף" }) { onOpen(GoalsRoom.HABITS) }
         RoomCard(Icons.Outlined.Schedule, "סדר יום", scheduleSummary.ifEmpty { "שאלות קצרות, ואז מבנה ליום ושיבוץ משימות בזמן הפנוי" }) { onOpen(GoalsRoom.SCHEDULE) }
-        RoomCard(Icons.Outlined.Landscape, "פרויקטים", "מטרות גדולות, צעד אחד בכל פעם · בקרוב", enabled = false) { }
-        RoomCard(Icons.Outlined.Insights, "התקדמות וסיכום שבועי", "מה הצלחת השבוע · בקרוב", enabled = false) { }
+        RoomCard(Icons.Outlined.Landscape, "פרויקטים", projectsSummary.ifEmpty { "מטרות גדולות, צעד אחד בכל פעם" }) { onOpen(GoalsRoom.PROJECTS) }
+        RoomCard(Icons.Outlined.Insights, "התקדמות", "מה הצלחת השבוע, ומה עובד לך עם תזכורות") { onOpen(GoalsRoom.PROGRESS) }
     }
 }
 
