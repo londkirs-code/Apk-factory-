@@ -1,5 +1,6 @@
 package com.londkirs.mazkirut.ui
 
+import com.londkirs.mazkirut.withHebrew
 import com.londkirs.mazkirut.ui.screens.MainScreen
 import com.londkirs.mazkirut.ui.theme.MazkirutTheme
 import com.londkirs.mazkirut.ui.theme.isDark

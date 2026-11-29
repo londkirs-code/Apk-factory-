@@ -1,5 +1,6 @@
 package com.londkirs.mazkirut.receiver
 
+import com.londkirs.mazkirut.app
 import com.londkirs.mazkirut.alarm.Notifications
 import com.londkirs.mazkirut.alarm.ReminderScheduler
 import android.content.BroadcastReceiver

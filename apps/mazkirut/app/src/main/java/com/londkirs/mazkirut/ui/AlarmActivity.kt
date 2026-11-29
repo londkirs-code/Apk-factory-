@@ -1,5 +1,6 @@
 package com.londkirs.mazkirut.ui
 
+import com.londkirs.mazkirut.withHebrew
 import com.londkirs.mazkirut.alarm.Notifications
 import com.londkirs.mazkirut.alarm.ReminderScheduler
 import com.londkirs.mazkirut.app
