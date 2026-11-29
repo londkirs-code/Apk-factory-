@@ -1,0 +1,518 @@
+{
+  "app": "mazkirut",
+  "package": "com.londkirs.mazkirut",
+  "mode": "explore",
+  "passed": true,
+  "device": {
+    "model": "sdk_gphone64_x86_64",
+    "sdk": "33",
+    "release": "13",
+    "abi": "x86_64",
+    "locale": "",
+    "screen": "1080x2400"
+  },
+  "duration_seconds": 232.2,
+  "crashes": [],
+  "warnings": [
+    "explore: 16 distinct screens, 44 elements tapped, 0 relaunches, 224s"
+  ],
+  "screens": [
+    {
+      "signature": "a97f12350a8a",
+      "screenshot": "screenshots/001-screen-1.png",
+      "found_at_action": "0"
+    },
+    {
+      "signature": "5de568e208c3",
+      "screenshot": "screenshots/002-screen-2.png",
+      "found_at_action": "2"
+    },
+    {
+      "signature": "4930392550a2",
+      "screenshot": "screenshots/003-screen-3.png",
+      "found_at_action": "10"
+    },
+    {
+      "signature": "36377bab2ce0",
+      "screenshot": "screenshots/004-screen-4.png",
+      "found_at_action": "11"
+    },
+    {
+      "signature": "240a22e2b751",
+      "screenshot": "screenshots/005-screen-5.png",
+      "found_at_action": "13"
+    },
+    {
+      "signature": "06497dbe3bcc",
+      "screenshot": "screenshots/006-screen-6.png",
+      "found_at_action": "14"
+    },
+    {
+      "signature": "7c55724a6f68",
+      "screenshot": "screenshots/007-screen-7.png",
+      "found_at_action": "19"
+    },
+    {
+      "signature": "5a1ebde18a7a",
+      "screenshot": "screenshots/008-screen-8.png",
+      "found_at_action": "20"
+    },
+    {
+      "signature": "3b3b204d786a",
+      "screenshot": "screenshots/009-screen-9.png",
+      "found_at_action": "21"
+    },
+    {
+      "signature": "0544e97ca67c",
+      "screenshot": "screenshots/010-screen-10.png",
+      "found_at_action": "25"
+    },
+    {
+      "signature": "9f28bf948ca0",
+      "screenshot": "screenshots/011-screen-11.png",
+      "found_at_action": "27"
+    },
+    {
+      "signature": "d87baba50342",
+      "screenshot": "screenshots/012-screen-12.png",
+      "found_at_action": "28"
+    },
+    {
+      "signature": "a8a37c04663b",
+      "screenshot": "screenshots/013-screen-13.png",
+      "found_at_action": "35"
+    },
+    {
+      "signature": "1e4501b82d23",
+      "screenshot": "screenshots/014-screen-14.png",
+      "found_at_action": "37"
+    },
+    {
+      "signature": "b9022a58cb99",
+      "screenshot": "screenshots/015-screen-15.png",
+      "found_at_action": "42"
+    },
+    {
+      "signature": "1a5d15d28105",
+      "screenshot": "screenshots/016-screen-16.png",
+      "found_at_action": "47"
+    }
+  ],
+  "steps": [
+    {
+      "index": 1,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.39,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 2,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.48,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 3,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.45,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 4,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.62,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 5,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.35,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 6,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.41,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 7,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.3,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 8,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.43,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 9,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.85,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 10,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.53,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 11,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.45,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 12,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.36,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 13,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 2.64,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 14,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.41,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 15,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.38,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 16,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.5,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 17,
+      "action": "explore-tap",
+      "detail": "EditText",
+      "status": "passed",
+      "seconds": 1.61,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 18,
+      "action": "explore-tap",
+      "detail": "EditText",
+      "status": "passed",
+      "seconds": 1.73,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 19,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.39,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 20,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.48,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 21,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.36,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 22,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.43,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 23,
+      "action": "explore-tap",
+      "detail": "EditText",
+      "status": "passed",
+      "seconds": 2.29,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 24,
+      "action": "explore-tap",
+      "detail": "EditText",
+      "status": "passed",
+      "seconds": 1.29,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 25,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.3,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 26,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.29,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 27,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.33,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 28,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.32,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 29,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.57,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 30,
+      "action": "explore-tap",
+      "detail": "EditText",
+      "status": "passed",
+      "seconds": 1.29,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 31,
+      "action": "explore-tap",
+      "detail": "EditText",
+      "status": "passed",
+      "seconds": 1.29,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 32,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.34,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 33,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.31,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 34,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.29,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 35,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.29,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 36,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.31,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 37,
+      "action": "explore-tap",
+      "detail": "EditText",
+      "status": "passed",
+      "seconds": 1.29,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 38,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.32,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 39,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.31,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 40,
+      "action": "explore-tap",
+      "detail": "EditText",
+      "status": "passed",
+      "seconds": 1.29,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 41,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.29,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 42,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.29,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 43,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.29,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 44,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.28,
+      "error": "",
+      "screenshot": ""
+    }
+  ],
+  "screenshots": [
+    "001-screen-1.png",
+    "002-screen-2.png",
+    "003-screen-3.png",
+    "004-screen-4.png",
+    "005-screen-5.png",
+    "006-screen-6.png",
+    "007-screen-7.png",
+    "008-screen-8.png",
+    "009-screen-9.png",
+    "010-screen-10.png",
+    "011-screen-11.png",
+    "012-screen-12.png",
+    "013-screen-13.png",
+    "014-screen-14.png",
+    "015-screen-15.png",
+    "016-screen-16.png",
+    "017-final.png"
+  ]
+}
