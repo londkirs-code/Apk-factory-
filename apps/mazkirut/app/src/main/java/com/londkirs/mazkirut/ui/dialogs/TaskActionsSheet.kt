@@ -19,6 +19,11 @@ import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.Snooze
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.NightsStay
+import androidx.compose.material.icons.outlined.DoNotDisturbOn
+import androidx.compose.material.icons.outlined.Repeat
+import androidx.compose.material.icons.outlined.SelfImprovement
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -50,7 +55,12 @@ fun TaskActionsSheet(
     onDismiss: () -> Unit,
     onToggleDone: () -> Unit,
     onSnooze10: () -> Unit,
+    onSnoozeHour: () -> Unit,
+    onEvening: () -> Unit,
     onTomorrow: () -> Unit,
+    onIrrelevant: () -> Unit,
+    onStuck: () -> Unit,
+    onRecurring: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -76,8 +86,15 @@ fun TaskActionsSheet(
                 if (task.done) Icons.Outlined.RadioButtonUnchecked else Icons.Outlined.CheckCircle,
                 if (task.done) "החזרה לפתוחות" else "סמן כבוצע",
             ) { onToggleDone(); onDismiss() }
-            ActionRow(Icons.Outlined.Snooze, "עוד 10 דקות", "המשימה והתזכורת יזוזו ל־10 דקות מעכשיו") { onSnooze10(); onDismiss() }
-            ActionRow(Icons.Outlined.Event, "מחר", "המשימה תעבור למחר, באותה שעה") { onTomorrow(); onDismiss() }
+            if (task.snoozeCount >= 2 && !task.done) {
+                ActionRow(Icons.Outlined.SelfImprovement, "אני תקוע עם זה", "נדחתה ${task.snoozeCount} פעמים. בוא נחליט מה איתה") { onStuck(); onDismiss() }
+            }
+            ActionRow(Icons.Outlined.Snooze, "עוד 10 דקות") { onSnooze10(); onDismiss() }
+            ActionRow(Icons.Outlined.Schedule, "בעוד שעה") { onSnoozeHour(); onDismiss() }
+            ActionRow(Icons.Outlined.NightsStay, "הערב") { onEvening(); onDismiss() }
+            ActionRow(Icons.Outlined.Event, "מחר", "באותה שעה") { onTomorrow(); onDismiss() }
+            if (!task.done) ActionRow(Icons.Outlined.DoNotDisturbOn, "לא רלוונטי", "נסגרת בלי שבוצעה") { onIrrelevant(); onDismiss() }
+            ActionRow(Icons.Outlined.Repeat, if (task.seriesId != null) "עריכת התזכורת החוזרת" else "להפוך לתזכורת חוזרת") { onRecurring(); onDismiss() }
             ActionRow(Icons.Outlined.Edit, "עריכה") { onEdit(); onDismiss() }
             ActionRow(Icons.Outlined.Delete, "מחיקה") { confirmDelete = true }
 

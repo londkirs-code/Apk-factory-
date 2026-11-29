@@ -6,6 +6,7 @@ import com.londkirs.mazkirut.ui.theme.MazkirutTheme
 import com.londkirs.mazkirut.ui.theme.isDark
 import com.londkirs.mazkirut.ui.viewmodel.MainViewModel
 import android.content.Context
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -26,6 +27,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        handleIntent(intent)
         enableEdgeToEdge()
         setContent {
             val settings by vm.settings.collectAsStateWithLifecycle()
@@ -40,6 +42,26 @@ class MainActivity : ComponentActivity() {
                 MainScreen(vm)
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIntent(intent)
+    }
+
+    private fun handleIntent(intent: Intent?) {
+        val id = intent?.getLongExtra(EXTRA_OPEN_TASK, -1L) ?: -1L
+        if (id > 0) vm.requestOpenTask(id)
+    }
+
+    companion object {
+        private const val EXTRA_OPEN_TASK = "openTask"
+
+        /** Opens the app straight into the details of one task. */
+        fun openTask(context: Context, taskId: Long): Intent =
+            Intent(context, MainActivity::class.java)
+                .putExtra(EXTRA_OPEN_TASK, taskId)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
     }
 
     override fun onResume() {

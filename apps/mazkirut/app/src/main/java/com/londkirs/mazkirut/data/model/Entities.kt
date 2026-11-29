@@ -5,8 +5,8 @@ import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-/** How loud a reminder is. Stored by name in the database. */
-enum class AlertType { GENTLE, NORMAL, FULL_SCREEN, ALARM;
+/** How loud a reminder is. Stored by name in the database. AUTO = decided by importance and intensity. */
+enum class AlertType { AUTO, GENTLE, NORMAL, FULL_SCREEN, ALARM;
 
     companion object {
         fun from(name: String?): AlertType = entries.firstOrNull { it.name == name } ?: NORMAL
@@ -21,8 +21,9 @@ enum class ListKind { LIST, SHOPPING;
     }
 }
 
-/** 0 = regular, 1 = important, 2 = urgent. */
+/** -1 = low, 0 = regular, 1 = important, 2 = urgent. */
 object Priority {
+    const val LOW = -1
     const val REGULAR = 0
     const val IMPORTANT = 1
     const val URGENT = 2
@@ -49,6 +50,16 @@ data class Task(
     val createdAt: Long = System.currentTimeMillis(),
     /** Shopping lists: free-text amount, e.g. "2" or "1 ק״ג". Empty = none. Added in DB version 2. */
     @ColumnInfo(defaultValue = "") val quantity: String = "",
+    /** How many times the reminder was put off. Added in DB version 3. */
+    @ColumnInfo(defaultValue = "0") val snoozeCount: Int = 0,
+    /** The repeating reminder this occurrence belongs to, if any. Added in DB version 3. */
+    val seriesId: Long? = null,
+    /** Closed as "לא רלוונטי" (done = true as well). Added in DB version 3. */
+    @ColumnInfo(defaultValue = "0") val dismissed: Boolean = false,
+    /** Emoji shown before the title; empty = automatic. Added in DB version 3. */
+    @ColumnInfo(defaultValue = "") val emoji: String = "",
+    /** Photo attached to the task (app-private file). Added in DB version 3. */
+    val imagePath: String? = null,
 )
 
 @Entity(tableName = "lists")
@@ -69,3 +80,45 @@ data class ShoppingHistory(
     val count: Int,
     val lastAt: Long,
 )
+
+/** A repeating reminder. Each upcoming occurrence is a [Task] with [Task.seriesId] = id. */
+@Entity(tableName = "series")
+data class Series(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val title: String,
+    val note: String = "",
+    val listId: Long? = null,
+    val priority: Int = Priority.REGULAR,
+    val alertType: String = AlertType.AUTO.name,
+    /** RepeatKind name. */
+    val kind: String,
+    val interval: Int = 1,
+    val daysMask: Int = 0,
+    val dayOfMonth: Int = 1,
+    val month: Int = 1,
+    val hebrewMonth: Int = 7,
+    val hebrewDay: Int = 1,
+    /** Minutes of the day, comma separated: "480,1200". */
+    val times: String = "480",
+    val startDay: Long,
+    val endDay: Long? = null,
+    val skipShabbat: Boolean = false,
+    /** Paused until this moment (epoch millis); Long.MAX_VALUE = until resumed. */
+    val pausedUntil: Long? = null,
+    /** Stopped for good: no more occurrences. */
+    val stopped: Boolean = false,
+    val createdAt: Long = System.currentTimeMillis(),
+)
+
+/** What happened to a task and when (for "התקדמות" statistics). */
+@Entity(tableName = "task_events", indices = [Index("taskId")])
+data class TaskEvent(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val taskId: Long,
+    /** EventType name. */
+    val type: String,
+    val at: Long = System.currentTimeMillis(),
+    val detail: String = "",
+)
+
+enum class EventType { REMINDED, SNOOZED, DONE, DISMISSED, STUCK, FOLLOW_UP }

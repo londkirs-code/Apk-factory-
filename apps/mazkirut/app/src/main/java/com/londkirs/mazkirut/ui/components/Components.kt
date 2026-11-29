@@ -158,3 +158,25 @@ fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit, detail: Stri
         }
     }
 }
+
+/** Low / regular / important / urgent, as one row of segmented buttons. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun PrioritySelector(priority: Int, onChange: (Int) -> Unit) {
+    val options = listOf(
+        com.londkirs.mazkirut.data.model.Priority.LOW,
+        com.londkirs.mazkirut.data.model.Priority.REGULAR,
+        com.londkirs.mazkirut.data.model.Priority.IMPORTANT,
+        com.londkirs.mazkirut.data.model.Priority.URGENT,
+    )
+    androidx.compose.material3.SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        options.forEachIndexed { index, p ->
+            androidx.compose.material3.SegmentedButton(
+                selected = priority == p,
+                onClick = { onChange(p) },
+                shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(index, options.size),
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(com.londkirs.mazkirut.util.Format.priorityName(p)) }
+        }
+    }
+}

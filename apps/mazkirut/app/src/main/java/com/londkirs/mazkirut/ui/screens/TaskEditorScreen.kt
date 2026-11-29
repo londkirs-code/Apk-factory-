@@ -6,6 +6,7 @@ import com.londkirs.mazkirut.data.model.Priority
 import com.londkirs.mazkirut.data.model.Task
 import com.londkirs.mazkirut.data.model.TaskList
 import com.londkirs.mazkirut.ui.components.ChoiceField
+import com.londkirs.mazkirut.ui.components.PrioritySelector
 import com.londkirs.mazkirut.ui.components.RadioRow
 import com.londkirs.mazkirut.util.Format
 import androidx.activity.compose.BackHandler
@@ -78,6 +79,8 @@ fun TaskEditor(
     onSave: (Task) -> Unit,
     onDelete: (Task) -> Unit,
     onClose: () -> Unit,
+    /** Opens the repeating-reminder editor for this task (convert, or edit its series). */
+    onRecurring: (Task) -> Unit = {},
 ) {
     val isNew = initial.id == 0L
     var title by rememberSaveable { mutableStateOf(initial.title) }
@@ -174,18 +177,8 @@ fun TaskEditor(
                 onSelect = { listId = it },
             )
 
-            Text("עדיפות", style = MaterialTheme.typography.labelLarge)
-            val priorities = listOf(Priority.REGULAR, Priority.IMPORTANT, Priority.URGENT)
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                priorities.forEachIndexed { index, p ->
-                    SegmentedButton(
-                        selected = priority == p,
-                        onClick = { priority = p },
-                        shape = SegmentedButtonDefaults.itemShape(index, priorities.size),
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) { Text(Format.priorityName(p)) }
-                }
-            }
+            Text("חשיבות", style = MaterialTheme.typography.labelLarge)
+            PrioritySelector(priority) { priority = it }
 
             Text("מתי", style = MaterialTheme.typography.labelLarge)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -259,6 +252,18 @@ fun TaskEditor(
                     }
                 }
             }
+
+            OutlinedButton(
+                onClick = {
+                    onRecurring(
+                        initial.copy(
+                            title = title, note = note, listId = listId, priority = priority,
+                            dueDate = dueDate, dueTime = dueTime, alertType = alert.name,
+                        )
+                    )
+                },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) { Text(if (initial.seriesId != null) "עריכת התזכורת החוזרת" else "להפוך לתזכורת חוזרת") }
 
             Button(onClick = ::save, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("שמירה") }
             if (!isNew) {

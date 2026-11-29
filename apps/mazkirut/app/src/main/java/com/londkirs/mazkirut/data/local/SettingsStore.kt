@@ -1,9 +1,14 @@
 package com.londkirs.mazkirut.data.local
 
+import android.content.Context
+import android.content.SharedPreferences
 import com.londkirs.mazkirut.data.model.AlertType
 import com.londkirs.mazkirut.data.model.AppSettings
+import com.londkirs.mazkirut.data.model.SoundStyle
 import com.londkirs.mazkirut.data.model.ThemeMode
-import android.content.Context
+import com.londkirs.mazkirut.data.model.VibrationStyle
+import com.londkirs.mazkirut.util.CustomAlerts
+import com.londkirs.mazkirut.util.Intensity
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -12,20 +17,75 @@ class SettingsStore(context: Context) {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
     private val state = MutableStateFlow(read())
     val flow: StateFlow<AppSettings> = state.asStateFlow()
+    val value: AppSettings get() = state.value
 
-    private fun read() = AppSettings(
-        themeMode = ThemeMode.entries.firstOrNull { it.name == prefs.getString("theme", null) } ?: ThemeMode.SYSTEM,
-        defaultAlertType = AlertType.from(prefs.getString("alert", null)),
-        defaultRemindBeforeMin = prefs.getInt("before", 0),
-    )
+    private inline fun <reified E : Enum<E>> SharedPreferences.enum(key: String, default: E): E =
+        getString(key, null)?.let { name -> enumValues<E>().firstOrNull { it.name == name } } ?: default
+
+    private fun SharedPreferences.intOrNull(key: String): Int? = if (contains(key)) getInt(key, 0) else null
+
+    private fun read(): AppSettings {
+        val d = AppSettings()
+        return with(prefs) {
+            AppSettings(
+                themeMode = enum("theme", d.themeMode),
+                defaultAlertType = enum("alert", d.defaultAlertType),
+                defaultRemindBeforeMin = getInt("before", d.defaultRemindBeforeMin),
+                intensity = enum("intensity", d.intensity),
+                custom = CustomAlerts(
+                    regular = enum("customRegular", d.custom.regular),
+                    important = enum("customImportant", d.custom.important),
+                    urgent = enum("customUrgent", d.custom.urgent),
+                    loudFrom = intOrNull("loudFrom"),
+                    loudTo = intOrNull("loudTo"),
+                ),
+                followUpMinutes = getInt("followUp", d.followUpMinutes),
+                repeatMinutes = getInt("repeatMinutes", d.repeatMinutes),
+                maxRepeats = getInt("maxRepeats", d.maxRepeats),
+                quietEnabled = getBoolean("quietOn", d.quietEnabled),
+                quietStart = getInt("quietStart", d.quietStart),
+                quietEnd = getInt("quietEnd", d.quietEnd),
+                dayEndsHour = getInt("dayEnds", d.dayEndsHour),
+                soundStyle = enum("sound", d.soundStyle),
+                customSoundUri = getString("soundUri", null),
+                customSoundName = getString("soundName", null),
+                vibration = enum("vibration", d.vibration),
+                alarmVolume = getFloat("volume", d.alarmVolume),
+                ringOnSilent = getBoolean("ringOnSilent", d.ringOnSilent),
+                flashOnSilent = getBoolean("flashOnSilent", d.flashOnSilent),
+                torchFlash = getBoolean("torch", d.torchFlash),
+            )
+        }
+    }
 
     fun update(transform: (AppSettings) -> AppSettings) {
-        val next = transform(state.value)
-        prefs.edit()
-            .putString("theme", next.themeMode.name)
-            .putString("alert", next.defaultAlertType.name)
-            .putInt("before", next.defaultRemindBeforeMin)
-            .apply()
-        state.value = next
+        val n = transform(state.value)
+        prefs.edit().apply {
+            putString("theme", n.themeMode.name)
+            putString("alert", n.defaultAlertType.name)
+            putInt("before", n.defaultRemindBeforeMin)
+            putString("intensity", n.intensity.name)
+            putString("customRegular", n.custom.regular.name)
+            putString("customImportant", n.custom.important.name)
+            putString("customUrgent", n.custom.urgent.name)
+            n.custom.loudFrom?.let { putInt("loudFrom", it) } ?: remove("loudFrom")
+            n.custom.loudTo?.let { putInt("loudTo", it) } ?: remove("loudTo")
+            putInt("followUp", n.followUpMinutes)
+            putInt("repeatMinutes", n.repeatMinutes)
+            putInt("maxRepeats", n.maxRepeats)
+            putBoolean("quietOn", n.quietEnabled)
+            putInt("quietStart", n.quietStart)
+            putInt("quietEnd", n.quietEnd)
+            putInt("dayEnds", n.dayEndsHour)
+            putString("sound", n.soundStyle.name)
+            putString("soundUri", n.customSoundUri)
+            putString("soundName", n.customSoundName)
+            putString("vibration", n.vibration.name)
+            putFloat("volume", n.alarmVolume)
+            putBoolean("ringOnSilent", n.ringOnSilent)
+            putBoolean("flashOnSilent", n.flashOnSilent)
+            putBoolean("torch", n.torchFlash)
+        }.apply()
+        state.value = n
     }
 }

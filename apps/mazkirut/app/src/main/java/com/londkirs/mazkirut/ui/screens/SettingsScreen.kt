@@ -1,18 +1,16 @@
 package com.londkirs.mazkirut.ui.screens
 
-import com.londkirs.mazkirut.alarm.Need
-import com.londkirs.mazkirut.alarm.Permissions
-import com.londkirs.mazkirut.data.model.AlertType
-import com.londkirs.mazkirut.data.model.AppSettings
-import com.londkirs.mazkirut.data.model.ThemeMode
-import com.londkirs.mazkirut.ui.components.ChoiceField
-import com.londkirs.mazkirut.ui.components.RadioRow
-import com.londkirs.mazkirut.ui.components.SectionHeader
-import com.londkirs.mazkirut.ui.dialogs.needExplanation
-import com.londkirs.mazkirut.ui.dialogs.needTitle
-import com.londkirs.mazkirut.util.Format
+import android.app.Activity
 import android.content.Context
+import android.content.Intent
+import android.media.RingtoneManager
+import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,35 +21,83 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ListAlt
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
+import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.PhoneAndroid
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.runtime.DisposableEffect
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.londkirs.mazkirut.alarm.AlarmRinger
+import com.londkirs.mazkirut.alarm.Need
+import com.londkirs.mazkirut.alarm.Permissions
+import com.londkirs.mazkirut.data.model.AlertType
+import com.londkirs.mazkirut.data.model.AppSettings
+import com.londkirs.mazkirut.data.model.SoundStyle
+import com.londkirs.mazkirut.data.model.ThemeMode
+import com.londkirs.mazkirut.data.model.VibrationStyle
+import com.londkirs.mazkirut.ui.components.ChoiceField
+import com.londkirs.mazkirut.ui.components.RadioRow
+import com.londkirs.mazkirut.ui.components.SectionHeader
+import com.londkirs.mazkirut.ui.components.TimePickDialog
+import com.londkirs.mazkirut.ui.dialogs.needExplanation
+import com.londkirs.mazkirut.ui.dialogs.needTitle
+import com.londkirs.mazkirut.util.Format
+import com.londkirs.mazkirut.util.Intensity
+
+private enum class Section(val title: String, val subtitle: String, val icon: ImageVector) {
+    LOOK("מראה", "בהיר, כהה או לפי הטלפון", Icons.Outlined.Palette),
+    INTENSITY("עוצמת המזכיר", "כמה המזכיר מתערב ביום שלך", Icons.Outlined.Tune),
+    REMINDERS("תזכורות", "\"ביצעת כבר?\", צלצול חוזר, סוף היום", Icons.Outlined.Notifications),
+    SOUND("צליל ורטט", "צליל, רטט, עוצמה, הבהוב", Icons.AutoMirrored.Outlined.VolumeUp),
+    QUIET("שעות שקט", "שעות בלי צליל", Icons.Outlined.Bedtime),
+    DEVICE("הרשאות הטלפון", "מה מופעל ומה חסר", Icons.Outlined.PhoneAndroid),
+    LISTS("רשימות", "צ'קליסטים וקניות", Icons.AutoMirrored.Outlined.ListAlt),
+    ABOUT("אודות", "גרסה ומה בקרוב", Icons.Outlined.Info),
+}
 
 @Composable
 fun SettingsScreen(
@@ -62,8 +108,220 @@ fun SettingsScreen(
     onFixPermission: (Need) -> Unit,
     contentPadding: PaddingValues,
 ) {
+    var open by rememberSaveable { mutableStateOf<Section?>(null) }
+    BackHandler(enabled = open != null) { open = null }
+    DisposableEffect(Unit) { onDispose { AlarmRinger.stopPreview() } }
+
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding),
+    ) {
+        val section = open
+        if (section == null) {
+            Section.entries.forEach { s ->
+                ListItem(
+                    headlineContent = { Text(s.title, style = MaterialTheme.typography.titleMedium) },
+                    supportingContent = { Text(s.subtitle) },
+                    leadingContent = { Icon(s.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
+                    modifier = Modifier
+                        .heightIn(min = 64.dp)
+                        .clickable { if (s == Section.LISTS) onManageLists() else open = s },
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { open = null }) {
+                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "חזרה להגדרות")
+                }
+                Text(section.title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+            }
+            when (section) {
+                Section.LOOK -> LookSection(settings, onUpdate)
+                Section.INTENSITY -> IntensitySection(settings, onUpdate)
+                Section.REMINDERS -> RemindersSection(settings, onUpdate, onTestNotification)
+                Section.SOUND -> SoundSection(settings, onUpdate)
+                Section.QUIET -> QuietSection(settings, onUpdate)
+                Section.DEVICE -> DeviceSection(onFixPermission)
+                Section.ABOUT -> AboutSection()
+                Section.LISTS -> Unit
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+@Composable
+private fun ColumnScope.LookSection(settings: AppSettings, onUpdate: ((AppSettings) -> AppSettings) -> Unit) {
+    Column(Modifier.selectableGroup()) {
+        ThemeMode.entries.forEach { mode ->
+            RadioRow(
+                label = when (mode) { ThemeMode.SYSTEM -> "לפי הטלפון"; ThemeMode.LIGHT -> "בהיר"; ThemeMode.DARK -> "כהה" },
+                selected = settings.themeMode == mode,
+                onClick = { onUpdate { it.copy(themeMode = mode) } },
+            )
+        }
+    }
+    Hint("גודל הטקסט נקבע לפי הגדרת הגופן בטלפון.")
+}
+
+@Composable
+private fun ColumnScope.IntensitySection(settings: AppSettings, onUpdate: ((AppSettings) -> AppSettings) -> Unit) {
+    Hint("חל על תזכורות שסוג ההתראה שלהן \"אוטומטי\". אפשר תמיד לבחור סוג אחר למשימה מסוימת.")
+    val options = listOf(
+        Intensity.WEAK to ("חלש" to "התראה רגילה. רק דחוף ממש נפתח במסך מלא. \"ביצעת כבר?\" פעם אחת."),
+        Intensity.MEDIUM to ("בינוני" to "חשוב נפתח במסך מלא, דחוף מצלצל כמו שעון. השאר רגיל."),
+        Intensity.STRONG to ("חזק" to "הכל במסך מלא, חשוב ודחוף מצלצלים עד שעונים, ו\"ביצעת כבר?\" עד שעונים."),
+        Intensity.CUSTOM to ("אישי" to "בוחרים בעצמך לכל רמת חשיבות, ובאילו שעות מותר מסך מלא."),
+    )
+    Column(Modifier.selectableGroup()) {
+        options.forEach { (value, text) ->
+            RadioRow(text.first, settings.intensity == value, { onUpdate { it.copy(intensity = value) } }, detail = text.second)
+        }
+    }
+    if (settings.intensity == Intensity.CUSTOM) {
+        val types = listOf(AlertType.GENTLE, AlertType.NORMAL, AlertType.FULL_SCREEN, AlertType.ALARM)
+        SectionHeader("לכל רמת חשיבות")
+        ChoiceField("רגילה", settings.custom.regular, types, Format::alertName, { t -> onUpdate { it.copy(custom = it.custom.copy(regular = t)) } }, Modifier.padding(vertical = 4.dp))
+        ChoiceField("חשובה", settings.custom.important, types, Format::alertName, { t -> onUpdate { it.copy(custom = it.custom.copy(important = t)) } }, Modifier.padding(vertical = 4.dp))
+        ChoiceField("דחופה", settings.custom.urgent, types, Format::alertName, { t -> onUpdate { it.copy(custom = it.custom.copy(urgent = t)) } }, Modifier.padding(vertical = 4.dp))
+        val limited = settings.custom.loudFrom != null
+        SwitchRow("מסך מלא ושעון רק בשעות מסוימות", limited) { on ->
+            onUpdate { it.copy(custom = it.custom.copy(loudFrom = if (on) 8 * 60 else null, loudTo = if (on) 22 * 60 else null)) }
+        }
+        if (limited) {
+            TimeRange(settings.custom.loudFrom ?: 480, settings.custom.loudTo ?: 1320) { from, to ->
+                onUpdate { it.copy(custom = it.custom.copy(loudFrom = from, loudTo = to)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.RemindersSection(
+    settings: AppSettings,
+    onUpdate: ((AppSettings) -> AppSettings) -> Unit,
+    onTest: (AlertType) -> Unit,
+) {
+    ChoiceField(
+        "סוג התראה למשימה חדשה", settings.defaultAlertType, AlertType.entries,
+        { "${Format.alertName(it)} · ${Format.alertDescription(it)}" },
+        { t -> onUpdate { it.copy(defaultAlertType = t) } }, Modifier.padding(vertical = 4.dp),
+    )
+    ChoiceField(
+        "מתי להזכיר, כברירת מחדל", settings.defaultRemindBeforeMin, Format.remindBeforeOptions, Format::remindBefore,
+        { m -> onUpdate { it.copy(defaultRemindBeforeMin = m) } }, Modifier.padding(vertical = 4.dp),
+    )
+    ChoiceField(
+        "לשאול \"ביצעת כבר?\"", settings.followUpMinutes, listOf(0, 30, 60, 120),
+        { when (it) { 0 -> "לא לשאול"; 30 -> "חצי שעה אחרי"; 60 -> "שעה אחרי"; else -> "שעתיים אחרי" } },
+        { m -> onUpdate { it.copy(followUpMinutes = m) } }, Modifier.padding(vertical = 4.dp),
+    )
+    SectionHeader("תזכורת חשובה שלא עונים לה")
+    ChoiceField(
+        "לצלצל שוב כל", settings.repeatMinutes, listOf(0, 3, 5, 10, 15, 30),
+        { if (it == 0) "לא לצלצל שוב" else "$it דקות" },
+        { m -> onUpdate { it.copy(repeatMinutes = m) } }, Modifier.padding(vertical = 4.dp),
+    )
+    if (settings.repeatMinutes > 0) {
+        ChoiceField(
+            "עד כמה פעמים", settings.maxRepeats, listOf(1, 3, 5, 10, 0),
+            { if (it == 0) "ללא הגבלה, עד שאענה" else "$it פעמים" },
+            { n -> onUpdate { it.copy(maxRepeats = n) } }, Modifier.padding(vertical = 4.dp),
+        )
+    }
+    SectionHeader("סוף היום")
+    ChoiceField(
+        "עד איזו שעה זה עדיין \"היום\"", settings.dayEndsHour, listOf(0, 1, 2, 3, 4),
+        { if (it == 0) "חצות" else "%02d:00 בלילה".format(it) },
+        { h -> onUpdate { it.copy(dayEndsHour = h) } }, Modifier.padding(vertical = 4.dp),
+    )
+    Hint("למי שהולך לישון אחרי חצות: עד השעה הזאת הרשימה של היום לא מתחלפת, ו\"מחר\" זה היום שאחרי השינה.")
+    SectionHeader("בדיקה")
+    var testType by remember { mutableStateOf(AlertType.ALARM) }
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
+        ChoiceField(
+            "התראת בדיקה", testType, listOf(AlertType.GENTLE, AlertType.NORMAL, AlertType.FULL_SCREEN, AlertType.ALARM),
+            Format::alertName, { testType = it }, Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(8.dp))
+        OutlinedButton(onClick = { onTest(testType) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("שליחה") }
+    }
+}
+
+@Composable
+private fun ColumnScope.SoundSection(settings: AppSettings, onUpdate: ((AppSettings) -> AppSettings) -> Unit) {
     val context = LocalContext.current
-    // Re-read permission state whenever the screen comes back to the foreground.
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            @Suppress("DEPRECATION")
+            val uri = result.data?.getParcelableExtra<Uri>(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+            if (uri != null) {
+                val name = runCatching { RingtoneManager.getRingtone(context, uri)?.getTitle(context) }.getOrNull()
+                onUpdate { it.copy(soundStyle = SoundStyle.CUSTOM, customSoundUri = uri.toString(), customSoundName = name) }
+            }
+        }
+    }
+    Hint("הצליל של תזכורות \"שעון מעורר\". הצלילים המסונתזים נוצרים באפליקציה עצמה.")
+    Column(Modifier.selectableGroup()) {
+        SoundStyle.entries.forEach { style ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    RadioRow(
+                        style.label,
+                        settings.soundStyle == style,
+                        {
+                            if (style == SoundStyle.CUSTOM) {
+                                picker.launch(
+                                    Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
+                                        .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM or RingtoneManager.TYPE_RINGTONE)
+                                        .putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "צליל לתזכורות")
+                                )
+                            } else onUpdate { it.copy(soundStyle = style) }
+                        },
+                        detail = if (style == SoundStyle.CUSTOM && settings.customSoundName != null) "נבחר: ${settings.customSoundName}" else style.description,
+                    )
+                }
+                IconButton(
+                    onClick = { AlarmRinger.preview(context, style, settings.customSoundUri) },
+                    modifier = Modifier.semantics { contentDescription = "השמעת ${style.label}" },
+                ) { Icon(Icons.Outlined.PlayArrow, contentDescription = null) }
+            }
+        }
+    }
+    SectionHeader("רטט")
+    Column(Modifier.selectableGroup()) {
+        VibrationStyle.entries.forEach { v ->
+            RadioRow(v.label, settings.vibration == v, { onUpdate { it.copy(vibration = v) } })
+        }
+    }
+    SectionHeader("עוצמה")
+    Slider(
+        value = settings.alarmVolume,
+        onValueChange = { v -> onUpdate { it.copy(alarmVolume = v) } },
+        valueRange = 0.1f..1f,
+        modifier = Modifier.semantics { contentDescription = "עוצמת הצלצול" },
+    )
+    Hint("בזמן הצלצול המזכיר קובע את עוצמת השעון, ובסוף מחזיר אותה למה שהיה.")
+    SwitchRow("לצלצל גם כשהטלפון על שקט", settings.ringOnSilent) { on -> onUpdate { it.copy(ringOnSilent = on) } }
+    SwitchRow("הבהוב מסך כשאין צליל", settings.flashOnSilent) { on -> onUpdate { it.copy(flashOnSilent = on) } }
+    if (settings.flashOnSilent) {
+        SwitchRow("גם הבהוב פנס", settings.torchFlash) { on -> onUpdate { it.copy(torchFlash = on) } }
+    }
+}
+
+@Composable
+private fun ColumnScope.QuietSection(settings: AppSettings, onUpdate: ((AppSettings) -> AppSettings) -> Unit) {
+    Hint("בשעות האלה תזכורות מגיעות בלי צליל ובלי מסך מלא, רק בשורת ההתראות.")
+    SwitchRow("שעות שקט", settings.quietEnabled) { on -> onUpdate { it.copy(quietEnabled = on) } }
+    if (settings.quietEnabled) {
+        TimeRange(settings.quietStart, settings.quietEnd) { from, to -> onUpdate { it.copy(quietStart = from, quietEnd = to) } }
+    }
+}
+
+@Composable
+private fun ColumnScope.DeviceSection(onFixPermission: (Need) -> Unit) {
+    val context = LocalContext.current
     var refresh by remember { mutableIntStateOf(0) }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -71,99 +329,59 @@ fun SettingsScreen(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
+    Hint("האפליקציה מבקשת הרשאה רק כשצריך אותה. כאן אפשר לראות מה מופעל.")
+    Need.entries.filter { Permissions.applies(it) }.forEach { need ->
+        // `refresh` is read so the row recomposes after returning from system settings.
+        val granted = refresh >= 0 && Permissions.isGranted(context, need)
+        PermissionRow(need, granted, onFix = { onFixPermission(need) })
+    }
+}
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(contentPadding),
+@Composable
+private fun ColumnScope.AboutSection() {
+    val context = LocalContext.current
+    Text(
+        "מזכירות · גרסה ${versionName(context)}\nכל המשימות נשמרות רק בטלפון הזה.",
+        style = MaterialTheme.typography.bodyLarge,
+    )
+    SectionHeader("בקרוב")
+    Hint("טקסי בוקר וערב, מגירה, זמני היום ושבת, הרגלים ופרויקטים, הוספה בדיבור, ושיתוף עם אנשים קרובים.")
+}
+
+// ---------------- small building blocks ----------------
+
+@Composable
+private fun Hint(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(vertical = 4.dp),
+    )
+}
+
+@Composable
+private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(checked, role = Role.Switch, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        SectionHeader("מראה")
-        Column(Modifier.selectableGroup()) {
-            ThemeMode.entries.forEach { mode ->
-                RadioRow(
-                    label = when (mode) {
-                        ThemeMode.SYSTEM -> "לפי הטלפון"
-                        ThemeMode.LIGHT -> "בהיר"
-                        ThemeMode.DARK -> "כהה"
-                    },
-                    selected = settings.themeMode == mode,
-                    onClick = { onUpdate { it.copy(themeMode = mode) } },
-                )
-            }
-        }
-        Text(
-            "גודל הטקסט נקבע לפי הגדרת הגופן בטלפון.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(vertical = 4.dp),
-        )
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Switch(checked = checked, onCheckedChange = null)
+    }
+}
 
-        SectionHeader("התראות")
-        ChoiceField(
-            label = "סוג התראה למשימה חדשה",
-            selected = settings.defaultAlertType,
-            options = AlertType.entries,
-            optionLabel = { "${Format.alertName(it)} · ${Format.alertDescription(it)}" },
-            onSelect = { type -> onUpdate { it.copy(defaultAlertType = type) } },
-            modifier = Modifier.padding(vertical = 4.dp),
-        )
-        ChoiceField(
-            label = "מתי להזכיר, כברירת מחדל",
-            selected = settings.defaultRemindBeforeMin,
-            options = Format.remindBeforeOptions,
-            optionLabel = Format::remindBefore,
-            onSelect = { min -> onUpdate { it.copy(defaultRemindBeforeMin = min) } },
-            modifier = Modifier.padding(vertical = 4.dp),
-        )
-        var testType by remember { mutableStateOf(settings.defaultAlertType) }
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
-            ChoiceField(
-                label = "התראת בדיקה",
-                selected = testType,
-                options = AlertType.entries,
-                optionLabel = Format::alertName,
-                onSelect = { testType = it },
-                modifier = Modifier.weight(1f),
-            )
-            Spacer(Modifier.width(8.dp))
-            OutlinedButton(onClick = { onTestNotification(testType) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("שליחה")
-            }
-        }
-
-        SectionHeader("הרשאות")
-        Text(
-            "האפליקציה מבקשת הרשאה רק כשצריך אותה. כאן אפשר לראות מה מופעל.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(4.dp))
-        Need.entries.filter { Permissions.applies(it) }.forEach { need ->
-            // `refresh` is read so the row recomposes after returning from system settings.
-            val granted = refresh >= 0 && Permissions.isGranted(context, need)
-            PermissionRow(need, granted, onFix = { onFixPermission(need) })
-        }
-
-        SectionHeader("רשימות")
-        OutlinedButton(onClick = onManageLists, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Text("ניהול רשימות")
-        }
-
-        SectionHeader("בקרוב")
-        Text(
-            "שקט ושבת, חשבון, סנכרון בין מכשירים, שיתוף והוספה בדיבור יגיעו בעדכונים הבאים.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
-        SectionHeader("אודות")
-        Text(
-            "מזכירות · גרסה ${versionName(context)}\nכל המשימות נשמרות רק בטלפון הזה.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(16.dp))
+@Composable
+private fun TimeRange(from: Int, to: Int, onChange: (Int, Int) -> Unit) {
+    var pick by remember { mutableStateOf<Int?>(null) } // 0 = from, 1 = to
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        OutlinedButton(onClick = { pick = 0 }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text("מ־${Format.time(from)}") }
+        Spacer(Modifier.width(8.dp))
+        OutlinedButton(onClick = { pick = 1 }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text("עד ${Format.time(to)}") }
+    }
+    when (pick) {
+        0 -> TimePickDialog("התחלה", from, onPick = { onChange(it, to); pick = null }, onDismiss = { pick = null })
+        1 -> TimePickDialog("סוף", to, onPick = { onChange(from, it); pick = null }, onDismiss = { pick = null })
     }
 }
 

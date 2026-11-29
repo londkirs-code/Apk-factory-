@@ -70,8 +70,10 @@ fun TodayScreen(
     now: LocalDateTime,
     callbacks: TaskRowCallbacks,
     contentPadding: PaddingValues,
+    dayEndsHour: Int = 0,
 ) {
-    val today = now.toLocalDate()
+    // After midnight, until the chosen hour, it is still "today".
+    val today = com.londkirs.mazkirut.util.DayClock.logicalToday(now, dayEndsHour)
     val todayDay = today.toEpochDay()
     val overdue = tasks.filter { TaskTime.isOverdue(it, now) }.sortedWith(taskOrder)
     val dueToday = tasks.filter { !it.done && it.dueDate == todayDay && !TaskTime.isOverdue(it, now) }.sortedWith(taskOrder)

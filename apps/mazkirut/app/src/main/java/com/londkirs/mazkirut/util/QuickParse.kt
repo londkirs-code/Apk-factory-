@@ -6,6 +6,9 @@ import java.time.LocalDateTime
 /** What the quick-add line understood from the text. */
 data class ParsedTask(val title: String, val dueDate: Long?, val dueTime: Int?)
 
+/** A repeating reminder understood from one line: "כל ראשון ורביעי ב־19:30 לקחת כדור". */
+data class ParsedRepeat(val title: String, val rule: RepeatRule)
+
 /** A shopping item and its amount ("2 חלב" -> "חלב", "2"). */
 data class ParsedItem(val title: String, val quantity: String)
 
@@ -77,5 +80,82 @@ object QuickParse {
             return ParsedItem(m.groupValues[1].trim(), qty)
         }
         return ParsedItem(text, "")
+    }
+
+    private val dayNames = listOf("ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת")
+    private fun dayIndex(word: String?): Int? = word?.trim(',', '.')?.let { w ->
+        dayNames.indexOf(w).takeIf { it >= 0 } ?: dayNames.indexOf(w.removePrefix("ו")).takeIf { it >= 0 }
+    }
+
+    /**
+     * Understands repeating phrases: "כל יום", "כל בוקר/ערב", "כל יומיים", "כל 3 ימים", "כל שבוע",
+     * "כל ראשון ורביעי", "כל יום שני", "כל חודש (ב־10 לחודש)", "כל שנה". Returns null when the
+     * line does not repeat. The time comes from the usual time words ("ב־8", "19:30").
+     */
+    fun repeat(input: String, now: LocalDateTime): ParsedRepeat? {
+        val tokens = input.trim().split(Regex("\\s+")).toMutableList()
+        val i = tokens.indexOfFirst { it == "כל" || it == "בכל" || it == "בימי" }
+        if (i < 0) return null
+        val today = now.toLocalDate()
+        fun tok(k: Int) = tokens.getOrNull(k)?.trim(',', '.')
+        var j = i + 1
+        var kind: RepeatKind
+        var interval = 1
+        var mask = 0
+        var defaultTime = 8 * 60
+        val first = tok(j) ?: return null
+        when {
+            first == "יום" && dayIndex(tok(j + 1)) == null -> { kind = RepeatKind.DAILY; j++ }
+            first == "יומיים" -> { kind = RepeatKind.DAILY; interval = 2; j++ }
+            first == "בוקר" -> { kind = RepeatKind.DAILY; j++ }
+            first == "צהריים" -> { kind = RepeatKind.DAILY; defaultTime = 13 * 60; j++ }
+            first == "ערב" -> { kind = RepeatKind.DAILY; defaultTime = 20 * 60; j++ }
+            first == "לילה" -> { kind = RepeatKind.DAILY; defaultTime = 22 * 60; j++ }
+            first == "שבוע" -> { kind = RepeatKind.WEEKLY; mask = RepeatRule.bit(today.dayOfWeek); j++ }
+            first == "שבועיים" -> { kind = RepeatKind.WEEKLY; interval = 2; mask = RepeatRule.bit(today.dayOfWeek); j++ }
+            first == "חודש" -> { kind = RepeatKind.MONTHLY; j++ }
+            first == "שנה" -> { kind = RepeatKind.YEARLY; j++ }
+            first.toIntOrNull() != null && tok(j + 1) in setOf("ימים", "שבועות", "חודשים") -> {
+                interval = first.toInt().coerceIn(1, 365)
+                kind = when (tok(j + 1)) {
+                    "ימים" -> RepeatKind.DAILY
+                    "שבועות" -> RepeatKind.WEEKLY.also { mask = RepeatRule.bit(today.dayOfWeek) }
+                    else -> RepeatKind.MONTHLY
+                }
+                j += 2
+            }
+            else -> {
+                if (first == "יום") j++
+                while (true) {
+                    val d = dayIndex(tok(j)) ?: break
+                    mask = mask or (1 shl d)
+                    j++
+                    if (tok(j) == "ו") j++
+                }
+                if (mask == 0) return null
+                kind = RepeatKind.WEEKLY
+            }
+        }
+        repeat(j - i) { tokens.removeAt(i) }
+        var rest = " " + tokens.joinToString(" ") + " "
+
+        var dayOfMonth = today.dayOfMonth
+        Regex("""\s(?:ב[-־]?)?(\d{1,2})\s+לחודש(?=\s)""").find(rest)?.let { m ->
+            dayOfMonth = m.groupValues[1].toInt().coerceIn(1, 31)
+            if (kind != RepeatKind.MONTHLY) kind = RepeatKind.MONTHLY
+            rest = rest.removeRange(m.range).let { " $it" }
+        }
+        val parsed = task(rest, now)
+        val title = parsed.title.trim()
+        if (title.isEmpty()) return null
+        return ParsedRepeat(
+            title,
+            RepeatRule(
+                kind = kind, interval = interval, daysMask = mask,
+                dayOfMonth = dayOfMonth, month = today.monthValue,
+                times = listOf(parsed.dueTime ?: defaultTime),
+                startDay = today.toEpochDay(),
+            ),
+        )
     }
 }

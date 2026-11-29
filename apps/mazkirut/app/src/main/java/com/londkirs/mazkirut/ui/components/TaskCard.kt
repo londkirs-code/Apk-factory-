@@ -26,6 +26,7 @@ import androidx.compose.material.icons.outlined.Fullscreen
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
@@ -46,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import java.time.LocalDateTime
 
 fun alertIcon(type: AlertType): ImageVector = when (type) {
+    AlertType.AUTO -> Icons.Outlined.Notifications
     AlertType.GENTLE -> Icons.Outlined.NotificationsNone
     AlertType.NORMAL -> Icons.Outlined.Notifications
     AlertType.FULL_SCREEN -> Icons.Outlined.Fullscreen
@@ -106,7 +108,8 @@ fun TaskCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 val due = Format.dueLabel(task, now.toLocalDate())
-                val hasMeta = due.isNotEmpty() || listName != null || task.priority != Priority.REGULAR || task.remindAt != null
+                val hasMeta = due.isNotEmpty() || listName != null || task.priority != Priority.REGULAR || task.remindAt != null ||
+                    task.seriesId != null || task.snoozeCount >= 2 || task.dismissed
                 if (hasMeta) {
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -118,13 +121,16 @@ fun TaskCard(
                                 color = if (overdue) colors.error else colors.onSurfaceVariant,
                             )
                         }
+                        if (task.seriesId != null) MetaIcon(Icons.Outlined.Repeat, "תזכורת חוזרת")
+                        if (task.snoozeCount >= 2 && !task.done) MetaText("נדחתה ${task.snoozeCount}", colors.onSurfaceVariant)
+                        if (task.dismissed) MetaText("לא רלוונטי", colors.onSurfaceVariant)
                         if (task.remindAt != null && !task.done) {
                             val type = AlertType.from(task.alertType)
                             MetaIcon(alertIcon(type), "תזכורת ${Format.alertName(type)}")
                         }
                         if (task.priority != Priority.REGULAR) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                val c = if (task.priority == Priority.URGENT) colors.error else colors.primary
+                                val c = when { task.priority == Priority.URGENT -> colors.error; task.priority == Priority.LOW -> colors.onSurfaceVariant; else -> colors.primary }
                                 Icon(Icons.Outlined.Flag, contentDescription = null, tint = c, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(2.dp))
                                 MetaText(Format.priorityName(task.priority), c)

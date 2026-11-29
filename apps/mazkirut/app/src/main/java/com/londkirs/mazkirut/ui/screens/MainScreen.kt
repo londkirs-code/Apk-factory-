@@ -77,6 +77,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.londkirs.mazkirut.data.model.AlertType
 import com.londkirs.mazkirut.data.model.ListKind
+import com.londkirs.mazkirut.data.model.Series
 import com.londkirs.mazkirut.data.model.Task
 import com.londkirs.mazkirut.data.model.TaskList
 import com.londkirs.mazkirut.ui.components.QuickAddBar
@@ -108,12 +109,16 @@ fun MainScreen(vm: MainViewModel) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val now by vm.now.collectAsStateWithLifecycle()
     val needs by vm.pendingNeeds.collectAsStateWithLifecycle()
+    val seriesList by vm.series.collectAsStateWithLifecycle()
+    val openTaskRequest by vm.openTask.collectAsStateWithLifecycle()
 
     var tabIndex by rememberSaveable { mutableIntStateOf(0) }
     val tab = Tab.entries[tabIndex]
     /** Open list in the "משימות" tab: null = all cards, INBOX_LIST = "המשימות שלי", else a list id. */
     var openList by rememberSaveable { mutableStateOf<Long?>(null) }
     var editing by remember { mutableStateOf<Task?>(null) }
+    var editingSeries by remember { mutableStateOf<Series?>(null) }
+    var convertingFrom by remember { mutableStateOf<Task?>(null) }
     var actionsFor by remember { mutableStateOf<Task?>(null) }
     var newListDialog by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<TaskList?>(null) }
@@ -126,9 +131,32 @@ fun MainScreen(vm: MainViewModel) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
+    // A notification or the "אני תקוע" screen asked to open a task.
+    LaunchedEffect(openTaskRequest, tasks) {
+        val id = openTaskRequest ?: return@LaunchedEffect
+        tasks.firstOrNull { it.id == id }?.let { editing = it; vm.openTaskHandled() }
+    }
+
+    fun openRecurring(task: Task) {
+        val existing = task.seriesId?.let { id -> seriesList.firstOrNull { it.id == id } }
+        if (existing != null) {
+            editingSeries = existing
+            convertingFrom = null
+        } else {
+            val start = task.dueDate ?: java.time.LocalDate.now().toEpochDay()
+            editingSeries = Series(
+                title = task.title, note = task.note, listId = task.listId, priority = task.priority,
+                alertType = task.alertType, kind = com.londkirs.mazkirut.util.RepeatKind.DAILY.name,
+                times = (task.dueTime ?: (8 * 60)).toString(), startDay = start,
+            )
+            convertingFrom = task
+        }
+    }
+
+    val isSeries = openList == SERIES_LIST
     val isInbox = openList == INBOX_LIST
     /** Real list id of the open list, or null for "המשימות שלי" / no list open. */
-    val openListId: Long? = openList?.takeIf { it != INBOX_LIST }
+    val openListId: Long? = openList?.takeIf { it != INBOX_LIST && it != SERIES_LIST }
     val currentList: TaskList? = openListId?.let { id -> lists.firstOrNull { it.id == id } }
     val inDetail = tab == Tab.TASKS && openList != null
     val kind = currentList?.listKind ?: ListKind.LIST
@@ -173,24 +201,37 @@ fun MainScreen(vm: MainViewModel) {
 
     BackHandler(enabled = editing == null && inDetail) { openList = null }
 
+    val currentSeries = editingSeries
     val current = editing
-    if (current != null) {
+    if (currentSeries != null) {
+        SeriesEditorScreen(
+            initial = currentSeries,
+            onSave = { s ->
+                vm.saveSeries(s, convertingFrom)
+                editingSeries = null; convertingFrom = null; editing = null
+                toast("התזכורת החוזרת נשמרה")
+            },
+            onClose = { editingSeries = null; convertingFrom = null },
+        )
+    } else if (current != null) {
         TaskEditor(
             initial = current,
             lists = lists,
             onSave = { vm.save(it); editing = null },
             onDelete = { vm.delete(it); editing = null; toast("נמחק") },
             onClose = { editing = null },
+            onRecurring = { openRecurring(it) },
         )
     } else {
         val imeVisible = WindowInsets.isImeVisible
-        val showQuickAdd = tab == Tab.TODAY || tab == Tab.TASKS
+        val showQuickAdd = tab == Tab.TODAY || (tab == Tab.TASKS && !isSeries)
         Scaffold(
             topBar = {
                 TopAppBar(
                     title = {
                         Text(
                             when {
+                                inDetail && isSeries -> "תזכורות חוזרות"
                                 inDetail -> currentList?.name ?: if (isInbox) "המשימות שלי" else ""
                                 else -> tab.label
                             }
@@ -204,7 +245,7 @@ fun MainScreen(vm: MainViewModel) {
                         }
                     },
                     actions = {
-                        if (inDetail) {
+                        if (inDetail && !isSeries) {
                             IconButton(onClick = { shareList(context, currentList?.name ?: "המשימות שלי", kind, openItems) }) {
                                 Icon(Icons.Outlined.Share, contentDescription = "שליחת הרשימה כטקסט (למשל בוואטסאפ)")
                             }
@@ -286,14 +327,33 @@ fun MainScreen(vm: MainViewModel) {
                 bottom = inner.calculateBottomPadding() + if (showQuickAdd) 16.dp else 140.dp,
             )
             when (tab) {
-                Tab.TODAY -> TodayScreen(tasks, listMap, now, callbacks, padding)
+                Tab.TODAY -> TodayScreen(tasks, listMap, now, callbacks, padding, settings.dayEndsHour)
                 Tab.TASKS -> if (openList == null) {
                     ListsScreen(
                         tasks = tasks, lists = lists, now = now,
                         query = query, onQuery = { query = it },
                         onOpen = { openList = it },
                         onNewList = { newListDialog = true },
+                        series = seriesList,
                         callbacks = callbacks, contentPadding = padding,
+                    )
+                } else if (isSeries) {
+                    SeriesScreen(
+                        series = seriesList, tasks = tasks,
+                        onNew = {
+                            convertingFrom = null
+                            editingSeries = Series(
+                                title = "", alertType = settings.defaultAlertType.name,
+                                kind = com.londkirs.mazkirut.util.RepeatKind.DAILY.name,
+                                startDay = java.time.LocalDate.now().toEpochDay(),
+                            )
+                        },
+                        onEdit = { editingSeries = it; convertingFrom = null },
+                        onPause = { s, until -> vm.pauseSeries(s, until); toast("התזכורת החוזרת הושהתה") },
+                        onResume = { vm.resumeSeries(it); toast("התזכורת החוזרת חזרה לפעול") },
+                        onStop = { vm.stopSeries(it); toast("התזכורת החוזרת נעצרה") },
+                        onDelete = { vm.deleteSeries(it); toast("נמחק") },
+                        contentPadding = padding,
                     )
                 } else {
                     ListDetailScreen(
@@ -338,7 +398,12 @@ fun MainScreen(vm: MainViewModel) {
             onDismiss = { actionsFor = null },
             onToggleDone = { callbacks.onToggleDone(task, !task.done) },
             onSnooze10 = { vm.snooze10(task); toast("נדחתה ב־10 דקות") },
+            onSnoozeHour = { vm.snoozeHour(task); toast("נדחתה בשעה") },
+            onEvening = { vm.snoozeEvening(task); toast("נדחתה לערב") },
             onTomorrow = { vm.snoozeTomorrow(task); toast("הועברה למחר") },
+            onIrrelevant = { vm.dismiss(task); toast("סומנה כלא רלוונטית") },
+            onStuck = { context.startActivity(com.londkirs.mazkirut.ui.AlarmActivity.stuck(context, task)) },
+            onRecurring = { openRecurring(task) },
             onEdit = { editing = task },
             onDelete = { vm.delete(task); toast("נמחק") },
         )
@@ -409,6 +474,7 @@ private fun quickHint(text: String, kind: ListKind, now: LocalDateTime): String?
             ).joinToString(" · ").ifEmpty { null }
         }
         ListKind.LIST -> {
+            QuickParse.repeat(text, now)?.let { return "↻ תזכורת חוזרת: " + com.londkirs.mazkirut.util.Recurrence.describe(it.rule) }
             val parsed = QuickParse.task(text, now)
             if (parsed.dueDate == null) null
             else buildString {

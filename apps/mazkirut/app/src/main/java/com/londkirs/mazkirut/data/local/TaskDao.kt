@@ -1,7 +1,9 @@
 package com.londkirs.mazkirut.data.local
 
+import com.londkirs.mazkirut.data.model.Series
 import com.londkirs.mazkirut.data.model.ShoppingHistory
 import com.londkirs.mazkirut.data.model.Task
+import com.londkirs.mazkirut.data.model.TaskEvent
 import com.londkirs.mazkirut.data.model.TaskList
 import androidx.room.Dao
 import androidx.room.Insert
@@ -82,4 +84,39 @@ abstract class TaskDao {
         }
         deleteDoneIn(listId)
     }
+
+    // ---- Repeating reminders ----
+
+    @Query("SELECT * FROM series ORDER BY createdAt")
+    abstract fun observeSeries(): Flow<List<Series>>
+
+    @Query("SELECT * FROM series WHERE stopped = 0")
+    abstract suspend fun activeSeries(): List<Series>
+
+    @Query("SELECT * FROM series WHERE id = :id")
+    abstract suspend fun getSeries(id: Long): Series?
+
+    @Insert
+    abstract suspend fun insertSeries(series: Series): Long
+
+    @Update
+    abstract suspend fun updateSeries(series: Series)
+
+    @Query("DELETE FROM series WHERE id = :id")
+    abstract suspend fun deleteSeriesRow(id: Long)
+
+    /** Occurrences of a series that were not done yet. */
+    @Query("SELECT * FROM tasks WHERE seriesId = :seriesId AND done = 0")
+    abstract suspend fun openInstances(seriesId: Long): List<Task>
+
+    // ---- Event log ----
+
+    @Insert
+    abstract suspend fun insertEvent(event: TaskEvent)
+
+    @Query("SELECT * FROM task_events WHERE at >= :since ORDER BY at")
+    abstract suspend fun eventsSince(since: Long): List<TaskEvent>
+
+    @Query("SELECT doneAt FROM tasks WHERE doneAt IS NOT NULL AND dismissed = 0 ORDER BY doneAt DESC LIMIT 200")
+    abstract suspend fun recentDoneTimes(): List<Long>
 }

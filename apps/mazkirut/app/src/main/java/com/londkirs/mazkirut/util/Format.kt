@@ -38,6 +38,7 @@ object Format {
     }
 
     fun alertName(type: AlertType) = when (type) {
+        AlertType.AUTO -> "אוטומטי"
         AlertType.GENTLE -> "עדינה"
         AlertType.NORMAL -> "רגילה"
         AlertType.FULL_SCREEN -> "מסך מלא"
@@ -45,6 +46,7 @@ object Format {
     }
 
     fun alertDescription(type: AlertType) = when (type) {
+        AlertType.AUTO -> "לפי החשיבות ועוצמת המזכיר"
         AlertType.GENTLE -> "בלי צליל, רק בשורת ההתראות"
         AlertType.NORMAL -> "צליל ורטט"
         AlertType.FULL_SCREEN -> "נפתחת על כל המסך ומחכה לתגובה"
@@ -54,6 +56,7 @@ object Format {
     fun priorityName(priority: Int) = when (priority) {
         Priority.IMPORTANT -> "חשובה"
         Priority.URGENT -> "דחופה"
+        Priority.LOW -> "נמוכה"
         else -> "רגילה"
     }
 

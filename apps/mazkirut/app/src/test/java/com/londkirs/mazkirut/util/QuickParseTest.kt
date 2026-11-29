@@ -77,4 +77,37 @@ class QuickParseTest {
         assertEquals(ParsedItem("עגבניות", "1 ק״ג"), QuickParse.shopping("1 ק״ג עגבניות"))
         assertEquals(ParsedItem("לחם", ""), QuickParse.shopping("  לחם "))
     }
+
+    @Test
+    fun repeatingPhrases() {
+        val daily = QuickParse.repeat("כל יום ב-8 לקחת כדור", now)!!
+        assertEquals("לקחת כדור", daily.title)
+        assertEquals(RepeatKind.DAILY, daily.rule.kind)
+        assertEquals(listOf(8 * 60), daily.rule.times)
+
+        val weekly = QuickParse.repeat("לקחת כדור כל ראשון ורביעי ב-19:30", now)!!
+        assertEquals("לקחת כדור", weekly.title)
+        assertEquals(RepeatKind.WEEKLY, weekly.rule.kind)
+        assertEquals((1 shl 0) or (1 shl 3), weekly.rule.daysMask)
+        assertEquals(listOf(19 * 60 + 30), weekly.rule.times)
+
+        val monthly = QuickParse.repeat("לשלם ארנונה כל חודש ב-10 לחודש", now)!!
+        assertEquals("לשלם ארנונה", monthly.title)
+        assertEquals(RepeatKind.MONTHLY, monthly.rule.kind)
+        assertEquals(10, monthly.rule.dayOfMonth)
+        assertEquals(listOf(8 * 60), monthly.rule.times)
+
+        val evening = QuickParse.repeat("כל ערב לקרוא", now)!!
+        assertEquals(listOf(20 * 60), evening.rule.times)
+
+        val every3 = QuickParse.repeat("להשקות עציצים כל 3 ימים", now)!!
+        assertEquals(3, every3.rule.interval)
+        assertEquals("להשקות עציצים", every3.title)
+    }
+
+    @Test
+    fun notRepeating() {
+        assertNull(QuickParse.repeat("לקנות מתנה לנועה", now))
+        assertNull(QuickParse.repeat("לאכול כל הלחם", now)) // "כל" without a repeat word
+    }
 }

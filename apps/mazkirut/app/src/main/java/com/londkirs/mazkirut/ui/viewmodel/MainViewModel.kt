@@ -7,9 +7,11 @@ import com.londkirs.mazkirut.app
 import com.londkirs.mazkirut.data.model.AlertType
 import com.londkirs.mazkirut.data.model.AppSettings
 import com.londkirs.mazkirut.data.model.ListKind
+import com.londkirs.mazkirut.data.model.Series
 import com.londkirs.mazkirut.data.model.ShoppingHistory
 import com.londkirs.mazkirut.data.model.Task
 import com.londkirs.mazkirut.util.QuickParse
+import com.londkirs.mazkirut.util.withRule
 import com.londkirs.mazkirut.data.model.TaskList
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
@@ -96,6 +98,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 Task(title = item.title, quantity = item.quantity, listId = listId)
             }
             ListKind.LIST -> {
+                QuickParse.repeat(text, LocalDateTime.now())?.let { r ->
+                    val defaults = settings.value
+                    saveSeries(
+                        Series(
+                            title = r.title, listId = listId, alertType = defaults.defaultAlertType.name,
+                            kind = r.rule.kind.name, startDay = r.rule.startDay,
+                        ).withRule(r.rule)
+                    )
+                    return r.title
+                }
                 val parsed = QuickParse.task(text, LocalDateTime.now())
                 newTask(dueToday = false, listId = listId).copy(
                     title = parsed.title,
@@ -122,6 +134,29 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun renameList(list: TaskList, name: String) = viewModelScope.launch { if (name.isNotBlank()) repo.renameList(list, name) }
     fun deleteList(list: TaskList) = viewModelScope.launch { repo.deleteList(list.id) }
 
+    /** A task to open in the editor (from a notification or "לא ברור מה לעשות"). */
+    private val _openTask = MutableStateFlow<Long?>(null)
+    val openTask: StateFlow<Long?> = _openTask.asStateFlow()
+    fun requestOpenTask(id: Long) { _openTask.value = id }
+    fun openTaskHandled() { _openTask.value = null }
+
+    val series: StateFlow<List<Series>> = repo.series.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    fun dismiss(task: Task) = viewModelScope.launch { repo.dismiss(task.id) }
+    fun snoozeHour(task: Task) = viewModelScope.launch { repo.snoozeMinutes(task.id, 60) }
+    fun snoozeEvening(task: Task) = viewModelScope.launch { repo.snoozeEvening(task.id) }
+
+    /** Saves a repeating reminder; [replacing] is a one-time task it was converted from. */
+    fun saveSeries(series: Series, replacing: Task? = null) = viewModelScope.launch {
+        repo.saveSeries(series)
+        replacing?.takeIf { it.id != 0L && it.seriesId == null }?.let { repo.delete(it.id) }
+        askFor(Permissions.missingFor(getApplication(), AlertType.from(series.alertType).let { if (it == AlertType.AUTO) AlertType.NORMAL else it }))
+    }
+    fun pauseSeries(series: Series, until: Long) = viewModelScope.launch { repo.pauseSeries(series.id, until) }
+    fun resumeSeries(series: Series) = viewModelScope.launch { repo.resumeSeries(series.id) }
+    fun stopSeries(series: Series) = viewModelScope.launch { repo.stopSeries(series.id) }
+    fun deleteSeries(series: Series) = viewModelScope.launch { repo.deleteSeries(series.id) }
+
     fun updateSettings(transform: (AppSettings) -> AppSettings) = settingsStore.update(transform)
 
     fun rescheduleAll() = viewModelScope.launch { repo.rescheduleAll() }
@@ -133,7 +168,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             askFor(listOf(Need.NOTIFICATIONS))
             return false
         }
-        Notifications.show(context, Task(id = -1, title = "התראת בדיקה", alertType = type.name), isTest = true)
+        Notifications.showReminder(context, Task(id = -1, title = "התראת בדיקה", alertType = type.name), settings.value, isTest = true)
         if (type == AlertType.FULL_SCREEN || type == AlertType.ALARM) askFor(Permissions.missingFor(context, type).filter { it == Need.FULL_SCREEN })
         return true
     }

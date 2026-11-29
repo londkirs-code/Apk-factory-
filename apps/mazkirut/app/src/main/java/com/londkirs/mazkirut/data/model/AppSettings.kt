@@ -1,9 +1,51 @@
 package com.londkirs.mazkirut.data.model
 
+import com.londkirs.mazkirut.util.CustomAlerts
+import com.londkirs.mazkirut.util.Intensity
+
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
+
+/** The sound of loud reminders. Tones are synthesized by the app itself (no audio files). */
+enum class SoundStyle(val label: String, val description: String) {
+    PHONE("השעון של הטלפון", "צליל השעון המעורר שמוגדר בטלפון"),
+    CHIMES("פעמונים", "שלושה צלילים עולים, רכים"),
+    MARIMBA("מרימבה", "צליל עץ קצר וחמים"),
+    GLOW("זוהר", "אקורד ארוך שמתעצם לאט"),
+    BIRDS("ציוץ", "צלילים גבוהים וקלים, כמו בוקר"),
+    CUSTOM("צליל שבחרתי", "צליל מהטלפון"),
+}
+
+enum class VibrationStyle(val label: String, val pattern: LongArray?) {
+    WAVE("גל", longArrayOf(0, 900, 500)),
+    TAPS("נקישות", longArrayOf(0, 120, 120, 120, 120, 120, 800)),
+    KNOCK("דפיקה", longArrayOf(0, 200, 150, 400, 1000)),
+    NONE("בלי רטט", null),
+}
 
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val defaultAlertType: AlertType = AlertType.NORMAL,
+    val defaultAlertType: AlertType = AlertType.AUTO,
     val defaultRemindBeforeMin: Int = 0,
+    val intensity: Intensity = Intensity.MEDIUM,
+    val custom: CustomAlerts = CustomAlerts(),
+    /** "ביצעת כבר?" this many minutes after the reminder; 0 = never. */
+    val followUpMinutes: Int = 60,
+    /** Loud reminders that get no answer ring again every this many minutes. */
+    val repeatMinutes: Int = 5,
+    /** How many extra rings; 0 = until answered. */
+    val maxRepeats: Int = 3,
+    val quietEnabled: Boolean = false,
+    val quietStart: Int = 22 * 60,
+    val quietEnd: Int = 7 * 60,
+    /** Until this hour after midnight it is still "today". */
+    val dayEndsHour: Int = 0,
+    val soundStyle: SoundStyle = SoundStyle.PHONE,
+    val customSoundUri: String? = null,
+    val customSoundName: String? = null,
+    val vibration: VibrationStyle = VibrationStyle.WAVE,
+    /** Volume of the alarm stream while ringing, 0..1. */
+    val alarmVolume: Float = 0.8f,
+    val ringOnSilent: Boolean = true,
+    val flashOnSilent: Boolean = true,
+    val torchFlash: Boolean = false,
 )

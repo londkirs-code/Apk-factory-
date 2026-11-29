@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.outlined.ListAlt
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.Inbox
+import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material3.Card
@@ -65,6 +66,7 @@ fun ListsScreen(
     onQuery: (String) -> Unit,
     onOpen: (Long) -> Unit,
     onNewList: () -> Unit,
+    series: List<com.londkirs.mazkirut.data.model.Series>,
     callbacks: TaskRowCallbacks,
     contentPadding: PaddingValues,
 ) {
@@ -108,6 +110,13 @@ fun ListsScreen(
                 done = inbox.count { it.done },
                 kind = null,
                 onClick = { onOpen(INBOX_LIST) },
+            )
+        }
+        item(key = "series") {
+            val active = series.count { !it.stopped }
+            RepeatCard(
+                count = active,
+                onClick = { onOpen(SERIES_LIST) },
             )
         }
         if (lists.isNotEmpty()) item(key = "h-lists") { SectionHeader("רשימות") }
@@ -189,6 +198,36 @@ private fun ListCard(
                         trackColor = colors.surfaceVariant,
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RepeatCard(count: Int, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLowest),
+        border = BorderStroke(1.dp, colors.outlineVariant),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(shape = CircleShape, color = colors.primaryContainer, modifier = Modifier.size(44.dp)) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(Icons.Outlined.Repeat, contentDescription = null, tint = colors.onPrimaryContainer)
+                }
+            }
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text("תזכורות חוזרות", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    if (count == 0) "כל יום, כל שבוע, כל חודש, וגם לפי תאריך עברי" else "$count פעילות",
+                    style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant,
+                )
             }
         }
     }

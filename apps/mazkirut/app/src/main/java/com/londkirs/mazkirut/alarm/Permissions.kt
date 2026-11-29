@@ -52,9 +52,8 @@ object Permissions {
     /** What a reminder of this type needs and is still missing. */
     fun missingFor(context: Context, type: AlertType): List<Need> {
         val needs = mutableListOf(Need.NOTIFICATIONS, Need.EXACT_ALARMS)
-        if (type == AlertType.FULL_SCREEN ||
-            type == AlertType.ALARM
-        ) needs += Need.FULL_SCREEN
+        // AUTO may turn into full screen for important tasks.
+        if (type == AlertType.FULL_SCREEN || type == AlertType.ALARM || type == AlertType.AUTO) needs += Need.FULL_SCREEN
         return needs.filter { applies(it) && !isGranted(context, it) }
     }
 

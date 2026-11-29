@@ -40,22 +40,40 @@ object TaskTime {
         return maxOf(remindAt, nowMs + 1_000L)
     }
 
-    /** "עוד X דקות": the task moves to now + minutes, and the reminder fires exactly then. */
-    fun snoozed(task: Task, minutes: Int, now: LocalDateTime, zone: ZoneId = ZoneId.systemDefault()): Task {
-        val target = now.plusMinutes(minutes.toLong()).withSecond(0).withNano(0)
+    /** Moves a task to [target] and reminds exactly then; counts as one more put-off. */
+    fun movedTo(task: Task, target: LocalDateTime, zone: ZoneId = ZoneId.systemDefault()): Task {
+        val at = target.withSecond(0).withNano(0)
         return task.copy(
             done = false,
             doneAt = null,
-            dueDate = target.toLocalDate().toEpochDay(),
-            dueTime = target.hour * 60 + target.minute,
+            dismissed = false,
+            dueDate = at.toLocalDate().toEpochDay(),
+            dueTime = at.hour * 60 + at.minute,
             reminderOn = true,
-            remindAt = target.atZone(zone).toInstant().toEpochMilli(),
+            remindAt = at.atZone(zone).toInstant().toEpochMilli(),
+            snoozeCount = task.snoozeCount + 1,
         )
     }
 
+    /** "עוד X דקות": the task moves to now + minutes, and the reminder fires exactly then. */
+    fun snoozed(task: Task, minutes: Int, now: LocalDateTime, zone: ZoneId = ZoneId.systemDefault()): Task =
+        movedTo(task, now.plusMinutes(minutes.toLong()), zone)
+
+    /** "הערב": 20:00 today, or tomorrow evening if it is already late. */
+    fun eveningTarget(now: LocalDateTime): LocalDateTime =
+        if (now.toLocalTime().isBefore(LocalTime.of(19, 30))) now.toLocalDate().atTime(20, 0)
+        else now.toLocalDate().plusDays(1).atTime(20, 0)
+
+    /** "מחר בבוקר": 08:00 tomorrow. */
+    fun tomorrowMorning(now: LocalDateTime): LocalDateTime = now.toLocalDate().plusDays(1).atTime(8, 0)
+
     /** "מחר": the task moves to tomorrow at the same time of day; the reminder follows its settings. */
     fun movedToTomorrow(task: Task, today: LocalDate, zone: ZoneId = ZoneId.systemDefault()): Task {
-        val moved = task.copy(done = false, doneAt = null, dueDate = today.plusDays(1).toEpochDay())
+        val moved = task.copy(
+            done = false, doneAt = null, dismissed = false,
+            dueDate = today.plusDays(1).toEpochDay(),
+            snoozeCount = task.snoozeCount + 1,
+        )
         return moved.copy(remindAt = computeRemindAt(moved, zone))
     }
 

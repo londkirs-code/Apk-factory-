@@ -6,11 +6,13 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.londkirs.mazkirut.data.model.Series
 import com.londkirs.mazkirut.data.model.ShoppingHistory
 import com.londkirs.mazkirut.data.model.Task
+import com.londkirs.mazkirut.data.model.TaskEvent
 import com.londkirs.mazkirut.data.model.TaskList
 
-@Database(entities = [Task::class, TaskList::class, ShoppingHistory::class], version = 2, exportSchema = false)
+@Database(entities = [Task::class, TaskList::class, ShoppingHistory::class, Series::class, TaskEvent::class], version = 3, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun taskDao(): TaskDao
 
@@ -27,9 +29,34 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** 0.2.x -> 0.3.0: importance/snooze tracking, repeating reminders and an event log. */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `tasks` ADD COLUMN `snoozeCount` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `tasks` ADD COLUMN `seriesId` INTEGER")
+                db.execSQL("ALTER TABLE `tasks` ADD COLUMN `dismissed` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `tasks` ADD COLUMN `emoji` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE `tasks` ADD COLUMN `imagePath` TEXT")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `series` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`title` TEXT NOT NULL, `note` TEXT NOT NULL, `listId` INTEGER, `priority` INTEGER NOT NULL, " +
+                        "`alertType` TEXT NOT NULL, `kind` TEXT NOT NULL, `interval` INTEGER NOT NULL, " +
+                        "`daysMask` INTEGER NOT NULL, `dayOfMonth` INTEGER NOT NULL, `month` INTEGER NOT NULL, " +
+                        "`hebrewMonth` INTEGER NOT NULL, `hebrewDay` INTEGER NOT NULL, `times` TEXT NOT NULL, " +
+                        "`startDay` INTEGER NOT NULL, `endDay` INTEGER, `skipShabbat` INTEGER NOT NULL, " +
+                        "`pausedUntil` INTEGER, `stopped` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `task_events` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`taskId` INTEGER NOT NULL, `type` TEXT NOT NULL, `at` INTEGER NOT NULL, `detail` TEXT NOT NULL)"
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_task_events_taskId` ON `task_events` (`taskId`)")
+            }
+        }
+
         fun build(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "mazkirut.db")
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
     }
 }
