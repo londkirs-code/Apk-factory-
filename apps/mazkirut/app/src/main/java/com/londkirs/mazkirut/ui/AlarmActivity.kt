@@ -100,7 +100,7 @@ class AlarmActivity : ComponentActivity() {
             val settings by app.settings.flow.collectAsStateWithLifecycle()
             var flashing by remember { mutableStateOf(true) }
             var muted by remember { mutableStateOf(false) }
-            MazkirutTheme(settings.themeMode) {
+            MazkirutTheme(settings) {
                 BackHandler(enabled = mode != Mode.MAIN) { mode = Mode.MAIN }
                 val flash = flashing && settings.flashOnSilent && AlarmRinger.silentRinging
                 val transition = rememberInfiniteTransition(label = "flash")

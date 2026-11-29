@@ -119,6 +119,26 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
     fun clearDrawerDone(section: com.londkirs.mazkirut.data.model.DrawerSection) = viewModelScope.launch { drawerDao.clearDone(section.name) }
 
+    fun startFrame(title: String, start: Long, end: Long) =
+        com.londkirs.mazkirut.receiver.QuietFrameReceiver.start(getApplication(), title, start, end)
+    fun endFrame() = com.londkirs.mazkirut.receiver.QuietFrameReceiver.end(getApplication())
+    /** "לא, תזכיר לפני": the reminder moves to 10 minutes before the quiet starts. */
+    fun remindBefore(task: Task, startMs: Long) = viewModelScope.launch {
+        repo.snoozeTo(task.id, java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(startMs - 10 * 60_000L), java.time.ZoneId.systemDefault()))
+    }
+
+    fun cleanDone(onDone: (Int) -> Unit) = viewModelScope.launch {
+        onDone(getApplication<Application>().app.database.taskDao().deleteAllDone())
+    }
+
+    fun deleteAll() = viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+        val app = getApplication<Application>()
+        tasks.value.forEach { com.londkirs.mazkirut.alarm.ReminderScheduler(app).cancel(it.id) }
+        habits.value.forEach { com.londkirs.mazkirut.alarm.HabitScheduler(app).cancel(it.id) }
+        app.app.database.clearAllTables()
+        java.io.File(app.filesDir, "images").deleteRecursively()
+    }
+
     fun buildSchedule(a: DayAnswers) = viewModelScope.launch { goals.buildSchedule(a) }
     fun saveBlock(b: DayBlock) = viewModelScope.launch { goals.saveBlock(b) }
     fun deleteBlock(b: DayBlock) = viewModelScope.launch { goals.deleteBlock(b.id) }

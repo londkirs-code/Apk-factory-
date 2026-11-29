@@ -40,7 +40,7 @@ class HabitReceiver : BroadcastReceiver() {
         val today = LocalDate.now()
         when (action) {
             ACTION_REMIND -> {
-                val holyQuiet = com.londkirs.mazkirut.util.Holidays.quietNow(context.app.settings.value)
+                val holyQuiet = com.londkirs.mazkirut.util.Holidays.quietNow(context.app.settings.value) || context.app.settings.value.inFrame()
                 if (!habit.archived && !holyQuiet && Permissions.notificationsAllowed(context)) {
                     val logs = goals.recentLogs().first().filter { it.habitId == habitId }.associate { it.day to it.status }
                     if (logs[today.toEpochDay()] == null) {

@@ -102,19 +102,53 @@ private val AppShapes = Shapes(
     extraLarge = RoundedCornerShape(28.dp),
 )
 
+/** Replaces the accent family of a scheme, keeping the calm neutral surfaces. */
+private fun ColorScheme.withAccent(primary: Color, onPrimary: Color, container: Color, onContainer: Color, background: Color, surfaceSoft: Color): ColorScheme =
+    copy(
+        primary = primary, onPrimary = onPrimary,
+        primaryContainer = container, onPrimaryContainer = onContainer,
+        secondaryContainer = container, onSecondaryContainer = onContainer,
+        tertiary = primary, onTertiary = onPrimary, tertiaryContainer = container, onTertiaryContainer = onContainer,
+        background = background, surface = background, surfaceContainer = surfaceSoft,
+    )
+
+private val StoneLight = Light.withAccent(Color(0xFF9A4A2F), Color.White, Color(0xFFF6DED2), Color(0xFF3C1608), Color(0xFFF8F4EE), Color(0xFFF0EAE1))
+private val StoneDark = Dark.withAccent(Color(0xFFF0B59C), Color(0xFF4A1A08), Color(0xFF6B2F1A), Color(0xFFF6DED2), Color(0xFF15120F), Color(0xFF221D19))
+private val SeaLight = Light.withAccent(Color(0xFF00696B), Color.White, Color(0xFFC8EEEC), Color(0xFF002020), Color(0xFFF3F8F8), Color(0xFFE7F0F0))
+private val SeaDark = Dark.withAccent(Color(0xFF7FD6D3), Color(0xFF003738), Color(0xFF004F51), Color(0xFFC8EEEC), Color(0xFF0F1515), Color(0xFF192222))
+
 @Composable
-fun isDark(mode: ThemeMode): Boolean = when (mode) {
+fun isDark(mode: ThemeMode, placeName: String = "ירושלים"): Boolean = when (mode) {
     ThemeMode.SYSTEM -> isSystemInDarkTheme()
     ThemeMode.LIGHT -> false
     ThemeMode.DARK -> true
+    ThemeMode.SUNSET -> {
+        // Day colors from sunrise to sunset in the chosen city, evening colors the rest of the time.
+        val zone = java.time.ZoneId.systemDefault()
+        val place = com.londkirs.mazkirut.util.Places.byName(placeName)
+        val now = java.time.LocalDateTime.now()
+        val rise = com.londkirs.mazkirut.util.Zmanim.sunrise(now.toLocalDate(), place, zone)
+        val set = com.londkirs.mazkirut.util.Zmanim.sunset(now.toLocalDate(), place, zone)
+        if (rise == null || set == null) isSystemInDarkTheme() else now.toLocalTime().let { it.isBefore(rise) || it.isAfter(set) }
+    }
 }
 
 /** Typography is Material's default, in sp, so it follows the phone's font-size setting. */
 @Composable
-fun MazkirutTheme(mode: ThemeMode, content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = if (isDark(mode)) Dark else Light,
-        shapes = AppShapes,
-        content = content,
-    )
+fun MazkirutTheme(mode: ThemeMode, content: @Composable () -> Unit) =
+    MazkirutTheme(com.londkirs.mazkirut.data.model.AppSettings(themeMode = mode), content)
+
+@Composable
+fun MazkirutTheme(settings: com.londkirs.mazkirut.data.model.AppSettings, content: @Composable () -> Unit) {
+    val dark = isDark(settings.themeMode, settings.placeName)
+    val scheme = when (settings.look) {
+        com.londkirs.mazkirut.data.model.Look.CALM -> if (dark) Dark else Light
+        com.londkirs.mazkirut.data.model.Look.STONE -> if (dark) StoneDark else StoneLight
+        com.londkirs.mazkirut.data.model.Look.SEA -> if (dark) SeaDark else SeaLight
+    }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val scaled = androidx.compose.ui.unit.Density(density.density * settings.uiScale.factor, density.fontScale)
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides scaled) {
+        MaterialTheme(colorScheme = scheme, shapes = AppShapes, content = content)
+    }
 }

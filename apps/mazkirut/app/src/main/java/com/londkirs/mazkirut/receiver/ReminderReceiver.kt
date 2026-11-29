@@ -43,6 +43,15 @@ class ReminderReceiver : BroadcastReceiver() {
         // Ignore stale alarms: the task was finished or moved since.
         if (task.done || task.remindAt != remindAt) return
 
+        // A quiet frame: nothing rings; the reminder comes back when it ends.
+        if (settings.inFrame()) {
+            if (action == ACTION_REMIND) {
+                scheduler.deferTo(task.id, remindAt, settings.frameEnd + 30_000L)
+                app.settings.update { it.copy(frameDeferred = it.frameDeferred + 1) }
+            }
+            return
+        }
+
         // Shabbat and holidays: nothing rings; the reminder comes back after nightfall.
         if (settings.shabbatQuiet) {
             val zone = java.time.ZoneId.systemDefault()

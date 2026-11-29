@@ -48,7 +48,7 @@ class ShareActivity : ComponentActivity() {
         val image: Uri? = if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
         else @Suppress("DEPRECATION") intent.getParcelableExtra(Intent.EXTRA_STREAM)
         setContent {
-            MazkirutTheme(app.settings.value.themeMode) {
+            MazkirutTheme(app.settings.value) {
                 var text by remember { mutableStateOf(listOf(subject, shared).filter { it.isNotEmpty() }.distinct().joinToString("\n")) }
                 AlertDialog(
                     onDismissRequest = { finish() },

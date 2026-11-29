@@ -28,6 +28,7 @@ import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.TaskAlt
@@ -124,6 +125,7 @@ fun MainScreen(vm: MainViewModel) {
     val drawerItems by vm.drawer.collectAsStateWithLifecycle()
     var drawerSection by rememberSaveable { mutableStateOf<com.londkirs.mazkirut.data.model.DrawerSection?>(com.londkirs.mazkirut.data.model.DrawerSection.PEOPLE) }
     var tabBeforeSettings by rememberSaveable { mutableIntStateOf(0) }
+    var searching by rememberSaveable { mutableStateOf(false) }
     val events by vm.events.collectAsStateWithLifecycle()
     var focusStepId by rememberSaveable { mutableStateOf<Long?>(null) }
     var goalsRoom by rememberSaveable { mutableStateOf<GoalsRoom?>(null) }
@@ -233,7 +235,9 @@ fun MainScreen(vm: MainViewModel) {
     val current = editing
     val currentRitual = ritual
     val focusStep = focusStepId?.let { id -> tasks.firstOrNull { it.id == id } }
-    if (focusStep != null && settings.focusUntil > 0L) {
+    if (!settings.onboarded) {
+        OnboardingScreen { chosen -> vm.updateSettings { it.copy(onboarded = true, tools = chosen) } }
+    } else if (focusStep != null && settings.focusUntil > 0L) {
         FocusScreen(
             step = focusStep, until = settings.focusUntil,
             onDone = { vm.setDone(focusStep, true); vm.stopFocus(); focusStepId = null; toast("כל הכבוד! ✓") },
@@ -281,6 +285,7 @@ fun MainScreen(vm: MainViewModel) {
                     title = {
                         Text(
                             when {
+                                searching -> "חיפוש"
                                 inRoom -> goalsRoom?.title ?: ""
                                 inDetail && isSeries -> "תזכורות חוזרות"
                                 inDetail -> currentList?.name ?: if (isInbox) "המשימות שלי" else ""
@@ -305,6 +310,9 @@ fun MainScreen(vm: MainViewModel) {
                     },
                     actions = {
                         if (tab != Tab.SETTINGS && !inDetail && !inRoom) {
+                            IconButton(onClick = { searching = true }) {
+                                Icon(Icons.Outlined.Search, contentDescription = "חיפוש בכל האפליקציה")
+                            }
                             IconButton(onClick = { tabBeforeSettings = tabIndex; tabIndex = Tab.SETTINGS.ordinal }) {
                                 Icon(Icons.Outlined.Settings, contentDescription = "הגדרות")
                             }
@@ -398,7 +406,23 @@ fun MainScreen(vm: MainViewModel) {
                 top = inner.calculateTopPadding(),
                 bottom = inner.calculateBottomPadding() + if (showQuickAdd) 16.dp else 140.dp,
             )
-            when (tab) {
+            if (searching) {
+                SearchScreen(
+                    tasks = tasks, series = seriesList, drawer = drawerItems, habits = habits, projects = projects,
+                    onOpen = { hit ->
+                        searching = false
+                        when (hit) {
+                            is SearchHit.OfTask -> editing = hit.task
+                            is SearchHit.OfSeries -> { editingSeries = hit.series; convertingFrom = null }
+                            is SearchHit.OfDrawer -> { tabIndex = Tab.DRAWER.ordinal; drawerSection = com.londkirs.mazkirut.data.model.DrawerSection.from(hit.item.section) }
+                            is SearchHit.OfHabit -> { tabIndex = Tab.GOALS.ordinal; goalsRoom = GoalsRoom.HABITS }
+                            is SearchHit.OfProject -> { tabIndex = Tab.GOALS.ordinal; goalsRoom = GoalsRoom.PROJECTS }
+                        }
+                    },
+                    onClose = { searching = false },
+                    contentPadding = padding,
+                )
+            } else when (tab) {
                 Tab.TODAY -> TodayScreen(
                     tasks, listMap, now, callbacks, padding, settings.dayEndsHour,
                     HomeExtras(
@@ -414,6 +438,11 @@ fun MainScreen(vm: MainViewModel) {
                         abroad = settings.abroad,
                         meatUntil = settings.meatUntil,
                         onCancelMeat = { vm.cancelMeat() },
+                        settings = settings,
+                        onStartFrame = { title, start, end -> vm.startFrame(title, start, end); toast("שקט עד ${com.londkirs.mazkirut.util.Format.time(java.time.Instant.ofEpochMilli(end).atZone(java.time.ZoneId.systemDefault()).toLocalTime().let { it.hour * 60 + it.minute })}") },
+                        onEndFrame = { vm.endFrame() },
+                        onRemindBefore = { t, start -> vm.remindBefore(t, start) },
+                        allTasks = tasks,
                         onFollowUp = { t, answer ->
                             when (answer) {
                                 FollowUpAnswer.DONE -> callbacks.onToggleDone(t, true)
@@ -429,6 +458,7 @@ fun MainScreen(vm: MainViewModel) {
                         val todays = habits.filter { com.londkirs.mazkirut.util.HabitLogic.isScheduled(it, today) }
                         val done = todays.count { h -> habitLogs.any { it.habitId == h.id && it.day == today.toEpochDay() && it.status == "DONE" } }
                         GoalsHub(
+                            tools = settings.tools,
                             habitsSummary = if (habits.isEmpty()) "" else "היום: $done מתוך ${todays.size} · ${tracks.size} מסלולים",
                             scheduleSummary = if (blocks.isEmpty()) "" else "${blocks.size} חלקים קבועים ביום",
                             projectsSummary = if (projects.isEmpty()) "" else "${projects.size} בתנועה",
@@ -539,6 +569,8 @@ fun MainScreen(vm: MainViewModel) {
                     },
                     onFixPermission = { need -> openSettings(context, need) },
                     contentPadding = padding,
+                    onCleanDone = { vm.cleanDone { n -> toast("נמחקו $n משימות שהסתיימו") } },
+                    onDeleteAll = { vm.deleteAll(); toast("הכל נמחק. ההגדרות נשארו.") },
                 )
             }
         }

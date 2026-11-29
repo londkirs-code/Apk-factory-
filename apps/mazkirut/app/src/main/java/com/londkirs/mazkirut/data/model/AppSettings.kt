@@ -3,7 +3,27 @@ package com.londkirs.mazkirut.data.model
 import com.londkirs.mazkirut.util.CustomAlerts
 import com.londkirs.mazkirut.util.Intensity
 
-enum class ThemeMode { SYSTEM, LIGHT, DARK }
+enum class ThemeMode { SYSTEM, LIGHT, DARK, SUNSET }
+
+/** Color looks: one calm accent each. */
+enum class Look(val label: String, val description: String) {
+    CALM("שקט", "אפור ניטרלי וכחול־ירקרק"),
+    STONE("אבן", "חם: חול, טרקוטה וזית"),
+    SEA("ים", "קריר: תכלת, טורקיז וירוק"),
+}
+
+enum class UiScale(val factor: Float, val label: String) { NORMAL(1f, "רגיל"), SMALL(0.9f, "מוקטן"), SMALLER(0.8f, "מוקטן מאוד") }
+
+/** Extra tools that can be turned on or off ("כלים נוספים"). */
+enum class Tool(val label: String, val description: String) {
+    HABITS("הרגלים", "דברים קטנים שחוזרים כל יום, עם רצף ועידוד"),
+    PROJECTS("פרויקטים", "מטרות גדולות, צעד אחד בכל פעם"),
+    SCHEDULE("סדר יום", "מבנה ליום ושיבוץ משימות בזמן הפנוי"),
+    RITUALS("טקסי בוקר וערב", "דקה של סידור היום, בשקט"),
+    PROGRESS("התקדמות וסיכום שבועי", "מה הצלחת השבוע"),
+    QUIET("מסגרות שקט", "זמן מוגן בלי הפרעות, כשאתה מתכנן אותו"),
+    ZMANIM("זמני היום", "שקיעה, הדלקת נרות וזמני תפילה"),
+}
 
 /** The sound of loud reminders. Tones are synthesized by the app itself (no audio files). */
 enum class SoundStyle(val label: String, val description: String) {
@@ -74,4 +94,21 @@ data class AppSettings(
     /** "אני בשרי": dairy allowed from this moment (epoch millis); 0 = not counting. */
     val meatUntil: Long = 0L,
     val meatHours: Float = 6f,
-)
+    /** App lock: salted hash of the code (null = no lock) and when to lock again after leaving. */
+    val lockHash: String? = null,
+    val lockSalt: String? = null,
+    val lockAfterMin: Int = 0,
+    /** A planned quiet frame ("מסגרת שקט"): no sound between start and end. 0 = none. */
+    val frameTitle: String = "",
+    val frameStart: Long = 0L,
+    val frameEnd: Long = 0L,
+    /** How many reminders waited for the end of the frame. */
+    val frameDeferred: Int = 0,
+    val onboarded: Boolean = false,
+    val tools: Set<String> = Tool.entries.map { it.name }.toSet(),
+    val look: Look = Look.CALM,
+    val uiScale: UiScale = UiScale.NORMAL,
+) {
+    fun has(tool: Tool) = tool.name in tools
+    fun inFrame(now: Long = System.currentTimeMillis()) = frameEnd > now && frameStart <= now
+}

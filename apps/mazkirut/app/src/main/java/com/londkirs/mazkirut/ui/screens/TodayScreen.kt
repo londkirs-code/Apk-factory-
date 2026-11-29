@@ -117,6 +117,11 @@ class HomeExtras(
     val abroad: Boolean = false,
     val meatUntil: Long = 0L,
     val onCancelMeat: () -> Unit = {},
+    val settings: com.londkirs.mazkirut.data.model.AppSettings = com.londkirs.mazkirut.data.model.AppSettings(),
+    val onStartFrame: (String, Long, Long) -> Unit = { _, _, _ -> },
+    val onEndFrame: () -> Unit = {},
+    val onRemindBefore: (Task, Long) -> Unit = { _, _ -> },
+    val allTasks: List<Task> = emptyList(),
 )
 
 enum class FollowUpAnswer { DONE, NOT_YET, IRRELEVANT }
@@ -177,7 +182,7 @@ fun TodayScreen(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     ProgressTile(doneToday.size, totalToday, Modifier.weight(1f))
-                    Tile(
+                    if (extras.settings.has(com.londkirs.mazkirut.data.model.Tool.HABITS)) Tile(
                         icon = Icons.Outlined.Spa, title = "הרגלים",
                         value = if (todaysHabits.isEmpty()) "להתחיל" else "$habitsDone מתוך ${todaysHabits.size}",
                         detail = if (todaysHabits.isEmpty()) "צעד קטן כל יום" else if (habitsDone == todaysHabits.size) "הכל בוצע" else "להיום",
@@ -185,7 +190,7 @@ fun TodayScreen(
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Tile(
+                    if (extras.settings.has(com.londkirs.mazkirut.data.model.Tool.SCHEDULE)) Tile(
                         icon = Icons.Outlined.Schedule, title = "סדר יום",
                         value = when {
                             todayBlocks.isEmpty() -> "לתכנן"
@@ -261,7 +266,28 @@ private fun Header(now: LocalDateTime, today: java.time.LocalDate, extras: HomeE
                     style = MaterialTheme.typography.bodyLarge,
                 )
             }
-            TextButton(onClick = { showZmanim = true }, modifier = Modifier.heightIn(min = 48.dp)) {
+            var showFrame by remember { mutableStateOf(false) }
+            val s = extras.settings
+            if (s.frameEnd > System.currentTimeMillis()) {
+                val end = java.time.Instant.ofEpochMilli(s.frameEnd).atZone(ZoneId.systemDefault()).toLocalTime()
+                val active = s.inFrame()
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        (if (active) "🤫 שקט עד " else "🤫 שקט מתוכנן, עד ") + Format.time(end.hour * 60 + end.minute) + (if (s.frameTitle.isNotBlank()) " · ${s.frameTitle}" else ""),
+                        style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = extras.onEndFrame, modifier = Modifier.heightIn(min = 48.dp)) { Text(if (active) "סיים" else "בטל") }
+                }
+            } else if (s.has(com.londkirs.mazkirut.data.model.Tool.QUIET)) {
+                TextButton(onClick = { showFrame = true }, modifier = Modifier.heightIn(min = 48.dp)) { Text("🤫 צריך שקט?") }
+            }
+            if (showFrame) QuietFrameDialog(
+                tasks = emptyList<Task>().plus(extras.allTasks),
+                onStart = { t, a, b -> extras.onStartFrame(t, a, b); showFrame = false },
+                onRemindBefore = extras.onRemindBefore,
+                onDismiss = { showFrame = false },
+            )
+            if (s.has(com.londkirs.mazkirut.data.model.Tool.ZMANIM)) TextButton(onClick = { showZmanim = true }, modifier = Modifier.heightIn(min = 48.dp)) {
                 val sunset = Zmanim.sunset(today, extras.place, ZoneId.systemDefault())
                 Text("🕯️ זמני היום" + (sunset?.let { " · שקיעה " + Format.time(it.hour * 60 + it.minute) } ?: ""))
             }
@@ -289,7 +315,7 @@ private fun Header(now: LocalDateTime, today: java.time.LocalDate, extras: HomeE
                 Text("זה זמן טוב לפרוק מחשבות, או לתכנן משהו קטן.", style = MaterialTheme.typography.bodyLarge)
             }
             val evening = now.hour >= 17
-            TextButton(
+            if (extras.settings.has(com.londkirs.mazkirut.data.model.Tool.RITUALS)) TextButton(
                 onClick = { extras.onRitual(if (evening) com.londkirs.mazkirut.alarm.Ritual.EVENING else com.londkirs.mazkirut.alarm.Ritual.MORNING) },
                 modifier = Modifier.heightIn(min = 48.dp),
             ) { Text(if (evening) "סגירת היום" else "לסדר את היום") }

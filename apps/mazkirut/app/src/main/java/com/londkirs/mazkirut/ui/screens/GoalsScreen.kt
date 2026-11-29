@@ -37,7 +37,7 @@ enum class GoalsRoom(val title: String) { HABITS("הרגלים"), SCHEDULE("סד
 
 /** "יעדים": where the bigger things live. */
 @Composable
-fun GoalsHub(habitsSummary: String, scheduleSummary: String, projectsSummary: String, onOpen: (GoalsRoom) -> Unit, contentPadding: PaddingValues) {
+fun GoalsHub(tools: Set<String>, habitsSummary: String, scheduleSummary: String, projectsSummary: String, onOpen: (GoalsRoom) -> Unit, contentPadding: PaddingValues) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -48,10 +48,13 @@ fun GoalsHub(habitsSummary: String, scheduleSummary: String, projectsSummary: St
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 8.dp),
         )
-        RoomCard(Icons.Outlined.Spa, "הרגלים", habitsSummary.ifEmpty { "מסלולים: מטרה ו\"למה\", וצעדים קטנים כל יום, עם רצף" }) { onOpen(GoalsRoom.HABITS) }
-        RoomCard(Icons.Outlined.Schedule, "סדר יום", scheduleSummary.ifEmpty { "שאלות קצרות, ואז מבנה ליום ושיבוץ משימות בזמן הפנוי" }) { onOpen(GoalsRoom.SCHEDULE) }
-        RoomCard(Icons.Outlined.Landscape, "פרויקטים", projectsSummary.ifEmpty { "מטרות גדולות, צעד אחד בכל פעם" }) { onOpen(GoalsRoom.PROJECTS) }
-        RoomCard(Icons.Outlined.Insights, "התקדמות", "מה הצלחת השבוע, ומה עובד לך עם תזכורות") { onOpen(GoalsRoom.PROGRESS) }
+        if (tools.none { it in setOf("HABITS", "SCHEDULE", "PROJECTS", "PROGRESS") }) {
+            Text("כל הכלים כאן כבויים. אפשר להדליק אותם בהגדרות ← כלים נוספים.", style = MaterialTheme.typography.bodyLarge)
+        }
+        if ("HABITS" in tools) RoomCard(Icons.Outlined.Spa, "הרגלים", habitsSummary.ifEmpty { "מסלולים: מטרה ו\"למה\", וצעדים קטנים כל יום, עם רצף" }) { onOpen(GoalsRoom.HABITS) }
+        if ("SCHEDULE" in tools) RoomCard(Icons.Outlined.Schedule, "סדר יום", scheduleSummary.ifEmpty { "שאלות קצרות, ואז מבנה ליום ושיבוץ משימות בזמן הפנוי" }) { onOpen(GoalsRoom.SCHEDULE) }
+        if ("PROJECTS" in tools) RoomCard(Icons.Outlined.Landscape, "פרויקטים", projectsSummary.ifEmpty { "מטרות גדולות, צעד אחד בכל פעם" }) { onOpen(GoalsRoom.PROJECTS) }
+        if ("PROGRESS" in tools) RoomCard(Icons.Outlined.Insights, "התקדמות", "מה הצלחת השבוע, ומה עובד לך עם תזכורות") { onOpen(GoalsRoom.PROGRESS) }
     }
 }
 

@@ -69,6 +69,17 @@ class SettingsStore(context: Context) {
                 zmanLead = getInt("zmanLead", d.zmanLead),
                 meatUntil = getLong("meatUntil", 0L),
                 meatHours = getFloat("meatHours", d.meatHours),
+                lockHash = getString("lockHash", null),
+                lockSalt = getString("lockSalt", null),
+                lockAfterMin = getInt("lockAfter", 0),
+                frameTitle = getString("frameTitle", "") ?: "",
+                frameStart = getLong("frameStart", 0L),
+                frameEnd = getLong("frameEnd", 0L),
+                frameDeferred = getInt("frameDeferred", 0),
+                onboarded = getBoolean("onboarded", false),
+                tools = getStringSet("tools", null)?.toSet() ?: d.tools,
+                look = enum("look", d.look),
+                uiScale = enum("uiScale", d.uiScale),
             )
         }
     }
@@ -115,6 +126,17 @@ class SettingsStore(context: Context) {
             putInt("zmanLead", n.zmanLead)
             putLong("meatUntil", n.meatUntil)
             putFloat("meatHours", n.meatHours)
+            putString("lockHash", n.lockHash)
+            putString("lockSalt", n.lockSalt)
+            putInt("lockAfter", n.lockAfterMin)
+            putString("frameTitle", n.frameTitle)
+            putLong("frameStart", n.frameStart)
+            putLong("frameEnd", n.frameEnd)
+            putInt("frameDeferred", n.frameDeferred)
+            putBoolean("onboarded", n.onboarded)
+            putStringSet("tools", n.tools)
+            putString("look", n.look.name)
+            putString("uiScale", n.uiScale.name)
         }.apply()
         state.value = n
     }

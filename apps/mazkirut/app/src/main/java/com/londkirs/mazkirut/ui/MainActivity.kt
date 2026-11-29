@@ -16,10 +16,13 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 class MainActivity : ComponentActivity() {
     private val vm: MainViewModel by viewModels()
+    private var locked by androidx.compose.runtime.mutableStateOf(false)
+    private var leftAt = 0L
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(newBase.withHebrew())
@@ -27,19 +30,23 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        locked = savedInstanceState?.getBoolean("locked") ?: (vm.settings.value.lockHash != null)
         handleIntent(intent)
         enableEdgeToEdge()
         setContent {
             val settings by vm.settings.collectAsStateWithLifecycle()
-            val dark = isDark(settings.themeMode)
+            val dark = isDark(settings.themeMode, settings.placeName)
             DisposableEffect(dark) {
                 val style = if (dark) SystemBarStyle.dark(Color.TRANSPARENT)
                 else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
                 onDispose { }
             }
-            MazkirutTheme(settings.themeMode) {
-                MainScreen(vm)
+            MazkirutTheme(settings) {
+                val hash = settings.lockHash
+                val salt = settings.lockSalt
+                if (locked && hash != null && salt != null) LockScreen(salt, hash) { locked = false }
+                else MainScreen(vm)
             }
         }
     }
@@ -75,6 +82,22 @@ class MainActivity : ComponentActivity() {
             Intent(context, MainActivity::class.java)
                 .putExtra(EXTRA_OPEN_TASK, taskId)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean("locked", locked)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) leftAt = System.currentTimeMillis()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        val s = vm.settings.value
+        if (s.lockHash != null && leftAt > 0 && System.currentTimeMillis() - leftAt >= s.lockAfterMin * 60_000L) locked = true
     }
 
     override fun onResume() {

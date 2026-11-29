@@ -29,9 +29,12 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ListAlt
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.DeleteSweep
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Palette
@@ -92,6 +95,7 @@ import com.londkirs.mazkirut.util.Format
 import com.londkirs.mazkirut.util.Intensity
 
 private enum class Section(val title: String, val subtitle: String, val icon: ImageVector) {
+    TOOLS("כלים נוספים", "מה מופיע באפליקציה: הרגלים, פרויקטים, טקסים ועוד", Icons.Outlined.Extension),
     LOOK("מראה ותאריך עברי", "בהיר או כהה, תאריך עברי, עיר", Icons.Outlined.Palette),
     INTENSITY("עוצמת המזכיר", "כמה המזכיר מתערב ביום שלך", Icons.Outlined.Tune),
     REMINDERS("תזכורות", "\"ביצעת כבר?\", צלצול חוזר, סוף היום", Icons.Outlined.Notifications),
@@ -101,6 +105,8 @@ private enum class Section(val title: String, val subtitle: String, val icon: Im
     ZMANIM("זמני היום ושבת", "שקט בשבת ובחג, התראות לפני זמנים, \"אני בשרי\"", Icons.Outlined.WbSunny),
     CALL("כרטיס בזמן שיחה", "\"הוא חייב לך 50\", \"להזכיר לו את הקובץ\"", Icons.Outlined.Call),
     DEVICE("הרשאות הטלפון", "מה מופעל ומה חסר", Icons.Outlined.PhoneAndroid),
+    LOCK("נעילה בקוד", "קוד ספרות לפתיחת האפליקציה", Icons.Outlined.Lock),
+    DATA("גיבוי ונתונים", "קובץ גיבוי, שחזור וניקוי", Icons.Outlined.DeleteSweep),
     LISTS("רשימות", "צ'קליסטים וקניות", Icons.AutoMirrored.Outlined.ListAlt),
     ABOUT("אודות", "גרסה ומה בקרוב", Icons.Outlined.Info),
 }
@@ -113,6 +119,8 @@ fun SettingsScreen(
     onTestNotification: (AlertType) -> Unit,
     onFixPermission: (Need) -> Unit,
     contentPadding: PaddingValues,
+    onCleanDone: () -> Unit = {},
+    onDeleteAll: () -> Unit = {},
 ) {
     var open by rememberSaveable { mutableStateOf<Section?>(null) }
     BackHandler(enabled = open != null) { open = null }
@@ -144,6 +152,13 @@ fun SettingsScreen(
             }
             when (section) {
                 Section.LOOK -> LookSection(settings, onUpdate)
+                Section.TOOLS -> {
+                    Hint("המזכירות מתחילה פשוט: היום, משימות, מגירה. מה שכבוי לא מופיע ולא מזכיר.")
+                    com.londkirs.mazkirut.data.model.Tool.entries.forEach { t ->
+                        SwitchRow(t.label, t.name in settings.tools) { on -> onUpdate { it.copy(tools = if (on) it.tools + t.name else it.tools - t.name) } }
+                        Hint(t.description)
+                    }
+                }
                 Section.INTENSITY -> IntensitySection(settings, onUpdate)
                 Section.REMINDERS -> RemindersSection(settings, onUpdate, onTestNotification)
                 Section.SOUND -> SoundSection(settings, onUpdate)
@@ -151,8 +166,10 @@ fun SettingsScreen(
                 Section.RITUALS -> RitualsSection(settings, onUpdate)
                 Section.CALL -> CallSection(settings, onUpdate)
                 Section.ZMANIM -> ZmanimSection(settings, onUpdate)
+                Section.LOCK -> LockSection(settings, onUpdate)
+                Section.DATA -> DataSection(onCleanDone, onDeleteAll)
                 Section.DEVICE -> DeviceSection(onFixPermission)
-                Section.ABOUT -> AboutSection()
+                Section.ABOUT -> AboutSection { onUpdate { it.copy(onboarded = false) } }
                 Section.LISTS -> Unit
             }
         }
@@ -165,13 +182,25 @@ private fun ColumnScope.LookSection(settings: AppSettings, onUpdate: ((AppSettin
     Column(Modifier.selectableGroup()) {
         ThemeMode.entries.forEach { mode ->
             RadioRow(
-                label = when (mode) { ThemeMode.SYSTEM -> "לפי הטלפון"; ThemeMode.LIGHT -> "בהיר"; ThemeMode.DARK -> "כהה" },
+                label = when (mode) { ThemeMode.SYSTEM -> "לפי הטלפון"; ThemeMode.LIGHT -> "בהיר"; ThemeMode.DARK -> "כהה"; ThemeMode.SUNSET -> "לפי השקיעה (צבעי יום עד השקיעה)" },
                 selected = settings.themeMode == mode,
                 onClick = { onUpdate { it.copy(themeMode = mode) } },
             )
         }
     }
-    Hint("גודל הטקסט נקבע לפי הגדרת הגופן בטלפון.")
+    SectionHeader("ערכת צבעים")
+    Column(Modifier.selectableGroup()) {
+        com.londkirs.mazkirut.data.model.Look.entries.forEach { look ->
+            RadioRow(look.label, settings.look == look, { onUpdate { it.copy(look = look) } }, detail = look.description)
+        }
+    }
+    SectionHeader("גודל")
+    Column(Modifier.selectableGroup()) {
+        com.londkirs.mazkirut.data.model.UiScale.entries.forEach { sc ->
+            RadioRow(sc.label, settings.uiScale == sc, { onUpdate { it.copy(uiScale = sc) } })
+        }
+    }
+    Hint("מקטין את כל האפליקציה באותו יחס. גודל הטקסט עצמו נקבע לפי הגדרת הגופן בטלפון.")
     SwitchRow("רשימות בתצוגת ריבועים", settings.tasksGrid) { on -> onUpdate { it.copy(tasksGrid = on) } }
     SectionHeader("תאריך עברי")
     SwitchRow("להציג גם את התאריך העברי", settings.hebrewDates) { on -> onUpdate { it.copy(hebrewDates = on) } }
@@ -394,6 +423,114 @@ private fun ColumnScope.ZmanimSection(settings: AppSettings, onUpdate: ((AppSett
 }
 
 @Composable
+private fun ColumnScope.LockSection(settings: AppSettings, onUpdate: ((AppSettings) -> AppSettings) -> Unit) {
+    var setting by remember { mutableStateOf(false) }
+    var removing by remember { mutableStateOf(false) }
+    val locked = settings.lockHash != null
+    Hint("קוד של ספרות בלבד (4 עד 8). התראות ושעון מעורר ממשיכים להגיע גם כשהאפליקציה נעולה, כדי שלא תפספס תזכורת.")
+    Hint("חשוב: אם שוכחים את הקוד אין דרך לשחזר אותו. האפשרות היחידה היא למחוק את נתוני האפליקציה בהגדרות הטלפון.")
+    if (!locked) {
+        OutlinedButton(onClick = { setting = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("להגדיר קוד") }
+    } else {
+        Text("הנעילה פעילה ✓", style = MaterialTheme.typography.titleMedium)
+        ChoiceField(
+            "לנעול שוב אחרי שיצאתי מהאפליקציה", settings.lockAfterMin, listOf(0, 1, 5, 15),
+            { if (it == 0) "מיד" else if (it == 1) "דקה" else "$it דק'" },
+            { m -> onUpdate { it.copy(lockAfterMin = m) } }, Modifier.padding(vertical = 4.dp),
+        )
+        OutlinedButton(onClick = { setting = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("להחליף קוד") }
+        TextButton(onClick = { removing = true }, modifier = Modifier.heightIn(min = 48.dp)) { Text("לבטל נעילה") }
+    }
+    if (setting) {
+        androidx.compose.ui.window.Dialog(onDismissRequest = { setting = false }, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+            com.londkirs.mazkirut.ui.SetPinScreen(
+                onSet = { pin ->
+                    val salt = com.londkirs.mazkirut.util.PinLock.newSalt()
+                    onUpdate { it.copy(lockSalt = salt, lockHash = com.londkirs.mazkirut.util.PinLock.hash(pin, salt)) }
+                    setting = false
+                },
+                onCancel = { setting = false },
+            )
+        }
+    }
+    if (removing) {
+        val hash = settings.lockHash
+        val salt = settings.lockSalt
+        if (hash != null && salt != null) {
+            androidx.compose.ui.window.Dialog(onDismissRequest = { removing = false }, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+                com.londkirs.mazkirut.ui.LockScreen(salt, hash) {
+                    onUpdate { it.copy(lockHash = null, lockSalt = null) }
+                    removing = false
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.DataSection(onCleanDone: () -> Unit, onDeleteAll: () -> Unit) {
+    val context = LocalContext.current
+    var message by remember { mutableStateOf<String?>(null) }
+    var pendingRestore by remember { mutableStateOf<Uri?>(null) }
+    var confirmClean by remember { mutableStateOf(false) }
+    var confirmAll by remember { mutableStateOf(false) }
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        uri ?: return@rememberLauncherForActivityResult
+        message = try {
+            com.londkirs.mazkirut.data.local.Backup.export(context, uri)
+            "הגיבוי נשמר. כדאי לשמור אותו גם מחוץ לטלפון (כונן, מייל לעצמך)."
+        } catch (e: Exception) { "השמירה לא הצליחה. נסה מקום אחר." }
+    }
+    val load = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> pendingRestore = uri }
+    Hint("קובץ אחד עם כל המשימות, הרשימות, ההרגלים, הפרויקטים, המגירה, התמונות וההגדרות.")
+    OutlinedButton(onClick = { save.launch("mazkirut-backup-${java.time.LocalDate.now()}.zip") }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("לשמור גיבוי") }
+    OutlinedButton(onClick = { load.launch(arrayOf("application/zip", "application/octet-stream")) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("לטעון גיבוי") }
+    message?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary) }
+    SectionHeader("ניקוי")
+    OutlinedButton(onClick = { confirmClean = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("לנקות משימות שהסתיימו") }
+    TextButton(onClick = { confirmAll = true }, modifier = Modifier.heightIn(min = 48.dp)) { Text("למחוק הכל", color = MaterialTheme.colorScheme.error) }
+
+    pendingRestore?.let { uri ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { pendingRestore = null },
+            title = { Text("לטעון את הגיבוי?") },
+            text = { Text("הכל בטלפון יוחלף במה שבקובץ, והאפליקציה תיפתח מחדש. מה שנוסף מאז הגיבוי יימחק.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingRestore = null
+                    try { com.londkirs.mazkirut.data.local.Backup.restore(context, uri) } catch (e: Exception) { message = "הטעינה לא הצליחה. הקובץ לא נראה כמו גיבוי של מזכירות." }
+                }) { Text("לטעון") }
+            },
+            dismissButton = { TextButton(onClick = { pendingRestore = null }) { Text("ביטול") } },
+        )
+    }
+    if (confirmClean) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirmClean = false },
+            title = { Text("לנקות?") },
+            text = { Text("משימות שבוצעו או סומנו \"לא רלוונטי\" יימחקו מהרשימה. הרגלים, פרויקטים ותזכורות חוזרות נשארים.") },
+            confirmButton = { TextButton(onClick = { confirmClean = false; onCleanDone() }) { Text("לנקות") } },
+            dismissButton = { TextButton(onClick = { confirmClean = false }) { Text("ביטול") } },
+        )
+    }
+    if (confirmAll) {
+        var typed by remember { mutableStateOf("") }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirmAll = false },
+            title = { Text("למחוק הכל?") },
+            text = {
+                Column {
+                    Text("כל המשימות, הרשימות, ההרגלים, הפרויקטים והמגירה יימחקו לצמיתות. ההגדרות נשארות. כדי לאשר, כתוב: למחוק")
+                    androidx.compose.material3.OutlinedTextField(typed, { typed = it }, singleLine = true)
+                }
+            },
+            confirmButton = { TextButton(enabled = typed.trim() == "למחוק", onClick = { confirmAll = false; onDeleteAll() }) { Text("למחוק", color = MaterialTheme.colorScheme.error) } },
+            dismissButton = { TextButton(onClick = { confirmAll = false }) { Text("ביטול") } },
+        )
+    }
+}
+
+@Composable
 private fun ColumnScope.CallSection(settings: AppSettings, onUpdate: ((AppSettings) -> AppSettings) -> Unit) {
     val context = LocalContext.current
     val perms = arrayOf(
@@ -434,12 +571,13 @@ private fun ColumnScope.DeviceSection(onFixPermission: (Need) -> Unit) {
 }
 
 @Composable
-private fun ColumnScope.AboutSection() {
+private fun ColumnScope.AboutSection(onReplayGuide: () -> Unit) {
     val context = LocalContext.current
     Text(
         "מזכירות · גרסה ${versionName(context)}\nכל המשימות נשמרות רק בטלפון הזה.",
         style = MaterialTheme.typography.bodyLarge,
     )
+    TextButton(onClick = { onReplayGuide() }, modifier = Modifier.heightIn(min = 48.dp)) { Text("להציג שוב את המדריך") }
     SectionHeader("בקרוב")
     Hint("טקסי בוקר וערב, מגירה, זמני היום ושבת, פרויקטים, הוספה בדיבור, ושיתוף עם אנשים קרובים.")
 }
