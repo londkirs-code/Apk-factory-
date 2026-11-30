@@ -29,6 +29,7 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ListAlt
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.CenterFocusStrong
 import androidx.compose.material.icons.outlined.DeleteSweep
@@ -104,6 +105,7 @@ import com.londkirs.mazkirut.util.Intensity
 private enum class Section(val title: String, val subtitle: String, val icon: ImageVector) {
     ACCOUNT("חשבון וסנכרון", "כניסה עם Google, אותן משימות בכל מכשיר, התראות מאחרים", Icons.Outlined.AccountCircle),
     TOOLS("כלים נוספים", "מה מופיע באפליקציה: הרגלים, פרויקטים, טקסים ועוד", Icons.Outlined.Extension),
+    HOME("מסך הבית", "אילו משבצות יופיעו בבית", Icons.Outlined.Home),
     LOOK("מראה ותאריך עברי", "בהיר או כהה, תאריך עברי, עיר", Icons.Outlined.Palette),
     INTENSITY("עוצמת המזכיר", "כמה המזכיר מתערב ביום שלך", Icons.Outlined.Tune),
     REMINDERS("תזכורות", "\"ביצעת כבר?\", צלצול חוזר, סוף היום", Icons.Outlined.Notifications),
@@ -162,6 +164,19 @@ fun SettingsScreen(
             }
             when (section) {
                 Section.LOOK -> LookSection(settings, onUpdate)
+                Section.HOME -> {
+                    Hint("המשבצות הקטנות בבית, שלוש בשורה. כל אחת מראה מה מחכה שם, ולחיצה פותחת אותה.")
+                    com.londkirs.mazkirut.data.model.HomeTile.entries.forEach { t ->
+                        SwitchRow(t.label, t.name in settings.homeTiles) { on ->
+                            onUpdate { it.copy(homeTiles = if (on) it.homeTiles + t.name else it.homeTiles - t.name) }
+                        }
+                    }
+                    Hint("הרגלים, סדר יום, פרויקטים והתקדמות מופיעים רק כשהכלי שלהם דלוק (הגדרות ← כלים נוספים).")
+                    TextButton(
+                        onClick = { onUpdate { it.copy(homeTiles = com.londkirs.mazkirut.data.model.HomeTile.defaults) } },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) { Text("לחזור לברירת המחדל") }
+                }
                 Section.TOOLS -> {
                     Hint("המזכירות מתחילה פשוט: היום, משימות, מגירה. מה שכבוי לא מופיע ולא מזכיר.")
                     com.londkirs.mazkirut.data.model.Tool.entries.forEach { t ->

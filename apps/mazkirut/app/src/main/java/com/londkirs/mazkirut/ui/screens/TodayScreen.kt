@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
@@ -51,6 +52,7 @@ import com.londkirs.mazkirut.data.model.DayBlock
 import com.londkirs.mazkirut.data.model.Habit
 import com.londkirs.mazkirut.data.model.HabitLog
 import com.londkirs.mazkirut.data.model.Priority
+import com.londkirs.mazkirut.data.model.HomeTile
 import com.londkirs.mazkirut.data.model.Task
 import com.londkirs.mazkirut.data.model.TaskList
 import com.londkirs.mazkirut.ui.components.ChecklistRow
@@ -126,15 +128,45 @@ class HomeExtras(
     val hub: List<HubTile> = emptyList(),
 )
 
-/** One tile of the home hub. [badge] = something waiting (shown in the accent colour). */
+/** One tile of the home hub. [badge] = something waiting (shown in the accent colour). [progress] = a thin bar. */
 class HubTile(
+    val key: HomeTile,
     val icon: androidx.compose.ui.graphics.vector.ImageVector,
     val title: String,
     val value: String,
-    val detail: String,
     val onClick: () -> Unit,
     val badge: Boolean = false,
+    val progress: Float? = null,
 )
+
+/** A small home tile: icon and name on one line, what waits there on the next. */
+@Composable
+private fun CompactTile(t: HubTile, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Card(
+        onClick = t.onClick,
+        modifier = modifier.heightIn(min = 64.dp).semantics { contentDescription = "${t.title}: ${t.value}" },
+        colors = CardDefaults.cardColors(containerColor = if (t.badge) colors.secondaryContainer else colors.surfaceContainerLowest),
+        border = BorderStroke(1.dp, if (t.badge) colors.secondary else colors.outlineVariant),
+    ) {
+        Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(t.icon, contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.size(4.dp))
+                Text(t.title, style = MaterialTheme.typography.labelMedium, color = colors.primary, maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            }
+            Text(t.value, style = MaterialTheme.typography.bodyMedium, maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            t.progress?.let {
+                androidx.compose.material3.LinearProgressIndicator(
+                    progress = { it }, modifier = Modifier.fillMaxWidth().height(3.dp),
+                    color = colors.primary, trackColor = colors.surfaceVariant,
+                )
+            }
+        }
+    }
+}
 
 enum class FollowUpAnswer { DONE, NOT_YET, IRRELEVANT }
 
@@ -190,41 +222,28 @@ fun TodayScreen(
             val minute = now.hour * 60 + now.minute
             val todayBlocks = DayPlan.blocksOn(extras.blocks, RepeatRule.bit(today.dayOfWeek))
             val currentBlock = todayBlocks.firstOrNull { minute in it.startMinute until it.endMinute }
-            val nextBlock = todayBlocks.firstOrNull { it.startMinute > minute }
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ProgressTile(doneToday.size, totalToday, Modifier.weight(1f))
-                    if (extras.settings.has(com.londkirs.mazkirut.data.model.Tool.HABITS)) Tile(
-                        icon = Icons.Outlined.Spa, title = "הרגלים",
-                        value = if (todaysHabits.isEmpty()) "להתחיל" else "$habitsDone מתוך ${todaysHabits.size}",
-                        detail = if (todaysHabits.isEmpty()) "צעד קטן כל יום" else if (habitsDone == todaysHabits.size) "הכל בוצע" else "להיום",
-                        onClick = extras.onOpenHabits, modifier = Modifier.weight(1f),
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (extras.settings.has(com.londkirs.mazkirut.data.model.Tool.SCHEDULE)) Tile(
-                        icon = Icons.Outlined.Schedule, title = "סדר יום",
-                        value = when {
-                            todayBlocks.isEmpty() -> "לתכנן"
-                            currentBlock != null -> "${BlockKind.from(currentBlock.kind).emoji} ${currentBlock.title}"
-                            else -> "זמן פנוי"
-                        },
-                        detail = when {
-                            todayBlocks.isEmpty() -> "שאלות קצרות, ואז הצעה"
-                            nextBlock != null -> "הבא: ${nextBlock.title} ב־${Format.time(nextBlock.startMinute)}"
-                            else -> "היום נגמר"
-                        },
-                        onClick = extras.onOpenSchedule, modifier = Modifier.weight(1f),
-                    )
-                    Tile(icon = Icons.Outlined.Add, title = "משימה חדשה", value = "כתבו ולחצו אנטר", detail = "בשורה שלמטה", onClick = extras.onAdd, modifier = Modifier.weight(1f))
-                }
-                // Everything else in the app, each with what waits there: the home is the centre of it all.
-                extras.hub.chunked(2).forEach { pair ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        pair.forEach { t ->
-                            Tile(icon = t.icon, title = t.title, value = t.value, detail = t.detail, onClick = t.onClick, modifier = Modifier.weight(1f), accent = t.badge)
-                        }
-                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+            val s = extras.settings
+            val own = buildList {
+                add(HubTile(HomeTile.PROGRESS, Icons.Outlined.TaskAlt, "היום",
+                    when { totalToday == 0 -> "יום פנוי"; doneToday.size == totalToday -> "הכל בוצע ✓"; else -> "${doneToday.size} מתוך $totalToday" },
+                    onClick = {}, badge = false, progress = if (totalToday == 0) null else doneToday.size.toFloat() / totalToday))
+                if (s.has(com.londkirs.mazkirut.data.model.Tool.HABITS)) add(HubTile(HomeTile.HABITS, Icons.Outlined.Spa, "הרגלים",
+                    if (todaysHabits.isEmpty()) "להתחיל" else "$habitsDone מתוך ${todaysHabits.size}", extras.onOpenHabits))
+                if (s.has(com.londkirs.mazkirut.data.model.Tool.SCHEDULE)) add(HubTile(HomeTile.SCHEDULE, Icons.Outlined.Schedule, "סדר יום",
+                    when {
+                        todayBlocks.isEmpty() -> "לתכנן"
+                        currentBlock != null -> "${BlockKind.from(currentBlock.kind).emoji} ${currentBlock.title}"
+                        else -> "זמן פנוי"
+                    }, extras.onOpenSchedule))
+                add(HubTile(HomeTile.ADD, Icons.Outlined.Add, "משימה חדשה", "לכתוב למטה", extras.onAdd))
+            }
+            val shown = (own + extras.hub).filter { it.key.name in s.homeTiles }
+            // Small tiles, three in a row, so the whole home fits on one screen.
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                shown.chunked(3).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        row.forEach { t -> CompactTile(t, Modifier.weight(1f)) }
+                        repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }

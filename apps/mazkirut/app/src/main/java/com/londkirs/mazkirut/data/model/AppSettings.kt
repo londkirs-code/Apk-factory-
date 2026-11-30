@@ -12,6 +12,27 @@ enum class Look(val label: String, val description: String) {
     SEA("ים", "קריר: תכלת, טורקיז וירוק"),
 }
 
+/** The small tiles on the home screen ("בית"), in the order they appear. [onByDefault] = shown on a new install. */
+enum class HomeTile(val label: String, val onByDefault: Boolean = true) {
+    PROGRESS("התקדמות היום"),
+    HABITS("הרגלים"),
+    SCHEDULE("סדר יום"),
+    ADD("משימה חדשה", onByDefault = false),
+    SHOPPING("קניות"),
+    TASKS("כל המשימות"),
+    DRAWER("מגירה"),
+    TOGETHER("ביחד"),
+    UNPACK("לפרוק / לבדיקה"),
+    PROJECTS("פרויקטים"),
+    WEEK("התקדמות שבועית", onByDefault = false),
+    COACH("המאמן", onByDefault = false),
+    SEARCH("חיפוש", onByDefault = false);
+
+    companion object {
+        val defaults: Set<String> get() = entries.filter { it.onByDefault }.map { it.name }.toSet()
+    }
+}
+
 enum class UiScale(val factor: Float, val label: String) { NORMAL(1f, "רגיל"), SMALL(0.9f, "מוקטן"), SMALLER(0.8f, "מוקטן מאוד") }
 
 /** Extra tools that can be turned on or off ("כלים נוספים"). */
@@ -124,6 +145,8 @@ data class AppSettings(
     val focusShownFor: Long = -1L,
     /** "המקבל שולט": the loudest a task or nudge from someone else may be here. */
     val incomingMax: AlertType = AlertType.FULL_SCREEN,
+    /** Which HomeTile names show on the home screen. */
+    val homeTiles: Set<String> = HomeTile.defaults,
 ) {
     fun has(tool: Tool) = tool.name in tools
     fun inFrame(now: Long = System.currentTimeMillis()) = frameEnd > now && frameStart <= now

@@ -87,6 +87,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.londkirs.mazkirut.data.model.AlertType
+import com.londkirs.mazkirut.data.model.HomeTile
 import com.londkirs.mazkirut.data.model.ListKind
 import com.londkirs.mazkirut.data.model.Series
 import com.londkirs.mazkirut.data.model.Task
@@ -939,19 +940,17 @@ private fun homeHub(
         .map { l -> l to tasks.filter { it.listId == l.id && !it.done } }
         .maxByOrNull { it.second.size }
     out += if (shopping != null) com.londkirs.mazkirut.ui.screens.HubTile(
-        i.ShoppingCart, shopping.first.name,
+        HomeTile.SHOPPING, i.ShoppingCart, shopping.first.name,
         if (shopping.second.isEmpty()) "הכל נקנה" else "${shopping.second.size} לקנות",
-        shopping.second.take(3).joinToString(", ") { it.title }.ifEmpty { "להוסיף פריט" },
         { open.list(shopping.first.id) },
-    ) else com.londkirs.mazkirut.ui.screens.HubTile(i.ShoppingCart, "קניות", "רשימה חדשה", "לפי מחלקות בסופר", open.newShopping)
+    ) else com.londkirs.mazkirut.ui.screens.HubTile(HomeTile.SHOPPING, i.ShoppingCart, "קניות", "רשימה חדשה", open.newShopping)
 
     // All tasks.
     val openTasks = tasks.filter { !it.done && it.quantity.isEmpty() && it.projectId == null }
     val late = openTasks.count { it.dueDate != null && it.dueDate < today }
     val undated = openTasks.count { it.dueDate == null }
     out += com.londkirs.mazkirut.ui.screens.HubTile(
-        i.Checklist, "כל המשימות", "${openTasks.size} פתוחות",
-        when { late > 0 -> "$late באיחור"; undated > 0 -> "$undated בלי תאריך"; else -> "הכל מתוזמן" },
+        HomeTile.TASKS, i.Checklist, "משימות", if (late > 0) "${openTasks.size} · $late באיחור" else "${openTasks.size} פתוחות",
         open.tasks, badge = late > 0,
     )
 
@@ -963,17 +962,14 @@ private fun homeHub(
     val orders = waiting.count { it.section == "ORDER" }
     fun money(x: Double) = if (x % 1.0 == 0.0) "${x.toLong()} ₪" else "%.2f ₪".format(x)
     out += com.londkirs.mazkirut.ui.screens.HubTile(
-        i.Inbox, "מגירה",
+        HomeTile.DRAWER, i.Inbox, "מגירה",
         when {
-            owedToMe > 0 || iOwe > 0 -> listOfNotNull(if (owedToMe > 0) "חייבים לי ${money(owedToMe)}" else null, if (iOwe > 0) "אני חייב ${money(iOwe)}" else null).joinToString(" · ")
-            toSay > 0 -> "$toSay דברים להגיד"
-            orders > 0 -> "$orders הזמנות בדרך"
-            else -> "אנשים, חובות, רעיונות"
+            owedToMe > 0 -> "חייבים לי ${money(owedToMe)}"
+            iOwe > 0 -> "אני חייב ${money(iOwe)}"
+            toSay > 0 -> "$toSay להגיד"
+            orders > 0 -> "$orders הזמנות"
+            else -> "הכל רגוע"
         },
-        listOfNotNull(
-            if (toSay > 0 && (owedToMe > 0 || iOwe > 0)) "$toSay להגיד" else null,
-            if (orders > 0 && (owedToMe > 0 || iOwe > 0 || toSay > 0)) "$orders הזמנות" else null,
-        ).joinToString(" · ").ifEmpty { "מה שלא משימה" },
         {
             open.drawer(
                 when {
@@ -990,23 +986,21 @@ private fun homeHub(
     val sharedLists = lists.count { it.shared }
     val fromOthers = tasks.count { !it.done && it.fromUid != null }
     out += com.londkirs.mazkirut.ui.screens.HubTile(
-        i.Groups, "ביחד",
+        HomeTile.TOGETHER, i.Groups, "ביחד",
         when {
             !signedIn -> "להתחבר"
-            asking > 0 -> "$asking בקשות חיבור"
-            fromOthers > 0 -> "$fromOthers משימות שקיבלת"
-            sharedLists > 0 -> "$sharedLists רשימות משותפות"
-            else -> "להזמין מישהו"
+            asking > 0 -> "$asking בקשות"
+            fromOthers > 0 -> "$fromOthers קיבלת"
+            sharedLists > 0 -> "$sharedLists משותפות"
+            else -> "להזמין"
         },
-        if (!signedIn) "רשימות משותפות ומשימות לאחרים" else "${people.count { it.status == com.londkirs.mazkirut.data.model.PersonStatus.ACCEPTED.name }} מחוברים",
         open.together, badge = asking > 0 || fromOthers > 0,
     )
 
     // "לפרוק" and what waits for review.
     out += com.londkirs.mazkirut.ui.screens.HubTile(
-        i.Psychology, if (drafts > 0) "לבדיקה" else "לפרוק",
-        if (drafts > 0) "$drafts מחכים לך" else "כל מה שבראש",
-        if (drafts > 0) "לשמור, לתקן או לוותר" else "לכתוב או לדבר, והמזכירות מסדרת",
+        HomeTile.UNPACK, i.Psychology, if (drafts > 0) "לבדיקה" else "לפרוק",
+        if (drafts > 0) "$drafts מחכים" else "מה שבראש",
         open.unpack, badge = drafts > 0,
     )
 
@@ -1014,14 +1008,14 @@ private fun homeHub(
         val active = projects.filter { it.status == "ACTIVE" }
         val next = active.firstNotNullOfOrNull { p -> tasks.filter { it.projectId == p.id && !it.done }.minByOrNull { it.stepOrder ?: 0 } }
         out += com.londkirs.mazkirut.ui.screens.HubTile(
-            i.AccountTree, "פרויקטים", if (active.isEmpty()) "מטרה גדולה?" else "${active.size} פעילים",
-            next?.let { "הבא: ${it.title}" } ?: "צעד אחד בכל פעם", { open.goals(GoalsRoom.PROJECTS) },
+            HomeTile.PROJECTS, i.AccountTree, "פרויקטים", next?.title ?: if (active.isEmpty()) "מטרה גדולה?" else "${active.size} פעילים",
+            { open.goals(GoalsRoom.PROJECTS) },
         )
     }
     if (tools.has(com.londkirs.mazkirut.data.model.Tool.PROGRESS)) {
-        out += com.londkirs.mazkirut.ui.screens.HubTile(i.Insights, "התקדמות", "השבוע שלך", "מה הצלחת, ומתי הכי קל לך", { open.goals(GoalsRoom.PROGRESS) })
+        out += com.londkirs.mazkirut.ui.screens.HubTile(HomeTile.WEEK, i.Insights, "השבוע", "התקדמות", { open.goals(GoalsRoom.PROGRESS) })
     }
-    out += com.londkirs.mazkirut.ui.screens.HubTile(i.Forum, "המאמן", "לדבר רגע", "הרגלים, צעדים קטנים, מה הבא", { open.goals(GoalsRoom.COACH) })
-    out += com.londkirs.mazkirut.ui.screens.HubTile(i.Search, "חיפוש", "בכל האפליקציה", "משימות, רשימות, מגירה", open.search)
+    out += com.londkirs.mazkirut.ui.screens.HubTile(HomeTile.COACH, i.Forum, "המאמן", "לדבר רגע", { open.goals(GoalsRoom.COACH) })
+    out += com.londkirs.mazkirut.ui.screens.HubTile(HomeTile.SEARCH, i.Search, "חיפוש", "בכל האפליקציה", open.search)
     return out
 }
