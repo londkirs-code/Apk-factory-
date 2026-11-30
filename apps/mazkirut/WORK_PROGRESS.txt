@@ -240,6 +240,7 @@
 [V] Need.OVERLAY (SYSTEM_ALERT_WINDOW, Settings.canDrawOverlays): נדרש יחד עם FULL_SCREEN לתזכורות רועשות.
     Context.openOverApps (alarm/Permissions.kt) פותח את AlarmActivity, HabitCardActivity ו-FocusCardActivity (חדש)
     גם כשהטלפון בשימוש, בנוסף להתראה.
+[V] נבדק ב-0.17.0: בנייה (46331879168), אמולטור (46332487874) בלי קריסות. לא נבדק בטלפון: ההרשאה, הכרטיסים מעל אפליקציות, משבצות הבית.
 
 --------------------------------------------------------------------------------
 להבא (לשיחה הבאה)
