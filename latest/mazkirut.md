@@ -1,5 +1,5 @@
 # Latest UI test: mazkirut
 
-Run: [46332487874-1](../runs/46332487874-1/summary.md)
+Run: [46381538551-1](../runs/46381538551-1/summary.md)
 
-- [explore](../runs/46332487874-1/mazkirut/explore/report.md)
+- [explore](../runs/46381538551-1/mazkirut/explore/report.md)
