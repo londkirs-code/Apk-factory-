@@ -122,6 +122,18 @@ class HomeExtras(
     val onEndFrame: () -> Unit = {},
     val onRemindBefore: (Task, Long) -> Unit = { _, _ -> },
     val allTasks: List<Task> = emptyList(),
+    /** "מרכז": a tile for every other part of the app, with what is waiting there. */
+    val hub: List<HubTile> = emptyList(),
+)
+
+/** One tile of the home hub. [badge] = something waiting (shown in the accent colour). */
+class HubTile(
+    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+    val title: String,
+    val value: String,
+    val detail: String,
+    val onClick: () -> Unit,
+    val badge: Boolean = false,
 )
 
 enum class FollowUpAnswer { DONE, NOT_YET, IRRELEVANT }
@@ -205,6 +217,15 @@ fun TodayScreen(
                         onClick = extras.onOpenSchedule, modifier = Modifier.weight(1f),
                     )
                     Tile(icon = Icons.Outlined.Add, title = "משימה חדשה", value = "כתבו ולחצו אנטר", detail = "בשורה שלמטה", onClick = extras.onAdd, modifier = Modifier.weight(1f))
+                }
+                // Everything else in the app, each with what waits there: the home is the centre of it all.
+                extras.hub.chunked(2).forEach { pair ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        pair.forEach { t ->
+                            Tile(icon = t.icon, title = t.title, value = t.value, detail = t.detail, onClick = t.onClick, modifier = Modifier.weight(1f), accent = t.badge)
+                        }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                    }
                 }
             }
         }
@@ -378,13 +399,13 @@ private fun ProgressTile(done: Int, total: Int, modifier: Modifier) {
 }
 
 @Composable
-private fun Tile(icon: ImageVector, title: String, value: String, detail: String, onClick: () -> Unit, modifier: Modifier) {
+private fun Tile(icon: ImageVector, title: String, value: String, detail: String, onClick: () -> Unit, modifier: Modifier, accent: Boolean = false) {
     val colors = MaterialTheme.colorScheme
     Card(
         onClick = onClick,
         modifier = modifier.heightIn(min = 120.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLowest),
-        border = BorderStroke(1.dp, colors.outlineVariant),
+        colors = CardDefaults.cardColors(containerColor = if (accent) colors.secondaryContainer else colors.surfaceContainerLowest),
+        border = BorderStroke(1.dp, if (accent) colors.secondary else colors.outlineVariant),
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

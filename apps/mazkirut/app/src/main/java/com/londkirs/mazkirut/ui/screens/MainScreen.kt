@@ -22,6 +22,12 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Forum
+import androidx.compose.material.icons.outlined.Insights
+import androidx.compose.material.icons.outlined.AccountTree
+import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Groups
@@ -97,7 +103,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 
 private enum class Tab(val label: String, val icon: ImageVector) {
-    TODAY("היום", Icons.Outlined.WbSunny),
+    TODAY("בית", Icons.Outlined.Home),
     TASKS("משימות", Icons.Outlined.TaskAlt),
     DRAWER("מגירה", Icons.Outlined.Inbox),
     GOALS("יעדים", Icons.Outlined.TrackChanges),
@@ -490,6 +496,20 @@ fun MainScreen(vm: MainViewModel) {
                         onEndFrame = { vm.endFrame() },
                         onRemindBefore = { t, start -> vm.remindBefore(t, start) },
                         allTasks = tasks,
+                        hub = homeHub(
+                            tasks = tasks, lists = lists, drawer = drawerItems, drafts = pendingDrafts.size,
+                            projects = projects, people = allPeople, signedIn = user != null, tools = settings,
+                            open = HubNav(
+                                list = { id -> tabIndex = Tab.TASKS.ordinal; openList = id },
+                                tasks = { tabIndex = Tab.TASKS.ordinal; openList = null },
+                                newShopping = { tabIndex = Tab.TASKS.ordinal; newListDialog = true },
+                                drawer = { section -> tabIndex = Tab.DRAWER.ordinal; drawerSection = section },
+                                together = { tabIndex = Tab.TOGETHER.ordinal },
+                                unpack = { tabBeforeSettings = tabIndex; tabIndex = Tab.UNPACK.ordinal },
+                                goals = { room -> tabIndex = Tab.GOALS.ordinal; goalsRoom = room },
+                                search = { searching = true },
+                            ),
+                        ),
                         onFollowUp = { t, answer ->
                             when (answer) {
                                 FollowUpAnswer.DONE -> callbacks.onToggleDone(t, true)
@@ -882,3 +902,126 @@ private fun doneWord(task: Task, all: List<Task>): String {
 }
 
 private enum class PersonAction { TRANSFER, SHARE, NUDGE }
+
+/** Where each home tile leads. */
+private class HubNav(
+    val list: (Long) -> Unit,
+    val tasks: () -> Unit,
+    val newShopping: () -> Unit,
+    val drawer: (com.londkirs.mazkirut.data.model.DrawerSection) -> Unit,
+    val together: () -> Unit,
+    val unpack: () -> Unit,
+    val goals: (GoalsRoom) -> Unit,
+    val search: () -> Unit,
+)
+
+/**
+ * "מרכז": a tile for every part of the app, each with what is waiting there, so the home screen
+ * leads everywhere (as in "המזכיר"). Tools that are turned off do not get a tile.
+ */
+private fun homeHub(
+    tasks: List<Task>,
+    lists: List<TaskList>,
+    drawer: List<com.londkirs.mazkirut.data.model.DrawerItem>,
+    drafts: Int,
+    projects: List<com.londkirs.mazkirut.data.model.Project>,
+    people: List<com.londkirs.mazkirut.data.model.Person>,
+    signedIn: Boolean,
+    tools: com.londkirs.mazkirut.data.model.AppSettings,
+    open: HubNav,
+): List<com.londkirs.mazkirut.ui.screens.HubTile> {
+    val out = mutableListOf<com.londkirs.mazkirut.ui.screens.HubTile>()
+    val today = java.time.LocalDate.now().toEpochDay()
+    val i = Icons.Outlined
+
+    // Shopping: the fullest shopping list.
+    val shopping = lists.filter { it.listKind == ListKind.SHOPPING }
+        .map { l -> l to tasks.filter { it.listId == l.id && !it.done } }
+        .maxByOrNull { it.second.size }
+    out += if (shopping != null) com.londkirs.mazkirut.ui.screens.HubTile(
+        i.ShoppingCart, shopping.first.name,
+        if (shopping.second.isEmpty()) "הכל נקנה" else "${shopping.second.size} לקנות",
+        shopping.second.take(3).joinToString(", ") { it.title }.ifEmpty { "להוסיף פריט" },
+        { open.list(shopping.first.id) },
+    ) else com.londkirs.mazkirut.ui.screens.HubTile(i.ShoppingCart, "קניות", "רשימה חדשה", "לפי מחלקות בסופר", open.newShopping)
+
+    // All tasks.
+    val openTasks = tasks.filter { !it.done && it.quantity.isEmpty() && it.projectId == null }
+    val late = openTasks.count { it.dueDate != null && it.dueDate < today }
+    val undated = openTasks.count { it.dueDate == null }
+    out += com.londkirs.mazkirut.ui.screens.HubTile(
+        i.Checklist, "כל המשימות", "${openTasks.size} פתוחות",
+        when { late > 0 -> "$late באיחור"; undated > 0 -> "$undated בלי תאריך"; else -> "הכל מתוזמן" },
+        open.tasks, badge = late > 0,
+    )
+
+    // Drawer: debts first, then what to tell people, then orders.
+    val waiting = drawer.filter { !it.done }
+    val owedToMe = waiting.filter { it.section == "DEBT" }.sumOf { (it.amount ?: 0.0).coerceAtLeast(0.0) }
+    val iOwe = waiting.filter { it.section == "DEBT" }.sumOf { -(it.amount ?: 0.0).coerceAtMost(0.0) }
+    val toSay = waiting.count { it.section == "PEOPLE" }
+    val orders = waiting.count { it.section == "ORDER" }
+    fun money(x: Double) = if (x % 1.0 == 0.0) "${x.toLong()} ₪" else "%.2f ₪".format(x)
+    out += com.londkirs.mazkirut.ui.screens.HubTile(
+        i.Inbox, "מגירה",
+        when {
+            owedToMe > 0 || iOwe > 0 -> listOfNotNull(if (owedToMe > 0) "חייבים לי ${money(owedToMe)}" else null, if (iOwe > 0) "אני חייב ${money(iOwe)}" else null).joinToString(" · ")
+            toSay > 0 -> "$toSay דברים להגיד"
+            orders > 0 -> "$orders הזמנות בדרך"
+            else -> "אנשים, חובות, רעיונות"
+        },
+        listOfNotNull(
+            if (toSay > 0 && (owedToMe > 0 || iOwe > 0)) "$toSay להגיד" else null,
+            if (orders > 0 && (owedToMe > 0 || iOwe > 0 || toSay > 0)) "$orders הזמנות" else null,
+        ).joinToString(" · ").ifEmpty { "מה שלא משימה" },
+        {
+            open.drawer(
+                when {
+                    owedToMe > 0 || iOwe > 0 -> com.londkirs.mazkirut.data.model.DrawerSection.DEBT
+                    orders > 0 && toSay == 0 -> com.londkirs.mazkirut.data.model.DrawerSection.ORDER
+                    else -> com.londkirs.mazkirut.data.model.DrawerSection.PEOPLE
+                }
+            )
+        },
+    )
+
+    // Together.
+    val asking = people.count { it.status == com.londkirs.mazkirut.data.model.PersonStatus.ASKED_ME.name }
+    val sharedLists = lists.count { it.shared }
+    val fromOthers = tasks.count { !it.done && it.fromUid != null }
+    out += com.londkirs.mazkirut.ui.screens.HubTile(
+        i.Groups, "ביחד",
+        when {
+            !signedIn -> "להתחבר"
+            asking > 0 -> "$asking בקשות חיבור"
+            fromOthers > 0 -> "$fromOthers משימות שקיבלת"
+            sharedLists > 0 -> "$sharedLists רשימות משותפות"
+            else -> "להזמין מישהו"
+        },
+        if (!signedIn) "רשימות משותפות ומשימות לאחרים" else "${people.count { it.status == com.londkirs.mazkirut.data.model.PersonStatus.ACCEPTED.name }} מחוברים",
+        open.together, badge = asking > 0 || fromOthers > 0,
+    )
+
+    // "לפרוק" and what waits for review.
+    out += com.londkirs.mazkirut.ui.screens.HubTile(
+        i.Psychology, if (drafts > 0) "לבדיקה" else "לפרוק",
+        if (drafts > 0) "$drafts מחכים לך" else "כל מה שבראש",
+        if (drafts > 0) "לשמור, לתקן או לוותר" else "לכתוב או לדבר, והמזכירות מסדרת",
+        open.unpack, badge = drafts > 0,
+    )
+
+    if (tools.has(com.londkirs.mazkirut.data.model.Tool.PROJECTS)) {
+        val active = projects.filter { it.status == "ACTIVE" }
+        val next = active.firstNotNullOfOrNull { p -> tasks.filter { it.projectId == p.id && !it.done }.minByOrNull { it.stepOrder ?: 0 } }
+        out += com.londkirs.mazkirut.ui.screens.HubTile(
+            i.AccountTree, "פרויקטים", if (active.isEmpty()) "מטרה גדולה?" else "${active.size} פעילים",
+            next?.let { "הבא: ${it.title}" } ?: "צעד אחד בכל פעם", { open.goals(GoalsRoom.PROJECTS) },
+        )
+    }
+    if (tools.has(com.londkirs.mazkirut.data.model.Tool.PROGRESS)) {
+        out += com.londkirs.mazkirut.ui.screens.HubTile(i.Insights, "התקדמות", "השבוע שלך", "מה הצלחת, ומתי הכי קל לך", { open.goals(GoalsRoom.PROGRESS) })
+    }
+    out += com.londkirs.mazkirut.ui.screens.HubTile(i.Forum, "המאמן", "לדבר רגע", "הרגלים, צעדים קטנים, מה הבא", { open.goals(GoalsRoom.COACH) })
+    out += com.londkirs.mazkirut.ui.screens.HubTile(i.Search, "חיפוש", "בכל האפליקציה", "משימות, רשימות, מגירה", open.search)
+    return out
+}
