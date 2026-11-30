@@ -240,6 +240,8 @@
 [V] Need.OVERLAY (SYSTEM_ALERT_WINDOW, Settings.canDrawOverlays): נדרש יחד עם FULL_SCREEN לתזכורות רועשות.
     Context.openOverApps (alarm/Permissions.kt) פותח את AlarmActivity, HabitCardActivity ו-FocusCardActivity (חדש)
     גם כשהטלפון בשימוש, בנוסף להתראה.
+[V] 0.17.1: משבצות קומפקטיות (CompactTile, שלוש בשורה), HomeTile + AppSettings.homeTiles והגדרות ← מסך הבית.
+    בנייה 46380646733, אמולטור 46381538551.
 [V] נבדק ב-0.17.0: בנייה (46331879168), אמולטור (46332487874) בלי קריסות. לא נבדק בטלפון: ההרשאה, הכרטיסים מעל אפליקציות, משבצות הבית.
 
 --------------------------------------------------------------------------------
