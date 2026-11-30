@@ -3,6 +3,7 @@ package com.londkirs.mazkirut.ui.components
 import com.londkirs.mazkirut.data.model.AlertType
 import com.londkirs.mazkirut.data.model.Priority
 import com.londkirs.mazkirut.data.model.Task
+import androidx.compose.runtime.remember
 import com.londkirs.mazkirut.util.Format
 import com.londkirs.mazkirut.util.TaskEmoji
 import com.londkirs.mazkirut.util.TaskTime
@@ -111,8 +112,10 @@ fun TaskCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 val due = Format.dueLabel(task, now.toLocalDate())
+                // "ביחד": who sent it, who added it to a shared list, who finished it (not when it is me).
+                val people = remember(task.fromName, task.addedBy, task.addedByName, task.doneBy, task.doneByName, task.done) { peopleLabel(task) }
                 val hasMeta = due.isNotEmpty() || listName != null || task.priority != Priority.REGULAR || task.remindAt != null ||
-                    task.seriesId != null || task.snoozeCount >= 2 || task.dismissed
+                    task.seriesId != null || task.snoozeCount >= 2 || task.dismissed || people != null
                 if (hasMeta) {
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -140,6 +143,7 @@ fun TaskCard(
                             }
                         }
                         if (listName != null) MetaText(listName, colors.onSurfaceVariant)
+                        if (people != null) MetaText(people, colors.primary)
                     }
                 }
                 if (!task.done) TaskActionChip(task, onSaveTarget)
@@ -160,5 +164,17 @@ private fun MetaText(text: String, color: Color) {
 private fun MetaIcon(icon: ImageVector, description: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, contentDescription = description, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+    }
+}
+
+/** "מאת נועה", "נוסף ע״י נועה", "✓ נועה". Null when it is all mine. */
+private fun peopleLabel(task: Task): String? {
+    val me = runCatching { com.londkirs.mazkirut.data.sync.Account.current()?.uid }.getOrNull()
+    val short = com.londkirs.mazkirut.util.Members::shortName
+    return when {
+        task.done && task.doneBy != null && task.doneBy != me && task.doneByName.isNotBlank() -> "✓ " + short(task.doneByName)
+        task.fromName.isNotBlank() -> "מאת " + short(task.fromName)
+        task.addedBy != null && task.addedBy != me && task.addedByName.isNotBlank() -> "נוסף ע״י " + short(task.addedByName)
+        else -> null
     }
 }

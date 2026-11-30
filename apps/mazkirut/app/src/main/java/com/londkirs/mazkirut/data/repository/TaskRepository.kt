@@ -22,6 +22,9 @@ import java.time.ZoneId
 
 class TaskRepository(private val dao: TaskDao, private val scheduler: ReminderScheduler) {
 
+    /** Called when a task is marked done here (the sender of a task that came from someone gets told). */
+    var onDone: (suspend (Task) -> Unit)? = null
+
     val tasks: Flow<List<Task>> = dao.observeTasks()
     val lists: Flow<List<TaskList>> = dao.observeLists()
     val shoppingHistory: Flow<List<ShoppingHistory>> = dao.observeHistory()
@@ -71,10 +74,15 @@ class TaskRepository(private val dao: TaskDao, private val scheduler: ReminderSc
 
     suspend fun setDone(id: Long, done: Boolean) {
         val task = dao.getTask(id) ?: return
-        val updated = task.copy(done = done, dismissed = false, doneAt = if (done) System.currentTimeMillis() else null)
+        val updated = task.copy(
+            done = done, dismissed = false, doneAt = if (done) System.currentTimeMillis() else null,
+            // Done here, by me (a shared list shows who finished it).
+            doneBy = null, doneByName = "",
+        )
         update(updated.copy(remindAt = TaskTime.computeRemindAt(updated)), allowRecentPast = false)
         if (done) {
             log(id, EventType.DONE)
+            onDone?.invoke(updated)
             task.seriesId?.let { advanceSeries(it, afterTask = task) }
         } else if (task.done) {
             log(id, EventType.REOPENED)
@@ -143,7 +151,14 @@ class TaskRepository(private val dao: TaskDao, private val scheduler: ReminderSc
     suspend fun addList(name: String, kind: ListKind): Long =
         dao.insertList(TaskList(name = name.trim(), kind = kind.name))
     suspend fun renameList(list: TaskList, name: String) = dao.updateList(list.copy(name = name.trim()))
-    suspend fun deleteList(listId: Long) = dao.deleteListKeepingTasks(listId)
+    suspend fun deleteList(listId: Long) {
+        val list = dao.getList(listId) ?: return
+        if (list.shared) {
+            // Leaving a shared list: its tasks are everyone's, so they leave this phone with it.
+            dao.tasksIn(listId).forEach { scheduler.cancel(it.id) }
+            dao.dropSharedList(listId, leaving = true)
+        } else dao.deleteListKeepingTasks(listId)
+    }
 
     /** Removes the items already marked done from one list (null = "המשימות שלי"). */
     suspend fun clearDone(listId: Long?) = dao.deleteDoneIn(listId)

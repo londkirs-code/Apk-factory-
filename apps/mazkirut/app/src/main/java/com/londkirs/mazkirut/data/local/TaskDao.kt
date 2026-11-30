@@ -126,6 +126,35 @@ abstract class TaskDao {
     @Query("SELECT * FROM task_events WHERE taskId = :taskId ORDER BY at, id")
     abstract fun observeEventsFor(taskId: Long): Flow<List<TaskEvent>>
 
+    // ---- Shared lists ----
+
+    @Query("SELECT * FROM tasks WHERE listId = :listId")
+    abstract suspend fun tasksIn(listId: Long): List<Task>
+
+    @Query("DELETE FROM shared_refs WHERE syncId IN (SELECT syncId FROM tasks WHERE listId = :listId)")
+    abstract suspend fun forgetSharedRefsIn(listId: Long)
+
+    @Query("DELETE FROM tasks WHERE listId = :listId")
+    abstract suspend fun deleteTasksIn(listId: Long)
+
+    @Query("DELETE FROM sync_tombstones WHERE syncId IN (:ids)")
+    abstract suspend fun forgetTombstones(ids: List<String>)
+
+    /**
+     * A shared list goes away here with its tasks (they belong to everyone in it, so they are not kept or deleted
+     * for the others). [leaving] = I chose to leave: the list's own tombstone stays, so the sync tells the others.
+     */
+    @Transaction
+    open suspend fun dropSharedList(listId: Long, leaving: Boolean = false) {
+        val list = getList(listId) ?: return
+        val ids = tasksIn(listId).mapNotNull { it.syncId }
+        forgetSharedRefsIn(listId)
+        deleteTasksIn(listId)
+        if (ids.isNotEmpty()) forgetTombstones(ids)
+        deleteListRow(listId)
+        if (!leaving) list.syncId?.let { forgetTombstones(listOf(it)) }
+    }
+
     @Query("DELETE FROM tasks WHERE done = 1")
     abstract suspend fun deleteAllDone(): Int
 }

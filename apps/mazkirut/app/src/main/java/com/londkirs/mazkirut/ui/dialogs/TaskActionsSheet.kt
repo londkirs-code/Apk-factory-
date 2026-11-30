@@ -63,6 +63,12 @@ fun TaskActionsSheet(
     onRecurring: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
+    /** "ביחד": null = not signed in; true = there is someone to send to. */
+    together: Boolean? = null,
+    onTransfer: () -> Unit = {},
+    onShareWith: () -> Unit = {},
+    onNudge: () -> Unit = {},
+    onOpenTogether: () -> Unit = {},
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var confirmDelete by remember { mutableStateOf(false) }
@@ -100,17 +106,22 @@ fun TaskActionsSheet(
 
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             Text(
-                "עם אנשים אחרים · יגיע בקרוב",
+                "עם אנשים אחרים",
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
                     .padding(horizontal = 24.dp, vertical = 8.dp)
                     .semantics { heading() },
             )
-            val soon = "יגיע בהמשך, יחד עם השיתוף בין אנשים"
-            DisabledActionRow(Icons.AutoMirrored.Outlined.Send, "העבר", "המשימה תעבור לאדם אחר. $soon")
-            DisabledActionRow(Icons.Outlined.PersonAdd, "שתף", "אדם נוסף יראה את המשימה ויוכל לסמן בוצע. $soon")
-            DisabledActionRow(Icons.Outlined.NotificationsActive, "הקפץ התראה", "שליחת התראה לאדם על המשימה. $soon")
+            when (together) {
+                true -> {
+                    if (task.fromUid == null) ActionRow(Icons.AutoMirrored.Outlined.Send, "העבר", "המשימה עוברת לאדם אחר והופכת לשלו. תקבל הודעה כשיסיים") { onTransfer(); onDismiss() }
+                    ActionRow(Icons.Outlined.PersonAdd, "שתף", "נשארת שלך, והוא רואה אותה ויכול לסמן בוצע") { onShareWith(); onDismiss() }
+                    ActionRow(Icons.Outlined.NotificationsActive, "הקפץ התראה", "התראה עליה אצלו, עכשיו") { onNudge(); onDismiss() }
+                }
+                false -> ActionRow(Icons.Outlined.PersonAdd, "להתחבר למישהו", "בלשונית ביחד, לפי מייל. אחרי שיאשר אפשר להעביר, לשתף ולהקפיץ") { onOpenTogether(); onDismiss() }
+                null -> DisabledActionRow(Icons.AutoMirrored.Outlined.Send, "העבר · שתף · הקפץ התראה", "צריך להיכנס לחשבון: הגדרות ← חשבון וסנכרון")
+            }
         }
     }
 

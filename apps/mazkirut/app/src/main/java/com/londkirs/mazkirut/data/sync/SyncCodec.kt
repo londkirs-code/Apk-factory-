@@ -18,6 +18,7 @@ import com.londkirs.mazkirut.data.model.Track
 object SyncCodec {
     const val DELETED = "deleted"
     const val UPDATED = "updatedAt"
+    const val MOVED = "movedTo"
 
     /** Links of a task, as syncIds of the rows they point to. */
     data class TaskLinks(val list: String? = null, val series: String? = null, val project: String? = null)
@@ -43,9 +44,40 @@ object SyncCodec {
         "snoozeCount" to t.snoozeCount,
         "emoji" to t.emoji,
         "actionTarget" to t.actionTarget,
+        "fromUid" to t.fromUid,
+        "fromName" to t.fromName,
+        "addedBy" to t.addedBy,
+        "addedByName" to t.addedByName,
+        "doneBy" to if (t.done) t.doneBy else null,
+        "doneByName" to if (t.done) t.doneByName else "",
         UPDATED to t.updatedAt,
         DELETED to false,
     )
+
+    /** A shared list in shared/{syncId}: members as a list (for the rules and the query) and their names. */
+    fun sharedList(l: TaskList, members: Map<String, String>): Map<String, Any?> = mapOf(
+        "name" to l.name,
+        "kind" to l.kind,
+        "createdAt" to l.createdAt,
+        "owner" to l.owner,
+        "members" to members.keys.sorted(),
+        "names" to members,
+        UPDATED to l.updatedAt,
+        DELETED to false,
+    )
+
+    /** Members of a shared list document: uid -> name. */
+    @Suppress("UNCHECKED_CAST")
+    fun membersOf(m: Map<String, Any?>): Map<String, String> {
+        val uids = (m["members"] as? List<*>)?.filterIsInstance<String>().orEmpty()
+        val names = (m["names"] as? Map<String, Any?>).orEmpty()
+        return uids.associateWith { (names[it] as? String).orEmpty() }
+    }
+
+    /** The private copy of something that now lives in a shared list: other phones of the same person skip it. */
+    fun moved(at: Long): Map<String, Any?> = mapOf(DELETED to true, MOVED to "shared", UPDATED to at)
+
+    fun isMoved(m: Map<String, Any?>) = m[MOVED] != null
 
     fun list(l: TaskList): Map<String, Any?> = mapOf(
         "name" to l.name,
@@ -87,6 +119,12 @@ object SyncCodec {
             snoozeCount = int(m["snoozeCount"]) ?: 0,
             emoji = str(m["emoji"]) ?: "",
             actionTarget = str(m["actionTarget"]),
+            fromUid = if (m.containsKey("fromUid")) str(m["fromUid"]) else base.fromUid,
+            fromName = str(m["fromName"]) ?: base.fromName,
+            addedBy = if (m.containsKey("addedBy")) str(m["addedBy"]) else base.addedBy,
+            addedByName = str(m["addedByName"]) ?: base.addedByName,
+            doneBy = str(m["doneBy"]),
+            doneByName = str(m["doneByName"]) ?: "",
             syncId = syncId,
             updatedAt = updatedAt(m),
         )

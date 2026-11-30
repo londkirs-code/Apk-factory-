@@ -156,6 +156,12 @@ fun MainScreen(vm: MainViewModel) {
     var focusQuickAdd by remember { mutableIntStateOf(0) }
     val quickFocus = remember { FocusRequester() }
     val snackbar = remember { SnackbarHostState() }
+    val user by vm.user.collectAsStateWithLifecycle()
+    val allPeople by vm.people.collectAsStateWithLifecycle()
+    val connectedPeople = remember(allPeople) { allPeople.filter { it.status == com.londkirs.mazkirut.data.model.PersonStatus.ACCEPTED.name } }
+    var personFor by remember { mutableStateOf<Pair<Task, PersonAction>?>(null) }
+    var nudgeTo by remember { mutableStateOf<Pair<Task, com.londkirs.mazkirut.data.model.Person>?>(null) }
+    var sharingList by remember { mutableStateOf<TaskList?>(null) }
     val scope = rememberCoroutineScope()
 
     // A notification or the "אני תקוע" screen asked to open a task.
@@ -362,7 +368,14 @@ fun MainScreen(vm: MainViewModel) {
                                 }
                                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                                     DropdownMenuItem(text = { Text("שינוי שם") }, onClick = { menu = false; renaming = currentList })
-                                    DropdownMenuItem(text = { Text("מחיקת הרשימה") }, onClick = { menu = false; deleting = currentList })
+                                    if (user != null) DropdownMenuItem(
+                                        text = { Text(if (currentList?.shared == true) "להוסיף אנשים" else "שיתוף עם אנשים") },
+                                        onClick = { menu = false; sharingList = currentList },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(if (currentList?.shared == true) "לצאת מהרשימה המשותפת" else "מחיקת הרשימה") },
+                                        onClick = { menu = false; deleting = currentList },
+                                    )
                                 }
                             }
                         }
@@ -578,7 +591,12 @@ fun MainScreen(vm: MainViewModel) {
                         grid = settings.tasksGrid,
                     )
                 }
-                Tab.TOGETHER -> TogetherScreen(padding)
+                Tab.TOGETHER -> TogetherScreen(
+                    padding, vm,
+                    onOpenAccount = { tabBeforeSettings = tabIndex; tabIndex = Tab.SETTINGS.ordinal },
+                    onOpenList = { id -> tabIndex = Tab.TASKS.ordinal; openList = id },
+                    toast = ::toast,
+                )
                 Tab.DRAWER -> DrawerScreen(
                     items = drawerItems, shoppingLists = lists,
                     section = drawerSection, onSection = { drawerSection = it },
@@ -626,6 +644,66 @@ fun MainScreen(vm: MainViewModel) {
             onRecurring = { openRecurring(task) },
             onEdit = { editing = task },
             onDelete = { vm.delete(task); toast("נמחק") },
+            together = if (user == null) null else connectedPeople.isNotEmpty(),
+            onTransfer = { personFor = task to PersonAction.TRANSFER },
+            onShareWith = { personFor = task to PersonAction.SHARE },
+            onNudge = { personFor = task to PersonAction.NUDGE },
+            onOpenTogether = { tabIndex = Tab.TOGETHER.ordinal },
+        )
+    }
+
+    personFor?.let { (task, action) ->
+        com.londkirs.mazkirut.ui.dialogs.PersonPickerDialog(
+            title = when (action) {
+                PersonAction.TRANSFER -> "להעביר ל…"
+                PersonAction.SHARE -> "לשתף עם…"
+                PersonAction.NUDGE -> "להקפיץ התראה ל…"
+            },
+            detail = "\"${task.title}\"",
+            people = connectedPeople,
+            onPick = { p ->
+                personFor = null
+                val short = com.londkirs.mazkirut.util.Members.shortName(p.name)
+                when (action) {
+                    PersonAction.TRANSFER -> vm.transfer(task, p) { ok -> toast(if (ok) "הועברה ל$short" else "לא הצליח לשלוח. אולי אין אינטרנט?") }
+                    PersonAction.SHARE -> vm.shareTask(task, p) { ok -> toast(if (ok) "משותפת עם $short" else "לא הצליח לשתף") }
+                    PersonAction.NUDGE -> nudgeTo = task to p
+                }
+            },
+            onDismiss = { personFor = null },
+        )
+    }
+
+    nudgeTo?.let { (task, p) ->
+        com.londkirs.mazkirut.ui.dialogs.NudgeTypeDialog(
+            person = p,
+            onPick = { type ->
+                nudgeTo = null
+                vm.nudge(task, p, type) { ok -> toast(if (ok) "נשלחה התראה ל${com.londkirs.mazkirut.util.Members.shortName(p.name)}" else "לא הצליח לשלוח. אולי אין אינטרנט?") }
+            },
+            onDismiss = { nudgeTo = null },
+        )
+    }
+
+    sharingList?.let { list ->
+        val already = com.londkirs.mazkirut.util.Members.decode(list.members).keys
+        if (connectedPeople.isEmpty()) {
+            AlertDialog(
+                onDismissRequest = { sharingList = null },
+                title = { Text("עוד אין עם מי לשתף") },
+                text = { Text("מתחברים לאנשים בלשונית ביחד, לפי מייל. אחרי שיאשרו, אפשר לשתף איתם רשימות.") },
+                confirmButton = { TextButton(onClick = { sharingList = null; tabIndex = Tab.TOGETHER.ordinal }) { Text("לביחד") } },
+                dismissButton = { TextButton(onClick = { sharingList = null }) { Text("סגירה") } },
+            )
+        } else com.londkirs.mazkirut.ui.dialogs.PeopleMultiPickerDialog(
+            title = "לשתף את \"${list.name}\" עם…",
+            people = connectedPeople,
+            initial = already,
+            onDone = { chosen ->
+                sharingList = null
+                vm.shareListWith(list, chosen) { ok -> toast(if (ok) "הרשימה משותפת" else "לא הצליח לשתף") }
+            },
+            onDismiss = { sharingList = null },
         )
     }
 
@@ -657,11 +735,16 @@ fun MainScreen(vm: MainViewModel) {
     deleting?.let { list ->
         AlertDialog(
             onDismissRequest = { deleting = null },
-            title = { Text("למחוק את \"${list.name}\"?") },
-            text = { Text("הרשימה תימחק. הפריטים שבה לא יימחקו: הם יעברו ל\"המשימות שלי\".") },
+            title = { Text(if (list.shared) "לצאת מ\"${list.name}\"?" else "למחוק את \"${list.name}\"?") },
+            text = {
+                Text(
+                    if (list.shared) "הרשימה והפריטים שבה ייעלמו מהטלפון שלך. אצל השאר היא נשארת כמו שהיא."
+                    else "הרשימה תימחק. הפריטים שבה לא יימחקו: הם יעברו ל\"המשימות שלי\"."
+                )
+            },
             confirmButton = {
                 TextButton(onClick = { vm.deleteList(list); deleting = null; openList = null }) {
-                    Text("מחיקה", color = MaterialTheme.colorScheme.error)
+                    Text(if (list.shared) "לצאת" else "מחיקה", color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = { TextButton(onClick = { deleting = null }) { Text("ביטול") } },
@@ -797,3 +880,5 @@ private fun doneWord(task: Task, all: List<Task>): String {
     val moment = com.londkirs.mazkirut.util.Encourage.momentOf(task.snoozeCount, dueToday, openToday, doneToday)
     return com.londkirs.mazkirut.util.Encourage.forMoment(moment, task.id + todayDay)
 }
+
+private enum class PersonAction { TRANSFER, SHARE, NUDGE }

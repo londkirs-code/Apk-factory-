@@ -102,6 +102,10 @@
             android:name=".receiver.FocusCardReceiver"
             android:exported="false" />
 
+        <receiver
+            android:name=".data.sync.ShareManager$PollReceiver"
+            android:exported="false" />
+
         <activity
             android:name=".ui.HabitCardActivity"
             android:exported="false"

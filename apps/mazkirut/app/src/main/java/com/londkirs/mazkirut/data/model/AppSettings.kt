@@ -122,6 +122,8 @@ data class AppSettings(
     val focusSnoozedUntil: Long = 0L,
     /** Start of the app session the card was already shown for (-1 = none). */
     val focusShownFor: Long = -1L,
+    /** "המקבל שולט": the loudest a task or nudge from someone else may be here. */
+    val incomingMax: AlertType = AlertType.FULL_SCREEN,
 ) {
     fun has(tool: Tool) = tool.name in tools
     fun inFrame(now: Long = System.currentTimeMillis()) = frameEnd > now && frameStart <= now

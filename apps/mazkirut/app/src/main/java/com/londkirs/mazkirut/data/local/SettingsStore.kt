@@ -70,6 +70,7 @@ class SettingsStore(context: Context) {
                 focusMinutes = getInt("focusMinutes", d.focusMinutes),
                 focusSnoozedUntil = getLong("focusSnoozedUntil", 0L),
                 focusShownFor = getLong("focusShownFor", -1L),
+                incomingMax = enum("incomingMax", d.incomingMax),
                 shabbatQuiet = getBoolean("shabbat", d.shabbatQuiet),
                 abroad = getBoolean("abroad", false),
                 zmanAlerts = getStringSet("zmanAlerts", emptySet())?.toSet() ?: emptySet(),
@@ -135,6 +136,7 @@ class SettingsStore(context: Context) {
             putInt("focusMinutes", n.focusMinutes)
             putLong("focusSnoozedUntil", n.focusSnoozedUntil)
             putLong("focusShownFor", n.focusShownFor)
+            putString("incomingMax", n.incomingMax.name)
             putBoolean("shabbat", n.shabbatQuiet)
             putBoolean("abroad", n.abroad)
             putStringSet("zmanAlerts", n.zmanAlerts)

@@ -102,7 +102,7 @@ import com.londkirs.mazkirut.util.Format
 import com.londkirs.mazkirut.util.Intensity
 
 private enum class Section(val title: String, val subtitle: String, val icon: ImageVector) {
-    ACCOUNT("חשבון וסנכרון", "כניסה עם Google, אותן משימות בכל מכשיר", Icons.Outlined.AccountCircle),
+    ACCOUNT("חשבון וסנכרון", "כניסה עם Google, אותן משימות בכל מכשיר, התראות מאחרים", Icons.Outlined.AccountCircle),
     TOOLS("כלים נוספים", "מה מופיע באפליקציה: הרגלים, פרויקטים, טקסים ועוד", Icons.Outlined.Extension),
     LOOK("מראה ותאריך עברי", "בהיר או כהה, תאריך עברי, עיר", Icons.Outlined.Palette),
     INTENSITY("עוצמת המזכיר", "כמה המזכיר מתערב ביום שלך", Icons.Outlined.Tune),
@@ -176,7 +176,7 @@ fun SettingsScreen(
                 Section.RITUALS -> RitualsSection(settings, onUpdate)
                 Section.CALL -> CallSection(settings, onUpdate)
                 Section.FOCUS -> FocusSection(settings, onUpdate)
-                Section.ACCOUNT -> AccountSection()
+                Section.ACCOUNT -> AccountSection(settings, onUpdate)
                 Section.SPEECH -> com.londkirs.mazkirut.ui.components.SpeechSetup(settings, onUpdate)
                 Section.ZMANIM -> ZmanimSection(settings, onUpdate)
                 Section.LOCK -> LockSection(settings, onUpdate)
@@ -568,7 +568,7 @@ private fun ColumnScope.CallSection(settings: AppSettings, onUpdate: ((AppSettin
 }
 
 @Composable
-private fun ColumnScope.AccountSection() {
+private fun ColumnScope.AccountSection(settings: AppSettings, onUpdate: ((AppSettings) -> AppSettings) -> Unit) {
     val context = LocalContext.current
     val account = com.londkirs.mazkirut.data.sync.Account
     val sync = context.applicationContext.let { (it as com.londkirs.mazkirut.MazkirutApp).sync }
@@ -620,6 +620,13 @@ private fun ColumnScope.AccountSection() {
         Hint("ביציאה המשימות נשארות בטלפון הזה. הן רק מפסיקות להתעדכן מול המכשירים האחרים.")
     }
     message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    SectionHeader("התראות שמגיעות מאחרים")
+    Hint("משימה שמישהו העביר לך, או התראה שהקפיץ, לא תהיה רועשת יותר מזה. השולח בוחר, ואתה קובע את התקרה.")
+    Column(Modifier.selectableGroup()) {
+        listOf(AlertType.GENTLE, AlertType.NORMAL, AlertType.FULL_SCREEN, AlertType.ALARM).forEach { t ->
+            RadioRow(com.londkirs.mazkirut.util.Format.alertName(t), settings.incomingMax == t, { onUpdate { it.copy(incomingMax = t) } })
+        }
+    }
     SectionHeader("מה מסתנכרן")
     Hint("משימות, רשימות וקניות, תזכורות חוזרות, הרגלים וימי ההרגלים, מסלולים, פרויקטים ושלביהם, סדר יום והמגירה. לא מסתנכרנים: תמונות וההגדרות (כל טלפון שומר את שלו).")
 }

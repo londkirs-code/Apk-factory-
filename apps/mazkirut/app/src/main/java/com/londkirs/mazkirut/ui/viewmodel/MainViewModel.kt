@@ -43,6 +43,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val habitLogs: StateFlow<List<HabitLog>> = goals.recentLogs().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val blocks: StateFlow<List<DayBlock>> = goals.blocks.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    // ---- ביחד ----
+    private val social = application.app.database.socialDao()
+    private val share = application.app.share
+    val people = social.observePeople().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val activity = social.observeActivity().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val handoffs = social.observeHandoffs().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val user = com.londkirs.mazkirut.data.sync.Account.observe(application)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, com.londkirs.mazkirut.data.sync.Account.current())
+    val shareConfigured = com.londkirs.mazkirut.data.sync.Account.configured(application)
+
+    fun invite(email: String, onResult: (com.londkirs.mazkirut.data.sync.ShareManager.InviteResult) -> Unit) =
+        viewModelScope.launch { onResult(share.invite(email)) }
+    fun acceptPerson(p: com.londkirs.mazkirut.data.model.Person) = viewModelScope.launch { share.accept(p) }
+    fun disconnect(p: com.londkirs.mazkirut.data.model.Person) = viewModelScope.launch { share.disconnect(p) }
+    fun transfer(t: Task, p: com.londkirs.mazkirut.data.model.Person, onDone: (Boolean) -> Unit) = viewModelScope.launch { onDone(share.transfer(t, p)) }
+    fun shareTask(t: Task, p: com.londkirs.mazkirut.data.model.Person, onDone: (Boolean) -> Unit) = viewModelScope.launch { onDone(share.shareTask(t, p)) }
+    fun nudge(t: Task, p: com.londkirs.mazkirut.data.model.Person, type: AlertType, onDone: (Boolean) -> Unit) =
+        viewModelScope.launch { onDone(share.nudge(t, p, type)) }
+    fun shareListWith(list: TaskList, chosen: List<com.londkirs.mazkirut.data.model.Person>, onDone: (Boolean) -> Unit) =
+        viewModelScope.launch { onDone(share.shareList(list, chosen)) }
+
     fun saveHabit(habit: Habit) = viewModelScope.launch {
         goals.saveHabit(habit)
         if (habit.timeMinutes != null || habit.frequency == "RANDOM") askFor(Permissions.missingFor(getApplication(), if (habit.alertType == AlertType.FULL_SCREEN.name) AlertType.FULL_SCREEN else AlertType.NORMAL))
