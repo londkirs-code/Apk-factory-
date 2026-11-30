@@ -9,6 +9,7 @@ import com.londkirs.mazkirut.R
 import com.londkirs.mazkirut.alarm.HabitScheduler
 import com.londkirs.mazkirut.alarm.Notifications
 import com.londkirs.mazkirut.alarm.Permissions
+import com.londkirs.mazkirut.alarm.openOverApps
 import com.londkirs.mazkirut.app
 import com.londkirs.mazkirut.util.HabitLogic
 import kotlinx.coroutines.CoroutineScope
@@ -71,7 +72,10 @@ class HabitReceiver : BroadcastReceiver() {
                                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                         }
                         val shown = try { NotificationManagerCompat.from(context).notify(notificationId, n.build()); true } catch (_: SecurityException) { false }
-                        if (shown && card) com.londkirs.mazkirut.alarm.HabitChime.play(context)
+                        if (shown && card) {
+                            context.openOverApps(com.londkirs.mazkirut.ui.HabitCardActivity.intent(context, habitId))
+                            com.londkirs.mazkirut.alarm.HabitChime.play(context)
+                        }
                     }
                 }
                 goals.reschedule(habit)

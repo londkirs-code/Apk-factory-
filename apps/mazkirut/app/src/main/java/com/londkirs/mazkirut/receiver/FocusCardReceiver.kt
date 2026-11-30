@@ -17,6 +17,7 @@ import androidx.core.app.NotificationManagerCompat
 import com.londkirs.mazkirut.R
 import com.londkirs.mazkirut.alarm.Notifications
 import com.londkirs.mazkirut.alarm.Permissions
+import com.londkirs.mazkirut.alarm.openOverApps
 import com.londkirs.mazkirut.app
 import com.londkirs.mazkirut.ui.MainActivity
 import com.londkirs.mazkirut.util.FocusWatch
@@ -96,6 +97,8 @@ class FocusCardReceiver : BroadcastReceiver() {
             .setTimeoutAfter(10 * 60_000L)
             .build()
         try { NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, n) } catch (_: SecurityException) { }
+        // With "הצגה מעל אפליקציות" the card opens over the app itself; the notification stays as a fallback.
+        context.openOverApps(com.londkirs.mazkirut.ui.FocusCardActivity.intent(context, text, next))
     }
 
     private fun events(context: Context, from: Long, to: Long): List<FocusWatch.Event> {

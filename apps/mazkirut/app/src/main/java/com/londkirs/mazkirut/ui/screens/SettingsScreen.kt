@@ -677,6 +677,13 @@ private fun ColumnScope.FocusSection(settings: AppSettings, onUpdate: ((AppSetti
         }
     }
     if (settings.focusCard && !allowed) Hint("הגישה לנתוני שימוש כבויה, אז הכרטיס לא יקפוץ. אפשר להדליק אותה שוב במתג.")
+    if (settings.focusCard && allowed && !com.londkirs.mazkirut.alarm.Permissions.overlayAllowed(context)) {
+        Hint("בלי \"הצגה מעל אפליקציות\" הכרטיס מגיע כהתראה בלבד. כדי שייפתח על המסך:")
+        OutlinedButton(
+            onClick = { runCatching { context.startActivity(com.londkirs.mazkirut.alarm.Permissions.settingsIntent(context, Need.OVERLAY)) } },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        ) { Text("לאשר הצגה מעל אפליקציות") }
+    }
     SectionHeader("אחרי כמה זמן")
     ChoiceField(
         "זמן רצוף באפליקציה", settings.focusMinutes, listOf(10, 15, 20, 30, 45, 60, 90), { com.londkirs.mazkirut.util.Format.duration(it) },

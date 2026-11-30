@@ -9,6 +9,8 @@
         android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <!-- "הצגה מעל אפליקציות": lets the full-screen reminder, alarm and cards open while the phone is in use. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
@@ -105,6 +107,13 @@
         <receiver
             android:name=".data.sync.ShareManager$PollReceiver"
             android:exported="false" />
+
+        <activity
+            android:name=".ui.FocusCardActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Mazkirut.Dialog" />
 
         <activity
             android:name=".ui.HabitCardActivity"

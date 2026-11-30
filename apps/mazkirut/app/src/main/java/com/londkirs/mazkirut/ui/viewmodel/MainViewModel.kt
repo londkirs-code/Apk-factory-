@@ -333,7 +333,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             return false
         }
         Notifications.showReminder(context, Task(id = -1, title = "התראת בדיקה", alertType = type.name), settings.value, isTest = true)
-        if (type == AlertType.FULL_SCREEN || type == AlertType.ALARM) askFor(Permissions.missingFor(context, type).filter { it == Need.FULL_SCREEN })
+        if (type == AlertType.FULL_SCREEN || type == AlertType.ALARM) askFor(Permissions.missingFor(context, type).filter { it == Need.FULL_SCREEN || it == Need.OVERLAY })
         return true
     }
 }

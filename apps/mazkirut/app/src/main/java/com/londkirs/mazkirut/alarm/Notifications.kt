@@ -172,6 +172,11 @@ object Notifications {
         return try {
             NotificationManagerCompat.from(context).notify(id, builder.build())
             if (type == AlertType.ALARM) AlarmRinger.start(context, settings)
+            // While the phone is in use Android shows a full-screen notification only as a banner;
+            // with "הצגה מעל אפליקציות" the reminder opens on the screen for real.
+            if (type == AlertType.FULL_SCREEN || type == AlertType.ALARM) {
+                context.openOverApps(AlarmActivity.intent(context, if (isTest) -1L else task.id, type, task.title))
+            }
             type
         } catch (e: SecurityException) {
             null
