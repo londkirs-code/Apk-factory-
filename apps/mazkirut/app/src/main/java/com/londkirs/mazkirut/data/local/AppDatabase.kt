@@ -18,13 +18,14 @@ import com.londkirs.mazkirut.data.model.Task
 import com.londkirs.mazkirut.data.model.TaskEvent
 import com.londkirs.mazkirut.data.model.TaskList
 
-@Database(entities = [Task::class, TaskList::class, ShoppingHistory::class, Series::class, TaskEvent::class, Habit::class, HabitLog::class, Track::class, DayBlock::class, Project::class, DrawerItem::class, com.londkirs.mazkirut.data.model.Draft::class, com.londkirs.mazkirut.data.model.Miss::class, com.londkirs.mazkirut.data.model.Tombstone::class], version = 10, exportSchema = false)
+@Database(entities = [Task::class, TaskList::class, ShoppingHistory::class, Series::class, TaskEvent::class, Habit::class, HabitLog::class, Track::class, DayBlock::class, Project::class, DrawerItem::class, com.londkirs.mazkirut.data.model.Draft::class, com.londkirs.mazkirut.data.model.Miss::class, com.londkirs.mazkirut.data.model.Tombstone::class, com.londkirs.mazkirut.data.model.Person::class, com.londkirs.mazkirut.data.model.Activity::class, com.londkirs.mazkirut.data.model.Handoff::class, com.londkirs.mazkirut.data.model.SharedRef::class], version = 11, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun taskDao(): TaskDao
     abstract fun goalsDao(): GoalsDao
     abstract fun drawerDao(): DrawerDao
     abstract fun captureDao(): CaptureDao
     abstract fun syncDao(): SyncDao
+    abstract fun socialDao(): SocialDao
 
     companion object {
         /** 0.1.x -> 0.2.0: shopping quantities, list kinds and purchase history. Keeps existing tasks. */
@@ -168,6 +169,38 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** 0.15.x -> 0.16.0: "ביחד": people, shared lists, tasks from others, activity. */
+        val MIGRATION_10_11 = object : Migration(10, 11) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `tasks` ADD COLUMN `fromUid` TEXT")
+                db.execSQL("ALTER TABLE `tasks` ADD COLUMN `fromName` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE `tasks` ADD COLUMN `addedBy` TEXT")
+                db.execSQL("ALTER TABLE `tasks` ADD COLUMN `addedByName` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE `tasks` ADD COLUMN `doneBy` TEXT")
+                db.execSQL("ALTER TABLE `tasks` ADD COLUMN `doneByName` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE `lists` ADD COLUMN `shared` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `lists` ADD COLUMN `members` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE `lists` ADD COLUMN `owner` TEXT")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `people` (`uid` TEXT NOT NULL, `name` TEXT NOT NULL, `email` TEXT NOT NULL, " +
+                        "`status` TEXT NOT NULL, `since` INTEGER NOT NULL, `sentCount` INTEGER NOT NULL, PRIMARY KEY(`uid`))"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `activity` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `text` TEXT NOT NULL, " +
+                        "`at` INTEGER NOT NULL, `peerUid` TEXT)"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `handoffs` (`ref` TEXT NOT NULL, `peerUid` TEXT NOT NULL, `peerName` TEXT NOT NULL, " +
+                        "`title` TEXT NOT NULL, `outgoing` INTEGER NOT NULL, `done` INTEGER NOT NULL, `at` INTEGER NOT NULL, " +
+                        "`doneAt` INTEGER, PRIMARY KEY(`ref`))"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `shared_refs` (`syncId` TEXT NOT NULL, `kind` TEXT NOT NULL, `sharedId` TEXT NOT NULL, " +
+                        "PRIMARY KEY(`syncId`))"
+                )
+            }
+        }
+
         /** Table -> cloud collection (also the tombstone kind; tasks and lists keep their 0.14 kinds). */
         val SYNCED_TABLES = listOf(
             "tasks" to "task", "lists" to "list",
@@ -219,7 +252,7 @@ abstract class AppDatabase : RoomDatabase() {
 
         fun build(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "mazkirut.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
                 .addCallback(object : Callback() {
                     // New installs (onCreate) and restored backups from before 0.15 (onOpen): triggers are idempotent.
                     override fun onOpen(db: SupportSQLiteDatabase) = createSyncTriggers(db)

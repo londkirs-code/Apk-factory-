@@ -70,6 +70,14 @@ data class Task(
     val syncId: String? = null,
     /** Last change (epoch millis), kept by a database trigger. Added in DB version 9. */
     @ColumnInfo(defaultValue = "0") val updatedAt: Long = 0,
+    /** Sent to me by someone ("העבר" / "הקפץ"): their uid and name. Added in DB version 11. */
+    val fromUid: String? = null,
+    @ColumnInfo(defaultValue = "") val fromName: String = "",
+    /** In a shared list: who added it and who finished it (null = me). Added in DB version 11. */
+    val addedBy: String? = null,
+    @ColumnInfo(defaultValue = "") val addedByName: String = "",
+    val doneBy: String? = null,
+    @ColumnInfo(defaultValue = "") val doneByName: String = "",
 )
 
 @Entity(tableName = "lists", indices = [Index("syncId")])
@@ -82,6 +90,12 @@ data class TaskList(
     /** Sync, as in [Task]. Added in DB version 9. */
     val syncId: String? = null,
     @ColumnInfo(defaultValue = "0") val updatedAt: Long = 0,
+    /** Shared with people (shared/{syncId} in the cloud). Added in DB version 11. */
+    @ColumnInfo(defaultValue = "0") val shared: Boolean = false,
+    /** Who shares it, "uid=name" separated by newlines (see util/Members). */
+    @ColumnInfo(defaultValue = "") val members: String = "",
+    /** uid of who made it shared. */
+    val owner: String? = null,
 ) {
     val listKind: ListKind get() = ListKind.from(kind)
 }

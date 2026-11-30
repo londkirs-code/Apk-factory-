@@ -14,7 +14,7 @@ Firebase Console ← ⚙️ Project settings ← General ← האפליקציה 
 Build ← **Authentication** ← Get started ← Sign-in method ← **Google** ← Enable ← בוחרים מייל תמיכה ← Save.
 
 ## 3. מסד הנתונים
-Build ← **Firestore Database** ← Create database ← מיקום `eur3` (או הקרוב אליך) ← Production mode.
+Build ← **Firestore Database** ← Create database ← מיקום `me-west1` (תל אביב; אי אפשר לשנות אחר כך) ← Production mode.
 אחר כך בלשונית **Rules** מדביקים את התוכן של `firestore.rules` מהתיקייה הזו ← Publish.
 
 ## 4. קובץ ההגדרות החדש
