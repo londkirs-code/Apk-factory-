@@ -12,7 +12,20 @@
           "package_name": "com.londkirs.mazkirut"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "960854352509-m75oovo45lj13llpdjv69r5sc0f2un8s.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.londkirs.mazkirut",
+            "certificate_hash": "4b40866ea0513ba2d559e0748b652f5e6a694bbf"
+          }
+        },
+        {
+          "client_id": "960854352509-dfco4vvhtcle4g4pjrupt6db7rf58t1k.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyAYgDi2OH_iRAxyXhblacLK1YnLzvYJnRY"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "960854352509-dfco4vvhtcle4g4pjrupt6db7rf58t1k.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
