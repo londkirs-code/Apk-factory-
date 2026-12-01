@@ -19,7 +19,9 @@ public final class Collector {
     String source="כפתור האיסוף";
     long started;
     int reward=-1,balance=-1,streak=-1;
-    boolean cleanRetry, claimSeen;
+    boolean cleanRetry, claimSeen, readingWallet;
+    String walletScript;
+    long walletDeadline;
     long waitForWalletUntil;
     androidx.webkit.ScriptHandler observerHandle;
     boolean injectLate;
@@ -68,6 +70,11 @@ public final class Collector {
             StringBuilder buf = new StringBuilder(); String line;
             while ((line = in.readLine()) != null) buf.append(line).append('\n');
             script = "(function(accountOnly){return " + buf.toString() + "})(" + probe + ")";
+            try(BufferedReader reader=new BufferedReader(new InputStreamReader(app.getAssets().open("wallet.js"),"UTF-8"))){
+                StringBuilder wallet=new StringBuilder(); String part;
+                while((part=reader.readLine())!=null)wallet.append(part).append('\n');
+                walletScript=wallet.toString();
+            }
             web = new WebView(app);
             configure(web);
             String observer;
@@ -89,6 +96,7 @@ public final class Collector {
             web.setWebViewClient(new Guard() {
                 public void onPageStarted(WebView v,String url,android.graphics.Bitmap icon){if(injectLate && allowed(url))v.evaluateJavascript(observer,null);}
                 public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
+                    if(req.isForMainFrame() && readingWallet){handler.post(Collector.this::endWallet);return;}
                     if (req.isForMainFrame()) handler.post(() -> finish("טעינת העמוד נכשלה ("+err.getErrorCode()+")", false));
                 }
             });
@@ -100,15 +108,16 @@ public final class Collector {
     }
     void check() {
         if (web == null) return;
+        if(readingWallet){checkWallet();return;}
         String url = web.getUrl();
 
         if (SystemClock.elapsedRealtime() >= deadline) { finish(probe?"לא התקבל אישור חיבור מהאתר":"לא התקבל אישור איסוף מהאתר", false); return; }
         if (!allowed(url)) { handler.postDelayed(this::check, 1000); return; }
         web.evaluateJavascript(script, value -> {
             if (web == null) return;
-            if(claimSeen && SystemClock.elapsedRealtime()>=waitForWalletUntil){finishConfirmed();return;}
+
             if ("\"verify\"".equals(value)) { recovery=url; finish(VERIFY,false); return; }
-            if ("\"confirmed\"".equals(value)) {  finishConfirmed(); return; }
+            if ("\"confirmed\"".equals(value)) {claimSeen=true;openWallet();return;}
             if ("\"connected\"".equals(value)) { connected=true; finish("החשבון מחובר",false); return; }
             if(value!=null && value.startsWith("{")){
                 try{
@@ -132,15 +141,16 @@ public final class Collector {
                             if(balance<0 && SystemClock.elapsedRealtime()<waitForWalletUntil){
                                 handler.postDelayed(this::check,500);return;
                             }
-                            finishConfirmed();
+                            if(balance<0)openWallet();else finishConfirmed();
                         }
-                        else finish("החשבון מחובר",false);
+                        else if(balance<0 && probe)openWallet();else finish("החשבון מחובר",false);
                         return;
                     }
                 }catch(org.json.JSONException ignored){}
             }
             if ("\"auth\"".equals(value)) { finish(AUTH, false); return; }
             if ("\"pressed\"".equals(value)) { pressed = true; connected=true; }
+            if(claimSeen && SystemClock.elapsedRealtime()>=waitForWalletUntil){openWallet();return;}
             if(!cleanRetry && !pressed && SystemClock.elapsedRealtime()>=deadline-40000){
                 cleanRetry=true;
                 injectLate=false;
@@ -153,6 +163,34 @@ public final class Collector {
             }
             handler.postDelayed(this::check, 1200);
         });
+    }
+    void openWallet(){
+        if(readingWallet || web==null)return;
+        readingWallet=true;
+        handler.removeCallbacksAndMessages(null);
+        walletDeadline=SystemClock.elapsedRealtime()+18000;
+        prefs(app).edit().putLong("walletAttempt",System.currentTimeMillis()).apply();
+        web.getSettings().setUseWideViewPort(true);
+        web.getSettings().setLoadWithOverviewMode(true);
+        web.layout(0,0,1080,1200);
+        web.loadUrl("https://www.aliexpress.com/p/coin-pc-index/index.html");
+        handler.postDelayed(this::checkWallet,650);
+        handler.postDelayed(this::endWallet,18000);
+    }
+    void checkWallet(){
+        if(web==null || !readingWallet)return;
+        if(SystemClock.elapsedRealtime()>=walletDeadline){endWallet();return;}
+        web.evaluateJavascript(walletScript,value->{
+            if(web==null || !readingWallet)return;
+            if(value!=null && value.matches("[0-9]{1,9}")){
+                balance=Integer.parseInt(value);endWallet();return;
+            }
+            handler.postDelayed(this::checkWallet,600);
+        });
+    }
+    void endWallet(){
+        if(web==null || !readingWallet)return;
+        if(claimSeen)finishConfirmed();else finish("החשבון מחובר",false);
     }
     void finishConfirmed(){
         finish(pressed?(reward>=0?"נאספו "+reward+" מטבעות":"האיסוף היומי אושר"):"המטבעות כבר נאספו היום",true);
@@ -176,6 +214,8 @@ public final class Collector {
         }
         if(!probe) History.add(prefs(app),edit,started,source,status,reward,balance,streak,verified);
         else if(verified)History.enrich(prefs(app),edit,now,reward,balance,streak);
+        if(verified || connected)edit.putBoolean("walletMissing",balance<0);
+        current=null;
         edit.apply();
         handler.removeCallbacksAndMessages(null);
         if (web != null) { web.stopLoading(); web.destroy(); web = null; }

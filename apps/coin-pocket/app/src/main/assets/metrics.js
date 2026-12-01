@@ -1,12 +1,12 @@
 (function(){
- if(window.top!==window || !/^\/p\/coin-index\//.test(location.pathname) || window.coinMetrics)return;
+ if(window.top!==window || !/^\/p\/coin-(?:pc-)?index\//.test(location.pathname) || window.coinMetrics)return;
  const data=window.coinMetrics={};
  const num=x=>{
    const value=typeof x==='number'||typeof x==='string'?String(x).trim():'';
    return /^(?:\d{1,9}|\d{1,3}(?:,\d{3}){1,2})$/.test(value)?Number(value.replace(/,/g,'')):null;
  };
  function read(o){
-   if(!o || !/^mtop\.aliexpress\.coin\./i.test(o.api||''))return;
+   if(!o || typeof o!=='object')return;
    const walk=(x,depth)=>{
      if(depth>10 || !x)return;
      if(typeof x==='string' && x.length<100000 && /^[{\[]/.test(x.trim())){
