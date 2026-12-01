@@ -1,1 +1,1 @@
-APK for coin-pocket, versionName 1.0, versionCode 2, built from commit f38078e7aa2d89eb7456c122cad8edc3bcecfff8.
+APK for coin-pocket, versionName 1.1, versionCode 3, built from commit 048206808bb8b884858e4a9a51d2dd88765599d5.
