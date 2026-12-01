@@ -236,6 +236,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             LinearLayout box=panel(stamp(row.optLong("at"))+" · "+row.optString("source"),false);
             label(box,row.optString("status"),17,ink,true);
             String details=coins(row.optInt("reward",-1),row.optInt("balance",-1),row.optInt("streak",-1));
+            if(row.has("worth"))details+="   |   שווי היתרה · "+row.optString("worth");
             if(!details.isEmpty())label(box,details,14,muted,false);
         }
     }
@@ -414,6 +415,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         status.setText(today?"המטבעות של היום נאספו":busy?"מתבצעת בדיקה…":saved);
         String details="נאספו היום · "+(Actions.done(this)&&p.getInt("reward",-1)>=0?p.getInt("reward",-1):"—")
             +"\nיתרה אחרונה · "+(p.getInt("balance",-1)>=0?p.getInt("balance",-1):p.getBoolean("walletMissing",false)?"לא התקבלה מהאתר":"—")
+            +"\nשווי היתרה · "+p.getString("worth","—")
             +"\nימים ברצף · "+(p.getInt("streak",-1)>=0?p.getInt("streak",-1):"—");
         amounts.setText(details);amounts.setVisibility(details.isEmpty()?View.GONE:View.VISIBLE);
         long last=p.getLong("last",0);String lastText=confirmed>0?"אישור איסוף אחרון · "+stamp(confirmed):last==0?"טרם התקבל אישור איסוף":"בדיקה אחרונה · "+stamp(last);

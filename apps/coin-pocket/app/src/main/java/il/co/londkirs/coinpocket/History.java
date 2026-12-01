@@ -24,14 +24,15 @@ final class History {
         try{return new JSONArray(prefs.getString("history","[]"));}catch(JSONException ex){return new JSONArray();}
     }
     static void add(SharedPreferences prefs,SharedPreferences.Editor edit,long time,String source,String status,int reward,int balance){
-        add(prefs,edit,time,source,status,reward,balance,-1,false);
+        add(prefs,edit,time,source,status,reward,balance,-1,false,null);
     }
-    static void add(SharedPreferences prefs,SharedPreferences.Editor edit,long time,String source,String status,int reward,int balance,int streak,boolean verified){
+    static void add(SharedPreferences prefs,SharedPreferences.Editor edit,long time,String source,String status,int reward,int balance,int streak,boolean verified,String worth){
         JSONArray rows=read(prefs);
         try{
             JSONObject row=new JSONObject().put("at",time).put("source",source).put("status",status);
             if(reward>=0)row.put("reward",reward);
             if(balance>=0)row.put("balance",balance);
+            if(worth!=null)row.put("worth",worth);
             row.put("verified",verified);
             if(streak>=0)row.put("streak",streak);
             rows.put(row);
@@ -39,7 +40,7 @@ final class History {
             edit.putString("history",rows.toString());
         }catch(JSONException ex){throw new IllegalStateException(ex);}
     }
-    static void enrich(SharedPreferences p,SharedPreferences.Editor edit,long now,int reward,int balance,int streak){
+    static void enrich(SharedPreferences p,SharedPreferences.Editor edit,long now,int reward,int balance,int streak,String worth){
         JSONArray rows=read(p);
         try{
             for(int i=rows.length()-1;i>=0;i--){
@@ -48,11 +49,13 @@ final class History {
                 String status=row.optString("status");
                 if(!(row.optBoolean("verified") || status.equals("האיסוף היומי אושר") || status.equals("המטבעות כבר נאספו היום") || status.startsWith("נאספו ")))continue;
                 if(reward>=0)row.put("reward",reward);
+                if(worth!=null)row.put("worth",worth);
+                else if(balance>=0 && balance!=row.optInt("balance",-1))row.remove("worth");
                 if(balance>=0)row.put("balance",balance);
                 if(streak>=0)row.put("streak",streak);
                 edit.putString("history",rows.toString());return;
             }
-            add(p,edit,now,"רענון מהאתר","המטבעות כבר נאספו היום",reward,balance,streak,true);
+            add(p,edit,now,"רענון מהאתר","המטבעות כבר נאספו היום",reward,balance,streak,true,worth);
         }catch(JSONException ex){throw new IllegalStateException(ex);}
     }
 }

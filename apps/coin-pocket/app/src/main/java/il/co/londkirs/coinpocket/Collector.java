@@ -21,6 +21,7 @@ public final class Collector {
     int reward=-1,balance=-1,streak=-1;
     boolean cleanRetry, claimSeen, readingWallet;
     String walletScript;
+    String worth;
     long walletDeadline;
     long waitForWalletUntil;
     androidx.webkit.ScriptHandler observerHandle;
@@ -125,6 +126,7 @@ public final class Collector {
                     boolean claimed="confirmed".equals(result.optString("state"));
                     if(claimed || "connected".equals(result.optString("state"))){
                         reward=result.optInt("reward",reward);balance=result.optInt("balance",balance);streak=result.optInt("streak",streak);
+                        if(!result.isNull("worth"))worth=result.optString("worth");
                         connected=true;
                         if(claimed){
                             if(!claimSeen){
@@ -138,7 +140,7 @@ public final class Collector {
                                 if(streak>=0)snapshot.putInt("streak",streak);
                                 snapshot.apply();
                             }
-                            if(balance<0 && SystemClock.elapsedRealtime()<waitForWalletUntil){
+                            if((balance<0 || reward<0 || worth==null) && SystemClock.elapsedRealtime()<waitForWalletUntil){
                                 handler.postDelayed(this::check,500);return;
                             }
                             if(balance<0)openWallet();else finishConfirmed();
@@ -206,14 +208,18 @@ public final class Collector {
         edit.putBoolean("probeError",probe && error).putString("error",error?status:"");
         if(!probe) edit.putString("status",status).putLong("last",now);
         if(!account.equals("verify")) recovery=null;
-        if(balance>=0) edit.putInt("balance",balance).putLong("balanceAt",now);
+        if(balance>=0){
+            if(worth!=null)edit.putString("worth",worth);
+            else if(balance!=prefs(app).getInt("balance",-1))edit.remove("worth");
+            edit.putInt("balance",balance).putLong("balanceAt",now);
+        }
         if(streak>=0) edit.putInt("streak",streak).putLong("streakAt",now);
         if(verified){
             if(reward>=0 || !Actions.done(app))edit.putInt("reward",reward);
             if(!Actions.done(app))edit.putLong("confirmedAt",now);
         }
-        if(!probe) History.add(prefs(app),edit,started,source,status,reward,balance,streak,verified);
-        else if(verified)History.enrich(prefs(app),edit,now,reward,balance,streak);
+        if(!probe) History.add(prefs(app),edit,started,source,status,reward,balance,streak,verified,worth);
+        else if(verified)History.enrich(prefs(app),edit,now,reward,balance,streak,worth);
         if(verified || connected)edit.putBoolean("walletMissing",balance<0);
         current=null;
         edit.apply();
