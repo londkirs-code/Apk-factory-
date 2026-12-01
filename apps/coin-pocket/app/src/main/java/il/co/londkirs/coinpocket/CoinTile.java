@@ -8,7 +8,7 @@ public class CoinTile extends TileService implements SharedPreferences.OnSharedP
     public void onStartListening(){super.onStartListening();Collector.prefs(this).registerOnSharedPreferenceChangeListener(this);draw();}
     public void onStopListening(){Collector.prefs(this).unregisterOnSharedPreferenceChangeListener(this);super.onStopListening();}
     public void onSharedPreferenceChanged(SharedPreferences p,String key){draw();}
-    public void onClick(){super.onClick();Actions.collect(this);draw();}
+    public void onClick(){super.onClick();Actions.collect(this,"אריח");draw();}
     void draw(){
         Tile tile=getQsTile();if(tile==null)return;
         boolean done=Actions.done(this);

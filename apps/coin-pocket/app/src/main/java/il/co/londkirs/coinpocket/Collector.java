@@ -16,6 +16,9 @@ public final class Collector {
     static final String VERIFY = "AliExpress מבקשת אימות";
     static String recovery;
     boolean probe;
+    String source="כפתור האיסוף";
+    long started;
+    int reward=-1,balance=-1;
     boolean connected;
     static Collector inspect(Context c,Runnable done) {
         Collector run=new Collector(c,done); run.probe=true; return run;
@@ -55,6 +58,7 @@ public final class Collector {
     void start() {
         if (current != null) { completion.run(); return; }
         current = this;
+        started=System.currentTimeMillis();
         Actions.notify(app,probe?"בדיקת החיבור התחילה":"האיסוף התחיל",false);
         try (BufferedReader in = new BufferedReader(new InputStreamReader(app.getAssets().open("collect.js"), "UTF-8"))) {
             StringBuilder buf = new StringBuilder(); String line;
@@ -87,7 +91,15 @@ public final class Collector {
             if (web == null) return;
             if ("\"verify\"".equals(value)) { recovery=url; finish(VERIFY,false); return; }
             if ("\"connected\"".equals(value)) { connected=true; finish("החשבון מחובר",false); return; }
-            if ("\"confirmed\"".equals(value)) { finish(pressed ? "האיסוף היומי אושר" : "המטבעות כבר נאספו היום", true); return; }
+            if(value!=null && value.startsWith("{")){
+                try{
+                    org.json.JSONObject result=new org.json.JSONObject(value);
+                    if("confirmed".equals(result.optString("state"))){
+                        reward=result.optInt("reward",-1);balance=result.optInt("balance",-1);
+                        finish(pressed?(reward>=0?"נאספו "+reward+" מטבעות":"האיסוף היומי אושר"):"המטבעות כבר נאספו היום",true);return;
+                    }
+                }catch(org.json.JSONException ignored){}
+            }
             if ("\"auth\"".equals(value)) { finish(AUTH, false); return; }
             if ("\"pressed\"".equals(value)) { pressed = true; connected=true; }
             handler.postDelayed(this::check, 1200);
@@ -102,7 +114,8 @@ public final class Collector {
         edit.putBoolean("probeError",probe && error).putString("account",account).putLong("accountAt",now).putString("error",error?status:"");
         if(!probe) edit.putString("status",status).putLong("last",now);
         if(!account.equals("verify")) recovery=null;
-        if (verified) edit.putLong("confirmedAt",now);
+        if(verified) edit.putLong("confirmedAt",now).putInt("reward",reward).putInt("balance",balance);
+        if(!probe) History.add(prefs(app),edit,started,source,status,reward,balance);
         edit.apply();
         handler.removeCallbacksAndMessages(null);
         if (web != null) { web.stopLoading(); web.destroy(); web = null; }

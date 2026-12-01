@@ -13,13 +13,15 @@ public class DailyJob extends JobService {
             .setPersisted(true).setMinimumLatency(0).build();
         c.getSystemService(JobScheduler.class).schedule(job);
     }
-    static boolean manual(Context c) {
+    static boolean manual(Context c,String source) {
         JobScheduler js=c.getSystemService(JobScheduler.class);
         for(JobInfo job:js.getAllPendingJobs()) if(job.getId()==MANUAL)return true;
-        JobInfo.Builder b=new JobInfo.Builder(MANUAL,new ComponentName(c,DailyJob.class));
+        android.os.PersistableBundle extras=new android.os.PersistableBundle();
+        extras.putString("source",source);
+        JobInfo.Builder b=new JobInfo.Builder(MANUAL,new ComponentName(c,DailyJob.class)).setExtras(extras);
         if(android.os.Build.VERSION.SDK_INT>=31)b.setExpedited(true);else b.setOverrideDeadline(0);
         if(js.schedule(b.build())==JobScheduler.RESULT_SUCCESS)return true;
-        return js.schedule(new JobInfo.Builder(MANUAL,new ComponentName(c,DailyJob.class)).setOverrideDeadline(0).build())==JobScheduler.RESULT_SUCCESS;
+        return js.schedule(new JobInfo.Builder(MANUAL,new ComponentName(c,DailyJob.class)).setExtras(extras).setOverrideDeadline(0).build())==JobScheduler.RESULT_SUCCESS;
     }
     public boolean onStartJob(JobParameters p) {
         boolean manual=p.getJobId()==MANUAL;
@@ -30,6 +32,7 @@ public class DailyJob extends JobService {
         }
         activeId=p.getJobId();
         run = new Collector(this, () -> { if (run != null) { run = null; jobFinished(p,false); } });
+        run.source=manual?p.getExtras().getString("source","גישה מהירה"):"תזמון ברקע";
         run.start();
         return true;
     }

@@ -36,7 +36,11 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     LinearLayout column, card;
     TextView status, time, account, accountDetail, next;
     Button access, retry, autoSetting, hourSetting, exactSetting, networkSetting, permission;
-    boolean settings;
+    boolean settings, showingHistory, heldFive;
+    Button battery,overlay;
+    TextView amounts;
+    final android.os.Handler keyTimer=new android.os.Handler(android.os.Looper.getMainLooper());
+    final Runnable longFive=()->{heldFive=true;run(false,"לחיצה ארוכה על 5");};
     Button launchCollect, notices;
     boolean processingNotice;
     boolean autoStartPending;
@@ -57,7 +61,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     @Override protected void onStart(){
         super.onStart();
         autoStartPending=!processingNotice && login==null && prefs().getBoolean("onOpen",true) && !Actions.done(this) && Collector.current==null;
-        if(autoStartPending){run(false);openingRun=Collector.current;}
+        if(autoStartPending){run(false,"פתיחת האפליקציה");openingRun=Collector.current;}
         processingNotice=false;
     }
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){
@@ -72,8 +76,8 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     int dp(int n) { return Math.round(n*getResources().getDisplayMetrics().density); }
     public void onCreate(Bundle state) { super.onCreate(state); palette(); Schedule.arm(this,false); dashboard(); handleEntry(getIntent()); if(!prefs().getBoolean("noticeAsked",false)){prefs().edit().putBoolean("noticeAsked",true).apply();requestNotice();} }
     public void onResume() { super.onResume(); prefs().registerOnSharedPreferenceChangeListener(this); Schedule.arm(this,false); refresh(); }
-    public void onPause() { Collector.prefs(this).unregisterOnSharedPreferenceChangeListener(this); super.onPause(); }
-    public void onSharedPreferenceChanged(SharedPreferences prefs,String key) { refresh(); }
+    public void onPause() { keyTimer.removeCallbacks(longFive);heldFive=false; Collector.prefs(this).unregisterOnSharedPreferenceChangeListener(this); super.onPause(); }
+    public void onSharedPreferenceChanged(SharedPreferences prefs,String key) { if(showingHistory && "history".equals(key))history();else refresh(); }
     GradientDrawable shape(int color,int stroke) {
         GradientDrawable d=new GradientDrawable(); d.setColor(color); d.setCornerRadius(dp(16));
         if(stroke!=0) d.setStroke(dp(3),stroke);
@@ -89,7 +93,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         if(bold) t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
         t.setGravity(Gravity.START); parent.addView(t); return t;
     }
-    Button action(LinearLayout parent,String title,boolean primary,Runnable click) {
+    Button action(LinearLayout parent,String title,String hint,boolean primary,Runnable click) {
         Button b=new Button(this); b.setText(title); b.setAllCaps(false); b.setTextSize(16);
         b.setTextColor(primary?0xff06282c:0xfff5fdff);
         b.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
@@ -108,9 +112,10 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         b.setStateListAnimator(null); b.setElevation(dp(primary?3:1));
         b.setPadding(dp(12),dp(8),dp(12),dp(8));
         b.setBackgroundTintList(null); b.setBackground(bg); b.setMinHeight(dp(48)); b.setOnClickListener(v->click.run());
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2); lp.topMargin=dp(8);parent.addView(b,lp);return b;
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2); lp.topMargin=dp(8);parent.addView(b,lp);
+        TextView help=label(parent,hint,13,muted,false);help.setPaddingRelative(dp(6),dp(3),dp(6),dp(4));b.setTag(help);return b;
     }
-    static final String NEWS="עיצוב יום ולילה, כפתורי פעולה צבעוניים ומסגרת פוקוס למקשים. אפשר להחליף מצב בהגדרות.";
+    static final String NEWS="היסטוריית איסוף ומקור הפעלה, נתוני מטבעות מהאתר, התראות שקטות, מועד הבדיקה בווידג׳ט, איסוף בלחיצה ארוכה על 5 והסבר מתחת לכל כפתור.";
     void page(String title) {
         ScrollView scroll=new ScrollView(this);
         scroll.setFitsSystemWindows(true); scroll.setBackgroundColor(paper);
@@ -139,25 +144,28 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         return box;
     }
     void dashboard() {
-        settings=false;page("מטבעות אקספרס");
+        showingHistory=false;settings=false;page("מטבעות אקספרס");
         card=panel("האיסוף היומי",true);
         status=label(card,"",23,-1,true);
         status.setPadding(0,dp(6),0,dp(4));status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         time=label(card,"",13,0xffd9e5f1,false);
-        collect=action(column,"איסוף עכשיו",true,()->run(false));
+        amounts=label(card,"",14,0xffb5eddf,true);
+        collect=action(column,"איסוף עכשיו","מבצע איסוף יומי וממתין לאישור מהאתר. אפשר גם ללחוץ לחיצה ארוכה על 5.",true,()->run(false));
         LinearLayout profile=panel("חשבון AliExpress",false);
         account=label(profile,"",20,ink,true);accountDetail=label(profile,"",14,muted,false);
-        access=action(profile,"",false,this::openLogin);
-        retry=action(profile,"בדיקת חיבור",false,()->run(true));
+        access=action(profile,"","פותח את AliExpress כדי להיכנס לחשבון או להשלים אימות.",false,this::openLogin);
+        retry=action(profile,"בדיקת חיבור","בודק אם החשבון מחובר. במקרה של תקלה אפשר לחזור על הפעולה שנכשלה.",false,()->run(true));
         LinearLayout schedule=panel("תזמון",false);next=label(schedule,"",17,ink,true);
-        action(schedule,"הגדרות",false,this::preferences);
+        action(schedule,"היסטוריית איסופים","מציגה מתי בוצע כל ניסיון, מה הפעיל אותו ומה הייתה התוצאה.",false,this::history);
+        action(schedule,"הגדרות","שינוי שעות הבדיקה, הרשאות ותצוגה.",false,this::preferences);
         refresh();
     }
-    void run(boolean inspect) {
+    void run(boolean inspect){run(inspect,"כפתור האיסוף");}
+    void run(boolean inspect,String source) {
         if(Collector.current!=null){Toast.makeText(this,"בדיקה כבר מתבצעת",Toast.LENGTH_SHORT).show();return;}
         Runnable done=()->{if(!isDestroyed())refresh();};
         Collector task=inspect?Collector.inspect(this,done):new Collector(this,done);
-        task.start();refresh();
+        task.source=source;task.start();refresh();
     }
     String clock(int minute){return String.format(java.util.Locale.US,"%02d:%02d",minute/60,minute%60);}
     String stamp(long t){return DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.SHORT).format(new Date(t));}
@@ -169,18 +177,41 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         }
         Schedule.arm(this,key.equals("auto"));refresh();
     }
+    void history(){
+        showingHistory=true;settings=false;page("היסטוריית איסופים");
+        collect=action(column,"חזרה","חוזר למסך האיסוף.",false,this::dashboard);
+        org.json.JSONArray rows=History.read(prefs());
+        if(rows.length()==0)label(column,"ניסיונות האיסוף הבאים יופיעו כאן.",16,ink,false);
+        for(int i=rows.length()-1;i>=0;i--){
+            org.json.JSONObject row=rows.optJSONObject(i);if(row==null)continue;
+            LinearLayout box=panel(stamp(row.optLong("at"))+" · "+row.optString("source"),false);
+            label(box,row.optString("status"),17,ink,true);
+            String details=coins(row.optInt("reward",-1),row.optInt("balance",-1));
+            if(!details.isEmpty())label(box,details,14,muted,false);
+        }
+    }
+    String coins(int reward,int balance){
+        String result=reward>=0?"איסוף יומי · "+reward+" מטבעות":"";
+        if(balance>=0)result+=(result.isEmpty()?"":"   |   ")+"יתרה · "+balance;
+        return result;
+    }
+    boolean exempt(){return getSystemService(android.os.PowerManager.class).isIgnoringBatteryOptimizations(getPackageName());}
+    void special(String action){
+        try{startActivity(new Intent(action,android.net.Uri.parse("package:"+getPackageName())));}
+        catch(ActivityNotFoundException ex){Toast.makeText(this,"מסך ההרשאה אינו זמין במכשיר",Toast.LENGTH_LONG).show();}
+    }
     void preferences(){
         settings=true;page("הגדרות");
-        collect=action(column,"חזרה למסך הראשי",false,this::dashboard);
-        appearance=action(column,night?"מצב לילה · פעיל":"מצב לילה · כבוי",false,()->{
+        collect=action(column,"חזרה למסך הראשי","חוזר לתוצאת האיסוף ולמצב החשבון.",false,this::dashboard);
+        appearance=action(column,night?"מצב לילה · פעיל":"מצב לילה · כבוי","מחליף בין הצבעים הבהירים והכהים ושומר את הבחירה.",false,()->{
             boolean keyed=!getWindow().getDecorView().isInTouchMode();
             prefs().edit().putBoolean("nightMode",!night).apply();
             palette();preferences();
             if(keyed)appearance.requestFocus();
         });
         LinearLayout schedule=panel("שעון הבדיקות",false);
-        autoSetting=action(schedule,"",true,()->toggle("auto",false));
-        hourSetting=action(schedule,"",false,()->{
+        autoSetting=action(schedule,"","מפעיל או משהה את בדיקות האיסוף ברקע.",true,()->toggle("auto",false));
+        hourSetting=action(schedule,"","קובע באיזו שעה מקומית תתחיל הבדיקה היומית.",false,()->{
             int old=prefs().getInt("minute",DailyTime.DEFAULT_MINUTE);
             new TimePickerDialog(this,(v,h,m)->{prefs().edit().putInt("minute",60*h+m).apply();Schedule.arm(this,true);refresh();},old/60,old%60,true).show();
         });
@@ -200,6 +231,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         trackFocus.addState(new int[]{},shape(night?0xff213347:0xffdceaf1,0));
         retryHours.setBackground(trackFocus);
         schedule.addView(retryHours,new LinearLayout.LayoutParams(-1,dp(48)));
+        label(schedule,"בחרו מרווח במגע או במקשים 4 ו־6. אפס מכבה ניסיונות חוזרים.",13,muted,false);
         showRetryHours(retryHours.getProgress());
         retryHours.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
             public void onStartTrackingTouch(SeekBar bar){}
@@ -209,41 +241,47 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
                 if(user && !bar.isPressed()) saveRetryHours(value);
             }
         });
-        exactSetting=action(schedule,"",false,()->toggle("exact",true));
-        permission=action(schedule,"מתן הרשאה לשעון מדויק",false,()->{
+        exactSetting=action(schedule,"","בוחר אם לבקש מאנדרואיד להעיר את האפליקציה בשעה שנקבעה.",false,()->toggle("exact",true));
+        permission=action(schedule,"מתן הרשאה לשעון מדויק","פותח את הרשאת השעונים המדויקים בהגדרות המכשיר.",false,()->{
             if(android.os.Build.VERSION.SDK_INT>=31) {
                 try { startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,android.net.Uri.parse("package:"+getPackageName()))); }
                 catch(ActivityNotFoundException e){Toast.makeText(this,"מסך ההרשאה אינו זמין במכשיר",Toast.LENGTH_LONG).show();}
             }
         });
-        networkSetting=action(schedule,"",false,()->toggle("wifi",false));
+        networkSetting=action(schedule,"","קובע אם בדיקות מתוזמנות ימתינו לחיבור שאינו מוגבל לפי שימוש.",false,()->toggle("wifi",false));
         LinearLayout profile=panel("חשבון",false);
-        action(profile,"פתיחת החשבון והשלמת אימות",false,this::openLogin);
-        action(profile,"בדיקת חיבור",false,()->{dashboard();run(true);});
+        action(profile,"פתיחת החשבון והשלמת אימות","פותח את האתר לטיפול בהתחברות, בסיסמה או באימות.",false,this::openLogin);
+        action(profile,"בדיקת חיבור","בודק באתר את מצב החיבור לחשבון.",false,()->{dashboard();run(true);});
         LinearLayout quick=panel("גישה מהירה",false);
-        launchCollect=action(quick,"",false,()->toggle("onOpen",true));
-        notices=action(quick,"",false,()->{
+        launchCollect=action(quick,"","מנסה לאסוף בפתיחה אם טרם התקבל אישור להיום.",false,()->toggle("onOpen",true));
+        notices=action(quick,"","מציג או מסתיר התראות שקטות על האיסוף והחשבון.",false,()->{
             if(!prefs().getBoolean("notify",true)){toggle("notify",true);requestNotice();return;}
             if(android.os.Build.VERSION.SDK_INT>=24 && !getSystemService(NotificationManager.class).areNotificationsEnabled()){
                 startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:"+getPackageName())));return;
             }
             toggle("notify",true);
         });
-        action(quick,"הוסף קיצור ״אסוף עכשיו״",false,()->Actions.pinShortcut(this));
-        action(quick,"הוסף וידג׳ט למסך הבית",false,()->{
+        action(quick,"הוסף קיצור ״אסוף עכשיו״","מוסיף סמל לחיץ שמשתנה אחרי איסוף מוצלח.",false,()->Actions.pinShortcut(this));
+        action(quick,"הוסף וידג׳ט למסך הבית","מוסיף כפתור איסוף עם מצב היום ומועד הבדיקה הבאה.",false,()->{
             android.appwidget.AppWidgetManager manager=android.appwidget.AppWidgetManager.getInstance(this);
             if(android.os.Build.VERSION.SDK_INT>=26 && manager.isRequestPinAppWidgetSupported() &&
                 manager.requestPinAppWidget(new ComponentName(this,CoinWidget.class),null,null))return;
             Toast.makeText(this,"במסך הבית פתחו וידג׳טים ובחרו ״אסוף עכשיו״",Toast.LENGTH_LONG).show();
         });
-        if(android.os.Build.VERSION.SDK_INT>=24)action(quick,"הוסף אריח להגדרות המהירות",false,()->{
+        if(android.os.Build.VERSION.SDK_INT>=24)action(quick,"הוסף אריח להגדרות המהירות","מאפשר להפעיל איסוף מלוח ההגדרות המהירות.",false,()->{
             if(android.os.Build.VERSION.SDK_INT>=33){
                 getSystemService(android.app.StatusBarManager.class).requestAddTileService(new ComponentName(this,CoinTile.class),"אסוף עכשיו",
                     android.graphics.drawable.Icon.createWithResource(this,R.drawable.collect_glyph),getMainExecutor(),result->{});
             }else Toast.makeText(this,"פתחו עריכה בהגדרות המהירות וגררו את ״אסוף עכשיו״",Toast.LENGTH_LONG).show();
         });
+        LinearLayout background=panel("הרשאות רקע",false);
+        battery=action(background,"סוללה","פותח את הגדרות אנדרואיד לאישור החרגה מחיסכון בסוללה.",false,()->{
+            if(!exempt())special(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+            else special(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+        });
+        overlay=action(background,"תצוגה מעל אפליקציות","פותח הרשאה לחלון צף לשימוש עתידי. האיסוף הרגיל פועל בלעדיה.",false,()->special(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION));
         LinearLayout about=panel("מה חדש",false);label(about,NEWS,14,ink,false);
-        action(about,"פרטי גרסה 1.4",false,()->new AlertDialog.Builder(this).setTitle("מטבעות אקספרס · 1.4").setMessage(NEWS).setPositiveButton("סגור",null).show());
+        action(about,"פרטי גרסה 1.5","מציג את השינויים בגרסה המותקנת.",false,()->new AlertDialog.Builder(this).setTitle("מטבעות אקספרס · 1.5").setMessage(NEWS).setPositiveButton("סגור",null).show());
         refresh();
     }
     void showRetryHours(int value){
@@ -256,10 +294,12 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         Schedule.arm(this,true);refresh();
     }
     void refresh(){
-        if(login!=null)return;
+        if(login!=null || showingHistory)return;
         SharedPreferences p=prefs();
         if(settings){
             if(networkSetting==null || launchCollect==null || notices==null)return;
+            if(battery!=null)battery.setText(exempt()?"סוללה · הוחרג מחיסכון":"בקשת החרגה מחיסכון בסוללה");
+            if(overlay!=null)overlay.setText(android.provider.Settings.canDrawOverlays(this)?"תצוגה מעל אפליקציות · מאושרת":"אישור תצוגה מעל אפליקציות");
             launchCollect.setText("איסוף בפתיחה · "+(prefs().getBoolean("onOpen",true)?"פעיל":"כבוי"));
             boolean blocked=android.os.Build.VERSION.SDK_INT>=24 && !getSystemService(NotificationManager.class).areNotificationsEnabled();
             notices.setText("התראות מצב · "+(!prefs().getBoolean("notify",true)?"כבויות":blocked?"נדרש אישור":"פעילות"));
@@ -269,11 +309,14 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             boolean exact=p.getBoolean("exact",true);
             exactSetting.setText("תזמון · "+(!exact?"גמיש":Schedule.permitted(this)?"מדויק":"גמיש עד למתן הרשאה"));
             permission.setVisibility(exact&&!Schedule.permitted(this)?View.VISIBLE:View.GONE);
+            ((View)permission.getTag()).setVisibility(permission.getVisibility());
             networkSetting.setText(p.getBoolean("wifi",false)?"רשת · ללא חיוב לפי שימוש בלבד":"רשת · כל חיבור זמין");return;
         }
         if(next==null)return;
         boolean busy=Collector.current!=null;
         status.setText(busy?"מתבצעת בדיקה…":p.getString("status","מוכן לאיסוף הראשון"));
+        String details=Actions.done(this)?coins(p.getInt("reward",-1),p.getInt("balance",-1)):"";
+        amounts.setText(details);amounts.setVisibility(details.isEmpty()?View.GONE:View.VISIBLE);
         long last=p.getLong("last",0);time.setText(last==0?"טרם בוצע איסוף":"בדיקה אחרונה · "+stamp(last));
         String state=p.getString("account","unknown"), error=p.getString("error","");
         boolean challenge=state.equals("verify"),out=state.equals("out"),in=state.equals("in");
@@ -291,7 +334,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             else {Toast.makeText(this,"יש להמתין לסיום הבדיקה",Toast.LENGTH_SHORT).show();return;}
         }
         LinearLayout box=new LinearLayout(this);frame(box);setContentView(box);box.setPadding(dp(6),0,dp(6),0);
-        action(box,"סיום ובדיקת החיבור",false,this::closeLogin);
+        action(box,"סיום ובדיקת החיבור","שומר את החיבור וחוזר לבדוק את מצב החשבון.",false,this::closeLogin);
         login=new WebView(this);Collector.configure(login);login.setWebViewClient(new Collector.Guard());
         box.addView(login,new LinearLayout.LayoutParams(-1,0,1));String state=prefs().getString("account","unknown");
         String url=state.equals("verify") && Collector.allowed(Collector.recovery)?Collector.recovery:Collector.PAGE;
@@ -304,8 +347,22 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
 
         ((ViewGroup)login.getParent()).removeView(login);login.destroy();login=null;dashboard();run(true);
     }
-    public void onBackPressed(){if(login!=null){closeLogin();return;}if(settings){dashboard();return;}super.onBackPressed();}
+    public void onBackPressed(){if(login!=null){closeLogin();return;}if(settings || showingHistory){dashboard();return;}super.onBackPressed();}
     public boolean dispatchKeyEvent(KeyEvent e) {
+        if(showingHistory && (e.getKeyCode()==KeyEvent.KEYCODE_2 || e.getKeyCode()==KeyEvent.KEYCODE_8)){
+            if(e.getAction()==KeyEvent.ACTION_DOWN)((ScrollView)column.getParent()).smoothScrollBy(0,dp(e.getKeyCode()==KeyEvent.KEYCODE_2?-90:90));
+            return true;
+        }
+        if(!settings && !showingHistory && login==null && e.getKeyCode()==KeyEvent.KEYCODE_5){
+            if(e.getAction()==KeyEvent.ACTION_DOWN && e.getRepeatCount()==0){
+                heldFive=false;keyTimer.postDelayed(longFive,ViewConfiguration.getLongPressTimeout());
+            }else if(e.getAction()==KeyEvent.ACTION_UP){
+                keyTimer.removeCallbacks(longFive);
+                if(!heldFive && !e.isCanceled()){View v=getCurrentFocus();if(v!=null)v.performClick();else collect.requestFocus();}
+                heldFive=false;
+            }
+            return true;
+        }
         if(settings && login==null && retryHours!=null && retryHours.hasFocus() &&
                 (e.getKeyCode()==KeyEvent.KEYCODE_4 || e.getKeyCode()==KeyEvent.KEYCODE_6)){
             if(e.getAction()==KeyEvent.ACTION_DOWN){

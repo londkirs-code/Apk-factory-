@@ -35,12 +35,12 @@ public class Schedule extends BroadcastReceiver {
         if(!p.getBoolean("auto",false)) {
             am.cancel(tick(c,1,0));am.cancel(tick(c,2,0));
             c.getSystemService(JobScheduler.class).cancel(DailyJob.ID);
-            if(p.contains("next"))p.edit().remove("next").apply();
+            if(p.contains("next")){p.edit().remove("next").apply();Actions.refresh(c);}
             return;
         }
         long now=System.currentTimeMillis(), due=p.getLong("next",0);
         if(reset || due==0) due=next(c,now);
-        p.edit().putLong("next",due).apply();
+        if(p.getLong("next",0)!=due){p.edit().putLong("next",due).apply();Actions.refresh(c);}
         // Keep a separate inexact alarm in case exact access is later revoked.
         am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,due,tick(c,1,due));
         PendingIntent exact=tick(c,2,due);

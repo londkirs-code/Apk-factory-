@@ -12,13 +12,17 @@ import java.util.*;
 
 final class Actions {
     static final String TAP="il.co.londkirs.coinpocket.COLLECT", MIDNIGHT="il.co.londkirs.coinpocket.DAY_CHANGED";
-    static final String SHORTCUT="collect-now", CHANNEL="collection-results";
+    static final String SHORTCUT="collect-now", CHANNEL="collection-silent";
     static boolean done(Context c){return DailyTime.confirmedToday(Collector.prefs(c).getLong("confirmedAt",0),System.currentTimeMillis());}
     static String label(Context c){return done(c)?"נאסף היום":"אסוף עכשיו";}
-    static void collect(Context c){
-        if(done(c)){notify(c,"המטבעות כבר נאספו היום",false);refresh(c);return;}
-        if(Collector.current!=null && !Collector.current.probe){notify(c,"האיסוף כבר מתבצע",false);return;}
-        if(!DailyJob.manual(c)) notify(c,"לא ניתן לתזמן את האיסוף. נסו שוב.",false);
+    static void collect(Context c,String source){
+        if(done(c)){localResult(c,source,"המטבעות כבר נאספו היום");refresh(c);return;}
+        if(Collector.current!=null && !Collector.current.probe){localResult(c,source,"האיסוף כבר מתבצע");return;}
+        if(!DailyJob.manual(c,source)) localResult(c,source,"לא ניתן לתזמן את האיסוף. נסו שוב.");
+    }
+    static void localResult(Context c,String source,String status){
+        SharedPreferences prefs=Collector.prefs(c);SharedPreferences.Editor edit=prefs.edit();
+        History.add(prefs,edit,System.currentTimeMillis(),source,status,-1,-1);edit.apply();notify(c,status,false);
     }
     static ShortcutInfo shortcut(Context c){
         return new ShortcutInfo.Builder(c,SHORTCUT).setShortLabel(label(c))
@@ -43,6 +47,14 @@ final class Actions {
         RemoteViews views=new RemoteViews(c.getPackageName(),R.layout.collect_widget);
         views.setImageViewResource(R.id.symbol,done(c)?R.drawable.collect_done:R.drawable.collect_ready);
         views.setTextViewText(R.id.caption,label(c));
+        long due=Collector.prefs(c).getLong("next",0);
+        boolean scheduled=Collector.prefs(c).getBoolean("auto",false) && due>0;
+        String next=scheduled?android.text.format.DateFormat.format("dd/MM HH:mm",due).toString():"תזמון כבוי";
+        views.setTextViewText(R.id.next_time,next);
+        boolean ticking=scheduled && Build.VERSION.SDK_INT>=24 && due>System.currentTimeMillis();
+        views.setViewVisibility(R.id.countdown,ticking?android.view.View.VISIBLE:android.view.View.GONE);
+        if(ticking){views.setChronometerCountDown(R.id.countdown,true);
+            views.setChronometer(R.id.countdown,android.os.SystemClock.elapsedRealtime()+due-System.currentTimeMillis(),"%s",true);}
         views.setOnClickPendingIntent(R.id.panel,PendingIntent.getBroadcast(c,6,new Intent(c,CoinWidget.class).setAction(TAP),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT));
         manager.updateAppWidget(ids,views);
         boolean pinned=false;
@@ -69,10 +81,13 @@ final class Actions {
         NotificationManager manager=c.getSystemService(NotificationManager.class);
         Notification.Builder builder;
         if(Build.VERSION.SDK_INT>=26){
-            manager.createNotificationChannel(new NotificationChannel(CHANNEL,"עדכוני איסוף וחשבון",NotificationManager.IMPORTANCE_DEFAULT));
+            NotificationChannel channel=new NotificationChannel(CHANNEL,"עדכונים שקטים",NotificationManager.IMPORTANCE_LOW);
+            channel.setSound(null,null);channel.enableVibration(false);
+            manager.createNotificationChannel(channel);
             builder=new Notification.Builder(c,CHANNEL);
         } else builder=new Notification.Builder(c);
         Intent open=new Intent(c,Home.class).setAction(recover?"coins.RECOVER":"coins.STATUS").addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        builder.setDefaults(0).setSound(null).setVibrate(null).setPriority(Notification.PRIORITY_LOW);
         builder.setSmallIcon(R.drawable.collect_glyph).setContentTitle("מטבעות אקספרס").setContentText(text).setAutoCancel(true)
             .setContentIntent(PendingIntent.getActivity(c,recover?12:11,open,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT));
         int seq=Collector.prefs(c).getInt("noticeSeq",0)+1;
