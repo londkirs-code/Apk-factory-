@@ -27,7 +27,7 @@
     } catch (e) { return isConfirmed?'confirmed':linked?'connected':'wait'; }
   }
   if (window.coinPocketPressed) return 'wait';
-  const target = Array.from(document.querySelectorAll('#signButton,[class*="aecoin-signButton-"],[class*="aecoin-checkInButton-"],[class*="aecoin-CheckInButton-"],button,[role="button"]')).find(el => visible(el) && !el.disabled && el.getAttribute('aria-disabled') !== 'true' && /^(collect|check[ -]?in|claim|איסוף|אסוף|איסוף יומי|איסוף מטבעות|אספו)(?:\s*\+?\d+)?(?:\s*(coins?|מטבעות))?$/i.test(el.textContent.trim()));
+  const target = Array.from(document.querySelectorAll('#signButton,[class*="aecoin-signButton-"],[class*="aecoin-checkInButton-"],[class*="aecoin-CheckInButton-"],button,[role="button"]')).find(el => visible(el) && !el.disabled && el.getAttribute('aria-disabled') !== 'true' && /^(collect|check[ -]?in|claim|לאיסוף|לאסוף|איסוף|אסוף|איסוף יומי|איסוף מטבעות|אספו)(?:\s*\+?\d+)?(?:\s*(coins?|מטבעות))?$/i.test(el.textContent.trim()));
   if (target) {
     const amount=target.textContent.trim().match(/\+(\d{1,7})(?:\s*(?:coins?|מטבעות))?$/i);
     if(amount)window.coinPocketExpectedReward=Number(amount[1]);

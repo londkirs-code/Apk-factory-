@@ -19,7 +19,8 @@ public final class Collector {
     String source="כפתור האיסוף";
     long started;
     int reward=-1,balance=-1,streak=-1;
-    boolean cleanRetry;
+    boolean cleanRetry, claimSeen;
+    long waitForWalletUntil;
     androidx.webkit.ScriptHandler observerHandle;
     boolean injectLate;
     boolean connected;
@@ -105,6 +106,7 @@ public final class Collector {
         if (!allowed(url)) { handler.postDelayed(this::check, 1000); return; }
         web.evaluateJavascript(script, value -> {
             if (web == null) return;
+            if(claimSeen && SystemClock.elapsedRealtime()>=waitForWalletUntil){finishConfirmed();return;}
             if ("\"verify\"".equals(value)) { recovery=url; finish(VERIFY,false); return; }
             if ("\"confirmed\"".equals(value)) {  finishConfirmed(); return; }
             if ("\"connected\"".equals(value)) { connected=true; finish("החשבון מחובר",false); return; }
@@ -115,7 +117,23 @@ public final class Collector {
                     if(claimed || "connected".equals(result.optString("state"))){
                         reward=result.optInt("reward",reward);balance=result.optInt("balance",balance);streak=result.optInt("streak",streak);
                         connected=true;
-                        if(claimed){finishConfirmed();}
+                        if(claimed){
+                            if(!claimSeen){
+                                claimSeen=true;
+                                waitForWalletUntil=SystemClock.elapsedRealtime()+8000;
+                                SharedPreferences.Editor snapshot=prefs(app).edit();
+                                if(!Actions.done(app)){
+                                    snapshot.putLong("confirmedAt",System.currentTimeMillis());
+                                    snapshot.putInt("reward",reward);
+                                }else if(reward>=0)snapshot.putInt("reward",reward);
+                                if(streak>=0)snapshot.putInt("streak",streak);
+                                snapshot.apply();
+                            }
+                            if(balance<0 && SystemClock.elapsedRealtime()<waitForWalletUntil){
+                                handler.postDelayed(this::check,500);return;
+                            }
+                            finishConfirmed();
+                        }
                         else finish("החשבון מחובר",false);
                         return;
                     }
@@ -141,6 +159,7 @@ public final class Collector {
     }
     void finish(String status, boolean verified) {
         if (current != this) return;
+        if(claimSeen && !verified){finishConfirmed();return;}
         long now=System.currentTimeMillis();
         SharedPreferences.Editor edit=prefs(app).edit();
         String account=verified || connected ? "in" : VERIFY.equals(status) ? "verify" : AUTH.equals(status) ? "out" : "unknown";

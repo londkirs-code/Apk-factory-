@@ -1,11 +1,19 @@
 (function(){
  if(window.top!==window || !/^\/p\/coin-index\//.test(location.pathname) || window.coinMetrics)return;
  const data=window.coinMetrics={};
- const num=x=>/^\d{1,9}$/.test(String(x))?Number(x):null;
+ const num=x=>{
+   const value=typeof x==='number'||typeof x==='string'?String(x).trim():'';
+   return /^(?:\d{1,9}|\d{1,3}(?:,\d{3}){1,2})$/.test(value)?Number(value.replace(/,/g,'')):null;
+ };
  function read(o){
    if(!o || !/^mtop\.aliexpress\.coin\./i.test(o.api||''))return;
    const walk=(x,depth)=>{
-     if(!x || typeof x!=='object'||depth>10)return;
+     if(depth>10 || !x)return;
+     if(typeof x==='string' && x.length<100000 && /^[{\[]/.test(x.trim())){
+       try{walk(JSON.parse(x),depth+1);}catch(e){} return;
+     }
+     if(typeof x!=='object')return;
+     if(x.name==='userCoinsNum' && num(x.value)!==null)data.balance=num(x.value);
      if(num(x.userCoinsNum)!==null)data.balance=num(x.userCoinsNum);
      if(Array.isArray(x.signQuerySequenceNodeList)){
        const days={};
