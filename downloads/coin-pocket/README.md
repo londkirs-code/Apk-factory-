@@ -1,3 +1,3 @@
-APK for coin-pocket, versionName 1.3, versionCode 6, built from commit 4d0a00cde9e56545c98f0f7e719f5d9e3260c1b7.
+APK for coin-pocket, versionName 1.4, versionCode 7, built from commit 70ac0e69d4516705349d2f4f21ab6a279f844e8b.
 
-[הורדת מטבעות אקספרס 1.3.apk](<./מטבעות אקספרס 1.3.apk?raw=1>)
+[הורדת מטבעות אקספרס 1.4.apk](<./מטבעות אקספרס 1.4.apk?raw=1>)
