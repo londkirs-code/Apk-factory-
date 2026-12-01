@@ -79,7 +79,7 @@ public final class Collector {
     void check() {
         if (web == null) return;
         String url = web.getUrl();
-        
+
         if (SystemClock.elapsedRealtime() >= deadline) { finish(probe?"לא התקבל אישור חיבור מהאתר":"לא התקבל אישור איסוף מהאתר", false); return; }
         if (!allowed(url)) { handler.postDelayed(this::check, 1000); return; }
         web.evaluateJavascript(script, value -> {
