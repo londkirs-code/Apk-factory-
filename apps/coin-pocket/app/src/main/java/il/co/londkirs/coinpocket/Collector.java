@@ -1,0 +1,96 @@
+package il.co.londkirs.coinpocket;
+
+import android.content.*;
+import android.net.Uri;
+import android.os.*;
+import android.webkit.*;
+import android.view.View;
+import java.io.*;
+import java.text.SimpleDateFormat;
+import java.util.*;
+
+public final class Collector {
+    static final String PAGE = "https://m.aliexpress.com/p/coin-index/index.html";
+    static Collector current;
+    static final String AUTH = "נדרשת התחברות או בדיקת אימות";
+    final Handler handler = new Handler(Looper.getMainLooper());
+    final Context app;
+    final Runnable completion;
+    WebView web;
+    boolean pressed;
+    long deadline;
+    String script;
+
+    Collector(Context ctx, Runnable done) { app = ctx.getApplicationContext(); completion = done; }
+    static SharedPreferences prefs(Context c) { return c.getSharedPreferences("coins", 0); }
+    static String day() {
+        SimpleDateFormat fmt = new SimpleDateFormat("yyyyMMdd", Locale.US);
+        fmt.setTimeZone(TimeZone.getTimeZone("America/Los_Angeles"));
+        return fmt.format(new Date());
+    }
+    static boolean allowed(String url) {
+        if (url == null) return false;
+        Uri u = Uri.parse(url);
+        String host = u.getHost();
+        return "https".equals(u.getScheme()) && host != null && (host.equals("aliexpress.com") || host.endsWith(".aliexpress.com"));
+    }
+    static void configure(WebView w) {
+        w.getSettings().setJavaScriptEnabled(true);
+        w.getSettings().setDomStorageEnabled(true);
+        w.getSettings().setAllowFileAccess(false);
+        w.getSettings().setAllowContentAccess(false);
+        CookieManager.getInstance().setAcceptCookie(true);
+    }
+    static class Guard extends WebViewClient {
+        public boolean shouldOverrideUrlLoading(WebView v, String url) { return !allowed(url); }
+        public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) { return req.isForMainFrame() && !allowed(req.getUrl().toString()); }
+    }
+    void start() {
+        if (current != null) { completion.run(); return; }
+        current = this;
+        try (BufferedReader in = new BufferedReader(new InputStreamReader(app.getAssets().open("collect.js"), "UTF-8"))) {
+            StringBuilder buf = new StringBuilder(); String line;
+            while ((line = in.readLine()) != null) buf.append(line).append('\n');
+            script = buf.toString();
+            web = new WebView(app);
+            configure(web);
+            int width = app.getResources().getDisplayMetrics().widthPixels;
+            int height = app.getResources().getDisplayMetrics().heightPixels;
+            web.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
+            web.layout(0, 0, width, height);
+            web.setWebViewClient(new Guard() {
+                public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
+                    if (req.isForMainFrame()) handler.post(() -> finish("טעינת העמוד נכשלה", false));
+                }
+            });
+            deadline = SystemClock.elapsedRealtime() + 60000;
+            web.loadUrl(PAGE);
+            handler.postDelayed(this::check, 1200);
+            handler.postDelayed(() -> finish("לא התקבל אישור איסוף מהאתר", false), 61000);
+        } catch (Exception e) { finish("מנוע הדפדפן אינו זמין", false); }
+    }
+    void check() {
+        if (web == null) return;
+        String url = web.getUrl();
+        if (allowed(url) && "login.aliexpress.com".equals(Uri.parse(url).getHost())) { finish(AUTH, false); return; }
+        if (SystemClock.elapsedRealtime() >= deadline) { finish("לא התקבל אישור איסוף מהאתר", false); return; }
+        if (!allowed(url)) { handler.postDelayed(this::check, 1000); return; }
+        web.evaluateJavascript(script, value -> {
+            if (web == null) return;
+            if ("\"confirmed\"".equals(value)) { finish(pressed ? "האיסוף היומי אושר" : "המטבעות כבר נאספו היום", true); return; }
+            if ("\"auth\"".equals(value)) { finish(AUTH, false); return; }
+            if ("\"pressed\"".equals(value)) pressed = true;
+            handler.postDelayed(this::check, 1200);
+        });
+    }
+    void finish(String status, boolean verified) {
+        if (current != this) return;
+        SharedPreferences.Editor edit = prefs(app).edit().putString("status", status).putLong("last", System.currentTimeMillis());
+        if (verified) edit.putString("day", day());
+        edit.apply();
+        handler.removeCallbacksAndMessages(null);
+        if (web != null) { web.stopLoading(); web.destroy(); web = null; }
+        current = null;
+        completion.run();
+    }
+}
