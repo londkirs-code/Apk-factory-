@@ -458,13 +458,20 @@ jobs:
 
             mkdir -p "downloads/$app"
             PUBLISH_START=$(date +%s)
-            cp "$APK_PATH" "downloads/$app/app.apk"
+            PUBLIC_NAME="app.apk"
+            if [[ "$app" == "coin-pocket" ]]; then
+              PUBLIC_NAME="מטבעות אקספרס ${VERSION_NAME}.apk"
+            fi
+            cp "$APK_PATH" "downloads/$app/$PUBLIC_NAME"
 
             # Preserve each successful build before the latest APK is replaced.
             HISTORY_DIR="downloads/$app/history"
             mkdir -p "$HISTORY_DIR"
             cp "$APK_PATH" "$HISTORY_DIR/${app}-v${VERSION_NAME}-code${NEXT_CODE}.apk"
             printf 'APK for %s, versionName %s, versionCode %s, built from commit %s.\n' "$app" "$VERSION_NAME" "$NEXT_CODE" "$GITHUB_SHA" > "downloads/$app/README.md"
+            if [[ "$app" == "coin-pocket" ]]; then
+              printf '\n[הורדת %s](<./%s?raw=1>)\n' "$PUBLIC_NAME" "$PUBLIC_NAME" >> "downloads/$app/README.md"
+            fi
             if [[ "$app" == "apk-bridge" ]]; then
               # The Boss: also publish the APK under its app name and version (e.g. הבוס-1.4.3.apk); keep only the latest.
               NAMED_APK="הבוס-${VERSION_NAME}.apk"
@@ -582,6 +589,12 @@ jobs:
             const base = `https://github.com/${context.repo.owner}/${context.repo.repo}/raw/refs/heads/${process.env.BRANCH}/downloads`;
             const links = apps.map(app => {
               // Apps published under a name with the version (The Boss: הבוס-<version>.apk) get that link.
+              if (app === "coin-pocket") {
+                const gradle = fs.readFileSync("apps/coin-pocket/app/build.gradle", "utf8");
+                const version = gradle.match(/^\s*versionName\s+'([^']+)'/m)[1];
+                const name = `מטבעות אקספרס ${version}.apk`;
+                return `- [${name}](${base}/${app}/${encodeURIComponent(name)})`;
+              }
               let named = null;
               try {
                 named = fs.readdirSync(`downloads/${app}`).find(f => f.startsWith("הבוס-") && f.endsWith(".apk")) || null;

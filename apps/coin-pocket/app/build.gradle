@@ -31,19 +31,3 @@ if (System.getenv('APK_SIGNING_STORE_FILE')) {
         }
     }
 }
-
-if (System.getenv('APK_SIGNING_STORE_FILE')) {
-    def releaseName = "מטבעות אקספרס ${android.defaultConfig.versionName}.apk"
-    tasks.matching { it.name == 'assembleRelease' }.configureEach {
-        doLast {
-            def releaseApk = fileTree(layout.buildDirectory.dir('outputs/apk/release')) {
-                include '*.apk'
-            }.singleFile
-            project.copy {
-                from releaseApk
-                into rootProject.file('../../downloads/coin-pocket')
-                rename { releaseName }
-            }
-        }
-    }
-}
