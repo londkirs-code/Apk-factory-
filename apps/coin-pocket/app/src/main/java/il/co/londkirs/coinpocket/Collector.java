@@ -30,10 +30,10 @@ public final class Collector {
 
     Collector(Context ctx, Runnable done) { app = ctx.getApplicationContext(); completion = done; }
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("coins", 0); }
-    static String day() {
+    static String rewardDay(long timestamp) {
         SimpleDateFormat fmt = new SimpleDateFormat("yyyyMMdd", Locale.US);
         fmt.setTimeZone(TimeZone.getTimeZone("America/Los_Angeles"));
-        return fmt.format(new Date());
+        return fmt.format(new Date(timestamp));
     }
     static boolean allowed(String url) {
         if (url == null) return false;
@@ -101,11 +101,15 @@ public final class Collector {
         edit.putBoolean("probeError",probe && error).putString("account",account).putLong("accountAt",now).putString("error",error?status:"");
         if(!probe) edit.putString("status",status).putLong("last",now);
         if(!account.equals("verify")) recovery=null;
-        if (verified) edit.putString("day", day());
+        if (verified) edit.putLong("confirmedAt",now);
         edit.apply();
         handler.removeCallbacksAndMessages(null);
         if (web != null) { web.stopLoading(); web.destroy(); web = null; }
         current = null;
         completion.run();
+        if (verified) {
+            app.getSystemService(android.app.job.JobScheduler.class).cancel(DailyJob.ID);
+            Schedule.arm(app,true);
+        }
     }
 }

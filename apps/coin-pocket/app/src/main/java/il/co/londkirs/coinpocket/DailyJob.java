@@ -13,7 +13,7 @@ public class DailyJob extends JobService {
         c.getSystemService(JobScheduler.class).schedule(job);
     }
     public boolean onStartJob(JobParameters p) {
-        if (!Collector.prefs(this).getBoolean("auto", false) || Collector.day().equals(Collector.prefs(this).getString("day","")) || Collector.current != null) return false;
+        if (!Collector.prefs(this).getBoolean("auto", false) || DailyTime.confirmedToday(Collector.prefs(this).getLong("confirmedAt",0),System.currentTimeMillis()) || Collector.current != null) return false;
         run = new Collector(this, () -> { if (run != null) { run = null; jobFinished(p,false); } });
         run.start();
         return true;

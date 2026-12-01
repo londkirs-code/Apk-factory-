@@ -10,14 +10,7 @@ public class Schedule extends BroadcastReceiver {
     static final String TICK = "il.co.londkirs.coinpocket.TICK";
     static long next(Context c,long now) {
         SharedPreferences p=Collector.prefs(c);
-        int hours=p.getInt("hours",0);
-        if(hours>0) return now+hours*3600000L;
-        Calendar at=Calendar.getInstance(); at.setTimeInMillis(now);
-        int minute=p.getInt("minute",600);
-        at.set(Calendar.HOUR_OF_DAY,minute/60); at.set(Calendar.MINUTE,minute%60);
-        at.set(Calendar.SECOND,0); at.set(Calendar.MILLISECOND,0);
-        if(at.getTimeInMillis()<=now) at.add(Calendar.DATE,1);
-        return at.getTimeInMillis();
+        return DailyTime.next(now, p.getInt("minute", DailyTime.DEFAULT_MINUTE), p.getInt("retryHours",0), p.getLong("confirmedAt",0));
     }
     static boolean permitted(Context c) {
         return Build.VERSION.SDK_INT<31 || c.getSystemService(AlarmManager.class).canScheduleExactAlarms();
@@ -29,12 +22,15 @@ public class Schedule extends BroadcastReceiver {
     static void arm(Context c,boolean reset) {
         SharedPreferences p=Collector.prefs(c);
         AlarmManager am=c.getSystemService(AlarmManager.class);
-        if(!p.getBoolean("alarmV2",false)) {
+        if(!p.getBoolean("dailyV3",false)) {
             c.getSystemService(JobScheduler.class).cancel(DailyJob.ID);
-            // Existing installs retain the original four-hour cadence.
-            SharedPreferences.Editor e=p.edit().putBoolean("alarmV2",true);
-            if(p.getBoolean("auto",false) && !p.contains("hours")) e.putInt("hours",4);
+            SharedPreferences.Editor e=p.edit().putBoolean("dailyV3",true).remove("hours").remove("next");
+            if(p.contains("hours")) e.putInt("retryHours",p.getInt("hours",0));
+            if(!p.contains("auto")) e.putBoolean("auto",true);
+            long last=p.getLong("last",0);
+            if(last>0 && Collector.rewardDay(last).equals(p.getString("day",""))) e.putLong("confirmedAt",last);
             e.apply();
+            reset=true;
         }
         if(!p.getBoolean("auto",false)) {
             am.cancel(tick(c,1,0));am.cancel(tick(c,2,0));
@@ -59,7 +55,7 @@ public class Schedule extends BroadcastReceiver {
         if(TICK.equals(i.getAction())) {
             if(!p.getBoolean("auto",false) || i.getLongExtra("due",-1)!=p.getLong("next",0)) return;
             arm(c,true);
-            if(!Collector.day().equals(p.getString("day",""))) {
+            if(!DailyTime.confirmedToday(p.getLong("confirmedAt",0),System.currentTimeMillis())) {
                 JobScheduler js=c.getSystemService(JobScheduler.class);
                 boolean pending=false;
                 for(JobInfo job:js.getAllPendingJobs()) if(job.getId()==DailyJob.ID) pending=true;

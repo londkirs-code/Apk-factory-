@@ -16,8 +16,10 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     final int forest=0xff15314e, ink=0xff162a40, paper=0xfff0f4f8, gold=0xffffd486;
     LinearLayout column, card;
     TextView status, time, account, accountDetail, next;
-    Button access, retry, autoSetting, modeSetting, hourSetting, exactSetting, networkSetting, permission;
+    Button access, retry, autoSetting, hourSetting, exactSetting, networkSetting, permission;
     boolean settings;
+    SeekBar retryHours;
+    TextView retryLabel;
     SharedPreferences prefs(){return Collector.prefs(this);}
     Button auto, collect;
     WebView login;
@@ -51,7 +53,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         b.setBackgroundTintList(null); b.setBackground(bg); b.setMinHeight(dp(48)); b.setOnClickListener(v->click.run());
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2); lp.topMargin=dp(8);parent.addView(b,lp);return b;
     }
-    static final String NEWS="חיווי חיבור ואימות לחשבון, טיפול בתקלות ותזמון בדיקות לפי שעה או מרווח קבוע.";
+    static final String NEWS="בדיקה יומית ב־10:15 לפי שעון המכשיר. אפשר לבחור שעה אחרת בהגדרות. אפשר לבחור מרווח בדיקות חוזרות בפס ההזזה. לאחר איסוף מאושר הבדיקה הבאה עוברת למחר.";
     void page(String title) {
         ScrollView scroll=new ScrollView(this);
         scroll.setFitsSystemWindows(true); scroll.setBackgroundColor(paper);
@@ -92,7 +94,6 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     }
     String clock(int minute){return String.format(java.util.Locale.US,"%02d:%02d",minute/60,minute%60);}
     String stamp(long t){return DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.SHORT).format(new Date(t));}
-    String mode(){int h=prefs().getInt("hours",0);return h==0?"כל יום בשעה קבועה":"כל "+h+" שעות";}
     void toggle(String key,boolean fallback){
         prefs().edit().putBoolean(key,!prefs().getBoolean(key,fallback)).apply();
         if(key.equals("wifi") && prefs().getBoolean("auto",false)){
@@ -106,16 +107,33 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         collect=action(column,"חזרה למסך הראשי",false,this::dashboard);
         LinearLayout schedule=panel("שעון הבדיקות",false);
         autoSetting=action(schedule,"",true,()->toggle("auto",false));
-        modeSetting=action(schedule,"",false,()->{
-            String[] labels={"כל יום בשעה קבועה","כל שעתיים","כל 4 שעות","כל 8 שעות","כל 12 שעות"};
-            int[] hours={0,2,4,8,12};
-            new AlertDialog.Builder(this).setTitle("תדירות הבדיקה").setItems(labels,(d,i)->{
-                prefs().edit().putInt("hours",hours[i]).apply();Schedule.arm(this,true);refresh();
-            }).show();
-        });
         hourSetting=action(schedule,"",false,()->{
-            int old=prefs().getInt("minute",600);
+            int old=prefs().getInt("minute",DailyTime.DEFAULT_MINUTE);
             new TimePickerDialog(this,(v,h,m)->{prefs().edit().putInt("minute",60*h+m).apply();Schedule.arm(this,true);refresh();},old/60,old%60,true).show();
+        });
+        retryLabel=label(schedule,"",16,ink,true);
+        retryLabel.setPadding(0,dp(12),0,0);
+        retryHours=new SeekBar(this);
+        retryHours.setMax(12);
+        retryHours.setProgress(prefs().getInt("retryHours",0));
+        retryHours.setKeyProgressIncrement(1);
+        retryHours.setFocusable(true);
+        retryHours.setProgressTintList(ColorStateList.valueOf(forest));
+        retryHours.setThumbTintList(ColorStateList.valueOf(0xff975511));
+        retryHours.setMinimumHeight(dp(48));
+        StateListDrawable trackFocus=new StateListDrawable();
+        trackFocus.addState(new int[]{android.R.attr.state_focused},shape(0xffffedd0,0xffbb7625));
+        trackFocus.addState(new int[]{},shape(0xfff2f5fa,0));
+        retryHours.setBackground(trackFocus);
+        schedule.addView(retryHours,new LinearLayout.LayoutParams(-1,dp(48)));
+        showRetryHours(retryHours.getProgress());
+        retryHours.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            public void onStartTrackingTouch(SeekBar bar){}
+            public void onStopTrackingTouch(SeekBar bar){saveRetryHours(bar.getProgress());}
+            public void onProgressChanged(SeekBar bar,int value,boolean user){
+                showRetryHours(value);
+                if(user && !bar.isPressed()) saveRetryHours(value);
+            }
         });
         exactSetting=action(schedule,"",false,()->toggle("exact",true));
         permission=action(schedule,"מתן הרשאה לשעון מדויק",false,()->{
@@ -129,8 +147,17 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         action(profile,"פתיחת החשבון והשלמת אימות",false,this::openLogin);
         action(profile,"בדיקת חיבור",false,()->{dashboard();run(true);});
         LinearLayout about=panel("מה חדש",false);label(about,NEWS,14,ink,false);
-        action(about,"פרטי גרסה 1.1",false,()->new AlertDialog.Builder(this).setTitle("מטבעות אקספרס · 1.1").setMessage(NEWS).setPositiveButton("סגור",null).show());
+        action(about,"פרטי גרסה 1.2",false,()->new AlertDialog.Builder(this).setTitle("מטבעות אקספרס · 1.2").setMessage(NEWS).setPositiveButton("סגור",null).show());
         refresh();
+    }
+    void showRetryHours(int value){
+        String text=value==0?"בדיקות חוזרות · כבויות":value==1?"בדיקה חוזרת · כל שעה":"בדיקה חוזרת · כל "+value+" שעות";
+        retryLabel.setText(text);retryHours.setContentDescription(text);
+    }
+    void saveRetryHours(int value){
+        if(value==prefs().getInt("retryHours",0))return;
+        prefs().edit().putInt("retryHours",value).apply();
+        Schedule.arm(this,true);refresh();
     }
     void refresh(){
         if(login!=null)return;
@@ -138,8 +165,8 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         if(settings){
             if(networkSetting==null)return;
             autoSetting.setText(p.getBoolean("auto",false)?"בדיקות מתוזמנות · פעיל":"בדיקות מתוזמנות · כבוי");
-            modeSetting.setText("תדירות · "+mode());hourSetting.setText("שעה מקומית · "+clock(p.getInt("minute",600)));
-            hourSetting.setVisibility(p.getInt("hours",0)==0?View.VISIBLE:View.GONE);
+            hourSetting.setText("שעה מקומית · "+clock(p.getInt("minute",DailyTime.DEFAULT_MINUTE)));
+
             boolean exact=p.getBoolean("exact",true);
             exactSetting.setText("תזמון · "+(!exact?"גמיש":Schedule.permitted(this)?"מדויק":"גמיש עד למתן הרשאה"));
             permission.setVisibility(exact&&!Schedule.permitted(this)?View.VISIBLE:View.GONE);
@@ -172,11 +199,19 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     }
     void closeLogin() {
         CookieManager.getInstance().flush();
-        prefs().edit().remove("day").apply();
+
         ((ViewGroup)login.getParent()).removeView(login);login.destroy();login=null;dashboard();run(true);
     }
     public void onBackPressed(){if(login!=null){closeLogin();return;}if(settings){dashboard();return;}super.onBackPressed();}
     public boolean dispatchKeyEvent(KeyEvent e) {
+        if(settings && login==null && retryHours!=null && retryHours.hasFocus() &&
+                (e.getKeyCode()==KeyEvent.KEYCODE_4 || e.getKeyCode()==KeyEvent.KEYCODE_6)){
+            if(e.getAction()==KeyEvent.ACTION_DOWN){
+                retryHours.setProgress(retryHours.getProgress()+(e.getKeyCode()==KeyEvent.KEYCODE_6?1:-1));
+                saveRetryHours(retryHours.getProgress());
+            }
+            return true;
+        }
         if(login==null && (e.getKeyCode()==KeyEvent.KEYCODE_2 || e.getKeyCode()==KeyEvent.KEYCODE_8 || e.getKeyCode()==KeyEvent.KEYCODE_5)){
             if(e.getAction()==KeyEvent.ACTION_DOWN){
                 View v=getCurrentFocus();
