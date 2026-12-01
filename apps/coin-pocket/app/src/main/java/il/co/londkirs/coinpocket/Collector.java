@@ -12,7 +12,14 @@ import java.util.*;
 public final class Collector {
     static final String PAGE = "https://m.aliexpress.com/p/coin-index/index.html";
     static Collector current;
-    static final String AUTH = "נדרשת התחברות או בדיקת אימות";
+    static final String AUTH = "נדרשת התחברות לחשבון";
+    static final String VERIFY = "AliExpress מבקשת אימות";
+    static String recovery;
+    boolean probe;
+    boolean connected;
+    static Collector inspect(Context c,Runnable done) {
+        Collector run=new Collector(c,done); run.probe=true; return run;
+    }
     final Handler handler = new Handler(Looper.getMainLooper());
     final Context app;
     final Runnable completion;
@@ -51,7 +58,7 @@ public final class Collector {
         try (BufferedReader in = new BufferedReader(new InputStreamReader(app.getAssets().open("collect.js"), "UTF-8"))) {
             StringBuilder buf = new StringBuilder(); String line;
             while ((line = in.readLine()) != null) buf.append(line).append('\n');
-            script = buf.toString();
+            script = "(function(accountOnly){return " + buf.toString() + "})(" + probe + ")";
             web = new WebView(app);
             configure(web);
             int width = app.getResources().getDisplayMetrics().widthPixels;
@@ -66,26 +73,34 @@ public final class Collector {
             deadline = SystemClock.elapsedRealtime() + 60000;
             web.loadUrl(PAGE);
             handler.postDelayed(this::check, 1200);
-            handler.postDelayed(() -> finish("לא התקבל אישור איסוף מהאתר", false), 61000);
+            handler.postDelayed(() -> finish(probe?"לא התקבל אישור חיבור מהאתר":"לא התקבל אישור איסוף מהאתר", false), 61000);
         } catch (Exception e) { finish("מנוע הדפדפן אינו זמין", false); }
     }
     void check() {
         if (web == null) return;
         String url = web.getUrl();
-        if (allowed(url) && "login.aliexpress.com".equals(Uri.parse(url).getHost())) { finish(AUTH, false); return; }
-        if (SystemClock.elapsedRealtime() >= deadline) { finish("לא התקבל אישור איסוף מהאתר", false); return; }
+        
+        if (SystemClock.elapsedRealtime() >= deadline) { finish(probe?"לא התקבל אישור חיבור מהאתר":"לא התקבל אישור איסוף מהאתר", false); return; }
         if (!allowed(url)) { handler.postDelayed(this::check, 1000); return; }
         web.evaluateJavascript(script, value -> {
             if (web == null) return;
+            if ("\"verify\"".equals(value)) { recovery=url; finish(VERIFY,false); return; }
+            if ("\"connected\"".equals(value)) { connected=true; finish("החשבון מחובר",false); return; }
             if ("\"confirmed\"".equals(value)) { finish(pressed ? "האיסוף היומי אושר" : "המטבעות כבר נאספו היום", true); return; }
             if ("\"auth\"".equals(value)) { finish(AUTH, false); return; }
-            if ("\"pressed\"".equals(value)) pressed = true;
+            if ("\"pressed\"".equals(value)) { pressed = true; connected=true; }
             handler.postDelayed(this::check, 1200);
         });
     }
     void finish(String status, boolean verified) {
         if (current != this) return;
-        SharedPreferences.Editor edit = prefs(app).edit().putString("status", status).putLong("last", System.currentTimeMillis());
+        long now=System.currentTimeMillis();
+        SharedPreferences.Editor edit=prefs(app).edit();
+        String account=verified || connected ? "in" : VERIFY.equals(status) ? "verify" : AUTH.equals(status) ? "out" : "unknown";
+        boolean error=!verified && !status.equals("החשבון מחובר") && !VERIFY.equals(status) && !AUTH.equals(status);
+        edit.putBoolean("probeError",probe && error).putString("account",account).putLong("accountAt",now).putString("error",error?status:"");
+        if(!probe) edit.putString("status",status).putLong("last",now);
+        if(!account.equals("verify")) recovery=null;
         if (verified) edit.putString("day", day());
         edit.apply();
         handler.removeCallbacksAndMessages(null);

@@ -13,14 +13,17 @@ import java.text.DateFormat;
 import java.util.Date;
 
 public class Home extends Activity implements SharedPreferences.OnSharedPreferenceChangeListener {
-    final int forest=0xff153e37, ink=0xff173c34, paper=0xfff6f7f2, gold=0xfff5cc84;
+    final int forest=0xff15314e, ink=0xff162a40, paper=0xfff0f4f8, gold=0xffffd486;
     LinearLayout column, card;
-    TextView status, time;
+    TextView status, time, account, accountDetail, next;
+    Button access, retry, autoSetting, modeSetting, hourSetting, exactSetting, networkSetting, permission;
+    boolean settings;
+    SharedPreferences prefs(){return Collector.prefs(this);}
     Button auto, collect;
     WebView login;
     int dp(int n) { return Math.round(n*getResources().getDisplayMetrics().density); }
-    public void onCreate(Bundle state) { super.onCreate(state); dashboard(); }
-    public void onResume() { super.onResume(); Collector.prefs(this).registerOnSharedPreferenceChangeListener(this); refresh(); }
+    public void onCreate(Bundle state) { super.onCreate(state); Schedule.arm(this,false); dashboard(); }
+    public void onResume() { super.onResume(); prefs().registerOnSharedPreferenceChangeListener(this); Schedule.arm(this,false); refresh(); }
     public void onPause() { Collector.prefs(this).unregisterOnSharedPreferenceChangeListener(this); super.onPause(); }
     public void onSharedPreferenceChanged(SharedPreferences prefs,String key) { refresh(); }
     GradientDrawable shape(int color,int stroke) {
@@ -42,52 +45,137 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         Button b=new Button(this); b.setText(title); b.setAllCaps(false); b.setTextSize(16);
         b.setTextColor(primary ? -1 : ink); b.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
         StateListDrawable bg=new StateListDrawable();
-        bg.addState(new int[]{android.R.attr.state_pressed},shape(primary?0xff255d50:0xffcadecb,0));
+        bg.addState(new int[]{android.R.attr.state_pressed},shape(primary?0xff28486b:0xffdbe7f2,0));
         bg.addState(new int[]{android.R.attr.state_focused},shape(primary?forest:0xffffedd0,0xffbb7625));
         bg.addState(new int[]{},shape(primary?forest:-1,0));
-        b.setBackgroundTintList(null); b.setBackground(bg); b.setMinHeight(dp(46)); b.setOnClickListener(v->click.run());
+        b.setBackgroundTintList(null); b.setBackground(bg); b.setMinHeight(dp(48)); b.setOnClickListener(v->click.run());
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2); lp.topMargin=dp(8);parent.addView(b,lp);return b;
     }
+    static final String NEWS="חיווי חיבור ואימות לחשבון, טיפול בתקלות ותזמון בדיקות לפי שעה או מרווח קבוע.";
+    void page(String title) {
+        ScrollView scroll=new ScrollView(this);
+        scroll.setFitsSystemWindows(true); scroll.setBackgroundColor(paper);
+        column=new LinearLayout(this); frame(column); column.setPadding(dp(14),dp(12),dp(14),dp(24));
+        scroll.addView(column);setContentView(scroll);
+        label(column,title,26,ink,true);
+    }
+    LinearLayout panel(String name,boolean dark) {
+        LinearLayout box=new LinearLayout(this);box.setOrientation(1);
+        box.setPadding(dp(16),dp(14),dp(16),dp(14));
+        GradientDrawable bg=shape(dark?forest:-1,0);
+        if(dark){bg.setColors(new int[]{0xff193e61,0xff101f37}); bg.setOrientation(GradientDrawable.Orientation.TR_BL);}
+        box.setBackground(bg);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(10);column.addView(box,lp);
+        label(box,name,14,dark?gold:0xff526981,true);
+        return box;
+    }
     void dashboard() {
-        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(paper);scroll.setFitsSystemWindows(true);
-        column=new LinearLayout(this);frame(column);column.setPadding(dp(16),dp(12),dp(16),dp(18));scroll.addView(column);setContentView(scroll);
-        label(column,"כיס מטבעות",26,ink,true);
-        card=new LinearLayout(this);card.setOrientation(1);card.setPadding(dp(16),dp(14),dp(16),dp(16));card.setBackground(shape(forest,0));
-        LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.topMargin=dp(12);column.addView(card,cp);
-        label(card,"ALIEXPRESS   /   האיסוף היומי",13,gold,true);
-        status=label(card,"",20,-1,true);status.setPadding(0,dp(8),0,dp(6));status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        time=label(card,"",13,0xffd4e5da,false);
-        collect=action(column,"איסוף עכשיו",true,()->{
-            if(Collector.current==null) { new Collector(this.getApplicationContext(),()->{ if(!isDestroyed()) refresh(); }).start(); refresh(); }
-        });
-        action(column,"כניסה לחשבון AliExpress",false,this::openLogin);
-        auto=action(column,"",false,()->{
-            boolean enabled=Collector.prefs(this).getBoolean("auto",false);
-            if(!DailyJob.schedule(this,!enabled)) Toast.makeText(this,"התזמון לא נשמר",Toast.LENGTH_LONG).show();
-            refresh();
-        });
-        action(column,"מה חדש · איסוף יומי",false,()->new AlertDialog.Builder(this).setTitle("מה חדש").setMessage("איסוף ידני או מתוזמן ברקע וממשק המותאם למקשי חצים, 2, 8 ואישור.").setPositiveButton("סגור",null).show());
+        settings=false;page("מטבעות אקספרס");
+        card=panel("האיסוף היומי",true);
+        status=label(card,"",23,-1,true);
+        status.setPadding(0,dp(6),0,dp(4));status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        time=label(card,"",13,0xffd9e5f1,false);
+        collect=action(column,"איסוף עכשיו",true,()->run(false));
+        LinearLayout profile=panel("חשבון AliExpress",false);
+        account=label(profile,"",20,ink,true);accountDetail=label(profile,"",14,0xff485c70,false);
+        access=action(profile,"",false,this::openLogin);
+        retry=action(profile,"בדיקת חיבור",false,()->run(true));
+        LinearLayout schedule=panel("תזמון",false);next=label(schedule,"",17,ink,true);
+        action(schedule,"הגדרות",false,this::preferences);
         refresh();
     }
-    void refresh() {
-        if(status==null || login!=null)return;
-        SharedPreferences p=Collector.prefs(this);
-        status.setText(Collector.current==null?p.getString("status","מוכנים לאיסוף הראשון"):"בודק את עמוד המטבעות…");
-        long last=p.getLong("last",0);time.setText(last==0?"בכניסה הראשונה יש להתחבר לחשבון":"בדיקה אחרונה · "+DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.SHORT).format(new Date(last)));
-        auto.setText(p.getBoolean("auto",false)?"איסוף ברקע   ·   פעיל":"איסוף ברקע   ·   כבוי");
+    void run(boolean inspect) {
+        if(Collector.current!=null){Toast.makeText(this,"בדיקה כבר מתבצעת",Toast.LENGTH_SHORT).show();return;}
+        Runnable done=()->{if(!isDestroyed())refresh();};
+        Collector task=inspect?Collector.inspect(this,done):new Collector(this,done);
+        task.start();refresh();
+    }
+    String clock(int minute){return String.format(java.util.Locale.US,"%02d:%02d",minute/60,minute%60);}
+    String stamp(long t){return DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.SHORT).format(new Date(t));}
+    String mode(){int h=prefs().getInt("hours",0);return h==0?"כל יום בשעה קבועה":"כל "+h+" שעות";}
+    void toggle(String key,boolean fallback){
+        prefs().edit().putBoolean(key,!prefs().getBoolean(key,fallback)).apply();
+        if(key.equals("wifi") && prefs().getBoolean("auto",false)){
+            android.app.job.JobScheduler js=getSystemService(android.app.job.JobScheduler.class);
+            for(android.app.job.JobInfo job:js.getAllPendingJobs()) if(job.getId()==DailyJob.ID){DailyJob.enqueue(this);break;}
+        }
+        Schedule.arm(this,key.equals("auto"));refresh();
+    }
+    void preferences(){
+        settings=true;page("הגדרות");
+        collect=action(column,"חזרה למסך הראשי",false,this::dashboard);
+        LinearLayout schedule=panel("שעון הבדיקות",false);
+        autoSetting=action(schedule,"",true,()->toggle("auto",false));
+        modeSetting=action(schedule,"",false,()->{
+            String[] labels={"כל יום בשעה קבועה","כל שעתיים","כל 4 שעות","כל 8 שעות","כל 12 שעות"};
+            int[] hours={0,2,4,8,12};
+            new AlertDialog.Builder(this).setTitle("תדירות הבדיקה").setItems(labels,(d,i)->{
+                prefs().edit().putInt("hours",hours[i]).apply();Schedule.arm(this,true);refresh();
+            }).show();
+        });
+        hourSetting=action(schedule,"",false,()->{
+            int old=prefs().getInt("minute",600);
+            new TimePickerDialog(this,(v,h,m)->{prefs().edit().putInt("minute",60*h+m).apply();Schedule.arm(this,true);refresh();},old/60,old%60,true).show();
+        });
+        exactSetting=action(schedule,"",false,()->toggle("exact",true));
+        permission=action(schedule,"מתן הרשאה לשעון מדויק",false,()->{
+            if(android.os.Build.VERSION.SDK_INT>=31) {
+                try { startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,android.net.Uri.parse("package:"+getPackageName()))); }
+                catch(ActivityNotFoundException e){Toast.makeText(this,"מסך ההרשאה אינו זמין במכשיר",Toast.LENGTH_LONG).show();}
+            }
+        });
+        networkSetting=action(schedule,"",false,()->toggle("wifi",false));
+        LinearLayout profile=panel("חשבון",false);
+        action(profile,"פתיחת החשבון והשלמת אימות",false,this::openLogin);
+        action(profile,"בדיקת חיבור",false,()->{dashboard();run(true);});
+        LinearLayout about=panel("מה חדש",false);label(about,NEWS,14,ink,false);
+        action(about,"פרטי גרסה 1.1",false,()->new AlertDialog.Builder(this).setTitle("מטבעות אקספרס · 1.1").setMessage(NEWS).setPositiveButton("סגור",null).show());
+        refresh();
+    }
+    void refresh(){
+        if(login!=null)return;
+        SharedPreferences p=prefs();
+        if(settings){
+            if(networkSetting==null)return;
+            autoSetting.setText(p.getBoolean("auto",false)?"בדיקות מתוזמנות · פעיל":"בדיקות מתוזמנות · כבוי");
+            modeSetting.setText("תדירות · "+mode());hourSetting.setText("שעה מקומית · "+clock(p.getInt("minute",600)));
+            hourSetting.setVisibility(p.getInt("hours",0)==0?View.VISIBLE:View.GONE);
+            boolean exact=p.getBoolean("exact",true);
+            exactSetting.setText("תזמון · "+(!exact?"גמיש":Schedule.permitted(this)?"מדויק":"גמיש עד למתן הרשאה"));
+            permission.setVisibility(exact&&!Schedule.permitted(this)?View.VISIBLE:View.GONE);
+            networkSetting.setText(p.getBoolean("wifi",false)?"רשת · ללא חיוב לפי שימוש בלבד":"רשת · כל חיבור זמין");return;
+        }
+        if(next==null)return;
+        boolean busy=Collector.current!=null;
+        status.setText(busy?"מתבצעת בדיקה…":p.getString("status","מוכן לאיסוף הראשון"));
+        long last=p.getLong("last",0);time.setText(last==0?"טרם בוצע איסוף":"בדיקה אחרונה · "+stamp(last));
+        String state=p.getString("account","unknown"), error=p.getString("error","");
+        boolean challenge=state.equals("verify"),out=state.equals("out"),in=state.equals("in");
+        account.setText(challenge?"נדרש אימות":out?"החשבון מנותק":in?"החשבון מחובר":"מצב החיבור טרם אומת");
+        account.setTextColor(challenge||out?0xff9a4328:in?0xff12664b:ink);
+        long checked=p.getLong("accountAt",0);
+        accountDetail.setText(!error.isEmpty()?error:checked==0?"אפשר להתחבר או לבדוק חיבור קיים":"נבדק לאחרונה · "+stamp(checked));
+        access.setText(challenge?"השלמת אימות":out || (!in && error.isEmpty())?"התחברות לחשבון":!error.isEmpty()?"פתיחת האתר לטיפול בתקלה":"פתיחת החשבון");
+        retry.setText(error.isEmpty()?"בדיקת חיבור":"נסה שוב");retry.setOnClickListener(v->run(error.isEmpty() || p.getBoolean("probeError",false)));
+        long due=p.getLong("next",0);next.setText(p.getBoolean("auto",false)&&due>0?"הבדיקה הבאה · "+stamp(due):"האיסוף האוטומטי כבוי");
     }
     void openLogin() {
         if(Collector.current!=null){Toast.makeText(this,"יש להמתין לסיום הבדיקה",Toast.LENGTH_SHORT).show();return;}
         LinearLayout box=new LinearLayout(this);frame(box);setContentView(box);box.setPadding(dp(6),0,dp(6),0);
-        action(box,"חזרה לאיסוף",false,this::closeLogin);
+        action(box,"סיום ובדיקת החיבור",false,this::closeLogin);
         login=new WebView(this);Collector.configure(login);login.setWebViewClient(new Collector.Guard());
-        box.addView(login,new LinearLayout.LayoutParams(-1,0,1));login.loadUrl(Collector.PAGE);login.requestFocus();
+        box.addView(login,new LinearLayout.LayoutParams(-1,0,1));String state=prefs().getString("account","unknown");
+        String url=state.equals("verify") && Collector.allowed(Collector.recovery)?Collector.recovery:Collector.PAGE;
+        if(state.equals("out") || (state.equals("unknown") && prefs().getString("error","").isEmpty()))
+            url="https://login.aliexpress.com/?return_url="+android.net.Uri.encode(Collector.PAGE);
+        login.loadUrl(url);login.requestFocus();
     }
     void closeLogin() {
         CookieManager.getInstance().flush();
-        ((ViewGroup)login.getParent()).removeView(login);login.destroy();login=null;dashboard();
+        prefs().edit().remove("day").apply();
+        ((ViewGroup)login.getParent()).removeView(login);login.destroy();login=null;dashboard();run(true);
     }
-    public void onBackPressed(){if(login!=null){closeLogin();return;}super.onBackPressed();}
+    public void onBackPressed(){if(login!=null){closeLogin();return;}if(settings){dashboard();return;}super.onBackPressed();}
     public boolean dispatchKeyEvent(KeyEvent e) {
         if(login==null && (e.getKeyCode()==KeyEvent.KEYCODE_2 || e.getKeyCode()==KeyEvent.KEYCODE_8 || e.getKeyCode()==KeyEvent.KEYCODE_5)){
             if(e.getAction()==KeyEvent.ACTION_DOWN){
