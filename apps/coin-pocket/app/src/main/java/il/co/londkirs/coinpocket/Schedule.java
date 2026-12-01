@@ -61,6 +61,6 @@ public class Schedule extends BroadcastReceiver {
                 for(JobInfo job:js.getAllPendingJobs()) if(job.getId()==DailyJob.ID) pending=true;
                 if(!pending) DailyJob.enqueue(c);
             }
-        } else arm(c,Intent.ACTION_TIME_CHANGED.equals(i.getAction()) || Intent.ACTION_TIMEZONE_CHANGED.equals(i.getAction()));
+        } else { Actions.refresh(c); arm(c,Intent.ACTION_TIME_CHANGED.equals(i.getAction()) || Intent.ACTION_TIMEZONE_CHANGED.equals(i.getAction())); }
     }
 }

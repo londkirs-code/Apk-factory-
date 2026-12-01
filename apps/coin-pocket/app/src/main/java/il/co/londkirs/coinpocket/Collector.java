@@ -55,6 +55,7 @@ public final class Collector {
     void start() {
         if (current != null) { completion.run(); return; }
         current = this;
+        Actions.notify(app,probe?"בדיקת החיבור התחילה":"האיסוף התחיל",false);
         try (BufferedReader in = new BufferedReader(new InputStreamReader(app.getAssets().open("collect.js"), "UTF-8"))) {
             StringBuilder buf = new StringBuilder(); String line;
             while ((line = in.readLine()) != null) buf.append(line).append('\n');
@@ -106,6 +107,8 @@ public final class Collector {
         handler.removeCallbacksAndMessages(null);
         if (web != null) { web.stopLoading(); web.destroy(); web = null; }
         current = null;
+        Actions.notify(app,status,VERIFY.equals(status)||AUTH.equals(status));
+        Actions.refresh(app);
         completion.run();
         if (verified) {
             app.getSystemService(android.app.job.JobScheduler.class).cancel(DailyJob.ID);
