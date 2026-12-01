@@ -3,6 +3,23 @@ import android.content.SharedPreferences;
 import org.json.*;
 
 final class History {
+    static void restoreConfirmation(SharedPreferences p){
+        if(p.getBoolean("restoredConfirmation17",false))return;
+        long stamp=p.getLong("confirmedAt",0);
+        JSONArray rows=read(p);
+        for(int i=rows.length()-1;i>=0;i--){
+            JSONObject row=rows.optJSONObject(i);
+            if(row==null || !(row.optBoolean("verified") || row.optString("status").equals("האיסוף היומי אושר") || row.optString("status").startsWith("נאספו ")))continue;
+            long at=row.optLong("at");
+            if(at<=0)continue;
+            if(stamp==0 || DailyTime.confirmedToday(stamp,at))stamp=stamp==0?at:Math.min(stamp,at);
+            else if(at>stamp)stamp=at;
+            else break;
+        }
+        SharedPreferences.Editor e=p.edit().putBoolean("restoredConfirmation17",true);
+        if(stamp>0)e.putLong("confirmedAt",stamp);
+        e.apply();
+    }
     static JSONArray read(SharedPreferences prefs){
         try{return new JSONArray(prefs.getString("history","[]"));}catch(JSONException ex){return new JSONArray();}
     }

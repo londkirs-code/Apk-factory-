@@ -75,7 +75,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     Button auto, collect;
     WebView login;
     int dp(int n) { return Math.round(n*getResources().getDisplayMetrics().density); }
-    public void onCreate(Bundle state) { super.onCreate(state); palette(); Schedule.arm(this,false); dashboard(); handleEntry(getIntent()); if(!prefs().getBoolean("noticeAsked",false)){prefs().edit().putBoolean("noticeAsked",true).apply();requestNotice();} }
+    public void onCreate(Bundle state) { super.onCreate(state); palette(); History.restoreConfirmation(prefs()); Schedule.arm(this,false); dashboard(); handleEntry(getIntent()); if(!prefs().getBoolean("noticeAsked",false)){prefs().edit().putBoolean("noticeAsked",true).apply();requestNotice();} }
     public void onResume() { super.onResume(); prefs().registerOnSharedPreferenceChangeListener(this); Schedule.arm(this,false); refresh(); }
     public void onPause() { keyTimer.removeCallbacks(longFive);heldFive=false; Collector.prefs(this).unregisterOnSharedPreferenceChangeListener(this); super.onPause(); }
     public void onSharedPreferenceChanged(SharedPreferences prefs,String key) { if(showingHistory && "history".equals(key))history();else refresh(); }
@@ -116,7 +116,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2); lp.topMargin=dp(8);parent.addView(b,lp);
         TextView help=label(parent,hint,13,muted,false);help.setPaddingRelative(dp(6),dp(3),dp(6),dp(4));b.setTag(help);return b;
     }
-    static final String NEWS="נתוני היום, יתרת המטבעות והרצף זמינים לרענון ולהיסטוריה. עיצוב אדום ולבן ביום ואדום כהה ואפור בלילה, כולל אייקונים ווידג׳ט.";
+    static final String NEWS="אישור האיסוף והשעה נשמרים ומוצגים גם במהלך רענון וכאשר נתוני המטבעות חסרים. נוסף ניסיון טעינה חלופי לעמוד שלא זוהה.";
     void page(String title) {
         ScrollView scroll=new ScrollView(this);
         scroll.setFitsSystemWindows(true); scroll.setBackgroundColor(paper);
@@ -284,7 +284,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         });
         overlay=action(background,"תצוגה מעל אפליקציות","פותח הרשאה לחלון צף לשימוש עתידי. האיסוף הרגיל פועל בלעדיה.",false,()->special(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION));
         LinearLayout about=panel("מה חדש",false);label(about,NEWS,14,ink,false);
-        action(about,"פרטי גרסה 1.6","מציג את השינויים בגרסה המותקנת.",false,()->new AlertDialog.Builder(this).setTitle("מטבעות אקספרס · 1.6").setMessage(NEWS).setPositiveButton("סגור",null).show());
+        action(about,"פרטי גרסה 1.7","מציג את השינויים בגרסה המותקנת.",false,()->new AlertDialog.Builder(this).setTitle("מטבעות אקספרס · 1.7").setMessage(NEWS).setPositiveButton("סגור",null).show());
         refresh();
     }
     void showRetryHours(int value){
@@ -317,18 +317,22 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         }
         if(next==null)return;
         boolean busy=Collector.current!=null;
-        status.setText(busy?"מתבצעת בדיקה…":p.getString("status","מוכן לאיסוף הראשון"));
+        long confirmed=p.getLong("confirmedAt",0);
+        boolean today=Actions.done(this);
+        String saved=p.getString("status","מוכן לאיסוף הראשון");
+        status.setText(today?"המטבעות של היום נאספו":busy?"מתבצעת בדיקה…":saved);
         String details="נאספו היום · "+(Actions.done(this)&&p.getInt("reward",-1)>=0?p.getInt("reward",-1):"—")
             +"\nיתרה אחרונה · "+(p.getInt("balance",-1)>=0?p.getInt("balance",-1):"—")
             +"\nימים ברצף · "+(p.getInt("streak",-1)>=0?p.getInt("streak",-1):"—");
         amounts.setText(details);amounts.setVisibility(details.isEmpty()?View.GONE:View.VISIBLE);
-        long last=p.getLong("last",0);time.setText(last==0?"טרם בוצע איסוף":"בדיקה אחרונה · "+stamp(last));
+        long last=p.getLong("last",0);String lastText=confirmed>0?"אישור איסוף אחרון · "+stamp(confirmed):last==0?"טרם התקבל אישור איסוף":"בדיקה אחרונה · "+stamp(last);
+        time.setText(lastText+(busy && today?"\nמרענן נתונים…":""));
         String state=p.getString("account","unknown"), error=p.getString("error","");
         boolean challenge=state.equals("verify"),out=state.equals("out"),in=state.equals("in");
         account.setText(challenge?"נדרש אימות":out?"החשבון מנותק":in?"החשבון מחובר":"מצב החיבור טרם אומת");
         account.setTextColor(challenge||out?(night?0xffffb9be:0xff9c1328):in?(night?0xffffbec4:0xff7b2130):ink);
         long checked=p.getLong("accountAt",0);
-        accountDetail.setText(!error.isEmpty()?error:checked==0?"אפשר להתחבר או לבדוק חיבור קיים":"נבדק לאחרונה · "+stamp(checked));
+        accountDetail.setText(!error.isEmpty()?error+(checked>0?"\nמצב אחרון שאומת · "+stamp(checked):""):checked==0?"אפשר להתחבר או לבדוק חיבור קיים":"נבדק לאחרונה · "+stamp(checked));
         access.setText(challenge?"השלמת אימות":out || (!in && error.isEmpty())?"התחברות לחשבון":!error.isEmpty()?"פתיחת האתר לטיפול בתקלה":"פתיחת החשבון");
         retry.setText(error.isEmpty()?"בדיקת חיבור":"נסה שוב");retry.setOnClickListener(v->run(error.isEmpty() || p.getBoolean("probeError",false)));
         long due=p.getLong("next",0);next.setText(p.getBoolean("auto",false)&&due>0?"הבדיקה הבאה · "+stamp(due):"האיסוף האוטומטי כבוי");

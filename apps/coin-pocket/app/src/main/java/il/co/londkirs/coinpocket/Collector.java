@@ -19,7 +19,9 @@ public final class Collector {
     String source="כפתור האיסוף";
     long started;
     int reward=-1,balance=-1,streak=-1;
-    long firstMetrics;
+    boolean cleanRetry;
+    androidx.webkit.ScriptHandler observerHandle;
+    boolean injectLate;
     boolean connected;
     static Collector inspect(Context c,Runnable done) {
         Collector run=new Collector(c,done); run.probe=true; return run;
@@ -74,15 +76,19 @@ public final class Collector {
                 observer=js.toString();
             }
             boolean early=androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.DOCUMENT_START_SCRIPT);
-            if(early)androidx.webkit.WebViewCompat.addDocumentStartJavaScript(web,observer,Collections.singleton("https://*.aliexpress.com"));
+            injectLate=!early;
+            if(early){
+                try{observerHandle=androidx.webkit.WebViewCompat.addDocumentStartJavaScript(web,observer,Collections.singleton("https://*.aliexpress.com"));}
+                catch(RuntimeException ignored){injectLate=false;}
+            }
             int width = app.getResources().getDisplayMetrics().widthPixels;
             int height = app.getResources().getDisplayMetrics().heightPixels;
             web.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
             web.layout(0, 0, width, height);
             web.setWebViewClient(new Guard() {
-                public void onPageStarted(WebView v,String url,android.graphics.Bitmap icon){if(!early && allowed(url))v.evaluateJavascript(observer,null);}
+                public void onPageStarted(WebView v,String url,android.graphics.Bitmap icon){if(injectLate && allowed(url))v.evaluateJavascript(observer,null);}
                 public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
-                    if (req.isForMainFrame()) handler.post(() -> finish("טעינת העמוד נכשלה", false));
+                    if (req.isForMainFrame()) handler.post(() -> finish("טעינת העמוד נכשלה ("+err.getErrorCode()+")", false));
                 }
             });
             deadline = SystemClock.elapsedRealtime() + 60000;
@@ -100,6 +106,7 @@ public final class Collector {
         web.evaluateJavascript(script, value -> {
             if (web == null) return;
             if ("\"verify\"".equals(value)) { recovery=url; finish(VERIFY,false); return; }
+            if ("\"confirmed\"".equals(value)) {  finishConfirmed(); return; }
             if ("\"connected\"".equals(value)) { connected=true; finish("החשבון מחובר",false); return; }
             if(value!=null && value.startsWith("{")){
                 try{
@@ -107,19 +114,30 @@ public final class Collector {
                     boolean claimed="confirmed".equals(result.optString("state"));
                     if(claimed || "connected".equals(result.optString("state"))){
                         reward=result.optInt("reward",reward);balance=result.optInt("balance",balance);streak=result.optInt("streak",streak);
-                        if(firstMetrics==0)firstMetrics=SystemClock.elapsedRealtime();
-                        if((balance<0 || streak<0 || (claimed && reward<0)) && SystemClock.elapsedRealtime()-firstMetrics<4500){
-                            handler.postDelayed(this::check,500);return;
-                        }
                         connected=true;
-                        finish(!claimed?"החשבון מחובר":pressed?(reward>=0?"נאספו "+reward+" מטבעות":"האיסוף היומי אושר"):"המטבעות כבר נאספו היום",claimed);return;
+                        if(claimed){finishConfirmed();}
+                        else finish("החשבון מחובר",false);
+                        return;
                     }
                 }catch(org.json.JSONException ignored){}
             }
             if ("\"auth\"".equals(value)) { finish(AUTH, false); return; }
             if ("\"pressed\"".equals(value)) { pressed = true; connected=true; }
+            if(!cleanRetry && !pressed && SystemClock.elapsedRealtime()>=deadline-40000){
+                cleanRetry=true;
+                injectLate=false;
+                if(observerHandle!=null){observerHandle.remove();observerHandle=null;}
+                Uri actual=Uri.parse(url);
+                String host=actual.getHost();
+                String region=host!=null?host.replaceFirst("^m\\.",""):"";
+                String target=region.matches("[a-z]{2}\\.aliexpress\\.com")?"https://m."+region+Uri.parse(PAGE).getPath():PAGE;
+                web.loadUrl(target);
+            }
             handler.postDelayed(this::check, 1200);
         });
+    }
+    void finishConfirmed(){
+        finish(pressed?(reward>=0?"נאספו "+reward+" מטבעות":"האיסוף היומי אושר"):"המטבעות כבר נאספו היום",true);
     }
     void finish(String status, boolean verified) {
         if (current != this) return;
@@ -127,14 +145,15 @@ public final class Collector {
         SharedPreferences.Editor edit=prefs(app).edit();
         String account=verified || connected ? "in" : VERIFY.equals(status) ? "verify" : AUTH.equals(status) ? "out" : "unknown";
         boolean error=!verified && !status.equals("החשבון מחובר") && !VERIFY.equals(status) && !AUTH.equals(status);
-        edit.putBoolean("probeError",probe && error).putString("account",account).putLong("accountAt",now).putString("error",error?status:"");
+        if(!account.equals("unknown"))edit.putString("account",account).putLong("accountAt",now);
+        edit.putBoolean("probeError",probe && error).putString("error",error?status:"");
         if(!probe) edit.putString("status",status).putLong("last",now);
         if(!account.equals("verify")) recovery=null;
         if(balance>=0) edit.putInt("balance",balance).putLong("balanceAt",now);
         if(streak>=0) edit.putInt("streak",streak).putLong("streakAt",now);
         if(verified){
             if(reward>=0 || !Actions.done(app))edit.putInt("reward",reward);
-            edit.putLong("confirmedAt",now);
+            if(!Actions.done(app))edit.putLong("confirmedAt",now);
         }
         if(!probe) History.add(prefs(app),edit,started,source,status,reward,balance,streak,verified);
         else if(verified)History.enrich(prefs(app),edit,now,reward,balance,streak);
