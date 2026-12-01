@@ -45,6 +45,10 @@ final class Actions {
         AppWidgetManager manager=AppWidgetManager.getInstance(c);
         int[] ids=manager.getAppWidgetIds(widget);
         RemoteViews views=new RemoteViews(c.getPackageName(),R.layout.collect_widget);
+        boolean dark=Collector.prefs(c).getBoolean("nightMode",(c.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)==android.content.res.Configuration.UI_MODE_NIGHT_YES);
+        views.setInt(R.id.panel,"setBackgroundResource",dark?R.drawable.widget_dark:R.drawable.widget_bg);
+        int color=dark?0xfff6e5e7:0xff86182d;
+        for(int view:new int[]{R.id.caption,R.id.next_time,R.id.countdown})views.setTextColor(view,color);
         views.setImageViewResource(R.id.symbol,done(c)?R.drawable.collect_done:R.drawable.collect_ready);
         views.setTextViewText(R.id.caption,label(c));
         long due=Collector.prefs(c).getLong("next",0);
@@ -63,7 +67,8 @@ final class Actions {
             if(c.getSystemService(android.os.UserManager.class).isUserUnlocked()){
                 for(ShortcutInfo info:m.getPinnedShortcuts()) if(SHORTCUT.equals(info.getId())){
                     pinned=true;
-                    if(!label(c).contentEquals(info.getShortLabel())) m.updateShortcuts(Collections.singletonList(shortcut(c)));
+                    if(!label(c).contentEquals(info.getShortLabel()) || !Collector.prefs(c).getBoolean("redShortcut",false))
+                        if(m.updateShortcuts(Collections.singletonList(shortcut(c))))Collector.prefs(c).edit().putBoolean("redShortcut",true).apply();
                     break;
                 }
             }

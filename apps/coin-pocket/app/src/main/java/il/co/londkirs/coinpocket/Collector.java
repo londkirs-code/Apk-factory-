@@ -18,7 +18,8 @@ public final class Collector {
     boolean probe;
     String source="כפתור האיסוף";
     long started;
-    int reward=-1,balance=-1;
+    int reward=-1,balance=-1,streak=-1;
+    long firstMetrics;
     boolean connected;
     static Collector inspect(Context c,Runnable done) {
         Collector run=new Collector(c,done); run.probe=true; return run;
@@ -66,11 +67,20 @@ public final class Collector {
             script = "(function(accountOnly){return " + buf.toString() + "})(" + probe + ")";
             web = new WebView(app);
             configure(web);
+            String observer;
+            try(BufferedReader reader=new BufferedReader(new InputStreamReader(app.getAssets().open("metrics.js"),"UTF-8"))){
+                StringBuilder js=new StringBuilder();String row;
+                while((row=reader.readLine())!=null)js.append(row).append('\n');
+                observer=js.toString();
+            }
+            boolean early=androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.DOCUMENT_START_SCRIPT);
+            if(early)androidx.webkit.WebViewCompat.addDocumentStartJavaScript(web,observer,Collections.singleton("https://*.aliexpress.com"));
             int width = app.getResources().getDisplayMetrics().widthPixels;
             int height = app.getResources().getDisplayMetrics().heightPixels;
             web.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
             web.layout(0, 0, width, height);
             web.setWebViewClient(new Guard() {
+                public void onPageStarted(WebView v,String url,android.graphics.Bitmap icon){if(!early && allowed(url))v.evaluateJavascript(observer,null);}
                 public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
                     if (req.isForMainFrame()) handler.post(() -> finish("טעינת העמוד נכשלה", false));
                 }
@@ -94,9 +104,15 @@ public final class Collector {
             if(value!=null && value.startsWith("{")){
                 try{
                     org.json.JSONObject result=new org.json.JSONObject(value);
-                    if("confirmed".equals(result.optString("state"))){
-                        reward=result.optInt("reward",-1);balance=result.optInt("balance",-1);
-                        finish(pressed?(reward>=0?"נאספו "+reward+" מטבעות":"האיסוף היומי אושר"):"המטבעות כבר נאספו היום",true);return;
+                    boolean claimed="confirmed".equals(result.optString("state"));
+                    if(claimed || "connected".equals(result.optString("state"))){
+                        reward=result.optInt("reward",reward);balance=result.optInt("balance",balance);streak=result.optInt("streak",streak);
+                        if(firstMetrics==0)firstMetrics=SystemClock.elapsedRealtime();
+                        if((balance<0 || streak<0 || (claimed && reward<0)) && SystemClock.elapsedRealtime()-firstMetrics<4500){
+                            handler.postDelayed(this::check,500);return;
+                        }
+                        connected=true;
+                        finish(!claimed?"החשבון מחובר":pressed?(reward>=0?"נאספו "+reward+" מטבעות":"האיסוף היומי אושר"):"המטבעות כבר נאספו היום",claimed);return;
                     }
                 }catch(org.json.JSONException ignored){}
             }
@@ -114,8 +130,14 @@ public final class Collector {
         edit.putBoolean("probeError",probe && error).putString("account",account).putLong("accountAt",now).putString("error",error?status:"");
         if(!probe) edit.putString("status",status).putLong("last",now);
         if(!account.equals("verify")) recovery=null;
-        if(verified) edit.putLong("confirmedAt",now).putInt("reward",reward).putInt("balance",balance);
-        if(!probe) History.add(prefs(app),edit,started,source,status,reward,balance);
+        if(balance>=0) edit.putInt("balance",balance).putLong("balanceAt",now);
+        if(streak>=0) edit.putInt("streak",streak).putLong("streakAt",now);
+        if(verified){
+            if(reward>=0 || !Actions.done(app))edit.putInt("reward",reward);
+            edit.putLong("confirmedAt",now);
+        }
+        if(!probe) History.add(prefs(app),edit,started,source,status,reward,balance,streak,verified);
+        else if(verified)History.enrich(prefs(app),edit,now,reward,balance,streak);
         edit.apply();
         handler.removeCallbacksAndMessages(null);
         if (web != null) { web.stopLoading(); web.destroy(); web = null; }

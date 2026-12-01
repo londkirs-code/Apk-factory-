@@ -3,17 +3,23 @@
   if (/(?:captcha|punish|challenge)/i.test(location.pathname) || visible(document.querySelector('iframe[src*="captcha"], #nocaptcha, #nc_1_wrapper'))) return 'verify';
   if (location.hostname === 'login.aliexpress.com' || /\/login\b/i.test(location.pathname) || visible(document.querySelector('input[type=password]'))) return 'auth';
   if (location.protocol !== 'https:' || !/(^|\.)aliexpress\.com$/.test(location.hostname) || !/^\/p\/coin-index\//.test(location.pathname)) return 'wait';
-  if (accountOnly && visible(document.querySelector('[class*="aecoin-today-checked-"],[class*="aecoin-isTodayChecked-"],[class*="aecoin-today-unchecked-"]'))) return 'connected';
-  if (accountOnly) return 'wait';
+  const data=window.coinMetrics||{};
   const confirmed = document.querySelector('[class*="aecoin-today-checked-"], [class*="aecoin-isTodayChecked-"]');
-  if (visible(confirmed)) {
+  const isConfirmed=data.claimed===true || visible(confirmed);
+  if (isConfirmed || accountOnly) {
     const number = text => {
       const m = (text || '').trim().match(/^\+?(\d{1,9}|\d{1,3}(?:,\d{3}){1,2})(?:\s*(?:coins?|מטבעות))?$/i);
       return m ? Number(m[1].replace(/,/g,'')) : null;
     };
-    const rewardText = (confirmed.innerText || '').split('\n').map(s=>s.trim()).find(s=>/^\+\d/.test(s));
+    const rewardText = ((confirmed && confirmed.innerText) || '').split('\n').map(s=>s.trim()).find(s=>/^\+\d/.test(s));
     const total = document.querySelector('.mycoin-content-right-money,[class*="aecoin-coinBalance-"],[data-testid="coin-balance"]');
-    return {state:'confirmed', reward:number(rewardText) !== null ? number(rewardText) : (window.coinPocketExpectedReward || null), balance:visible(total)?number(total.innerText):null};
+    const streakText=document.body ? document.body.innerText : '';
+    const match=streakText.match(/(\d{1,4})\s*(?:ימים ברצף|consecutive days|days in a row)/i) || streakText.match(/(?:רצף של|streak of)\s*(\d{1,4})/i);
+    const balance=data.balance!=null?data.balance:visible(total)?number(total.innerText):null;
+    const streak=data.streak!=null?data.streak:match?Number(match[1]):null;
+    if(!isConfirmed && balance==null && !visible(document.querySelector('[class*="aecoin-today-unchecked-"]')))return 'wait';
+    const amount=number(rewardText);
+    return {state:isConfirmed?'confirmed':'connected', reward:isConfirmed?(data.reward!=null?data.reward:amount!=null?amount:window.coinPocketExpectedReward):null,balance:balance,streak:streak};
   }
   if (window.coinPocketPressed) return 'wait';
   const target = Array.from(document.querySelectorAll('#signButton,[class*="aecoin-signButton-"],[class*="aecoin-checkInButton-"],[class*="aecoin-CheckInButton-"],button,[role="button"]')).find(el => visible(el) && !el.disabled && el.getAttribute('aria-disabled') !== 'true' && /^(collect|check[ -]?in|claim|איסוף|אסוף|איסוף יומי|איסוף מטבעות|אספו)(?:\s*\+?\d+)?(?:\s*(coins?|מטבעות))?$/i.test(el.textContent.trim()));
