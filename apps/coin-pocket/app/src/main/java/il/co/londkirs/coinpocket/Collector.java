@@ -36,7 +36,9 @@ public final class Collector {
     WebView web;
     boolean pressed;
     long deadline;
-    String script;
+    String script,readOnlyScript;
+    boolean refreshedAfterClaim;
+    long refreshAt,stableSince;
 
     Collector(Context ctx, Runnable done) { app = ctx.getApplicationContext(); completion = done; }
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("coins", 0); }
@@ -70,11 +72,14 @@ public final class Collector {
         try (BufferedReader in = new BufferedReader(new InputStreamReader(app.getAssets().open("collect.js"), "UTF-8"))) {
             StringBuilder buf = new StringBuilder(); String line;
             while ((line = in.readLine()) != null) buf.append(line).append('\n');
-            script = "(function(accountOnly){return " + buf.toString() + "})(" + probe + ")";
+
             try(BufferedReader reader=new BufferedReader(new InputStreamReader(app.getAssets().open("wallet.js"),"UTF-8"))){
                 StringBuilder wallet=new StringBuilder(); String part;
                 while((part=reader.readLine())!=null)wallet.append(part).append('\n');
                 walletScript=wallet.toString();
+                String body="(function(accountOnly){const readWallet=()=>{return "+walletScript+"};return "+buf+"})";
+                script=body+"("+probe+")";
+                readOnlyScript=body+"(true)";
             }
             web = new WebView(app);
             configure(web);
@@ -114,7 +119,7 @@ public final class Collector {
 
         if (SystemClock.elapsedRealtime() >= deadline) { finish(probe?"לא התקבל אישור חיבור מהאתר":"לא התקבל אישור איסוף מהאתר", false); return; }
         if (!allowed(url)) { handler.postDelayed(this::check, 1000); return; }
-        web.evaluateJavascript(script, value -> {
+        web.evaluateJavascript(claimSeen?readOnlyScript:script, value -> {
             if (web == null) return;
 
             if ("\"verify\"".equals(value)) { recovery=url; finish(VERIFY,false); return; }
@@ -125,13 +130,18 @@ public final class Collector {
                     org.json.JSONObject result=new org.json.JSONObject(value);
                     boolean claimed="confirmed".equals(result.optString("state"));
                     if(claimed || "connected".equals(result.optString("state"))){
-                        reward=result.optInt("reward",reward);balance=result.optInt("balance",balance);streak=result.optInt("streak",streak);
-                        if(!result.isNull("worth"))worth=result.optString("worth");
+                        reward=result.optInt("reward",reward);streak=result.optInt("streak",streak);
+                        int count=result.optInt("balance",-1);
+                        String localWorth=result.isNull("worth")?null:result.optString("worth");
+                        long now=SystemClock.elapsedRealtime();
+                        if(count!=balance || !java.util.Objects.equals(worth,localWorth))stableSince=now;
+                        balance=count;worth=localWorth;
                         connected=true;
-                        if(claimed){
+                        if(claimed || claimSeen){
                             if(!claimSeen){
                                 claimSeen=true;
-                                waitForWalletUntil=SystemClock.elapsedRealtime()+8000;
+                                refreshAt=(pressed || !Actions.done(app))?now+4000:0;
+                                waitForWalletUntil=now+16000;
                                 SharedPreferences.Editor snapshot=prefs(app).edit();
                                 if(!Actions.done(app)){
                                     snapshot.putLong("confirmedAt",System.currentTimeMillis());
@@ -140,7 +150,15 @@ public final class Collector {
                                 if(streak>=0)snapshot.putInt("streak",streak);
                                 snapshot.apply();
                             }
-                            if((balance<0 || reward<0 || worth==null) && SystemClock.elapsedRealtime()<waitForWalletUntil){
+                            if(refreshAt>0 && !refreshedAfterClaim && now>=refreshAt){
+                                refreshedAfterClaim=true;
+                                balance=-1;worth=null;stableSince=now;
+                                web.getSettings().setCacheMode(WebSettings.LOAD_NO_CACHE);
+                                web.reload();
+                                handler.postDelayed(this::check,1200);return;
+                            }
+                            if(now<waitForWalletUntil && ((refreshAt>0 && !refreshedAfterClaim) ||
+                                    balance<0 || reward<0 || worth==null || now-stableSince<2000)){
                                 handler.postDelayed(this::check,500);return;
                             }
                             if(balance<0)openWallet();else finishConfirmed();
@@ -153,7 +171,7 @@ public final class Collector {
             if ("\"auth\"".equals(value)) { finish(AUTH, false); return; }
             if ("\"pressed\"".equals(value)) { pressed = true; connected=true; }
             if(claimSeen && SystemClock.elapsedRealtime()>=waitForWalletUntil){openWallet();return;}
-            if(!cleanRetry && !pressed && SystemClock.elapsedRealtime()>=deadline-40000){
+            if(!claimSeen && !cleanRetry && !pressed && SystemClock.elapsedRealtime()>=deadline-40000){
                 cleanRetry=true;
                 injectLate=false;
                 if(observerHandle!=null){observerHandle.remove();observerHandle=null;}
@@ -184,8 +202,16 @@ public final class Collector {
         if(SystemClock.elapsedRealtime()>=walletDeadline){endWallet();return;}
         web.evaluateJavascript(walletScript,value->{
             if(web==null || !readingWallet)return;
-            if(value!=null && value.matches("[0-9]{1,9}")){
-                balance=Integer.parseInt(value);endWallet();return;
+            if(value!=null && value.startsWith("{")){
+                try{
+                    org.json.JSONObject result=new org.json.JSONObject(value);
+                    int count=result.optInt("balance",-1);
+                    if(count>=0){
+                        balance=count;
+                        worth=result.isNull("worth")?null:result.optString("worth");
+                        if(worth!=null){endWallet();return;}
+                    }
+                }catch(org.json.JSONException ignored){}
             }
             handler.postDelayed(this::checkWallet,600);
         });

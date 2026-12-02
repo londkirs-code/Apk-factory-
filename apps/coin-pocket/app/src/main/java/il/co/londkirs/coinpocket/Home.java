@@ -240,9 +240,10 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             if(!details.isEmpty())label(box,details,14,muted,false);
         }
     }
+    String dollars(int balance){return String.format(java.util.Locale.US,"$%d.%02d",balance/100,balance%100);}
     String coins(int reward,int balance,int streak){
         String result=reward>=0?"איסוף יומי · "+reward+" מטבעות":"";
-        if(balance>=0)result+=(result.isEmpty()?"":"   |   ")+"יתרה · "+balance;
+        if(balance>=0)result+=(result.isEmpty()?"":"   |   ")+"יתרה · "+balance+" ("+dollars(balance)+")";
         if(streak>=0)result+=(result.isEmpty()?"":"   |   ")+"רצף · "+streak+" ימים";
         return result;
     }
@@ -406,7 +407,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         boolean busy=Collector.current!=null;
         checkBanner.setVisibility(busy?View.VISIBLE:View.GONE);
         if(busy){
-            String phase=Collector.current.readingWallet?"בודק את יתרת הארנק…":Collector.current.probe?"מרענן את נתוני המטבעות…":"בודק את האיסוף היומי…";
+            String phase=(Collector.current.readingWallet || Collector.current.claimSeen)?"בודק את יתרת הארנק…":Collector.current.probe?"מרענן את נתוני המטבעות…":"בודק את האיסוף היומי…";
             if(!phase.contentEquals(checkHeading.getText()))checkHeading.setText(phase);
         }
         long confirmed=p.getLong("confirmedAt",0);
@@ -416,6 +417,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         String details="נאספו היום · "+(Actions.done(this)&&p.getInt("reward",-1)>=0?p.getInt("reward",-1):"—")
             +"\nיתרה אחרונה · "+(p.getInt("balance",-1)>=0?p.getInt("balance",-1):p.getBoolean("walletMissing",false)?"לא התקבלה מהאתר":"—")
             +"\nשווי היתרה · "+p.getString("worth","—")
+            +"\nשווי בדולרים · "+(p.getInt("balance",-1)>=0?dollars(p.getInt("balance",0)):"—")+" (סנט אחד למטבע)"
             +"\nימים ברצף · "+(p.getInt("streak",-1)>=0?p.getInt("streak",-1):"—");
         amounts.setText(details);amounts.setVisibility(details.isEmpty()?View.GONE:View.VISIBLE);
         long last=p.getLong("last",0);String lastText=confirmed>0?"אישור איסוף אחרון · "+stamp(confirmed):last==0?"טרם התקבל אישור איסוף":"בדיקה אחרונה · "+stamp(last);

@@ -4,6 +4,9 @@ import org.json.*;
 
 final class History {
     static void restoreConfirmation(SharedPreferences p){
+        if(p.getInt("balance",-1)==0 && p.getString("worth","").matches(".*[1-9].*")){
+            p.edit().remove("balance").remove("balanceAt").remove("worth").apply();
+        }
         if(p.getBoolean("restoredConfirmation17",false))return;
         long stamp=p.getLong("confirmedAt",0);
         JSONArray rows=read(p);
