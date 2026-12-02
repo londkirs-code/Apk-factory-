@@ -39,7 +39,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     boolean settings, showingHistory, heldFive;
     Button battery,overlay;
     TextView checkHeading;
-    final TextView[] metrics=new TextView[4],dayValues=new TextView[3];
+    final TextView[] metrics=new TextView[4],dayValues=new TextView[3],dayLabels=new TextView[3];
     final View[] bars=new View[3];
     LinearLayout checkBanner;
     final android.os.Handler keyTimer=new android.os.Handler(android.os.Looper.getMainLooper());
@@ -226,7 +226,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             bars[i]=new View(this);
             bars[i].setBackground(shape(i==0?0xffa51d37:i==1?0xffd88922:0xfff3bd4a,0));
             track.addView(bars[i],new android.widget.FrameLayout.LayoutParams(-1,0,Gravity.BOTTOM));
-            label(cell,names[i],13,muted,true);
+            dayLabels[i]=label(cell,names[i],13,muted,true);
         }
         collect=action(column,"איסוף עכשיו","לחיצה ארוכה על 5 מפעילה גם היא את האיסוף.",true,()->run(false));
         int side=dp(Math.max(110,Math.min(170,getResources().getConfiguration().screenWidthDp-40)));
@@ -462,7 +462,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         for(int i=0;i<3;i++){
             int date=day+i,slot=date%3;
             values[i]=p.getInt("forecastDate"+slot,-1)==date?p.getInt("forecastCoins"+slot,-1):-1;
-            if(i==0 && today && p.getInt("reward",-1)>=0)values[i]=p.getInt("reward",-1);
+            if(i==0 && today)values[i]=p.getInt("reward",-1);
             max=Math.max(max,values[i]);
         }
         for(int i=0;i<3;i++){
@@ -471,6 +471,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             lp.height=values[i]<=0?0:Math.max(dp(2),Math.round(dp(60)*(values[i]/(float)max)));
             bars[i].setLayoutParams(lp);
         }
+        dayLabels[0].setText(today?"נאספו היום":"צפוי היום");
         String caption="איסוף עכשיו";
         if(today && values[1]>=0)caption+="\nמחר: "+values[1]+" מטבעות";
         else if(!today && values[0]>=0)caption+="\n"+values[0]+" מטבעות";
