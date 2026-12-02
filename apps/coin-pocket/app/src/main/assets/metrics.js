@@ -21,9 +21,14 @@
          const result=(node.signResultList||[])[0];if(!result)continue;
          const signed=result.signSuccess===true || result.signSuccess==='true';
          days[node.calendarDayDistance]=signed;
+         const offset=num(node.calendarDayDistance);
+         const prize=(result.prizeInfoList||[]).find(p=>p.prizeType==='coins');
+         if(offset!==null && offset<=2 && prize && num(prize.prizeAmount)!==null){
+           if(!data.forecast)data.forecast=[];
+           data.forecast[offset]=num(prize.prizeAmount);
+         }
          if(Number(node.calendarDayDistance)!==0)continue;
          if(signed){data.claimed=true;
-           const prize=(result.prizeInfoList||[]).find(p=>p.prizeType==='coins');
            if(prize && num(prize.prizeAmount)!==null)data.reward=num(prize.prizeAmount);
            if(num(result.sequenceNumber)!==null)data.streak=num(result.sequenceNumber);
          }

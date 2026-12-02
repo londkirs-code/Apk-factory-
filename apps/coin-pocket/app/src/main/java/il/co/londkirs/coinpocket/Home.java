@@ -38,7 +38,9 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     Button access, retry, autoSetting, hourSetting, exactSetting, networkSetting, permission;
     boolean settings, showingHistory, heldFive;
     Button battery,overlay;
-    TextView amounts,checkHeading;
+    TextView checkHeading;
+    final TextView[] metrics=new TextView[4],dayValues=new TextView[3];
+    final View[] bars=new View[3];
     LinearLayout checkBanner;
     final android.os.Handler keyTimer=new android.os.Handler(android.os.Looper.getMainLooper());
     final Runnable longFive=()->{heldFive=true;run(false,"לחיצה ארוכה על 5");};
@@ -190,6 +192,12 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         label(box,name,14,dark?0xffffd7da:muted,true);
         return box;
     }
+    LinearLayout tile(LinearLayout parent){
+        LinearLayout cell=new LinearLayout(this);cell.setOrientation(1);
+        cell.setPadding(dp(7),dp(8),dp(7),dp(8));cell.setBackground(shape(night?0xff34282d:0xfffff1ed,0));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,1);lp.setMargins(dp(2),dp(5),dp(2),0);
+        parent.addView(cell,lp);return cell;
+    }
     void dashboard() {
         guideStep=-1;
         showingHistory=false;settings=false;page("מטבעות אקספרס");
@@ -197,9 +205,38 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         status=label(card,"",23,-1,true);
         status.setPadding(0,dp(6),0,dp(4));status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         time=label(card,"",13,0xfffae6e7,false);
-        amounts=label(card,"",14,0xffffe5e5,true);
-        action(column,"רענון נתוני מטבעות","קורא מהאתר את נתוני היום, היתרה והרצף גם אחרי האיסוף.",false,()->run(true));
-        collect=action(column,"איסוף עכשיו","מבצע איסוף יומי וממתין לאישור מהאתר. אפשר גם ללחוץ לחיצה ארוכה על 5.",true,()->run(false));
+        LinearLayout wallet=panel("הארנק שלי",false);
+        String[] titles={"יתרת מטבעות","שווי מקומי","שווי בדולרים","ימים ברצף"};
+        LinearLayout row=null;
+        for(int i=0;i<titles.length;i++){
+            if(i%2==0){row=new LinearLayout(this);wallet.addView(row);}
+            LinearLayout cell=tile(row);
+            label(cell,titles[i],13,muted,false);
+            metrics[i]=label(cell,"—",23,ink,true);
+            if(i==2)label(cell,"סנט למטבע",12,muted,false);
+        }
+        LinearLayout chart=panel("מטבעות באיסוף היומי",false);
+        LinearLayout days=new LinearLayout(this);chart.addView(days);
+        String[] names={"היום","מחר","מחרתיים"};
+        for(int i=0;i<3;i++){
+            LinearLayout cell=tile(days);cell.setGravity(Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
+            dayValues[i]=label(cell,"—",20,ink,true);
+            android.widget.FrameLayout track=new android.widget.FrameLayout(this);
+            cell.addView(track,new LinearLayout.LayoutParams(dp(22),dp(60)));
+            bars[i]=new View(this);
+            bars[i].setBackground(shape(i==0?0xffa51d37:i==1?0xffd88922:0xfff3bd4a,0));
+            track.addView(bars[i],new android.widget.FrameLayout.LayoutParams(-1,0,Gravity.BOTTOM));
+            label(cell,names[i],13,muted,true);
+        }
+        collect=action(column,"איסוף עכשיו","לחיצה ארוכה על 5 מפעילה גם היא את האיסוף.",true,()->run(false));
+        int side=dp(Math.max(110,Math.min(170,getResources().getConfiguration().screenWidthDp-40)));
+        LinearLayout.LayoutParams square=new LinearLayout.LayoutParams(side,side);
+        square.topMargin=dp(12);square.gravity=Gravity.CENTER_HORIZONTAL;collect.setLayoutParams(square);
+        collect.setTextSize(20);
+        android.graphics.drawable.Drawable icon=getDrawable(R.drawable.express_coin_art).mutate();
+        icon.setBounds(0,0,dp(44),dp(44));collect.setCompoundDrawables(null,icon,null,null);
+        collect.setPadding(dp(6),dp(14),dp(6),dp(8));
+        action(column,"רענון נתוני מטבעות","מעדכן את הארנק ואת תחזית האיסוף מהאתר.",false,()->run(true));
         LinearLayout profile=panel("חשבון AliExpress",false);
         account=label(profile,"",20,ink,true);accountDetail=label(profile,"",14,muted,false);
         access=action(profile,"","פותח את AliExpress כדי להיכנס לחשבון או להשלים אימות.",false,this::openLogin);
@@ -235,18 +272,19 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             org.json.JSONObject row=rows.optJSONObject(i);if(row==null)continue;
             LinearLayout box=panel(stamp(row.optLong("at"))+" · "+row.optString("source"),false);
             label(box,row.optString("status"),17,ink,true);
-            String details=coins(row.optInt("reward",-1),row.optInt("balance",-1),row.optInt("streak",-1));
-            if(row.has("worth"))details+="   |   שווי היתרה · "+row.optString("worth");
-            if(!details.isEmpty())label(box,details,14,muted,false);
+            String[] keys={"reward","balance","worth","streak"};
+            String[] titles={"נאספו","יתרה","שווי מקומי","ימים ברצף"};
+            LinearLayout group=null;int shown=0;
+            for(int k=0;k<keys.length;k++){
+                if(!row.has(keys[k]))continue;
+                if(shown++%2==0){group=new LinearLayout(this);box.addView(group);}
+                LinearLayout cell=tile(group);label(cell,titles[k],13,muted,false);
+                label(cell,row.optString(keys[k]),18,ink,true);
+                if(k==1)label(cell,dollars(row.optInt("balance")),13,muted,false);
+            }
         }
     }
     String dollars(int balance){return String.format(java.util.Locale.US,"$%d.%02d",balance/100,balance%100);}
-    String coins(int reward,int balance,int streak){
-        String result=reward>=0?"איסוף יומי · "+reward+" מטבעות":"";
-        if(balance>=0)result+=(result.isEmpty()?"":"   |   ")+"יתרה · "+balance+" ("+dollars(balance)+")";
-        if(streak>=0)result+=(result.isEmpty()?"":"   |   ")+"רצף · "+streak+" ימים";
-        return result;
-    }
     boolean exempt(){return getSystemService(android.os.PowerManager.class).isIgnoringBatteryOptimizations(getPackageName());}
     void special(String action){
         try{startActivity(new Intent(action,android.net.Uri.parse("package:"+getPackageName())));}
@@ -414,12 +452,29 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         boolean today=Actions.done(this);
         String saved=p.getString("status","מוכן לאיסוף הראשון");
         status.setText(today?"המטבעות של היום נאספו":busy?"מתבצעת בדיקה…":saved);
-        String details="נאספו היום · "+(Actions.done(this)&&p.getInt("reward",-1)>=0?p.getInt("reward",-1):"—")
-            +"\nיתרה אחרונה · "+(p.getInt("balance",-1)>=0?p.getInt("balance",-1):p.getBoolean("walletMissing",false)?"לא התקבלה מהאתר":"—")
-            +"\nשווי היתרה · "+p.getString("worth","—")
-            +"\nשווי בדולרים · "+(p.getInt("balance",-1)>=0?dollars(p.getInt("balance",0)):"—")+" (סנט אחד למטבע)"
-            +"\nימים ברצף · "+(p.getInt("streak",-1)>=0?p.getInt("streak",-1):"—");
-        amounts.setText(details);amounts.setVisibility(details.isEmpty()?View.GONE:View.VISIBLE);
+        int balance=p.getInt("balance",-1),streak=p.getInt("streak",-1);
+        metrics[0].setText(balance>=0?String.valueOf(balance):"—");
+        metrics[1].setText(p.getString("worth","—"));
+        metrics[2].setText(balance>=0?dollars(balance):"—");
+        metrics[3].setText(streak>=0?String.valueOf(streak):"—");
+        int day=DailyTime.dayNumber(System.currentTimeMillis());
+        int[] values=new int[3];int max=1;
+        for(int i=0;i<3;i++){
+            int date=day+i,slot=date%3;
+            values[i]=p.getInt("forecastDate"+slot,-1)==date?p.getInt("forecastCoins"+slot,-1):-1;
+            if(i==0 && today && p.getInt("reward",-1)>=0)values[i]=p.getInt("reward",-1);
+            max=Math.max(max,values[i]);
+        }
+        for(int i=0;i<3;i++){
+            dayValues[i].setText(values[i]<0?"—":String.valueOf(values[i]));
+            ViewGroup.LayoutParams lp=bars[i].getLayoutParams();
+            lp.height=values[i]<=0?0:Math.max(dp(2),Math.round(dp(60)*(values[i]/(float)max)));
+            bars[i].setLayoutParams(lp);
+        }
+        String caption="איסוף עכשיו";
+        if(today && values[1]>=0)caption+="\nמחר: "+values[1]+" מטבעות";
+        else if(!today && values[0]>=0)caption+="\n"+values[0]+" מטבעות";
+        collect.setText(caption);
         long last=p.getLong("last",0);String lastText=confirmed>0?"אישור איסוף אחרון · "+stamp(confirmed):last==0?"טרם התקבל אישור איסוף":"בדיקה אחרונה · "+stamp(last);
         time.setText(lastText);
         String state=p.getString("account","unknown"), error=p.getString("error","");

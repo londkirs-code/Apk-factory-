@@ -5,6 +5,15 @@ import java.util.Calendar;
 final class DailyTime {
     static final int DEFAULT_MINUTE = 10 * 60 + 15;
 
+    static int dayNumber(long time) {
+        Calendar local=Calendar.getInstance();
+        local.setTimeInMillis(time);
+        Calendar date=Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
+        date.clear();
+        date.set(local.get(Calendar.YEAR),local.get(Calendar.MONTH),local.get(Calendar.DAY_OF_MONTH));
+        return (int)(date.getTimeInMillis()/86400000L);
+    }
+
     static boolean confirmedToday(long confirmed, long now) {
         if (confirmed <= 0) return false;
         Calendar first = Calendar.getInstance();

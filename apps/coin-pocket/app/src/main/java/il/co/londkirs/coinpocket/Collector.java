@@ -18,6 +18,7 @@ public final class Collector {
     boolean probe;
     String source="כפתור האיסוף";
     long started;
+    final int[] forecast={-1,-1,-1};
     int reward=-1,balance=-1,streak=-1;
     boolean cleanRetry, claimSeen, readingWallet;
     String walletScript;
@@ -130,6 +131,11 @@ public final class Collector {
                     org.json.JSONObject result=new org.json.JSONObject(value);
                     boolean claimed="confirmed".equals(result.optString("state"));
                     if(claimed || "connected".equals(result.optString("state"))){
+                        org.json.JSONArray upcoming=result.optJSONArray("forecast");
+                        if(upcoming!=null)for(int i=0;i<forecast.length;i++){
+                            int count=upcoming.optInt(i,-1);
+                            if(count>=0)forecast[i]=count;
+                        }
                         reward=result.optInt("reward",reward);streak=result.optInt("streak",streak);
                         int count=result.optInt("balance",-1);
                         String localWorth=result.isNull("worth")?null:result.optString("worth");
@@ -243,6 +249,11 @@ public final class Collector {
         if(verified){
             if(reward>=0 || !Actions.done(app))edit.putInt("reward",reward);
             if(!Actions.done(app))edit.putLong("confirmedAt",now);
+        }
+        int day=DailyTime.dayNumber(started);
+        for(int i=0;i<forecast.length;i++)if(forecast[i]>=0){
+            int date=day+i;
+            edit.putInt("forecastDate"+(date%3),date).putInt("forecastCoins"+(date%3),forecast[i]);
         }
         if(!probe) History.add(prefs(app),edit,started,source,status,reward,balance,streak,verified,worth);
         else if(verified)History.enrich(prefs(app),edit,now,reward,balance,streak,worth);
