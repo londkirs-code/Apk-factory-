@@ -20,6 +20,7 @@ public final class Collector {
     long started;
     final int[] forecast={-1,-1,-1};
     int reward=-1,balance=-1,streak=-1;
+    int loadRetries;
     boolean cleanRetry, claimSeen, readingWallet;
     String walletScript;
     String worth;
@@ -67,9 +68,13 @@ public final class Collector {
     }
     void start() {
         if (current != null) { completion.run(); return; }
+        if(!probe && !DailyTime.open(System.currentTimeMillis())){
+            android.widget.Toast.makeText(app,"האיסוף נפתח ב־10:00. רענון ידני זמין.",android.widget.Toast.LENGTH_SHORT).show();
+            completion.run();return;
+        }
         current = this;
         started=System.currentTimeMillis();
-        Actions.notify(app,probe?"בדיקת החיבור התחילה":"האיסוף התחיל",false);
+
         try (BufferedReader in = new BufferedReader(new InputStreamReader(app.getAssets().open("collect.js"), "UTF-8"))) {
             StringBuilder buf = new StringBuilder(); String line;
             while ((line = in.readLine()) != null) buf.append(line).append('\n');
@@ -84,6 +89,7 @@ public final class Collector {
             }
             web = new WebView(app);
             configure(web);
+            web.getSettings().setCacheMode(WebSettings.LOAD_NO_CACHE);
             String observer;
             try(BufferedReader reader=new BufferedReader(new InputStreamReader(app.getAssets().open("metrics.js"),"UTF-8"))){
                 StringBuilder js=new StringBuilder();String row;
@@ -94,7 +100,7 @@ public final class Collector {
             injectLate=!early;
             if(early){
                 try{observerHandle=androidx.webkit.WebViewCompat.addDocumentStartJavaScript(web,observer,Collections.singleton("https://*.aliexpress.com"));}
-                catch(RuntimeException ignored){injectLate=false;}
+                catch(RuntimeException ignored){injectLate=true;}
             }
             int width = app.getResources().getDisplayMetrics().widthPixels;
             int height = app.getResources().getDisplayMetrics().heightPixels;
@@ -104,6 +110,13 @@ public final class Collector {
                 public void onPageStarted(WebView v,String url,android.graphics.Bitmap icon){if(injectLate && allowed(url))v.evaluateJavascript(observer,null);}
                 public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
                     if(req.isForMainFrame() && readingWallet){handler.post(Collector.this::endWallet);return;}
+                    if(req.isForMainFrame() && !pressed && !claimSeen && loadRetries<2 &&
+                        SystemClock.elapsedRealtime()+5000<deadline &&
+                        (err.getErrorCode()==ERROR_HOST_LOOKUP || err.getErrorCode()==ERROR_CONNECT || err.getErrorCode()==ERROR_TIMEOUT)){
+                        loadRetries++;
+                        handler.postDelayed(()->{if(web!=null && !pressed && !claimSeen && !readingWallet)web.loadUrl(PAGE);},1500L*loadRetries);
+                        return;
+                    }
                     if (req.isForMainFrame()) handler.post(() -> finish("טעינת העמוד נכשלה ("+err.getErrorCode()+")", false));
                 }
             });
@@ -115,6 +128,7 @@ public final class Collector {
     }
     void check() {
         if (web == null) return;
+        if(!DailyTime.confirmedToday(started,System.currentTimeMillis())){claimSeen=false;finish("יום האיסוף התחלף במהלך הבדיקה",false);return;}
         if(readingWallet){checkWallet();return;}
         String url = web.getUrl();
 
@@ -179,8 +193,7 @@ public final class Collector {
             if(claimSeen && SystemClock.elapsedRealtime()>=waitForWalletUntil){openWallet();return;}
             if(!claimSeen && !cleanRetry && !pressed && SystemClock.elapsedRealtime()>=deadline-40000){
                 cleanRetry=true;
-                injectLate=false;
-                if(observerHandle!=null){observerHandle.remove();observerHandle=null;}
+
                 Uri actual=Uri.parse(url);
                 String host=actual.getHost();
                 String region=host!=null?host.replaceFirst("^m\\.",""):"";
@@ -231,9 +244,12 @@ public final class Collector {
     }
     void finish(String status, boolean verified) {
         if (current != this) return;
+        if(!DailyTime.confirmedToday(started,System.currentTimeMillis())){claimSeen=false;verified=false;status="יום האיסוף התחלף במהלך הבדיקה";}
         if(claimSeen && !verified){finishConfirmed();return;}
         long now=System.currentTimeMillis();
         SharedPreferences.Editor edit=prefs(app).edit();
+        edit.putLong("checkedAt",now).putString("checkResult",status);
+        if("תזמון ברקע".equals(source))edit.putLong("scheduledAt",now).putString("scheduledResult",status);
         String account=verified || connected ? "in" : VERIFY.equals(status) ? "verify" : AUTH.equals(status) ? "out" : "unknown";
         boolean error=!verified && !status.equals("החשבון מחובר") && !VERIFY.equals(status) && !AUTH.equals(status);
         if(!account.equals("unknown"))edit.putString("account",account).putLong("accountAt",now);
@@ -248,14 +264,14 @@ public final class Collector {
         if(streak>=0) edit.putInt("streak",streak).putLong("streakAt",now);
         if(verified){
             if(reward>=0 || !Actions.done(app))edit.putInt("reward",reward);
-            if(!Actions.done(app))edit.putLong("confirmedAt",now);
+            if(pressed || !Actions.done(app))edit.putLong("confirmedAt",now);
         }
         int day=DailyTime.dayNumber(started);
         for(int i=0;i<forecast.length;i++)if(forecast[i]>=0){
             int date=day+i;
             edit.putInt("forecastDate"+(date%3),date).putInt("forecastCoins"+(date%3),forecast[i]);
         }
-        if(!probe) History.add(prefs(app),edit,started,source,status,reward,balance,streak,verified,worth);
+        if(!probe && (!verified || pressed)) History.add(prefs(app),edit,started,source,status,reward,balance,streak,verified,worth);
         else if(verified)History.enrich(prefs(app),edit,now,reward,balance,streak,worth);
         if(verified || connected)edit.putBoolean("walletMissing",balance<0);
         current=null;
@@ -263,7 +279,7 @@ public final class Collector {
         handler.removeCallbacksAndMessages(null);
         if (web != null) { web.stopLoading(); web.destroy(); web = null; }
         current = null;
-        Actions.notify(app,status,VERIFY.equals(status)||AUTH.equals(status));
+        if(!probe && (pressed || !verified))Actions.notify(app,status,VERIFY.equals(status)||AUTH.equals(status));
         Actions.refresh(app);
         completion.run();
         if (verified) {

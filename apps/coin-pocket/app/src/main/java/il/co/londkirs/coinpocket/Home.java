@@ -38,7 +38,13 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     Button access, retry, autoSetting, hourSetting, exactSetting, networkSetting, permission;
     boolean settings, showingHistory, heldFive;
     Button battery,overlay;
-    TextView checkHeading;
+    TextView checkHeading,walletTime;
+    final Runnable rollover=new Runnable(){public void run(){
+        refresh();
+        if(DailyTime.open(System.currentTimeMillis()) && guideStep<0 && login==null && prefs().getBoolean("onOpen",true) && !Actions.done(Home.this) && Collector.current==null)Home.this.run(false,"תחילת יום איסוף");
+        armRollover();
+    }};
+    void armRollover(){long now=System.currentTimeMillis();keyTimer.removeCallbacks(rollover);java.util.Calendar midnight=java.util.Calendar.getInstance();midnight.add(java.util.Calendar.DATE,1);midnight.set(java.util.Calendar.HOUR_OF_DAY,0);midnight.set(java.util.Calendar.MINUTE,0);midnight.set(java.util.Calendar.SECOND,0);midnight.set(java.util.Calendar.MILLISECOND,0);keyTimer.postDelayed(rollover,Math.min(midnight.getTimeInMillis(),DailyTime.nextBoundary(now))-now+100);}
     final TextView[] metrics=new TextView[4],dayValues=new TextView[3],dayLabels=new TextView[3];
     final View[] bars=new View[3];
     LinearLayout checkBanner;
@@ -78,9 +84,9 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     @Override protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);handleEntry(i);}
     @Override protected void onStart(){
         super.onStart();
-        boolean autoStartPending=guideStep<0 && !processingNotice && login==null && prefs().getBoolean("onOpen",true) && !Actions.done(this) && Collector.current==null;
+        boolean autoStartPending=guideStep<0 && !processingNotice && login==null && prefs().getBoolean("onOpen",true) && DailyTime.open(System.currentTimeMillis()) && !Actions.done(this) && Collector.current==null;
         if(autoStartPending)run(false,"פתיחת האפליקציה");
-        else if(guideStep<0 && !processingNotice && login==null && !settings && !showingHistory && Actions.done(this) && Collector.current==null && System.currentTimeMillis()-prefs().getLong("accountAt",0)>60000)run(true);
+
         processingNotice=false;
     }
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){
@@ -111,8 +117,8 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         super.onSaveInstanceState(state);state.putInt("slide",guideStep);state.putBoolean("replay",replayGuide);
     }
     @Override public void onDestroy(){keyTimer.removeCallbacks(checkAfterSite);super.onDestroy();}
-    public void onResume() { super.onResume(); prefs().registerOnSharedPreferenceChangeListener(this); Schedule.arm(this,false); refresh(); }
-    public void onPause() { keyTimer.removeCallbacks(longFive);heldFive=false; Collector.prefs(this).unregisterOnSharedPreferenceChangeListener(this); super.onPause(); }
+    public void onResume() { super.onResume();armRollover(); prefs().registerOnSharedPreferenceChangeListener(this); Schedule.arm(this,false); refresh(); }
+    public void onPause() { keyTimer.removeCallbacks(rollover);keyTimer.removeCallbacks(longFive);heldFive=false; Collector.prefs(this).unregisterOnSharedPreferenceChangeListener(this); super.onPause(); }
     public void onSharedPreferenceChanged(SharedPreferences prefs,String key) { if(showingHistory && "history".equals(key))history();else refresh(); }
     GradientDrawable shape(int color,int stroke) {
         GradientDrawable d=new GradientDrawable(); d.setColor(color); d.setCornerRadius(dp(16));
@@ -201,8 +207,17 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     void dashboard() {
         guideStep=-1;
         showingHistory=false;settings=false;page("מטבעות אקספרס");
-        card=panel("האיסוף היומי",true);
-        status=label(card,"",23,-1,true);
+        LinearLayout top=new LinearLayout(this);top.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams topLp=new LinearLayout.LayoutParams(-1,-2);topLp.topMargin=dp(10);column.addView(top,topLp);
+        card=new LinearLayout(this);card.setOrientation(1);card.setGravity(Gravity.CENTER_VERTICAL);card.setPadding(dp(10),dp(8),dp(10),dp(8));card.setBackground(shape(0xff681829,0));
+        top.addView(card,new LinearLayout.LayoutParams(0,-1,1));
+        collect=action(top,"איסוף עכשיו","",true,()->run(false));
+        top.removeView((View)collect.getTag());
+        int side=dp(getResources().getConfiguration().screenWidthDp<280?88:106);
+        LinearLayout.LayoutParams square=new LinearLayout.LayoutParams(side,side);square.setMarginStart(dp(6));collect.setLayoutParams(square);
+        collect.setPadding(dp(4),dp(5),dp(4),dp(5));collect.setTextSize(15);
+        label(card,"האיסוף היומי",13,0xffffd7da,true);
+        status=label(card,"",18,-1,true);
         status.setPadding(0,dp(6),0,dp(4));status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         time=label(card,"",13,0xfffae6e7,false);
         LinearLayout wallet=panel("הארנק שלי",false);
@@ -215,7 +230,9 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             metrics[i]=label(cell,"—",23,ink,true);
             if(i==2)label(cell,"סנט למטבע",12,muted,false);
         }
+        walletTime=label(wallet,"",12,muted,false);
         LinearLayout chart=panel("מטבעות באיסוף היומי",false);
+        label(chart,"תגמול יומי לפי האתר · האיסוף נפתח ב־10:00 לפי שעון המכשיר",13,muted,false);
         LinearLayout days=new LinearLayout(this);chart.addView(days);
         String[] names={"היום","מחר","מחרתיים"};
         for(int i=0;i<3;i++){
@@ -228,14 +245,6 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             track.addView(bars[i],new android.widget.FrameLayout.LayoutParams(-1,0,Gravity.BOTTOM));
             dayLabels[i]=label(cell,names[i],13,muted,true);
         }
-        collect=action(column,"איסוף עכשיו","לחיצה ארוכה על 5 מפעילה גם היא את האיסוף.",true,()->run(false));
-        int side=dp(Math.max(110,Math.min(170,getResources().getConfiguration().screenWidthDp-40)));
-        LinearLayout.LayoutParams square=new LinearLayout.LayoutParams(side,side);
-        square.topMargin=dp(12);square.gravity=Gravity.CENTER_HORIZONTAL;collect.setLayoutParams(square);
-        collect.setTextSize(20);
-        android.graphics.drawable.Drawable icon=getDrawable(R.drawable.express_coin_art).mutate();
-        icon.setBounds(0,0,dp(44),dp(44));collect.setCompoundDrawables(null,icon,null,null);
-        collect.setPadding(dp(6),dp(14),dp(6),dp(8));
         action(column,"רענון נתוני מטבעות","מעדכן את הארנק ואת תחזית האיסוף מהאתר.",false,()->run(true));
         LinearLayout profile=panel("חשבון AliExpress",false);
         account=label(profile,"",20,ink,true);accountDetail=label(profile,"",14,muted,false);
@@ -404,7 +413,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         if(replay)preferences();
         else {
             dashboard();askFirstNotice();
-            if(prefs().getBoolean("onOpen",true) && !Actions.done(this) && Collector.current==null)run(false,"פתיחת האפליקציה");
+            if(prefs().getBoolean("onOpen",true) && DailyTime.open(System.currentTimeMillis()) && !Actions.done(this) && Collector.current==null)run(false,"פתיחת האפליקציה");
         }
     }
     // Keep the focus outline visible on top of each state colour.
@@ -449,9 +458,11 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             if(!phase.contentEquals(checkHeading.getText()))checkHeading.setText(phase);
         }
         long confirmed=p.getLong("confirmedAt",0);
-        boolean today=Actions.done(this);
-        String saved=p.getString("status","מוכן לאיסוף הראשון");
-        status.setText(today?"המטבעות של היום נאספו":busy?"מתבצעת בדיקה…":saved);
+        boolean opened=DailyTime.open(System.currentTimeMillis());
+        boolean today=opened && Actions.done(this);
+        status.setText(!opened?"האיסוף היום ייפתח ב־10:00":today?"האיסוף ליום הזה אושר":busy?"בודק אם אפשר לאסוף":"טרם התקבל אישור ליום האיסוף הנוכחי");
+        long walletAt=p.getLong("balanceAt",0);
+        walletTime.setText(walletAt>0?"יתרה אחרונה מהאתר · "+stamp(walletAt):"ממתין ליתרה מהאתר");
         int balance=p.getInt("balance",-1),streak=p.getInt("streak",-1);
         metrics[0].setText(balance>=0?String.valueOf(balance):"—");
         metrics[1].setText(p.getString("worth","—"));
@@ -460,24 +471,30 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         int day=DailyTime.dayNumber(System.currentTimeMillis());
         int[] values=new int[3];int max=1;
         for(int i=0;i<3;i++){
-            int date=day+i,slot=date%3;
+            int date=day+(opened?0:1)+i,slot=date%3;
             values[i]=p.getInt("forecastDate"+slot,-1)==date?p.getInt("forecastCoins"+slot,-1):-1;
             if(i==0 && today)values[i]=p.getInt("reward",-1);
             max=Math.max(max,values[i]);
         }
         for(int i=0;i<3;i++){
+            java.util.Calendar localDay=java.util.Calendar.getInstance();
+
+            localDay.add(java.util.Calendar.DATE,i);
+            String name=i==0?(today?"נאספו":"צפוי"):(i==1?"צפוי מחר":"צפוי מחרתיים");
+            dayLabels[i].setText(name+"\n"+android.text.format.DateFormat.format("dd/MM",localDay.getTime()));
             dayValues[i].setText(values[i]<0?"—":String.valueOf(values[i]));
             ViewGroup.LayoutParams lp=bars[i].getLayoutParams();
             lp.height=values[i]<=0?0:Math.max(dp(2),Math.round(dp(60)*(values[i]/(float)max)));
             bars[i].setLayoutParams(lp);
         }
-        dayLabels[0].setText(today?"נאספו היום":"צפוי היום");
-        String caption="איסוף עכשיו";
+
+        String caption=!opened?"ייפתח ב־10:00":today?"נאסף · רענון":"איסוף עכשיו";
+        collect.setEnabled(opened && !busy);collect.setOnClickListener(v->run(today));
         if(today && values[1]>=0)caption+="\nמחר: "+values[1]+" מטבעות";
         else if(!today && values[0]>=0)caption+="\n"+values[0]+" מטבעות";
         collect.setText(caption);
-        long last=p.getLong("last",0);String lastText=confirmed>0?"אישור איסוף אחרון · "+stamp(confirmed):last==0?"טרם התקבל אישור איסוף":"בדיקה אחרונה · "+stamp(last);
-        time.setText(lastText);
+        long checkedAt=p.getLong("checkedAt",0);
+        time.setText(confirmed>0?"אישור אחרון · "+stamp(confirmed):"טרם נרשם אישור איסוף");
         String state=p.getString("account","unknown"), error=p.getString("error","");
         boolean challenge=state.equals("verify"),out=state.equals("out"),in=state.equals("in");
         account.setText(challenge?"נדרש אימות":out?"החשבון מנותק":in?"החשבון מחובר":"מצב החיבור טרם אומת");
@@ -486,7 +503,11 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         accountDetail.setText(!error.isEmpty()?error+(checked>0?"\nמצב אחרון שאומת · "+stamp(checked):""):checked==0?"אפשר להתחבר או לבדוק חיבור קיים":"נבדק לאחרונה · "+stamp(checked));
         access.setText(challenge?"השלמת אימות":out || (!in && error.isEmpty())?"התחברות לחשבון":!error.isEmpty()?"פתיחת האתר לטיפול בתקלה":"פתיחת החשבון");
         retry.setText(error.isEmpty()?"בדיקת חיבור":"נסה שוב");retry.setOnClickListener(v->run(error.isEmpty() || p.getBoolean("probeError",false)));
-        long due=p.getLong("next",0);next.setText(p.getBoolean("auto",false)&&due>0?"הבדיקה הבאה · "+stamp(due):"האיסוף האוטומטי כבוי");
+        long due=p.getLong("next",0),scheduled=p.getLong("scheduledAt",0);
+        next.setText((p.getBoolean("auto",false)&&due>0?"הבדיקה המתוזמנת הבאה · "+stamp(due):"התזמון כבוי")
+            +"\n"+(scheduled>0?"תזמון אחרון · "+stamp(scheduled)+" · "+p.getString("scheduledResult",""):"טרם תועדה בדיקה מתוזמנת בגרסה זו")
+            +(checkedAt>0?"\nבדיקה אחרונה · "+stamp(checkedAt)+" · "+p.getString("checkResult",""):""));
+
     }
     void openLogin() {
         if(login!=null)return;

@@ -26,6 +26,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Check collection day and scheduling
+        working-directory: apps/coin-pocket
+        run: |
+          javac -d "$RUNNER_TEMP" app/src/main/java/il/co/londkirs/coinpocket/DailyTime.java tests/RewardClockTest.java
+          java -cp "$RUNNER_TEMP" il.co.londkirs.coinpocket.RewardClockTest
       - working-directory: apps/coin-pocket
         run: gradle assembleRelease
       - uses: actions/upload-artifact@v4

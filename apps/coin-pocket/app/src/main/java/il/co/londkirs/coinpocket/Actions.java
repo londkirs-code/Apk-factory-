@@ -74,10 +74,8 @@ final class Actions {
             }
         }
         if(ids.length>0 || pinned){
-            Calendar midnight=Calendar.getInstance();midnight.add(Calendar.DATE,1);
-            midnight.set(Calendar.HOUR_OF_DAY,0);midnight.set(Calendar.MINUTE,0);midnight.set(Calendar.SECOND,0);midnight.set(Calendar.MILLISECOND,0);
             PendingIntent tick=PendingIntent.getBroadcast(c,7,new Intent(c,CoinWidget.class).setAction(MIDNIGHT),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
-            c.getSystemService(AlarmManager.class).set(AlarmManager.RTC,midnight.getTimeInMillis(),tick);
+            c.getSystemService(AlarmManager.class).set(AlarmManager.RTC,DailyTime.nextBoundary(System.currentTimeMillis()),tick);
         }
     }
     static void notify(Context c,String text,boolean recover){
@@ -95,8 +93,6 @@ final class Actions {
         builder.setDefaults(0).setSound(null).setVibrate(null).setPriority(Notification.PRIORITY_LOW);
         builder.setSmallIcon(R.drawable.collect_glyph).setContentTitle("מטבעות אקספרס").setContentText(text).setAutoCancel(true)
             .setContentIntent(PendingIntent.getActivity(c,recover?12:11,open,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT));
-        int seq=Collector.prefs(c).getInt("noticeSeq",0)+1;
-        Collector.prefs(c).edit().putInt("noticeSeq",seq).apply();
-        manager.notify(seq,builder.build());
+        manager.notify(4720,builder.build());
     }
 }

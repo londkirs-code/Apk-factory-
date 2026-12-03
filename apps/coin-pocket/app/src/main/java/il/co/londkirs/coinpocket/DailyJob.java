@@ -25,6 +25,7 @@ public class DailyJob extends JobService {
     }
     public boolean onStartJob(JobParameters p) {
         boolean manual=p.getJobId()==MANUAL;
+        if(!manual)Collector.prefs(this).edit().putLong("scheduledAt",System.currentTimeMillis()).putString("scheduledResult",Actions.done(this)?"דולג · האיסוף כבר אושר":Collector.current!=null?"בדיקה אחרת מתבצעת":"הבדיקה התחילה").apply();
         if ((!manual && !Collector.prefs(this).getBoolean("auto",false)) || Actions.done(this))return false;
         if(Collector.current!=null){
             if(Collector.current.probe){jobFinished(p,true);return true;}

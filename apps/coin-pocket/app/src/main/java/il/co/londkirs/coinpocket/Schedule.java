@@ -54,6 +54,8 @@ public class Schedule extends BroadcastReceiver {
         SharedPreferences p=Collector.prefs(c);
         if(TICK.equals(i.getAction())) {
             if(!p.getBoolean("auto",false) || i.getLongExtra("due",-1)!=p.getLong("next",0)) return;
+            boolean done=Actions.done(c);
+            p.edit().putLong("scheduledAt",System.currentTimeMillis()).putString("scheduledResult",done?"דולג · האיסוף כבר אושר":"ממתין להרצת אנדרואיד ולרשת").apply();
             arm(c,true);
             if(!DailyTime.confirmedToday(p.getLong("confirmedAt",0),System.currentTimeMillis())) {
                 JobScheduler js=c.getSystemService(JobScheduler.class);
