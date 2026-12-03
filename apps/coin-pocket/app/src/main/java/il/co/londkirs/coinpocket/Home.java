@@ -259,7 +259,8 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         int side=dp(Math.min(164,getResources().getConfiguration().screenWidthDp-32));
         LinearLayout.LayoutParams square=new LinearLayout.LayoutParams(side,side);
         square.gravity=Gravity.CENTER;square.setMarginStart(narrow?0:dp(6));square.topMargin=narrow?dp(5):0;collect.setLayoutParams(square);
-        collect.setPadding(dp(5),dp(5),dp(5),dp(5));collect.setTextSize(14);
+        collect.setPadding(dp(5),dp(5),dp(5),dp(5));collect.setTextSize(14);collect.setGravity(Gravity.CENTER);
+        if(android.os.Build.VERSION.SDK_INT>=26)collect.setAutoSizeTextTypeUniformWithConfiguration(10,14,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         collect.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         LinearLayout wallet=panel("הארנק שלי",false);
         String[] titles={"יתרת מטבעות","שווי מקומי","שווי בדולרים","ימים ברצף"};
@@ -523,11 +524,24 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         }
 
         long checkedAt=p.getLong("checkedAt",0);
-        String caption=!opened?"האיסוף ייפתח ב־10:00":today?"האיסוף ליום זה אושר":busy?"הבדיקה מתבצעת":"איסוף עכשיו";
-        if(values[0]>=0)caption+="\n"+values[0]+(today?" מטבעות נאספו":" מטבעות צפויים");
-        if(confirmed>0)caption+="\nאישור: "+stamp(confirmed);
-        if(checkedAt>0)caption+="\nבדיקה: "+stamp(checkedAt);
-        if(today && !busy)caption+="\nלחיצה לרענון";
+        long checkedAt=p.getLong("checkedAt",0);
+        String title=!opened?"ייפתח ב־10:00":today?"האיסוף ליום זה אושר":busy?"בודק את האיסוף":"איסוף עכשיו";
+        android.text.SpannableStringBuilder caption=new android.text.SpannableStringBuilder(title);
+        if(values[0]>=0){
+            caption.append("\n");
+            int start=caption.length();
+            caption.append(String.valueOf(values[0]));
+            int flags=android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE;
+            caption.setSpan(new android.text.style.RelativeSizeSpan(2.3f),start,caption.length(),flags);
+            caption.setSpan(new android.text.style.StyleSpan(Typeface.BOLD),start,caption.length(),flags);
+            caption.setSpan(new android.text.style.ForegroundColorSpan(0xffffdd85),start,caption.length(),flags);
+            caption.append(today?"\nמטבעות נאספו":"\nמטבעות צפויים");
+        }else if(!today)caption.append("\nהכמות טרם התקבלה");
+        int details=caption.length();
+        if(confirmed>0)caption.append("\nאישור: ").append(stamp(confirmed));
+        if(checkedAt>0)caption.append("\nבדיקה: ").append(stamp(checkedAt));
+        if(today && !busy)caption.append("\nלחיצה לרענון");
+        if(caption.length()>details)caption.setSpan(new android.text.style.RelativeSizeSpan(.82f),details,caption.length(),android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         collect.setText(caption);collect.setEnabled(opened && !busy);collect.setOnClickListener(v->run(today));
         String state=p.getString("account","unknown"),error=p.getString("error","");
         boolean out=state.equals("out"),verify=state.equals("verify"),linked=state.equals("in");
