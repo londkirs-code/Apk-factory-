@@ -75,12 +75,17 @@ jobs:
           if ! gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$branch" >/dev/null 2>&1; then
             gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/heads/$branch" -f sha="$SOURCE" >/dev/null
           fi
-          path="downloads/coin-pocket-preview/coin-pocket.apk"
+          analyzer=$(find "$ANDROID_HOME" -type f -name apkanalyzer | sort -V | tail -1)
+          version=$("$analyzer" manifest version-name coin-pocket.apk)
+          [[ "$version" =~ ^[0-9]+([.][0-9]+)*$ ]]
+          filename="מטבעות אקספרס $version.apk"
+          encoded=$(jq -nr --arg name "$filename" '$name | @uri')
+          path="downloads/coin-pocket-preview/$encoded"
           endpoint="repos/$GITHUB_REPOSITORY/contents/$path"
           previous=$(gh api "$endpoint?ref=$branch" --jq .sha 2>/dev/null || true)
           base64 -w0 coin-pocket.apk > "$RUNNER_TEMP/apk.base64"
           jq -n --arg branch "$branch" --arg message "PR $PR preview for $SOURCE" --arg sha "$previous" --rawfile content "$RUNNER_TEMP/apk.base64" '{branch:$branch,message:$message,content:$content} + (if $sha=="" then {} else {sha:$sha} end)' > "$RUNNER_TEMP/upload.json"
           commit=$(gh api -X PUT "$endpoint" --input "$RUNNER_TEMP/upload.json" --jq .commit.sha)
           url="https://github.com/$GITHUB_REPOSITORY/raw/$commit/$path"
-          echo "[הורדת APK לבדיקה]($url)" >> "$GITHUB_STEP_SUMMARY"
-          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "[הורדת APK חתום לבדיקה]($url) · עדכון \`${SOURCE:0:7}\`"
+          echo "[הורדת $filename]($url)" >> "$GITHUB_STEP_SUMMARY"
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "[הורדת $filename]($url) · עדכון \`${SOURCE:0:7}\`"
