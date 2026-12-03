@@ -482,7 +482,8 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             localDay.add(java.util.Calendar.DATE,i);
             String name=i==0?(today?"נאספו":"צפוי"):(i==1?"צפוי מחר":"צפוי מחרתיים");
             dayLabels[i].setText(name+"\n"+android.text.format.DateFormat.format("dd/MM",localDay.getTime()));
-            dayValues[i].setText(values[i]<0?"—":String.valueOf(values[i]));
+            dayValues[i].setTextSize(values[i]<0?13:20);
+            dayValues[i].setText(values[i]<0?(busy?"בודק…":"טרם התקבל"):String.valueOf(values[i]));
             ViewGroup.LayoutParams lp=bars[i].getLayoutParams();
             lp.height=values[i]<=0?0:Math.max(dp(2),Math.round(dp(60)*(values[i]/(float)max)));
             bars[i].setLayoutParams(lp);

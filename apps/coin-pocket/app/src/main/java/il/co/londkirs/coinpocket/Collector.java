@@ -40,7 +40,7 @@ public final class Collector {
     long deadline;
     String script,readOnlyScript;
     boolean refreshedAfterClaim;
-    long refreshAt,stableSince;
+    long refreshAt,stableSince,forecastDeadline;
 
     Collector(Context ctx, Runnable done) { app = ctx.getApplicationContext(); completion = done; }
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("coins", 0); }
@@ -157,6 +157,8 @@ public final class Collector {
                         if(count!=balance || !java.util.Objects.equals(worth,localWorth))stableSince=now;
                         balance=count;worth=localWorth;
                         connected=true;
+                        if(forecastDeadline==0)forecastDeadline=now+12000;
+                        boolean waitingForForecast=(forecast[1]<0 || forecast[2]<0) && now<forecastDeadline;
                         if(claimed || claimSeen){
                             if(!claimSeen){
                                 claimSeen=true;
@@ -178,11 +180,12 @@ public final class Collector {
                                 handler.postDelayed(this::check,1200);return;
                             }
                             if(now<waitForWalletUntil && ((refreshAt>0 && !refreshedAfterClaim) ||
-                                    balance<0 || reward<0 || worth==null || now-stableSince<2000)){
+                                    waitingForForecast || balance<0 || reward<0 || worth==null || now-stableSince<2000)){
                                 handler.postDelayed(this::check,500);return;
                             }
                             if(balance<0)openWallet();else finishConfirmed();
                         }
+                        else if(waitingForForecast){handler.postDelayed(this::check,600);return;}
                         else if(balance<0 && probe)openWallet();else finish("החשבון מחובר",false);
                         return;
                     }
