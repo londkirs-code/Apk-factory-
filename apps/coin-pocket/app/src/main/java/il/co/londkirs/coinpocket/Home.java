@@ -34,7 +34,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         decor.setSystemUiVisibility(night?flags & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR:flags | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
     }
     LinearLayout column, card;
-    TextView status, time, account, accountDetail, next;
+    TextView account, accountDetail, next;
     Button access, retry, autoSetting, hourSetting, exactSetting, networkSetting, permission;
     boolean settings, showingHistory, heldFive;
     Button battery,overlay;
@@ -97,7 +97,32 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     TextView retryLabel;
     SharedPreferences prefs(){return Collector.prefs(this);}
     Button auto, collect;
-    WebView login;
+    WebView login,parkedSite;
+    Button browserBack,browserForward;
+    void parkSite(){
+        if(login==null)return;
+        ((ViewGroup)login.getParent()).removeView(login);login.onPause();
+        parkedSite=login;login=null;CookieManager.getInstance().flush();
+    }
+    void displayTab(View content,int selected){
+        LinearLayout shell=new LinearLayout(this);frame(shell);
+        content.setFitsSystemWindows(false);shell.addView(content,new LinearLayout.LayoutParams(-1,0,1));
+        LinearLayout nav=new LinearLayout(this);nav.setBackgroundColor(surface);shell.addView(nav);
+        String[] titles={"איסוף","אתר","היסטוריה","הגדרות"};
+        Runnable[] pages={this::dashboard,this::openLogin,this::history,this::preferences};
+        for(int i=0;i<titles.length;i++){
+            Button tab=new Button(this);tab.setText(titles[i]);tab.setAllCaps(false);tab.setTextSize(14);
+            tab.setPadding(dp(1),dp(4),dp(1),dp(4));tab.setMinWidth(0);tab.setTextColor(i==selected?0xffffffff:ink);
+            tab.setBackgroundTintList(ColorStateList.valueOf(i==selected?0xff971a35:surface));tab.setSelected(i==selected);
+            Runnable page=pages[i];tab.setOnClickListener(v->{if(!v.isSelected())page.run();});
+            nav.addView(tab,new LinearLayout.LayoutParams(0,-2,1));
+        }
+        setContentView(shell);
+    }
+    void browserButtons(){
+        if(login==null)return;
+        browserBack.setEnabled(login.canGoBack());browserForward.setEnabled(login.canGoForward());
+    }
     int dp(int n) { return Math.round(n*getResources().getDisplayMetrics().density); }
     public void onCreate(Bundle state) {
         super.onCreate(state);palette();History.restoreConfirmation(prefs());Schedule.arm(this,false);
@@ -116,7 +141,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     @Override public void onSaveInstanceState(Bundle state){
         super.onSaveInstanceState(state);state.putInt("slide",guideStep);state.putBoolean("replay",replayGuide);
     }
-    @Override public void onDestroy(){keyTimer.removeCallbacks(checkAfterSite);super.onDestroy();}
+    @Override public void onDestroy(){keyTimer.removeCallbacks(checkAfterSite);parkSite();if(parkedSite!=null)parkedSite.destroy();super.onDestroy();}
     public void onResume() { super.onResume();armRollover(); prefs().registerOnSharedPreferenceChangeListener(this); Schedule.arm(this,false); refresh(); }
     public void onPause() { keyTimer.removeCallbacks(rollover);keyTimer.removeCallbacks(longFive);heldFive=false; Collector.prefs(this).unregisterOnSharedPreferenceChangeListener(this); super.onPause(); }
     public void onSharedPreferenceChanged(SharedPreferences prefs,String key) { if(showingHistory && "history".equals(key))history();else refresh(); }
@@ -159,6 +184,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     }
     static final String NEWS="פתיחת האתר זמינה גם בזמן בדיקה, להגדרות ולהרשאות יש חיווי צבעוני, ומדריך שימוש זמין בפתיחה הראשונה ובהגדרות.";
     void page(String title) {
+        parkSite();
         ScrollView scroll=new ScrollView(this);
         scroll.setFitsSystemWindows(true); scroll.setBackgroundColor(paper);
         column=new LinearLayout(this); frame(column); column.setPadding(dp(14),dp(12),dp(14),dp(24));
@@ -174,8 +200,8 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             checkHeading=label(checkBanner,"",19,0xffffffff,true);checkHeading.setPaddingRelative(dp(10),0,0,0);
             checkHeading.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
             root.addView(checkBanner);checkBanner.setVisibility(View.GONE);
-            root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));setContentView(root);
-        }else setContentView(scroll);
+            root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));displayTab(root,0);
+        }else if(guideStep>=0)setContentView(scroll);else displayTab(scroll,settings?3:2);
         LinearLayout header=new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);column.addView(header);
         ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.coin);mark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -204,22 +230,37 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,1);lp.setMargins(dp(2),dp(5),dp(2),0);
         parent.addView(cell,lp);return cell;
     }
+    Button shortcut(LinearLayout row,String title,Runnable click){
+        Button b=action(row,title,"",false,click);
+        row.removeView((View)b.getTag());
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);
+        lp.setMargins(dp(2),dp(2),dp(2),0);b.setLayoutParams(lp);
+        b.setPadding(dp(3),dp(3),dp(3),dp(3));b.setTextSize(14);b.setMinWidth(0);
+        return b;
+    }
     void dashboard() {
         guideStep=-1;
         showingHistory=false;settings=false;page("מטבעות אקספרס");
         LinearLayout top=new LinearLayout(this);top.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams topLp=new LinearLayout.LayoutParams(-1,-2);topLp.topMargin=dp(10);column.addView(top,topLp);
         card=new LinearLayout(this);card.setOrientation(1);card.setGravity(Gravity.CENTER_VERTICAL);card.setPadding(dp(10),dp(8),dp(10),dp(8));card.setBackground(shape(0xff681829,0));
-        top.addView(card,new LinearLayout.LayoutParams(0,-1,1));
+        boolean narrow=getResources().getConfiguration().screenWidthDp<340;
+        if(narrow)top.setOrientation(LinearLayout.VERTICAL);
+        top.addView(card,narrow?new LinearLayout.LayoutParams(-1,-2):new LinearLayout.LayoutParams(0,-2,1));
+        account=label(card,"",17,-1,true);
+        accountDetail=label(card,"",12,-1,false);
+        LinearLayout links=new LinearLayout(this);card.addView(links);
+        access=shortcut(links,"פתח חשבון",this::openLogin);
+        retry=shortcut(links,"רענון",()->run(true));
+        LinearLayout more=new LinearLayout(this);card.addView(more);
+        shortcut(more,"הגדרות",this::preferences);shortcut(more,"היסטוריה",this::history);
         collect=action(top,"איסוף עכשיו","",true,()->run(false));
         top.removeView((View)collect.getTag());
-        int side=dp(getResources().getConfiguration().screenWidthDp<280?88:106);
-        LinearLayout.LayoutParams square=new LinearLayout.LayoutParams(side,side);square.setMarginStart(dp(6));collect.setLayoutParams(square);
-        collect.setPadding(dp(4),dp(5),dp(4),dp(5));collect.setTextSize(15);
-        label(card,"האיסוף היומי",13,0xffffd7da,true);
-        status=label(card,"",18,-1,true);
-        status.setPadding(0,dp(6),0,dp(4));status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        time=label(card,"",13,0xfffae6e7,false);
+        int side=dp(Math.min(164,getResources().getConfiguration().screenWidthDp-32));
+        LinearLayout.LayoutParams square=new LinearLayout.LayoutParams(side,side);
+        square.gravity=Gravity.CENTER;square.setMarginStart(narrow?0:dp(6));square.topMargin=narrow?dp(5):0;collect.setLayoutParams(square);
+        collect.setPadding(dp(5),dp(5),dp(5),dp(5));collect.setTextSize(14);
+        collect.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         LinearLayout wallet=panel("הארנק שלי",false);
         String[] titles={"יתרת מטבעות","שווי מקומי","שווי בדולרים","ימים ברצף"};
         LinearLayout row=null;
@@ -245,14 +286,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             track.addView(bars[i],new android.widget.FrameLayout.LayoutParams(-1,0,Gravity.BOTTOM));
             dayLabels[i]=label(cell,names[i],13,muted,true);
         }
-        action(column,"רענון נתוני מטבעות","מעדכן את הארנק ואת תחזית האיסוף מהאתר.",false,()->run(true));
-        LinearLayout profile=panel("חשבון AliExpress",false);
-        account=label(profile,"",20,ink,true);accountDetail=label(profile,"",14,muted,false);
-        access=action(profile,"","פותח את AliExpress כדי להיכנס לחשבון או להשלים אימות.",false,this::openLogin);
-        retry=action(profile,"בדיקת חיבור","בודק אם החשבון מחובר. במקרה של תקלה אפשר לחזור על הפעולה שנכשלה.",false,()->run(true));
         LinearLayout schedule=panel("תזמון",false);next=label(schedule,"",17,ink,true);
-        action(schedule,"היסטוריית איסופים","מציגה מתי בוצע כל ניסיון, מה הפעיל אותו ומה הייתה התוצאה.",false,this::history);
-        action(schedule,"הגדרות","שינוי שעות הבדיקה, הרשאות ותצוגה.",false,this::preferences);
         refresh();
     }
     void run(boolean inspect){run(inspect,"כפתור האיסוף");}
@@ -273,7 +307,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         Schedule.arm(this,key.equals("auto"));refresh();
     }
     void history(){
-        showingHistory=true;settings=false;page("היסטוריית איסופים");
+        guideStep=-1;showingHistory=true;settings=false;page("היסטוריית איסופים");
         collect=action(column,"חזרה","חוזר למסך האיסוף.",false,this::dashboard);
         org.json.JSONArray rows=History.read(prefs());
         if(rows.length()==0)label(column,"ניסיונות האיסוף הבאים יופיעו כאן.",16,ink,false);
@@ -301,7 +335,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     }
     void preferences(){
         guideStep=-1;
-        settings=true;page("הגדרות");
+        showingHistory=false;settings=true;page("הגדרות");
         collect=action(column,"חזרה למסך הראשי","חוזר לתוצאת האיסוף ולמצב החשבון.",false,this::dashboard);
         appearance=action(column,night?"מצב לילה · פעיל":"מצב לילה · כבוי","מחליף בין הצבעים הבהירים והכהים ושומר את הבחירה.",false,()->{
             boolean keyed=!getWindow().getDecorView().isInTouchMode();
@@ -460,7 +494,6 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         long confirmed=p.getLong("confirmedAt",0);
         boolean opened=DailyTime.open(System.currentTimeMillis());
         boolean today=opened && Actions.done(this);
-        status.setText(!opened?"האיסוף היום ייפתח ב־10:00":today?"האיסוף ליום הזה אושר":busy?"בודק אם אפשר לאסוף":"טרם התקבל אישור ליום האיסוף הנוכחי");
         long walletAt=p.getLong("balanceAt",0);
         walletTime.setText(walletAt>0?"יתרה אחרונה מהאתר · "+stamp(walletAt):"ממתין ליתרה מהאתר");
         int balance=p.getInt("balance",-1),streak=p.getInt("streak",-1);
@@ -489,21 +522,23 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             bars[i].setLayoutParams(lp);
         }
 
-        String caption=!opened?"ייפתח ב־10:00":today?"נאסף · רענון":"איסוף עכשיו";
-        collect.setEnabled(opened && !busy);collect.setOnClickListener(v->run(today));
-        if(today && values[1]>=0)caption+="\nמחר: "+values[1]+" מטבעות";
-        else if(!today && values[0]>=0)caption+="\n"+values[0]+" מטבעות";
-        collect.setText(caption);
         long checkedAt=p.getLong("checkedAt",0);
-        time.setText(confirmed>0?"אישור אחרון · "+stamp(confirmed):"טרם נרשם אישור איסוף");
-        String state=p.getString("account","unknown"), error=p.getString("error","");
-        boolean challenge=state.equals("verify"),out=state.equals("out"),in=state.equals("in");
-        account.setText(challenge?"נדרש אימות":out?"החשבון מנותק":in?"החשבון מחובר":"מצב החיבור טרם אומת");
-        account.setTextColor(challenge||out?(night?0xffffb9be:0xff9c1328):in?(night?0xffffbec4:0xff7b2130):ink);
-        long checked=p.getLong("accountAt",0);
-        accountDetail.setText(!error.isEmpty()?error+(checked>0?"\nמצב אחרון שאומת · "+stamp(checked):""):checked==0?"אפשר להתחבר או לבדוק חיבור קיים":"נבדק לאחרונה · "+stamp(checked));
-        access.setText(challenge?"השלמת אימות":out || (!in && error.isEmpty())?"התחברות לחשבון":!error.isEmpty()?"פתיחת האתר לטיפול בתקלה":"פתיחת החשבון");
-        retry.setText(error.isEmpty()?"בדיקת חיבור":"נסה שוב");retry.setOnClickListener(v->run(error.isEmpty() || p.getBoolean("probeError",false)));
+        String caption=!opened?"האיסוף ייפתח ב־10:00":today?"האיסוף ליום זה אושר":busy?"הבדיקה מתבצעת":"איסוף עכשיו";
+        if(values[0]>=0)caption+="\n"+values[0]+(today?" מטבעות נאספו":" מטבעות צפויים");
+        if(confirmed>0)caption+="\nאישור: "+stamp(confirmed);
+        if(checkedAt>0)caption+="\nבדיקה: "+stamp(checkedAt);
+        if(today && !busy)caption+="\nלחיצה לרענון";
+        collect.setText(caption);collect.setEnabled(opened && !busy);collect.setOnClickListener(v->run(today));
+        String state=p.getString("account","unknown"),error=p.getString("error","");
+        boolean out=state.equals("out"),verify=state.equals("verify"),linked=state.equals("in");
+        boolean failedOpen=p.getBoolean("siteOpenFailed",false) || error.startsWith("טעינת העמוד נכשלה");
+        boolean failedCheck=!error.isEmpty() && !error.startsWith("טעינת העמוד נכשלה");
+        int color=out || failedCheck?0xff942139:failedOpen || verify?0xff994710:linked?0xff216449:0xff55515a;
+        card.setBackground(shape(color,0));
+        account.setText(out?"החשבון מנותק":failedCheck?"שגיאה בבדיקה":failedOpen?"פתיחת החשבון נכשלה":verify?"נדרש אימות":linked?"החשבון מחובר":"החיבור טרם נבדק");
+        accountDetail.setText(!error.isEmpty()?error:failedOpen?"אפשר לנסות לפתוח שוב":verify?"פתחו חשבון להשלמת האימות":"חשבון AliExpress");
+        access.setText(verify?"השלמת אימות":out?"התחברות":"פתח חשבון");
+        retry.setEnabled(!busy);
         long due=p.getLong("next",0),scheduled=p.getLong("scheduledAt",0);
         next.setText((p.getBoolean("auto",false)&&due>0?"הבדיקה המתוזמנת הבאה · "+stamp(due):"התזמון כבוי")
             +"\n"+(scheduled>0?"תזמון אחרון · "+stamp(scheduled)+" · "+p.getString("scheduledResult",""):"טרם תועדה בדיקה מתוזמנת בגרסה זו")
@@ -513,21 +548,45 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     void openLogin() {
         if(login!=null)return;
         keyTimer.removeCallbacks(checkAfterSite);
-        LinearLayout box=new LinearLayout(this);frame(box);setContentView(box);box.setPadding(dp(6),0,dp(6),0);
-        action(box,"סיום ובדיקת החיבור","שומר את החיבור וחוזר לבדוק את מצב החשבון.",false,this::closeLogin);
-        login=new WebView(this);Collector.configure(login);login.setWebViewClient(new Collector.Guard());
+        settings=false;showingHistory=false;guideStep=-1;
+        LinearLayout box=new LinearLayout(this);frame(box);displayTab(box,1);
+        LinearLayout toolbar=new LinearLayout(this);box.addView(toolbar);
+        browserBack=shortcut(toolbar,"חזרה",()->{if(login.canGoBack())login.goBack();});
+        browserForward=shortcut(toolbar,"קדימה",()->{if(login.canGoForward())login.goForward();});
+        shortcut(toolbar,"רענון",()->login.reload());
+        shortcut(toolbar,"סיום ובדיקה",this::closeLogin);
+        if(parkedSite!=null){
+            login=parkedSite;parkedSite=null;box.addView(login,new LinearLayout.LayoutParams(-1,0,1));
+            login.onResume();browserButtons();return;
+        }
+        login=new WebView(this);Collector.configure(login);login.setWebViewClient(new Collector.Guard(){
+            boolean failed;
+            @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap icon){failed=false;}
+            @Override public void onReceivedError(WebView view,android.webkit.WebResourceRequest req,android.webkit.WebResourceError error){
+                if(req.isForMainFrame())recordFailure();
+            }
+            @Override public void onReceivedHttpError(WebView view,android.webkit.WebResourceRequest req,android.webkit.WebResourceResponse response){
+                if(req.isForMainFrame() && response.getStatusCode()>=400)recordFailure();
+            }
+            void recordFailure(){failed=true;prefs().edit().putBoolean("siteOpenFailed",true).apply();}
+            @Override public void doUpdateVisitedHistory(WebView view,String url,boolean reload){browserButtons();}
+            @Override public void onPageFinished(WebView view,String url){
+                browserButtons();
+                if(!failed && Collector.allowed(url))prefs().edit().putBoolean("siteOpenFailed",false).apply();
+            }
+        });
         box.addView(login,new LinearLayout.LayoutParams(-1,0,1));String state=prefs().getString("account","unknown");
         String url=state.equals("verify") && Collector.allowed(Collector.recovery)?Collector.recovery:Collector.PAGE;
         if(state.equals("out") || (state.equals("unknown") && prefs().getString("error","").isEmpty()))
             url="https://login.aliexpress.com/?return_url="+android.net.Uri.encode(Collector.PAGE);
-        login.loadUrl(url);login.requestFocus();
+        browserButtons();login.loadUrl(url);login.requestFocus();
     }
     void closeLogin() {
         CookieManager.getInstance().flush();
 
-        ((ViewGroup)login.getParent()).removeView(login);login.destroy();login=null;dashboard();checkAfterSite.run();
+        dashboard();checkAfterSite.run();
     }
-    public void onBackPressed(){if(login!=null){closeLogin();return;}if(guideStep>=0){if(guideStep>0)guide(guideStep-1,replayGuide);else exitGuide();return;}if(settings || showingHistory){dashboard();return;}super.onBackPressed();}
+    public void onBackPressed(){if(login!=null){if(login.canGoBack())login.goBack();else dashboard();return;}if(guideStep>=0){if(guideStep>0)guide(guideStep-1,replayGuide);else exitGuide();return;}if(settings || showingHistory){dashboard();return;}super.onBackPressed();}
     public boolean dispatchKeyEvent(KeyEvent e) {
         if(showingHistory && (e.getKeyCode()==KeyEvent.KEYCODE_2 || e.getKeyCode()==KeyEvent.KEYCODE_8)){
             if(e.getAction()==KeyEvent.ACTION_DOWN)((ScrollView)column.getParent()).smoothScrollBy(0,dp(e.getKeyCode()==KeyEvent.KEYCODE_2?-90:90));
