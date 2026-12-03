@@ -524,7 +524,6 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         }
 
         long checkedAt=p.getLong("checkedAt",0);
-        long checkedAt=p.getLong("checkedAt",0);
         String title=!opened?"ייפתח ב־10:00":today?"האיסוף ליום זה אושר":busy?"בודק את האיסוף":"איסוף עכשיו";
         android.text.SpannableStringBuilder caption=new android.text.SpannableStringBuilder(title);
         if(values[0]>=0){
