@@ -1,1 +1,2 @@
-APK for barcodia, versionName 1.0, versionCode 12, built from commit af35795fd555ffc5ead386a8ccaddb7dddcf94b2.
+APK for barcodia, versionName 1.1, versionCode 13, built from commit 209ee68af9c2beca15bcb997c331ba38c129e419.
+File name: ברקוד אופליין 1.1.apk
