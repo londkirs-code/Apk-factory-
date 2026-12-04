@@ -1,0 +1,69 @@
+name: Build Milim APK
+on:
+  push:
+    branches: [build/milot-1.0]
+    paths: [.github/workflows/build-milot.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: londkirs-code/milot
+          ref: 7956f00f879093626fedb732440d0c59ab715e21
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Assemble unsigned release
+        run: |
+          sdkmanager "platforms;android-36.1" "build-tools;36.0.0"
+          sed -i 's/signingConfig = signingConfigs.getByName("release")/signingConfig = null/' app/build.gradle.kts
+          bash gradlew --no-daemon :app:assembleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-milim
+          path: app/build/outputs/apk/release/*-unsigned.apk
+          if-no-files-found: error
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: build/milot-1.0
+          sparse-checkout: downloads/milot
+      - uses: actions/download-artifact@v4
+        with:
+          name: unsigned-milim
+          path: ${{ runner.temp }}/unsigned
+      - name: Sign and verify release
+        env:
+          SIGNING_KEY: ${{ secrets.APK_SIGNING_KEY_BASE64 }}
+          STORE_PASS: ${{ secrets.APK_SIGNING_STORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.APK_SIGNING_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.APK_SIGNING_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          mkdir -p downloads/milot
+          key="$RUNNER_TEMP/release.jks"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$SIGNING_KEY" | base64 -d > "$key"
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          apk="downloads/milot/מילים v1.0.apk"
+          "$signer" sign --ks "$key" --ks-key-alias "$(echo "$KEY_ALIAS" | tr -d '[:space:]')" --ks-pass env:STORE_PASS --key-pass env:KEY_PASS --out "$apk" "$RUNNER_TEMP"/unsigned/*.apk
+          "$signer" verify --verbose "$apk"
+          "$(dirname "$signer")/aapt" dump badging "$apk" | head -1 > "$RUNNER_TEMP/badging" || test -s "$RUNNER_TEMP/badging"
+          grep -F "name='com.aistudio.milim.vqnzkr' versionCode='1' versionName='1.0'" "$RUNNER_TEMP/badging"
+          git config user.name github-actions
+          git config user.email github-actions[bot]@users.noreply.github.com
+          git add -f "$apk"
+          git diff --cached --quiet || git commit -m "Publish verified Milim v1.0 APK"
+          git push origin HEAD:build/milot-1.0
