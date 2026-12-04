@@ -21,6 +21,7 @@ public final class Collector {
     final int[] forecast={-1,-1,-1};
     int reward=-1,balance=-1,streak=-1;
     int loadRetries;
+    boolean retryableConnectionFailure;
     boolean cleanRetry, claimSeen, readingWallet;
     String walletScript;
     String worth;
@@ -113,21 +114,29 @@ public final class Collector {
                 public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
                     if(req.isForMainFrame() && claimSeen)refreshFailure="טעינת עמוד הרענון נכשלה";
                     if(req.isForMainFrame() && readingWallet){handler.post(Collector.this::endWallet);return;}
+                    boolean temporaryNetworkError = err.getErrorCode()==ERROR_HOST_LOOKUP || err.getErrorCode()==ERROR_CONNECT || err.getErrorCode()==ERROR_TIMEOUT || err.getErrorCode()==ERROR_IO;
                     if(req.isForMainFrame() && !pressed && !claimSeen && loadRetries<2 &&
                         SystemClock.elapsedRealtime()+5000<deadline &&
-                        (err.getErrorCode()==ERROR_HOST_LOOKUP || err.getErrorCode()==ERROR_CONNECT || err.getErrorCode()==ERROR_TIMEOUT)){
+                        temporaryNetworkError){
                         loadRetries++;
                         handler.postDelayed(()->{if(web!=null && !pressed && !claimSeen && !readingWallet)web.loadUrl(PAGE);},1500L*loadRetries);
                         return;
                     }
-                    if (req.isForMainFrame()) handler.post(() -> finish("טעינת העמוד נכשלה ("+err.getErrorCode()+")", false));
+                    if (req.isForMainFrame()) handler.post(() -> {
+                        retryableConnectionFailure = temporaryNetworkError && !pressed && !claimSeen;
+                        finish("טעינת העמוד נכשלה ("+err.getErrorCode()+")", false);
+                    });
                 }
             });
             deadline = SystemClock.elapsedRealtime() + 60000;
             web.loadUrl(PAGE);
             handler.postDelayed(this::check, 1200);
-            handler.postDelayed(() -> finish(probe?"לא התקבל אישור חיבור מהאתר":"לא התקבל אישור איסוף מהאתר", false), 61000);
+            handler.postDelayed(this::timedOut, 61000);
         } catch (Exception e) { finish("מנוע הדפדפן אינו זמין", false); }
+    }
+    void timedOut() {
+        retryableConnectionFailure = !connected && !pressed && !claimSeen;
+        finish(probe?"לא התקבל אישור חיבור מהאתר":"לא התקבל אישור איסוף מהאתר", false);
     }
     void check() {
         if (web == null) return;
@@ -135,7 +144,7 @@ public final class Collector {
         if(readingWallet){checkWallet();return;}
         String url = web.getUrl();
 
-        if (SystemClock.elapsedRealtime() >= deadline) { finish(probe?"לא התקבל אישור חיבור מהאתר":"לא התקבל אישור איסוף מהאתר", false); return; }
+        if (SystemClock.elapsedRealtime() >= deadline) { timedOut(); return; }
         if (!allowed(url)) { handler.postDelayed(this::check, 1000); return; }
         web.evaluateJavascript(claimSeen?readOnlyScript:script, value -> {
             if (web == null) return;
