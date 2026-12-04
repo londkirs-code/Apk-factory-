@@ -73,7 +73,7 @@ import androidx.compose.material.icons.filled.CropFree
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Verified
-import com.londkirs.barcodia.model.BarcodeCategory
+import com.londkirs.barcodia.data.ScanPresets
 import com.londkirs.barcodia.model.BarcodeType
 import com.londkirs.barcodia.ui.AppViewModel
 import com.londkirs.barcodia.ui.components.AppTopBar
@@ -197,13 +197,8 @@ fun SettingsScreen(vm: AppViewModel) {
             )
             Group {
                 FlowRow(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-                    TextButton(onClick = { up { it.copy(enabledFormats = CommonFormats) } }) { Text("נפוצים (מומלץ)") }
-                    TextButton(onClick = { up { it.copy(enabledFormats = BarcodeType.entries.toSet()) } }) { Text("הכול") }
-                    TextButton(onClick = {
-                        up { it.copy(enabledFormats = BarcodeType.entries.filter { t -> t.category != BarcodeCategory.LINEAR }.toSet()) }
-                    }) { Text("דו־ממדיים בלבד") }
-                    TextButton(onClick = { up { it.copy(enabledFormats = BarcodeType.entries.filter { t -> t.isProductCode }.toSet()) } }) {
-                        Text("מוצרים בלבד")
+                    ScanPresets.forEach { (name, formats) ->
+                        TextButton(onClick = { up { it.copy(enabledFormats = formats) } }) { Text(name) }
                     }
                 }
                 // Common types first, then the rest.

@@ -1,6 +1,11 @@
 name: Build Android APKs
 
 on:
+  workflow_call:
+    inputs:
+      app:
+        required: true
+        type: string
   workflow_dispatch:
     inputs:
       app:
@@ -67,7 +72,7 @@ jobs:
           fi
 
           APPS=()
-          if [[ "$EVENT_NAME" == "workflow_dispatch" && "$REQUESTED_APP" != "all" ]]; then
+          if [[ "$REQUESTED_APP" != "all" ]]; then
             [[ "$REQUESTED_APP" =~ ^[a-zA-Z0-9_-]+$ ]] || { echo "::error::Invalid app id"; exit 1; }
             [[ "$REQUESTED_APP" != "mishnat-pickup" ]] || { echo "::error::Mishnat Pickup uses its dedicated signed build workflow."; exit 1; }
             [[ -f "apps/$REQUESTED_APP/app/build.gradle" ]] || { echo "::error::App not found: $REQUESTED_APP"; exit 1; }
@@ -388,13 +393,23 @@ jobs:
               sed -i -E "0,/versionName[[:space:]]+'[^']+'/s//versionName '$NEXT_NAME'/" "$BUILD_FILE"
               echo "Mishnat Yosef versionName: $CURRENT_NAME -> $NEXT_NAME"
             fi
+            if [[ "$app" == "barcodia" ]]; then
+              current_name=$(sed -nE "s/^[[:space:]]*versionName[[:space:]]+'([^']+)'.*/\\1/p" "$BUILD_FILE")
+              [[ "$current_name" =~ ^([0-9]+)\.([0-9]+)$ ]]
+              next_name="${BASH_REMATCH[1]}.$((10#${BASH_REMATCH[2]} + 1))"
+              sed -i "s/versionName '$current_name'/versionName '$next_name'/" "$BUILD_FILE"
+            fi
             export ORG_GRADLE_PROJECT_APK_SIGNING_STORE_FILE="$APK_SIGNING_STORE_FILE"
             export ORG_GRADLE_PROJECT_APK_SIGNING_STORE_PASSWORD="$APK_SIGNING_STORE_PASSWORD"
             export ORG_GRADLE_PROJECT_APK_SIGNING_KEY_ALIAS="$APK_SIGNING_KEY_ALIAS"
             export ORG_GRADLE_PROJECT_APK_SIGNING_KEY_PASSWORD="$APK_SIGNING_KEY_PASSWORD"
             # Reuse setup-gradle's dependency cache and enable Gradle task-output caching.
             GRADLE_START=$(date +%s)
-            (cd "apps/$app" && gradle --build-cache assembleRelease -x lintVitalRelease)
+            if [[ "$app" == "barcodia" ]]; then
+              (cd "apps/$app" && gradle --build-cache :app:testDebugUnitTest :app:assembleRelease)
+            else
+              (cd "apps/$app" && gradle --build-cache assembleRelease -x lintVitalRelease)
+            fi
             GRADLE_SECONDS=$(( $(date +%s) - GRADLE_START ))
             echo "- **$app** Gradle release build: ${GRADLE_SECONDS}s" >> "$GITHUB_STEP_SUMMARY"
             APK_PATH="apps/$app/app/build/outputs/apk/release/"*.apk
@@ -442,7 +457,7 @@ jobs:
               exit 1
             fi
             PREVIOUS_APK="downloads/$app/app.apk"
-            if [[ "$app" == "mishnat-yosef" && -s "$PREVIOUS_APK" ]]; then
+            if [[ ( "$app" == "mishnat-yosef" || "$app" == "barcodia" ) && -s "$PREVIOUS_APK" ]]; then
               OLD_CERT="$(extract_cert_digest "$PREVIOUS_APK")"
               if [[ ! "$OLD_CERT" =~ ^[0-9a-f]{64}$ ]]; then
                 echo "::error::Could not verify the previously published APK signing certificate."
@@ -465,6 +480,11 @@ jobs:
             mkdir -p "$HISTORY_DIR"
             cp "$APK_PATH" "$HISTORY_DIR/${app}-v${VERSION_NAME}-code${NEXT_CODE}.apk"
             printf 'APK for %s, versionName %s, versionCode %s, built from commit %s.\n' "$app" "$VERSION_NAME" "$NEXT_CODE" "$GITHUB_SHA" > "downloads/$app/README.md"
+            if [[ "$app" == "barcodia" ]]; then
+              NAMED_APK="ברקוד אופליין $ACTUAL_NAME.apk"
+              cp "$APK_PATH" "downloads/$app/$NAMED_APK"
+              printf 'File name: %s\n' "$NAMED_APK" >> "downloads/$app/README.md"
+            fi
             if [[ "$app" == "apk-bridge" ]]; then
               # The Boss: also publish the APK under its app name and version (e.g. הבוס-1.4.3.apk); keep only the latest.
               NAMED_APK="הבוס-${VERSION_NAME}.apk"
@@ -582,6 +602,11 @@ jobs:
             const base = `https://github.com/${context.repo.owner}/${context.repo.repo}/raw/refs/heads/${process.env.BRANCH}/downloads`;
             const links = apps.map(app => {
               // Apps published under a name with the version (The Boss: הבוס-<version>.apk) get that link.
+              if (app === "barcodia") {
+                const readme = fs.readFileSync("downloads/barcodia/README.md", "utf8");
+                const filename = readme.match(/^File name: (.+\.apk)$/m)[1];
+                return `- **ברקוד אופליין**: [${filename}](${base}/barcodia/${encodeURIComponent(filename)})`;
+              }
               let named = null;
               try {
                 named = fs.readdirSync(`downloads/${app}`).find(f => f.startsWith("הבוס-") && f.endsWith(".apk")) || null;

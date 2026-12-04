@@ -2,6 +2,7 @@ package com.londkirs.barcodia.data
 
 import android.content.Context
 import com.londkirs.barcodia.core.ContentKind
+import com.londkirs.barcodia.model.BarcodeCategory
 import com.londkirs.barcodia.model.BarcodeType
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,6 +29,17 @@ val AutoActionKinds: List<Pair<ContentKind, String>> = listOf(
 val CommonFormats: Set<BarcodeType> = setOf(
     BarcodeType.QR_CODE, BarcodeType.DATA_MATRIX, BarcodeType.AZTEC, BarcodeType.PDF_417,
     BarcodeType.EAN_13, BarcodeType.EAN_8, BarcodeType.UPC_A, BarcodeType.UPC_E, BarcodeType.CODE_128,
+)
+
+private val ProductFormats = BarcodeType.entries.filter { it.isProductCode }.toSet()
+
+val ScanPresets = listOf(
+    "נפוצים (מומלץ)" to CommonFormats,
+    "QR ומוצרים בחנויות" to (ProductFormats + BarcodeType.QR_CODE),
+    "הכול" to BarcodeType.entries.toSet(),
+    "דו־ממדיים בלבד" to BarcodeType.entries.filter { it.category != BarcodeCategory.LINEAR }.toSet(),
+    "מוצרים בלבד" to ProductFormats,
+    "משלוחים ומחסן" to setOf(BarcodeType.CODE_128, BarcodeType.CODE_39, BarcodeType.ITF, BarcodeType.DATA_MATRIX, BarcodeType.PDF_417, BarcodeType.QR_CODE),
 )
 
 data class AppSettings(

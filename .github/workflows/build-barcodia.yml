@@ -1,0 +1,17 @@
+name: Build Barcodia update
+on:
+  push:
+    branches: [ccr-c39ba958-7i3gbc]
+    paths:
+      - 'apps/barcodia/app/**'
+      - 'apps/barcodia/*.gradle'
+      - '.github/workflows/build-barcodia.yml'
+permissions:
+  contents: write
+  issues: write
+jobs:
+  release:
+    uses: ./.github/workflows/build-apk.yml
+    with:
+      app: barcodia
+    secrets: inherit
