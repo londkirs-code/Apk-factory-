@@ -41,7 +41,7 @@ public final class Collector {
     String script,readOnlyScript;
     boolean refreshedAfterClaim;
     long stableSince,forecastDeadline;
-    boolean refreshDocumentReady;
+    int firstConfirmedBalance=-1;
     String refreshFailure;
 
     Collector(Context ctx, Runnable done) { app = ctx.getApplicationContext(); completion = done; }
@@ -110,7 +110,6 @@ public final class Collector {
             web.layout(0, 0, width, height);
             web.setWebViewClient(new Guard() {
                 public void onPageStarted(WebView v,String url,android.graphics.Bitmap icon){if(injectLate && allowed(url))v.evaluateJavascript(observer,null);}
-                public void onPageFinished(WebView v,String url){if(refreshedAfterClaim && allowed(url))refreshDocumentReady=true;}
                 public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
                     if(req.isForMainFrame() && claimSeen)refreshFailure="טעינת עמוד הרענון נכשלה";
                     if(req.isForMainFrame() && readingWallet){handler.post(Collector.this::endWallet);return;}
@@ -138,11 +137,6 @@ public final class Collector {
 
         if (SystemClock.elapsedRealtime() >= deadline) { finish(probe?"לא התקבל אישור חיבור מהאתר":"לא התקבל אישור איסוף מהאתר", false); return; }
         if (!allowed(url)) { handler.postDelayed(this::check, 1000); return; }
-        if(refreshedAfterClaim && !refreshDocumentReady){
-            if(SystemClock.elapsedRealtime()>=waitForWalletUntil)openWallet();
-            else handler.postDelayed(this::check,500);
-            return;
-        }
         web.evaluateJavascript(claimSeen?readOnlyScript:script, value -> {
             if (web == null) return;
 
@@ -174,7 +168,7 @@ public final class Collector {
                             }
                             if(!claimSeen){claimSeen=true;waitForWalletUntil=now+16000;}
                             if(now<waitForWalletUntil && (
-                                    waitingForForecast || balance<0 || reward<0 || worth==null || streak<0 || now-stableSince<2000)){
+                                    waitingForForecast || (pressed && refreshedAfterClaim && balance==firstConfirmedBalance) || balance<0 || reward<0 || worth==null || streak<0 || now-stableSince<2000)){
                                 handler.postDelayed(this::check,500);return;
                             }
                             if(balance<0 || worth==null)openWallet();else finishConfirmed();
@@ -206,20 +200,21 @@ public final class Collector {
         if(pressed || !Actions.done(app))saved.putLong("confirmedAt",System.currentTimeMillis()).putInt("reward",reward);
         else if(reward>=0)saved.putInt("reward",reward);
         saved.apply();
-        // End polling the pre-claim document. The new document is always read-only.
+        // Let the current page update after collection, then sample it in read-only mode.
         handler.removeCallbacksAndMessages(null);
-        balance=-1;worth=null;
+        firstConfirmedBalance=balance;balance=-1;worth=null;
         handler.postDelayed(()->{
             if(web==null)return;
-            refreshedAfterClaim=true;refreshDocumentReady=false;
+            refreshedAfterClaim=true;
             long now=SystemClock.elapsedRealtime();
             deadline=now+25000;waitForWalletUntil=now+18000;forecastDeadline=waitForWalletUntil;
-            web.loadUrl(allowed(web.getUrl())?web.getUrl():PAGE);
+
             handler.postDelayed(this::check,500);
             handler.postDelayed(()->{if(web!=null && !readingWallet)openWallet();},25000);
         },4000);
     }
     void openWallet(){
+        if(claimSeen){finishConfirmed();return;}
         if(readingWallet || web==null)return;
         readingWallet=true;
         handler.removeCallbacksAndMessages(null);
