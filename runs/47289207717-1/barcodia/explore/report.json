@@ -1,0 +1,251 @@
+{
+  "app": "barcodia",
+  "package": "com.londkirs.barcodia",
+  "mode": "explore",
+  "passed": true,
+  "device": {
+    "model": "sdk_gphone64_x86_64",
+    "sdk": "33",
+    "release": "13",
+    "abi": "x86_64",
+    "locale": "",
+    "screen": "1080x2400"
+  },
+  "duration_seconds": 94.0,
+  "crashes": [],
+  "warnings": [
+    "explore: 7 distinct screens, 17 elements tapped, 1 relaunches, 87s"
+  ],
+  "screens": [
+    {
+      "signature": "fe81ab95a236",
+      "screenshot": "screenshots/002-screen-1.png",
+      "found_at_action": "1"
+    },
+    {
+      "signature": "92d0bb8c92b6",
+      "screenshot": "screenshots/003-screen-2.png",
+      "found_at_action": "2"
+    },
+    {
+      "signature": "e165d347bd17",
+      "screenshot": "screenshots/004-screen-3.png",
+      "found_at_action": "4"
+    },
+    {
+      "signature": "807b519d5f14",
+      "screenshot": "screenshots/005-screen-4.png",
+      "found_at_action": "5"
+    },
+    {
+      "signature": "735716335aea",
+      "screenshot": "screenshots/006-screen-5.png",
+      "found_at_action": "7"
+    },
+    {
+      "signature": "fd6aba5868ed",
+      "screenshot": "screenshots/008-screen-6.png",
+      "found_at_action": "10"
+    },
+    {
+      "signature": "4a262edae8b4",
+      "screenshot": "screenshots/010-screen-7.png",
+      "found_at_action": "18"
+    }
+  ],
+  "steps": [
+    {
+      "index": 1,
+      "action": "explore",
+      "detail": "left app to com.google.android.sdksetup",
+      "status": "passed",
+      "seconds": 0,
+      "error": "",
+      "screenshot": "screenshots/001-left-app-to-com-google-android-sdksetup.png"
+    },
+    {
+      "index": 2,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.26,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 3,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.26,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 4,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.25,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 5,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.26,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 6,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.26,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 7,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.25,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 8,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.26,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 9,
+      "action": "explore",
+      "detail": "left app to com.google.android.sdksetup",
+      "status": "passed",
+      "seconds": 0,
+      "error": "",
+      "screenshot": "screenshots/007-left-app-to-com-google-android-sdksetup.png"
+    },
+    {
+      "index": 10,
+      "action": "explore-tap",
+      "detail": "EditText",
+      "status": "passed",
+      "seconds": 1.26,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 11,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.25,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 12,
+      "action": "explore",
+      "detail": "left app to com.google.android.sdksetup",
+      "status": "passed",
+      "seconds": 0,
+      "error": "",
+      "screenshot": "screenshots/009-left-app-to-com-google-android-sdksetup.png"
+    },
+    {
+      "index": 13,
+      "action": "explore-tap",
+      "detail": "EditText",
+      "status": "passed",
+      "seconds": 1.25,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 14,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.25,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 15,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.25,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 16,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.25,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 17,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.25,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 18,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.27,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 19,
+      "action": "explore-tap",
+      "detail": "y",
+      "status": "passed",
+      "seconds": 1.25,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 20,
+      "action": "explore-tap",
+      "detail": "View",
+      "status": "passed",
+      "seconds": 1.25,
+      "error": "",
+      "screenshot": ""
+    }
+  ],
+  "screenshots": [
+    "001-left-app-to-com-google-android-sdksetup.png",
+    "002-screen-1.png",
+    "003-screen-2.png",
+    "004-screen-3.png",
+    "005-screen-4.png",
+    "006-screen-5.png",
+    "007-left-app-to-com-google-android-sdksetup.png",
+    "008-screen-6.png",
+    "009-left-app-to-com-google-android-sdksetup.png",
+    "010-screen-7.png",
+    "011-final.png"
+  ]
+}

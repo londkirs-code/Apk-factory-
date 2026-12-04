@@ -1,8 +1,8 @@
 # Latest UI test: barcodia
 
-Run: [46254839360-1](../runs/46254839360-1/summary.md)
+Run: [47289207717-1](../runs/47289207717-1/summary.md)
 
-- [explore](../runs/46254839360-1/barcodia/explore/report.md)
-- [image-scan](../runs/46254839360-1/barcodia/image-scan/report.md)
-- [keypad](../runs/46254839360-1/barcodia/keypad/report.md)
-- [tour](../runs/46254839360-1/barcodia/tour/report.md)
+- [explore](../runs/47289207717-1/barcodia/explore/report.md)
+- [image-scan](../runs/47289207717-1/barcodia/image-scan/report.md)
+- [keypad](../runs/47289207717-1/barcodia/keypad/report.md)
+- [tour](../runs/47289207717-1/barcodia/tour/report.md)
