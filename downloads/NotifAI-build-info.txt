@@ -1,6 +1,6 @@
-source_sha=c543cb4eefbc77cb8a7ffded227e667d580424e7
-source_commit_timestamp=1796202829
-version_code=227
-workflow_run_id=47086985863
-sha256=4abf0178fa74ad4f384ad6e21ade207f3fb3f948a5301e3f9203b3eba4e13b8b
-published_utc=2026-12-03T10:35:46Z
+source_sha=594abbbd6fc2d2b5309823e1c0dcc0b5cd0deada
+source_commit_timestamp=1796297784
+version_code=228
+workflow_run_id=47287742073
+sha256=e691bdfcb0a6c56ae171ed9100718e4d0c0ab3d24066988a3f070292fadb9423
+published_utc=2026-12-04T07:18:57Z
