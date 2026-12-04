@@ -261,6 +261,8 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         square.gravity=Gravity.CENTER;square.setMarginStart(narrow?0:dp(6));square.topMargin=narrow?dp(5):0;collect.setLayoutParams(square);
         collect.setPadding(dp(5),dp(5),dp(5),dp(5));collect.setTextSize(14);collect.setGravity(Gravity.CENTER);
         if(android.os.Build.VERSION.SDK_INT>=26)collect.setAutoSizeTextTypeUniformWithConfiguration(10,14,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        android.graphics.drawable.Drawable coins=getDrawable(R.drawable.collect_coins);
+        collect.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{collect.getBackground(),coins}));
         collect.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         LinearLayout wallet=panel("הארנק שלי",false);
         String[] titles={"יתרת מטבעות","שווי מקומי","שווי בדולרים","ימים ברצף"};
@@ -514,7 +516,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             java.util.Calendar localDay=java.util.Calendar.getInstance();
 
             localDay.add(java.util.Calendar.DATE,i);
-            String name=i==0?(today?"נאספו":"צפוי"):(i==1?"צפוי מחר":"צפוי מחרתיים");
+            String name=i==0?"היום":(i==1?"צפוי מחר":"צפוי מחרתיים");
             dayLabels[i].setText(name+"\n"+android.text.format.DateFormat.format("dd/MM",localDay.getTime()));
             dayValues[i].setTextSize(values[i]<0?13:20);
             dayValues[i].setText(values[i]<0?(busy?"בודק…":"טרם התקבל"):String.valueOf(values[i]));
@@ -541,7 +543,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         if(checkedAt>0)caption.append("\nבדיקה: ").append(stamp(checkedAt));
         if(today && !busy)caption.append("\nלחיצה לרענון");
         if(caption.length()>details)caption.setSpan(new android.text.style.RelativeSizeSpan(.82f),details,caption.length(),android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        collect.setText(caption);collect.setEnabled(opened && !busy);collect.setOnClickListener(v->run(today));
+        collect.setText(caption);collect.setEnabled(true);collect.setOnClickListener(v->run(!DailyTime.open(System.currentTimeMillis())));
         String state=p.getString("account","unknown"),error=p.getString("error","");
         boolean out=state.equals("out"),verify=state.equals("verify"),linked=state.equals("in");
         boolean failedOpen=p.getBoolean("siteOpenFailed",false) || error.startsWith("טעינת העמוד נכשלה");
@@ -555,7 +557,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         long due=p.getLong("next",0),scheduled=p.getLong("scheduledAt",0);
         next.setText((p.getBoolean("auto",false)&&due>0?"הבדיקה המתוזמנת הבאה · "+stamp(due):"התזמון כבוי")
             +"\n"+(scheduled>0?"תזמון אחרון · "+stamp(scheduled)+" · "+p.getString("scheduledResult",""):"טרם תועדה בדיקה מתוזמנת בגרסה זו")
-            +(checkedAt>0?"\nבדיקה אחרונה · "+stamp(checkedAt)+" · "+p.getString("checkResult",""):""));
+            +(checkedAt>0?"\nבדיקה אחרונה · "+stamp(checkedAt)+" · "+p.getString("checkDetails",p.getString("checkResult","")):""));
 
     }
     void openLogin() {

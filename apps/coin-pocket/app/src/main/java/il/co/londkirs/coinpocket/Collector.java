@@ -40,7 +40,9 @@ public final class Collector {
     long deadline;
     String script,readOnlyScript;
     boolean refreshedAfterClaim;
-    long refreshAt,stableSince,forecastDeadline;
+    long stableSince,forecastDeadline;
+    boolean refreshDocumentReady;
+    String refreshFailure;
 
     Collector(Context ctx, Runnable done) { app = ctx.getApplicationContext(); completion = done; }
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("coins", 0); }
@@ -108,7 +110,9 @@ public final class Collector {
             web.layout(0, 0, width, height);
             web.setWebViewClient(new Guard() {
                 public void onPageStarted(WebView v,String url,android.graphics.Bitmap icon){if(injectLate && allowed(url))v.evaluateJavascript(observer,null);}
+                public void onPageFinished(WebView v,String url){if(refreshedAfterClaim && allowed(url))refreshDocumentReady=true;}
                 public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
+                    if(req.isForMainFrame() && claimSeen)refreshFailure="טעינת עמוד הרענון נכשלה";
                     if(req.isForMainFrame() && readingWallet){handler.post(Collector.this::endWallet);return;}
                     if(req.isForMainFrame() && !pressed && !claimSeen && loadRetries<2 &&
                         SystemClock.elapsedRealtime()+5000<deadline &&
@@ -134,12 +138,17 @@ public final class Collector {
 
         if (SystemClock.elapsedRealtime() >= deadline) { finish(probe?"לא התקבל אישור חיבור מהאתר":"לא התקבל אישור איסוף מהאתר", false); return; }
         if (!allowed(url)) { handler.postDelayed(this::check, 1000); return; }
+        if(refreshedAfterClaim && !refreshDocumentReady){
+            if(SystemClock.elapsedRealtime()>=waitForWalletUntil)openWallet();
+            else handler.postDelayed(this::check,500);
+            return;
+        }
         web.evaluateJavascript(claimSeen?readOnlyScript:script, value -> {
             if (web == null) return;
 
             if ("\"verify\"".equals(value)) { recovery=url; finish(VERIFY,false); return; }
-            if ("\"confirmed\"".equals(value)) {claimSeen=true;openWallet();return;}
-            if ("\"connected\"".equals(value)) { connected=true; finish("החשבון מחובר",false); return; }
+            if ("\"confirmed\"".equals(value)) {if(!claimSeen){confirmAndRefresh();}else if(SystemClock.elapsedRealtime()>=waitForWalletUntil)openWallet();else handler.postDelayed(this::check,500);return;}
+            if ("\"connected\"".equals(value)) { connected=true; if(claimSeen){if(SystemClock.elapsedRealtime()>=waitForWalletUntil)openWallet();else handler.postDelayed(this::check,500);return;} finish("החשבון מחובר",false); return; }
             if(value!=null && value.startsWith("{")){
                 try{
                     org.json.JSONObject result=new org.json.JSONObject(value);
@@ -160,30 +169,15 @@ public final class Collector {
                         if(forecastDeadline==0)forecastDeadline=now+12000;
                         boolean waitingForForecast=(forecast[1]<0 || forecast[2]<0) && now<forecastDeadline;
                         if(claimed || claimSeen){
-                            if(!claimSeen){
-                                claimSeen=true;
-                                refreshAt=(pressed || !Actions.done(app))?now+4000:0;
-                                waitForWalletUntil=now+16000;
-                                SharedPreferences.Editor snapshot=prefs(app).edit();
-                                if(!Actions.done(app)){
-                                    snapshot.putLong("confirmedAt",System.currentTimeMillis());
-                                    snapshot.putInt("reward",reward);
-                                }else if(reward>=0)snapshot.putInt("reward",reward);
-                                if(streak>=0)snapshot.putInt("streak",streak);
-                                snapshot.apply();
+                            if(!claimSeen && (!probe || !Actions.done(app))){
+                                confirmAndRefresh();return;
                             }
-                            if(refreshAt>0 && !refreshedAfterClaim && now>=refreshAt){
-                                refreshedAfterClaim=true;
-                                balance=-1;worth=null;stableSince=now;
-                                web.getSettings().setCacheMode(WebSettings.LOAD_NO_CACHE);
-                                web.reload();
-                                handler.postDelayed(this::check,1200);return;
-                            }
-                            if(now<waitForWalletUntil && ((refreshAt>0 && !refreshedAfterClaim) ||
-                                    waitingForForecast || balance<0 || reward<0 || worth==null || now-stableSince<2000)){
+                            if(!claimSeen){claimSeen=true;waitForWalletUntil=now+16000;}
+                            if(now<waitForWalletUntil && (
+                                    waitingForForecast || balance<0 || reward<0 || worth==null || streak<0 || now-stableSince<2000)){
                                 handler.postDelayed(this::check,500);return;
                             }
-                            if(balance<0)openWallet();else finishConfirmed();
+                            if(balance<0 || worth==null)openWallet();else finishConfirmed();
                         }
                         else if(waitingForForecast){handler.postDelayed(this::check,600);return;}
                         else if(balance<0 && probe)openWallet();else finish("החשבון מחובר",false);
@@ -205,6 +199,25 @@ public final class Collector {
             }
             handler.postDelayed(this::check, 1200);
         });
+    }
+    void confirmAndRefresh(){
+        claimSeen=true;connected=true;
+        SharedPreferences.Editor saved=prefs(app).edit();
+        if(pressed || !Actions.done(app))saved.putLong("confirmedAt",System.currentTimeMillis()).putInt("reward",reward);
+        else if(reward>=0)saved.putInt("reward",reward);
+        saved.apply();
+        // End polling the pre-claim document. The new document is always read-only.
+        handler.removeCallbacksAndMessages(null);
+        balance=-1;worth=null;
+        handler.postDelayed(()->{
+            if(web==null)return;
+            refreshedAfterClaim=true;refreshDocumentReady=false;
+            long now=SystemClock.elapsedRealtime();
+            deadline=now+25000;waitForWalletUntil=now+18000;forecastDeadline=waitForWalletUntil;
+            web.loadUrl(allowed(web.getUrl())?web.getUrl():PAGE);
+            handler.postDelayed(this::check,500);
+            handler.postDelayed(()->{if(web!=null && !readingWallet)openWallet();},25000);
+        },4000);
     }
     void openWallet(){
         if(readingWallet || web==null)return;
@@ -248,12 +261,18 @@ public final class Collector {
     void finish(String status, boolean verified) {
         if (current != this) return;
         if(!DailyTime.confirmedToday(started,System.currentTimeMillis())){claimSeen=false;verified=false;status="יום האיסוף התחלף במהלך הבדיקה";}
-        if(claimSeen && !verified){finishConfirmed();return;}
+        if(claimSeen && !verified){refreshFailure=status;finishConfirmed();return;}
         long now=System.currentTimeMillis();
         SharedPreferences.Editor edit=prefs(app).edit();
         edit.putLong("checkedAt",now).putString("checkResult",status);
         if("תזמון ברקע".equals(source))edit.putLong("scheduledAt",now).putString("scheduledResult",status);
-        String account=verified || connected ? "in" : VERIFY.equals(status) ? "verify" : AUTH.equals(status) ? "out" : "unknown";
+        String account=VERIFY.equals(status)||VERIFY.equals(refreshFailure)?"verify":AUTH.equals(status)||AUTH.equals(refreshFailure)?"out":verified||connected?"in":"unknown";
+        String connection=account.equals("in")?"החיבור אומת":account.equals("out")?"נדרשת התחברות":account.equals("verify")?"נדרש אימות":"לא התקבל אישור חיבור";
+        String collection=verified?status:probe?"רענון נתונים בלבד":pressed?"נשלחה בקשת איסוף, טרם התקבל אישור":"האיסוף לא אושר";
+        String funds=balance>=0?balance+" מטבעות · "+String.format(java.util.Locale.US,"$%d.%02d",balance/100,balance%100)
+            +(worth!=null?" · "+worth:" · השווי המקומי לא התקבל"):"טרם התקבלה יתרה עדכנית";
+        edit.putString("checkDetails","חיבור: "+connection+"\nאיסוף: "+collection+"\nארנק: "+funds
+            +(refreshFailure!=null?"\nרענון: "+refreshFailure:!verified && !status.equals("החשבון מחובר")?"\nתוצאה: "+status:""));
         boolean error=!verified && !status.equals("החשבון מחובר") && !VERIFY.equals(status) && !AUTH.equals(status);
         if(!account.equals("unknown"))edit.putString("account",account).putLong("accountAt",now);
         edit.putBoolean("probeError",probe && error).putString("error",error?status:"");
