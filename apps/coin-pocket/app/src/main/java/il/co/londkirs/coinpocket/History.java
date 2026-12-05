@@ -28,12 +28,13 @@ final class History {
         try{return new JSONArray(prefs.getString("history","[]"));}catch(JSONException ex){return new JSONArray();}
     }
     static void add(SharedPreferences prefs,SharedPreferences.Editor edit,long time,String source,String status,int reward,int balance){
-        add(prefs,edit,time,source,status,reward,balance,-1,false,null);
+        add(prefs,edit,time,source,status,reward,balance,-1,false,null,null);
     }
-    static void add(SharedPreferences prefs,SharedPreferences.Editor edit,long time,String source,String status,int reward,int balance,int streak,boolean verified,String worth){
+    static void add(SharedPreferences prefs,SharedPreferences.Editor edit,long time,String source,String status,int reward,int balance,int streak,boolean verified,String worth,String details){
         JSONArray rows=read(prefs);
         try{
             JSONObject row=new JSONObject().put("at",time).put("source",source).put("status",status);
+            if(details!=null)row.put("details",details);
             if(reward>=0)row.put("reward",reward);
             if(balance>=0)row.put("balance",balance);
             if(worth!=null)row.put("worth",worth);
@@ -59,7 +60,7 @@ final class History {
                 if(streak>=0)row.put("streak",streak);
                 edit.putString("history",rows.toString());return;
             }
-            add(p,edit,now,"רענון מהאתר","המטבעות כבר נאספו היום",reward,balance,streak,true,worth);
+            add(p,edit,now,"רענון מהאתר","המטבעות כבר נאספו היום",reward,balance,streak,true,worth,null);
         }catch(JSONException ex){throw new IllegalStateException(ex);}
     }
 }

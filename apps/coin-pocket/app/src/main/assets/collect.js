@@ -46,11 +46,29 @@
     return {state:isConfirmed?'confirmed':'connected', forecast:forecast,reward:isConfirmed?(amount!=null?amount:data.reward!=null?data.reward:window.coinPocketExpectedReward):null,balance:balance,worth:wallet?wallet.worth:null,streak:streak};
     } catch (e) { return isConfirmed?'confirmed':linked?'connected':'wait'; }
   }
-  if (window.coinPocketPressed) return 'wait';
-  const target = Array.from(document.querySelectorAll('#signButton,[class*="aecoin-signButton-"],[class*="aecoin-checkInButton-"],[class*="aecoin-CheckInButton-"],button,[role="button"]')).find(el => visible(el) && !el.disabled && el.getAttribute('aria-disabled') !== 'true' && /^(collect|check[ -]?in|claim|לאיסוף|לאסוף|איסוף|אסוף|איסוף יומי|איסוף מטבעות|אספו)(?:\s*\+?\d+)?(?:\s*(coins?|מטבעות))?$/i.test(el.textContent.trim()));
-  if (target) {
-    const amount=target.textContent.trim().match(/\+(\d{1,7})(?:\s*(?:coins?|מטבעות))?$/i);
+  let daily = firstVisible('[class*="aecoin-today-unchecked-"], [class*="aecoin-dailyCoins-"], [data-testid="daily-check-in"]');
+  if (!daily) {
+    const heading=Array.from(document.querySelectorAll('h1,h2,h3,h4,[role="heading"]')).find(el =>
+      visible(el) && /^(?:daily coins|מטבעות יומיים)$/i.test(el.textContent.trim()));
+    if (heading) daily=heading.closest('section,article,[role="region"]') || heading.parentElement;
+    if (daily===document.body) daily=null;
+  }
+  const dedicated = '#signButton,[class*="aecoin-signButton-"],[class*="aecoin-checkInButton-"],[class*="aecoin-CheckInButton-"]';
+  const usable = el => visible(el) && !el.disabled && el.getAttribute('aria-disabled') !== 'true';
+  let target = Array.from(document.querySelectorAll(dedicated)).find(usable);
+  if (!target && daily) {
+    const buttons = [daily, ...daily.querySelectorAll('button,[role="button"]')];
+    target = buttons.find(el => usable(el) && /^(?:collect(?: now)?|check[ -]?in|claim(?: now)?|אסוף(?: עכשיו)?|איסוף(?: יומי| מטבעות)?|לאסוף|לאיסוף|אספו)(?:\s*\+?\d+)?(?:\s*(?:coins?|מטבעות))?$/i.test(el.textContent.trim()));
+  }
+  if (target && !window.coinPocketPressed) {
+    const label = (target.textContent.trim() || target.getAttribute('aria-label') || 'כפתור האיסוף היומי').slice(0,80);
+    const amount=label.match(/\+(\d{1,7})/);
     if(amount)window.coinPocketExpectedReward=Number(amount[1]);
-    window.coinPocketPressed = true; target.click(); return 'pressed'; }
-  return 'wait';
+    let wallet;
+    try { wallet=readWallet(); } catch (_) {}
+    window.coinPocketPressed=true;
+    target.click();
+    return {state:'pressed',label,baseline:wallet && wallet.balance,baselineWorth:wallet && wallet.worth,expected:window.coinPocketExpectedReward};
+  }
+  return {state:'waiting',daily:!!daily || /Daily coins|מטבעות יומיים/i.test(document.body && document.body.innerText || '')};
 })();
