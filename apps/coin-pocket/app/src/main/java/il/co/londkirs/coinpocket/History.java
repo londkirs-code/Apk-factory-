@@ -7,19 +7,20 @@ final class History {
         if(p.getInt("balance",-1)==0 && p.getString("worth","").matches(".*[1-9].*")){
             p.edit().remove("balance").remove("balanceAt").remove("worth").apply();
         }
-        if(p.getBoolean("restoredConfirmation17",false))return;
-        long stamp=p.getLong("confirmedAt",0);
+        if(p.getBoolean("rewardClockV2",false))return;
+        long stamp=p.getLong("confirmedAt",0),latestClaim=0;
         JSONArray rows=read(p);
-        for(int i=rows.length()-1;i>=0;i--){
+        for(int i=0;i<rows.length();i++){
             JSONObject row=rows.optJSONObject(i);
-            if(row==null || !(row.optBoolean("verified") || row.optString("status").equals("האיסוף היומי אושר") || row.optString("status").startsWith("נאספו ")))continue;
+            if(row==null)continue;
+            String status=row.optString("status");
             long at=row.optLong("at");
-            if(at<=0)continue;
-            if(stamp==0 || DailyTime.confirmedToday(stamp,at))stamp=stamp==0?at:Math.min(stamp,at);
-            else if(at>stamp)stamp=at;
-            else break;
+            if(status.startsWith("נאספו ") || status.equals("האיסוף היומי אושר"))latestClaim=Math.max(latestClaim,at);
+            if(stamp==0 && row.optBoolean("verified"))stamp=at;
         }
-        SharedPreferences.Editor e=p.edit().putBoolean("restoredConfirmation17",true);
+        if(latestClaim>stamp || DailyTime.confirmedToday(stamp,latestClaim))stamp=latestClaim;
+        SharedPreferences.Editor e=p.edit().putBoolean("rewardClockV2",true).remove("next");
+        for(int i=0;i<3;i++)e.remove("forecastDate"+i).remove("forecastCoins"+i);
         if(stamp>0)e.putLong("confirmedAt",stamp);
         e.apply();
     }

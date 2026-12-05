@@ -8,9 +8,9 @@ android {
         applicationId 'il.co.londkirs.coinpocket'
         minSdk 23
         targetSdk 35
-        versionCode 19
+        versionCode 20
         // Use 1.501, 1.502, ... for subsequent releases (+0.001). CI increments versionCode.
-        versionName '1.505'
+        versionName '1.514'
     }
 }
 

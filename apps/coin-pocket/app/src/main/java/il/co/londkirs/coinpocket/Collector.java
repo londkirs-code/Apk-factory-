@@ -18,7 +18,10 @@ public final class Collector {
     boolean probe;
     String source="כפתור האיסוף";
     long started;
+    final int[] forecast={-1,-1,-1};
     int reward=-1,balance=-1,streak=-1;
+    int loadRetries;
+    boolean retryableConnectionFailure;
     boolean cleanRetry, claimSeen, readingWallet;
     String walletScript;
     String worth;
@@ -38,7 +41,9 @@ public final class Collector {
     long deadline;
     String script,readOnlyScript;
     boolean refreshedAfterClaim;
-    long refreshAt,stableSince;
+    long stableSince,forecastDeadline;
+    int firstConfirmedBalance=-1;
+    String refreshFailure;
 
     Collector(Context ctx, Runnable done) { app = ctx.getApplicationContext(); completion = done; }
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("coins", 0); }
@@ -66,9 +71,13 @@ public final class Collector {
     }
     void start() {
         if (current != null) { completion.run(); return; }
+        if(!probe && !DailyTime.open(System.currentTimeMillis())){
+            android.widget.Toast.makeText(app,"האיסוף נפתח ב־10:00. רענון ידני זמין.",android.widget.Toast.LENGTH_SHORT).show();
+            completion.run();return;
+        }
         current = this;
         started=System.currentTimeMillis();
-        Actions.notify(app,probe?"בדיקת החיבור התחילה":"האיסוף התחיל",false);
+
         try (BufferedReader in = new BufferedReader(new InputStreamReader(app.getAssets().open("collect.js"), "UTF-8"))) {
             StringBuilder buf = new StringBuilder(); String line;
             while ((line = in.readLine()) != null) buf.append(line).append('\n');
@@ -83,6 +92,7 @@ public final class Collector {
             }
             web = new WebView(app);
             configure(web);
+            web.getSettings().setCacheMode(WebSettings.LOAD_NO_CACHE);
             String observer;
             try(BufferedReader reader=new BufferedReader(new InputStreamReader(app.getAssets().open("metrics.js"),"UTF-8"))){
                 StringBuilder js=new StringBuilder();String row;
@@ -93,7 +103,7 @@ public final class Collector {
             injectLate=!early;
             if(early){
                 try{observerHandle=androidx.webkit.WebViewCompat.addDocumentStartJavaScript(web,observer,Collections.singleton("https://*.aliexpress.com"));}
-                catch(RuntimeException ignored){injectLate=false;}
+                catch(RuntimeException ignored){injectLate=true;}
             }
             int width = app.getResources().getDisplayMetrics().widthPixels;
             int height = app.getResources().getDisplayMetrics().heightPixels;
@@ -102,34 +112,56 @@ public final class Collector {
             web.setWebViewClient(new Guard() {
                 public void onPageStarted(WebView v,String url,android.graphics.Bitmap icon){if(injectLate && allowed(url))v.evaluateJavascript(observer,null);}
                 public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
+                    if(req.isForMainFrame() && claimSeen)refreshFailure="טעינת עמוד הרענון נכשלה";
                     if(req.isForMainFrame() && readingWallet){handler.post(Collector.this::endWallet);return;}
-                    if (req.isForMainFrame()) handler.post(() -> finish("טעינת העמוד נכשלה ("+err.getErrorCode()+")", false));
+                    boolean temporaryNetworkError = err.getErrorCode()==ERROR_HOST_LOOKUP || err.getErrorCode()==ERROR_CONNECT || err.getErrorCode()==ERROR_TIMEOUT || err.getErrorCode()==ERROR_IO;
+                    if(req.isForMainFrame() && !pressed && !claimSeen && loadRetries<2 &&
+                        SystemClock.elapsedRealtime()+5000<deadline &&
+                        temporaryNetworkError){
+                        loadRetries++;
+                        handler.postDelayed(()->{if(web!=null && !pressed && !claimSeen && !readingWallet)web.loadUrl(PAGE);},1500L*loadRetries);
+                        return;
+                    }
+                    if (req.isForMainFrame()) handler.post(() -> {
+                        retryableConnectionFailure = temporaryNetworkError && !pressed && !claimSeen;
+                        finish("טעינת העמוד נכשלה ("+err.getErrorCode()+")", false);
+                    });
                 }
             });
             deadline = SystemClock.elapsedRealtime() + 60000;
             web.loadUrl(PAGE);
             handler.postDelayed(this::check, 1200);
-            handler.postDelayed(() -> finish(probe?"לא התקבל אישור חיבור מהאתר":"לא התקבל אישור איסוף מהאתר", false), 61000);
+            handler.postDelayed(this::timedOut, 61000);
         } catch (Exception e) { finish("מנוע הדפדפן אינו זמין", false); }
+    }
+    void timedOut() {
+        retryableConnectionFailure = !connected && !pressed && !claimSeen;
+        finish(probe?"לא התקבל אישור חיבור מהאתר":"לא התקבל אישור איסוף מהאתר", false);
     }
     void check() {
         if (web == null) return;
+        if(!DailyTime.confirmedToday(started,System.currentTimeMillis())){claimSeen=false;finish("יום האיסוף התחלף במהלך הבדיקה",false);return;}
         if(readingWallet){checkWallet();return;}
         String url = web.getUrl();
 
-        if (SystemClock.elapsedRealtime() >= deadline) { finish(probe?"לא התקבל אישור חיבור מהאתר":"לא התקבל אישור איסוף מהאתר", false); return; }
+        if (SystemClock.elapsedRealtime() >= deadline) { timedOut(); return; }
         if (!allowed(url)) { handler.postDelayed(this::check, 1000); return; }
         web.evaluateJavascript(claimSeen?readOnlyScript:script, value -> {
             if (web == null) return;
 
             if ("\"verify\"".equals(value)) { recovery=url; finish(VERIFY,false); return; }
-            if ("\"confirmed\"".equals(value)) {claimSeen=true;openWallet();return;}
-            if ("\"connected\"".equals(value)) { connected=true; finish("החשבון מחובר",false); return; }
+            if ("\"confirmed\"".equals(value)) {if(!claimSeen){confirmAndRefresh();}else if(SystemClock.elapsedRealtime()>=waitForWalletUntil)openWallet();else handler.postDelayed(this::check,500);return;}
+            if ("\"connected\"".equals(value)) { connected=true; if(claimSeen){if(SystemClock.elapsedRealtime()>=waitForWalletUntil)openWallet();else handler.postDelayed(this::check,500);return;} finish("החשבון מחובר",false); return; }
             if(value!=null && value.startsWith("{")){
                 try{
                     org.json.JSONObject result=new org.json.JSONObject(value);
                     boolean claimed="confirmed".equals(result.optString("state"));
                     if(claimed || "connected".equals(result.optString("state"))){
+                        org.json.JSONArray upcoming=result.optJSONArray("forecast");
+                        if(upcoming!=null)for(int i=0;i<forecast.length;i++){
+                            int count=upcoming.optInt(i,-1);
+                            if(count>=0)forecast[i]=count;
+                        }
                         reward=result.optInt("reward",reward);streak=result.optInt("streak",streak);
                         int count=result.optInt("balance",-1);
                         String localWorth=result.isNull("worth")?null:result.optString("worth");
@@ -137,32 +169,20 @@ public final class Collector {
                         if(count!=balance || !java.util.Objects.equals(worth,localWorth))stableSince=now;
                         balance=count;worth=localWorth;
                         connected=true;
+                        if(forecastDeadline==0)forecastDeadline=now+12000;
+                        boolean waitingForForecast=(forecast[1]<0 || forecast[2]<0) && now<forecastDeadline;
                         if(claimed || claimSeen){
-                            if(!claimSeen){
-                                claimSeen=true;
-                                refreshAt=(pressed || !Actions.done(app))?now+4000:0;
-                                waitForWalletUntil=now+16000;
-                                SharedPreferences.Editor snapshot=prefs(app).edit();
-                                if(!Actions.done(app)){
-                                    snapshot.putLong("confirmedAt",System.currentTimeMillis());
-                                    snapshot.putInt("reward",reward);
-                                }else if(reward>=0)snapshot.putInt("reward",reward);
-                                if(streak>=0)snapshot.putInt("streak",streak);
-                                snapshot.apply();
+                            if(!claimSeen && (!probe || !Actions.done(app))){
+                                confirmAndRefresh();return;
                             }
-                            if(refreshAt>0 && !refreshedAfterClaim && now>=refreshAt){
-                                refreshedAfterClaim=true;
-                                balance=-1;worth=null;stableSince=now;
-                                web.getSettings().setCacheMode(WebSettings.LOAD_NO_CACHE);
-                                web.reload();
-                                handler.postDelayed(this::check,1200);return;
-                            }
-                            if(now<waitForWalletUntil && ((refreshAt>0 && !refreshedAfterClaim) ||
-                                    balance<0 || reward<0 || worth==null || now-stableSince<2000)){
+                            if(!claimSeen){claimSeen=true;waitForWalletUntil=now+16000;}
+                            if(now<waitForWalletUntil && (
+                                    waitingForForecast || (pressed && refreshedAfterClaim && balance==firstConfirmedBalance) || balance<0 || reward<0 || worth==null || streak<0 || now-stableSince<2000)){
                                 handler.postDelayed(this::check,500);return;
                             }
-                            if(balance<0)openWallet();else finishConfirmed();
+                            if(balance<0 || worth==null)openWallet();else finishConfirmed();
                         }
+                        else if(waitingForForecast){handler.postDelayed(this::check,600);return;}
                         else if(balance<0 && probe)openWallet();else finish("החשבון מחובר",false);
                         return;
                     }
@@ -173,8 +193,7 @@ public final class Collector {
             if(claimSeen && SystemClock.elapsedRealtime()>=waitForWalletUntil){openWallet();return;}
             if(!claimSeen && !cleanRetry && !pressed && SystemClock.elapsedRealtime()>=deadline-40000){
                 cleanRetry=true;
-                injectLate=false;
-                if(observerHandle!=null){observerHandle.remove();observerHandle=null;}
+
                 Uri actual=Uri.parse(url);
                 String host=actual.getHost();
                 String region=host!=null?host.replaceFirst("^m\\.",""):"";
@@ -184,7 +203,27 @@ public final class Collector {
             handler.postDelayed(this::check, 1200);
         });
     }
+    void confirmAndRefresh(){
+        claimSeen=true;connected=true;
+        SharedPreferences.Editor saved=prefs(app).edit();
+        if(pressed || !Actions.done(app))saved.putLong("confirmedAt",System.currentTimeMillis()).putInt("reward",reward);
+        else if(reward>=0)saved.putInt("reward",reward);
+        saved.apply();
+        // Let the current page update after collection, then sample it in read-only mode.
+        handler.removeCallbacksAndMessages(null);
+        firstConfirmedBalance=balance;balance=-1;worth=null;
+        handler.postDelayed(()->{
+            if(web==null)return;
+            refreshedAfterClaim=true;
+            long now=SystemClock.elapsedRealtime();
+            deadline=now+25000;waitForWalletUntil=now+18000;forecastDeadline=waitForWalletUntil;
+
+            handler.postDelayed(this::check,500);
+            handler.postDelayed(()->{if(web!=null && !readingWallet)openWallet();},25000);
+        },4000);
+    }
     void openWallet(){
+        if(claimSeen){finishConfirmed();return;}
         if(readingWallet || web==null)return;
         readingWallet=true;
         handler.removeCallbacksAndMessages(null);
@@ -225,10 +264,19 @@ public final class Collector {
     }
     void finish(String status, boolean verified) {
         if (current != this) return;
-        if(claimSeen && !verified){finishConfirmed();return;}
+        if(!DailyTime.confirmedToday(started,System.currentTimeMillis())){claimSeen=false;verified=false;status="יום האיסוף התחלף במהלך הבדיקה";}
+        if(claimSeen && !verified){refreshFailure=status;finishConfirmed();return;}
         long now=System.currentTimeMillis();
         SharedPreferences.Editor edit=prefs(app).edit();
-        String account=verified || connected ? "in" : VERIFY.equals(status) ? "verify" : AUTH.equals(status) ? "out" : "unknown";
+        edit.putLong("checkedAt",now).putString("checkResult",status);
+        if("תזמון ברקע".equals(source))edit.putLong("scheduledAt",now).putString("scheduledResult",status);
+        String account=VERIFY.equals(status)||VERIFY.equals(refreshFailure)?"verify":AUTH.equals(status)||AUTH.equals(refreshFailure)?"out":verified||connected?"in":"unknown";
+        String connection=account.equals("in")?"החיבור אומת":account.equals("out")?"נדרשת התחברות":account.equals("verify")?"נדרש אימות":"לא התקבל אישור חיבור";
+        String collection=verified?status:probe?"רענון נתונים בלבד":pressed?"נשלחה בקשת איסוף, טרם התקבל אישור":"האיסוף לא אושר";
+        String funds=balance>=0?balance+" מטבעות · "+String.format(java.util.Locale.US,"$%d.%02d",balance/100,balance%100)
+            +(worth!=null?" · "+worth:" · השווי המקומי לא התקבל"):"טרם התקבלה יתרה עדכנית";
+        edit.putString("checkDetails","חיבור: "+connection+"\nאיסוף: "+collection+"\nארנק: "+funds
+            +(refreshFailure!=null?"\nרענון: "+refreshFailure:!verified && !status.equals("החשבון מחובר")?"\nתוצאה: "+status:""));
         boolean error=!verified && !status.equals("החשבון מחובר") && !VERIFY.equals(status) && !AUTH.equals(status);
         if(!account.equals("unknown"))edit.putString("account",account).putLong("accountAt",now);
         edit.putBoolean("probeError",probe && error).putString("error",error?status:"");
@@ -242,9 +290,14 @@ public final class Collector {
         if(streak>=0) edit.putInt("streak",streak).putLong("streakAt",now);
         if(verified){
             if(reward>=0 || !Actions.done(app))edit.putInt("reward",reward);
-            if(!Actions.done(app))edit.putLong("confirmedAt",now);
+            if(pressed || !Actions.done(app))edit.putLong("confirmedAt",now);
         }
-        if(!probe) History.add(prefs(app),edit,started,source,status,reward,balance,streak,verified,worth);
+        int day=DailyTime.dayNumber(started);
+        for(int i=0;i<forecast.length;i++)if(forecast[i]>=0){
+            int date=day+i;
+            edit.putInt("forecastDate"+(date%3),date).putInt("forecastCoins"+(date%3),forecast[i]);
+        }
+        if(!probe && (!verified || pressed)) History.add(prefs(app),edit,started,source,status,reward,balance,streak,verified,worth);
         else if(verified)History.enrich(prefs(app),edit,now,reward,balance,streak,worth);
         if(verified || connected)edit.putBoolean("walletMissing",balance<0);
         current=null;
@@ -252,7 +305,7 @@ public final class Collector {
         handler.removeCallbacksAndMessages(null);
         if (web != null) { web.stopLoading(); web.destroy(); web = null; }
         current = null;
-        Actions.notify(app,status,VERIFY.equals(status)||AUTH.equals(status));
+        if(!probe && (pressed || !verified))Actions.notify(app,status,VERIFY.equals(status)||AUTH.equals(status));
         Actions.refresh(app);
         completion.run();
         if (verified) {
