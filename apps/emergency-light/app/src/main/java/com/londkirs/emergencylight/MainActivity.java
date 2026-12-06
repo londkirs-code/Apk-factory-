@@ -16,7 +16,7 @@ import org.json.*;
 
 public class MainActivity extends Activity {
     private WebView web;
-    private static final int HOME=2, CAMERA=3, OVERLAY=4, NOTICES=5, BATTERY=6;
+    private static final int HOME=2, CAMERA=3, OVERLAY=4, NOTICES=5, BATTERY=6, SETTINGS_PAGE=7, PROMPT=8;
     private int page;
     private String pending;
     private boolean firstTap,connected,loaded;
@@ -67,13 +67,21 @@ public class MainActivity extends Activity {
     protected void onResume(){super.onResume();paint();}
     protected void onPostResume(){
         super.onPostResume();
+        if(Monitor.armed && !Monitor.cameraMode && granted(CAMERA))Monitor.command(this,Monitor.ARM);
         if(firstTap){firstTap=false;page=HOME;toggle();}
     }
     private boolean granted(int step){
         switch(step){
             case CAMERA:return checkSelfPermission(Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED;
             case OVERLAY:return Settings.canDrawOverlays(this);
-            case NOTICES:return getSystemService(NotificationManager.class).areNotificationsEnabled();
+            case NOTICES:
+                NotificationManager manager=getSystemService(NotificationManager.class);
+                if(!manager.areNotificationsEnabled())return false;
+                if(Build.VERSION.SDK_INT>=26){
+                    NotificationChannel channel=manager.getNotificationChannel(Monitor.CHANNEL);
+                    return channel==null || channel.getImportance()!=NotificationManager.IMPORTANCE_NONE;
+                }
+                return true;
             case BATTERY:return getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName());
             default:return false;
         }
@@ -82,6 +90,9 @@ public class MainActivity extends Activity {
         if(!loaded || isFinishing())return;
         JSONObject s=new JSONObject();
         try{
+            JSONArray permissions=new JSONArray();
+            for(int step=CAMERA;step<=BATTERY;step++)permissions.put(granted(step));
+            s.put("permissions",permissions);
             s.put("page",page).put("armed",Monitor.armed).put("lit",Monitor.lit).put("plugged",connected)
              .put("granted",granted(page)).put("required",pending!=null)
              .put("oldNotices",Build.VERSION.SDK_INT<33).put("detail",Monitor.detail);
@@ -94,9 +105,16 @@ public class MainActivity extends Activity {
     }
     private void begin(String action){
         pending=action;
-        if(!granted(CAMERA))page=CAMERA;
-        else if(!granted(OVERLAY))page=OVERLAY;
-        else{pending=null;page=HOME;dispatch(action);}
+        for(int step=CAMERA;step<=BATTERY;step++){
+            if(!granted(step)){page=PROMPT;paint();return;}
+        }
+        proceed();
+    }
+    private void proceed(){
+        String action=pending;
+        pending=null;
+        page=HOME;
+        if(action!=null)dispatch(action);
         paint();
     }
     private void dispatch(String action){
@@ -108,7 +126,6 @@ public class MainActivity extends Activity {
     private void next(){
         if(page==0){page=1;}
         else if(page==1){page=CAMERA;}
-        else if(pending!=null){begin(pending);return;}
         else if(page==BATTERY){
             getPreferences(0).edit().putBoolean("guided11",true).apply();page=HOME;
         }else if(page>=CAMERA){page++;}
@@ -120,9 +137,14 @@ public class MainActivity extends Activity {
             case "toggle":toggle();break;
             case "test":begin(Monitor.TEST);break;
             case "next":next();break;
-            case "permissions":pending=null;page=CAMERA;break;
+            case "permissions":page=SETTINGS_PAGE;break;
+            case "proceed":proceed();break;
+            case "camera":manage(CAMERA);break;
+            case "overlay":manage(OVERLAY);break;
+            case "notices":manage(NOTICES);break;
+            case "battery":manage(BATTERY);break;
             case "guide":pending=null;page=0;break;
-            case "grant":ask();break;
+            case "grant":manage(page);break;
             case "cancel":cancel();break;
             case "widget":pinWidget();break;
             case "tile":pinTile();break;
@@ -133,12 +155,21 @@ public class MainActivity extends Activity {
         pending=null;
         if(this instanceof ControlActivity)finish();else page=HOME;
     }
-    private void ask(){
-        if(granted(page)){next();return;}
-        if(page==CAMERA){permission(Manifest.permission.CAMERA,1);return;}
-        if(page==NOTICES && Build.VERSION.SDK_INT>=33){permission(Manifest.permission.POST_NOTIFICATIONS,2);return;}
-        if(page==BATTERY)settings(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
-        else if(page==OVERLAY)settings(Settings.ACTION_MANAGE_OVERLAY_PERMISSION);
+    private void manage(int step){
+        if(step==BATTERY && granted(step)){
+            try{startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));}
+            catch(ActivityNotFoundException e){settings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);}
+            return;
+        }
+        if(step==NOTICES && Build.VERSION.SDK_INT>=26 &&
+                (Build.VERSION.SDK_INT<33 || granted(step) || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED)){
+            startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName()));return;
+        }
+        if(step==CAMERA && granted(step)){settings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);return;}
+        if(step==CAMERA){permission(Manifest.permission.CAMERA,1);return;}
+        if(step==NOTICES && Build.VERSION.SDK_INT>=33){permission(Manifest.permission.POST_NOTIFICATIONS,2);return;}
+        if(step==BATTERY)settings(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+        else if(step==OVERLAY)settings(Settings.ACTION_MANAGE_OVERLAY_PERMISSION);
         else settings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
     }
     private void permission(String name,int code){
@@ -179,7 +210,7 @@ public class MainActivity extends Activity {
     private void message(String text){Toast.makeText(this,text,Toast.LENGTH_LONG).show();}
     public void onBackPressed(){
         if(page==HOME || page==0){super.onBackPressed();return;}
-        if(pending!=null){cancel();}else if(page==CAMERA){page=getPreferences(0).getBoolean("guided11",false)?HOME:1;}else{page--;}
+        if(pending!=null || page==SETTINGS_PAGE || page==PROMPT){cancel();}else if(page==CAMERA){page=getPreferences(0).getBoolean("guided11",false)?HOME:1;}else{page--;}
         paint();
     }
 }

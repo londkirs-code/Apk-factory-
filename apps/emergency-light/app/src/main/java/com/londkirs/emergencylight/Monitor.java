@@ -4,6 +4,7 @@ import android.Manifest;
 import android.app.*;
 import android.content.*;
 import android.content.pm.PackageManager;
+import android.content.pm.ServiceInfo;
 import android.graphics.PixelFormat;
 import android.hardware.camera2.*;
 import android.os.*;
@@ -16,7 +17,19 @@ public class Monitor extends Service {
     static final String CHANNEL="power_monitor";
     static boolean running, lit, plugged;
     static String detail="";
-    static boolean armed;
+    static boolean armed, cameraMode;
+    private void enterForeground(){
+        cameraMode=checkSelfPermission(Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED;
+        if(Build.VERSION.SDK_INT<29){startForeground(17,notification());return;}
+        int monitorType=Build.VERSION.SDK_INT>=34?ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE:0;
+        int types=cameraMode && Build.VERSION.SDK_INT>=30?monitorType|ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA:monitorType;
+        try{startForeground(17,notification(),types);}
+        catch(SecurityException e){
+            if(!cameraMode)throw e;
+            cameraMode=false;
+            startForeground(17,notification(),monitorType);
+        }
+    }
     private boolean preview, known;
     private boolean listening;
     private String torch;
@@ -57,8 +70,7 @@ public class Monitor extends Service {
         if(intent==null && !state.getBoolean("armed",false)){disarm();return START_NOT_STICKY;}
         if(STOP.equals(action)){disarm();return START_NOT_STICKY;}
         if(DARK.equals(action)){dark();return armed?START_STICKY:START_NOT_STICKY;}
-        if(checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED || !Settings.canDrawOverlays(this)){disarm();return START_NOT_STICKY;}
-        try{startForeground(17,notification());}catch(RuntimeException e){disarm();return START_NOT_STICKY;}
+        try{enterForeground();}catch(RuntimeException e){disarm();return START_NOT_STICKY;}
         running=true;
         if(ARM.equals(action)){
             if(!listening){
@@ -88,7 +100,7 @@ public class Monitor extends Service {
         Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,CHANNEL):new Notification.Builder(this);
         b.setSmallIcon(R.drawable.status).setOngoing(true).setOnlyAlertOnce(true).setContentIntent(open)
          .setContentTitle(lit?"תאורת החירום דולקת":"ניטור תאורת חירום פעיל")
-         .setContentText(lit?(detail.isEmpty()?"הפנס והמסך הלבן פעילים":detail):(plugged?"מחובר לחשמל · מוכן לניתוק":"ממתין לחיבור למטען"));
+         .setContentText(!detail.isEmpty()?detail:lit?"הפנס והמסך הלבן פעילים":(plugged?"מחובר לחשמל · מוכן לניתוק":"ממתין לחיבור למטען"));
         String action=lit?DARK:STOP;
         b.addAction(0,lit?"כיבוי התאורה":"הפסקת ניטור",PendingIntent.getService(this,lit?1:2,new Intent(this,Monitor.class).setAction(action),PendingIntent.FLAG_IMMUTABLE));
         return b.build();
@@ -108,7 +120,7 @@ public class Monitor extends Service {
             detail="";
             CameraManager camera=getSystemService(CameraManager.class);
             try{
-                for(String id:camera.getCameraIdList()){
+                if(cameraMode)for(String id:camera.getCameraIdList()){
                     CameraCharacteristics c=camera.getCameraCharacteristics(id);
                     if(Boolean.TRUE.equals(c.get(CameraCharacteristics.FLASH_INFO_AVAILABLE)) &&
                         Integer.valueOf(CameraCharacteristics.LENS_FACING_BACK).equals(c.get(CameraCharacteristics.LENS_FACING))){
@@ -128,13 +140,17 @@ public class Monitor extends Service {
                 try{wm.addView(v,lp);white=v;}catch(RuntimeException ignored){}
             }
             PowerManager pm=getSystemService(PowerManager.class);
-            if(!pm.isInteractive()){
+            if(white!=null && !pm.isInteractive()){
                 PowerManager.WakeLock wake=pm.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK|PowerManager.ACQUIRE_CAUSES_WAKEUP,"EmergencyLight:screen");
                 wake.acquire(3000);
             }
-            if(white==null || getSystemService(KeyguardManager.class).isKeyguardLocked()){
+            if(white!=null && getSystemService(KeyguardManager.class).isKeyguardLocked()){
                 try{startActivity(new Intent(this,LightActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));}
-                catch(RuntimeException e){if(white==null)detail+=" · המסך הלבן אינו זמין";}
+                catch(RuntimeException ignored){}
+            }
+            if(white==null){
+                if(torch==null){lit=false;detail="זוהה אירוע · הפנס והמסך הלבן אינם זמינים";}
+                else detail="הפנס דולק · המסך הלבן אינו זמין";
             }
         }
         if(test)handler.postDelayed(endPreview,10000);
