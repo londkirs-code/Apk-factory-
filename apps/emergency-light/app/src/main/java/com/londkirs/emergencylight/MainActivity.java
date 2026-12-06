@@ -2,148 +2,184 @@ package com.londkirs.emergencylight;
 
 import android.Manifest;
 import android.app.*;
+import android.appwidget.AppWidgetManager;
 import android.content.*;
 import android.content.pm.PackageManager;
-import android.content.res.ColorStateList;
-import android.graphics.Typeface;
-import android.graphics.drawable.*;
+import android.graphics.drawable.Icon;
 import android.net.Uri;
 import android.os.*;
 import android.provider.Settings;
 import android.view.*;
-import android.widget.*;
+import android.webkit.*;
+import android.widget.Toast;
+import org.json.*;
 
 public class MainActivity extends Activity {
-    static final int NAVY=0xff162d47, BLUE=0xff244b70, MUTED=0xff526477, PAPER=0xfff2f5f7, GOLD=0xffffd385, WHITE=-1;
-    private LinearLayout root,body;
-    private TextView status;
-    private Button arm;
+    private WebView web;
+    private static final int HOME=2, CAMERA=3, OVERLAY=4, NOTICES=5, BATTERY=6;
     private int page;
-    private boolean connected;
     private String pending;
+    private boolean firstTap,connected,loaded;
     private final BroadcastReceiver changes=new BroadcastReceiver(){
         public void onReceive(Context c,Intent i){
             if(Intent.ACTION_BATTERY_CHANGED.equals(i.getAction()))connected=i.getIntExtra(BatteryManager.EXTRA_PLUGGED,0)!=0;
-            updateStatus();
+            paint();
         }
     };
-    @Override public void onCreate(Bundle b){
+    public void onCreate(Bundle b){
         super.onCreate(b);
-        page=b!=null?b.getInt("page"):getPreferences(0).getBoolean("seen",false)?3:0;
-        pending=b==null?null:b.getString("pending");
-        render();
+        page=getPreferences(0).getBoolean("guided11",false)?HOME:0;
+        firstTap=this instanceof ControlActivity;
+        if(b!=null){page=b.getInt("page");firstTap=b.getBoolean("tap");pending=b.getString("pending");}
+        web=new WebView(this);
+        web.setBackgroundColor(0xff0b222c);
+        getWindow().setStatusBarColor(0xff0b222c);
+        getWindow().setNavigationBarColor(0xff0b222c);
+        if(Build.VERSION.SDK_INT>=35)web.setOnApplyWindowInsetsListener((v,i)->{
+            android.graphics.Insets s=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
+            v.setPadding(s.left,s.top,s.right,s.bottom);return i;
+        });
+        web.getSettings().setJavaScriptEnabled(true);
+        web.getSettings().setAllowFileAccess(false);
+        web.getSettings().setAllowContentAccess(false);
+        web.getSettings().setBlockNetworkLoads(true);
+        web.setWebViewClient(new WebViewClient(){
+            public void onPageFinished(WebView v,String url){loaded=true;paint();}
+            public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){
+                Uri uri=r.getUrl();
+                if(r.isForMainFrame() && "control".equals(uri.getScheme()) && "local".equals(uri.getHost()))act(uri.getLastPathSegment());
+                return true;
+            }
+        });
+        setContentView(web);
+        web.loadUrl("file:///android_asset/home.html");
     }
-    @Override public void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);b.putInt("page",page);b.putString("pending",pending);}
-    @Override public void onStart(){
+    protected void onSaveInstanceState(Bundle b){
+        super.onSaveInstanceState(b);b.putInt("page",page);b.putBoolean("tap",firstTap);b.putString("pending",pending);
+    }
+    protected void onStart(){
         super.onStart();
         IntentFilter filter=new IntentFilter(getPackageName()+".STATE");filter.addAction(Intent.ACTION_BATTERY_CHANGED);
         if(Build.VERSION.SDK_INT>=33)registerReceiver(changes,filter,Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(changes,filter);
     }
-    @Override public void onStop(){unregisterReceiver(changes);super.onStop();}
-    @Override public void onResume(){super.onResume();completeSetup();render();}
-    private void completeSetup(){
-        if(pending!=null && ready()){
-            String action=pending;pending=null;page=3;Monitor.command(this,action);
+    protected void onStop(){unregisterReceiver(changes);super.onStop();}
+    protected void onResume(){super.onResume();paint();}
+    protected void onPostResume(){
+        super.onPostResume();
+        if(firstTap){firstTap=false;page=HOME;toggle();}
+    }
+    private boolean granted(int step){
+        switch(step){
+            case CAMERA:return checkSelfPermission(Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED;
+            case OVERLAY:return Settings.canDrawOverlays(this);
+            case NOTICES:return getSystemService(NotificationManager.class).areNotificationsEnabled();
+            case BATTERY:return getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName());
+            default:return false;
         }
     }
-    private boolean camera(){return checkSelfPermission(Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED;}
-    private boolean ready(){return camera() && Settings.canDrawOverlays(this);}
-    private int dp(float n){return Math.round(n*getResources().getDisplayMetrics().density);}
-    private GradientDrawable shape(int color,int radius){
-        GradientDrawable g=new GradientDrawable();g.setColor(color);g.setCornerRadius(dp(radius));return g;
+    private void paint(){
+        if(!loaded || isFinishing())return;
+        JSONObject s=new JSONObject();
+        try{
+            s.put("page",page).put("armed",Monitor.armed).put("lit",Monitor.lit).put("plugged",connected)
+             .put("granted",granted(page)).put("required",pending!=null)
+             .put("oldNotices",Build.VERSION.SDK_INT<33).put("detail",Monitor.detail);
+        }catch(JSONException e){throw new IllegalStateException(e);}
+        web.evaluateJavascript("show("+s+")",null);
     }
-    private LinearLayout box(){LinearLayout l=new LinearLayout(this);l.setOrientation(1);return l;}
-    private TextView label(LinearLayout parent,String s,int size,int color,boolean bold){
-        TextView v=new TextView(this);v.setText(s);v.setTextSize(size);v.setTextColor(color);v.setGravity(Gravity.START);
-        v.setTextDirection(View.TEXT_DIRECTION_RTL);
-        if(bold)v.setTypeface(Typeface.create("sans-serif-medium",0));v.setPadding(0,dp(4),0,dp(4));parent.addView(v);return v;
+    private void toggle(){
+        if(Monitor.armed){dispatch(Monitor.STOP);return;}
+        begin(Monitor.ARM);
     }
-    private Button button(LinearLayout parent,String title,boolean primary,Runnable run){
-        Button b=new Button(this);b.setText(title);b.setAllCaps(false);b.setTextSize(16);b.setTextColor(primary?WHITE:NAVY);
-        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x553E92BC),shape(primary?BLUE:0xffe2eaf0,14),null));
-        b.setOnFocusChangeListener((v,focus)->{b.setAlpha(focus?.78f:1f);});
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(8);
-        parent.addView(b,lp);b.setMinHeight(dp(48));b.setOnClickListener(v->run.run());return b;
+    private void begin(String action){
+        pending=action;
+        if(!granted(CAMERA))page=CAMERA;
+        else if(!granted(OVERLAY))page=OVERLAY;
+        else{pending=null;page=HOME;dispatch(action);}
+        paint();
     }
-    private LinearLayout card(int color){
-        LinearLayout l=box();l.setBackground(shape(color,20));l.setPadding(dp(18),dp(14),dp(18),dp(16));
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(12);body.addView(l,lp);return l;
+    private void dispatch(String action){
+        try{
+            Monitor.command(this,action);
+            if(this instanceof ControlActivity)finish();
+        }catch(RuntimeException e){message("הפעולה לא הושלמה. יש לבדוק את הרשאות המכשיר ולנסות שוב.");}
     }
-    private void hero(String title,String copy,boolean glow){
-        LinearLayout l=card(NAVY);
-        GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff142941,0xff274963});
-        bg.setCornerRadius(dp(20));l.setBackground(bg);
-        l.addView(new BeaconArt(this,glow),new LinearLayout.LayoutParams(-1,dp(100)));
-        label(l,title,26,WHITE,true);label(l,copy,16,0xffdeebf3,false);
+    private void next(){
+        if(page==0){page=1;}
+        else if(page==1){page=CAMERA;}
+        else if(pending!=null){begin(pending);return;}
+        else if(page==BATTERY){
+            getPreferences(0).edit().putBoolean("guided11",true).apply();page=HOME;
+        }else if(page>=CAMERA){page++;}
+        paint();
     }
-    private void render(){
-        status=null;arm=null;root=box();root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);root.setBackgroundColor(PAPER);
-        setContentView(root);
-        if(Build.VERSION.SDK_INT>=35)root.setOnApplyWindowInsetsListener((v,i)->{
-            android.graphics.Insets inset=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
-            v.setPadding(inset.left,inset.top,inset.right,inset.bottom);return i;
-        });
-        getWindow().setStatusBarColor(NAVY);getWindow().setNavigationBarColor(NAVY);
-        LinearLayout top=box();top.setBackgroundColor(NAVY);top.setPadding(dp(18),dp(4),dp(18),dp(4));root.addView(top);
-        label(top,page==3?"תאורת חירום":page==4?"הרשאות המכשיר":"היכרות   ·   "+(page+1)+" מתוך 3",16,WHITE,true);
-        ScrollView scroll=new ScrollView(this);root.addView(scroll);body=box();body.setPadding(dp(14),dp(16),dp(14),dp(24));scroll.addView(body);
-        if(page<3){
-            String[] titles={"אור כשהחשמל נפסק","פנס מאחור, אור מלפנים","מכינים את המכשיר"};
-            String[] descriptions={"מחברים את הטלפון למטען שמחובר לשקע ומפעילים ניטור. הטלפון ממתין לשינוי באספקת החשמל.","כשהמטען מפסיק לספק מתח, הפנס האחורי נדלק והמסך מאיר בלבן בבהירות מלאה.","מאשרים גישה לפנס ותצוגה מעל אפליקציות. אפשר גם להתאים את הגדרות הסוללה לניטור ממושך."};
-            hero(titles[page],descriptions[page],page!=0);
-            LinearLayout info=card(WHITE);
-            String[] heads={"מה מפעיל את התאורה?","כשהחשמל חוזר","בדיקה ראשונה"};
-            String[] tips={"גם ניתוק הכבל ביד יפעיל את התאורה. מטען נייד או אל־פסק שממשיך לספק מתח ימנע את זיהוי ההפסקה.","התאורה נכבית אוטומטית. אפשר גם לכבות אותה ידנית ולהשאיר את הניטור פעיל.","אחרי ההפעלה, נעל את המסך ונתק את המטען מהשקע. חבר אותו שוב כדי לוודא שהתאורה נכבית."};
-            label(info,heads[page],18,NAVY,true);label(info,tips[page],16,MUTED,false);
-            button(body,page==2?"סיום ומעבר ללוח הבקרה":"המשך",true,()->{page++;if(page==3)getPreferences(0).edit().putBoolean("seen",true).apply();render();});
-            if(page>0)button(body,"חזרה",false,()->{page--;render();});
-        }else if(page==4){
-            LinearLayout p=card(WHITE);
-            label(p,"הפנס והמסך הלבן",21,NAVY,true);
-            label(p,"הרשאת המצלמה משמשת להפעלת הפנס בלבד. התצוגה מעל אפליקציות מאפשרת למסך הלבן להופיע בזמן הניתוק.",16,MUTED,false);
-            button(p,camera()?"✓ גישה לפנס אושרה":"אישור גישה לפנס",false,()->{if(!camera())requestPermissions(new String[]{Manifest.permission.CAMERA},1);});
-            button(p,Settings.canDrawOverlays(this)?"✓ תצוגה מעל אפליקציות אושרה":"אישור תצוגה מעל אפליקציות",false,()->system(Settings.ACTION_MANAGE_OVERLAY_PERMISSION));
-            LinearLayout opt=card(WHITE);label(opt,"ניטור ברקע",21,NAVY,true);
-            boolean exempt=getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName());
-            button(opt,exempt?"✓ אין הגבלת סוללה":"בקשת החרגה מחיסכון בסוללה",false,()->{if(!exempt)system(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);});
-            if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)
-                button(opt,"הצגת מצב הניטור בהתראות",false,()->requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},2));
-            button(body,"חזרה ללוח הבקרה",true,()->{pending=null;page=3;render();});
-        }else{
-            hero("תאורת חירום","הפעלה אוטומטית בניתוק מהחשמל",true);
-            LinearLayout panel=card(WHITE);label(panel,"מצב הניטור",19,NAVY,true);status=label(panel,"",16,MUTED,false);
-            arm=button(panel,"",true,()->{if(Monitor.running)Monitor.command(this,Monitor.STOP);else start(Monitor.ARM);});
-            button(panel,"בדיקת תאורה ל־10 שניות",false,()->start(Monitor.TEST));
-            LinearLayout settings=card(WHITE);button(settings,"הרשאות וניהול סוללה",false,()->{page=4;render();});
-            button(settings,"מדריך ההפעלה",false,()->{page=0;render();});
-            label(settings,"לאחר הפעלה מחדש של הטלפון יש לפתוח את האפליקציה ולהפעיל ניטור.",14,MUTED,false);
-            updateStatus();
+    private void act(String action){
+        if(action==null)return;
+        switch(action){
+            case "toggle":toggle();break;
+            case "test":begin(Monitor.TEST);break;
+            case "next":next();break;
+            case "permissions":pending=null;page=CAMERA;break;
+            case "guide":pending=null;page=0;break;
+            case "grant":ask();break;
+            case "cancel":cancel();break;
+            case "widget":pinWidget();break;
+            case "tile":pinTile();break;
         }
+        paint();
     }
-    private void start(String action){
-        if(ready()){Monitor.command(this,action);return;}
-        pending=action;page=4;render();
+    private void cancel(){
+        pending=null;
+        if(this instanceof ControlActivity)finish();else page=HOME;
     }
-    private void updateStatus(){
-        if(status==null)return;
-        String source=connected?"המטען מחובר":"המטען מנותק";
-        status.setText(Monitor.lit?"התאורה דולקת  ·  "+Monitor.detail:Monitor.running?(connected?"מוכן להפסקת חשמל":"ממתין לחיבור מטען"):"הניטור כבוי  ·  "+source);
-        arm.setText(Monitor.running?"הפסקת ניטור":"הפעלת ניטור");
+    private void ask(){
+        if(granted(page)){next();return;}
+        if(page==CAMERA){permission(Manifest.permission.CAMERA,1);return;}
+        if(page==NOTICES && Build.VERSION.SDK_INT>=33){permission(Manifest.permission.POST_NOTIFICATIONS,2);return;}
+        if(page==BATTERY)settings(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+        else if(page==OVERLAY)settings(Settings.ACTION_MANAGE_OVERLAY_PERMISSION);
+        else settings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
     }
-    private void system(String action){
+    private void permission(String name,int code){
+        if(getPreferences(0).getBoolean(name,false) && !shouldShowRequestPermissionRationale(name)){
+            settings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);return;
+        }
+        getPreferences(0).edit().putBoolean(name,true).apply();
+        requestPermissions(new String[]{name},code);
+    }
+    public void onRequestPermissionsResult(int code,String[] names,int[] results){
+        super.onRequestPermissionsResult(code,names,results);paint();
+    }
+    private void settings(String action){
         try{startActivity(new Intent(action,Uri.parse("package:"+getPackageName())));}
         catch(ActivityNotFoundException e){startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));}
     }
-    @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){
-        super.onRequestPermissionsResult(request,permissions,results);
-        if(request==1 && !camera() && !shouldShowRequestPermissionRationale(Manifest.permission.CAMERA))
-            new AlertDialog.Builder(this).setMessage("אפשר לאשר את המצלמה בהגדרות האפליקציה כדי להפעיל את הפנס.")
-                .setPositiveButton("פתיחת הגדרות",(d,w)->system(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)).setNegativeButton("סגירה",null).show();
-        completeSetup();render();
+    private void pinWidget(){
+        AppWidgetManager m=AppWidgetManager.getInstance(this);
+        if(Build.VERSION.SDK_INT>=26 && m.isRequestPinAppWidgetSupported() &&
+           m.requestPinAppWidget(new ComponentName(this,ControlWidget.class),null,null))return;
+        help("הוספת וידג׳ט","לחיצה ארוכה במקום פנוי במסך הבית ← וידג׳טים ← תאורת חירום. גרור את הווידג׳ט למקום הרצוי.");
     }
-    @Override public void onBackPressed(){
-        if(page==4 || (page<3 && getPreferences(0).getBoolean("seen",false))){pending=null;page=3;render();}
-        else if(page>0 && page<3){page--;render();}else super.onBackPressed();
+    private void pinTile(){
+        if(Build.VERSION.SDK_INT>=33){
+            StatusBarManager m=getSystemService(StatusBarManager.class);
+            if(m!=null){
+                m.requestAddTileService(new ComponentName(this,ControlTile.class),"תאורת חירום",Icon.createWithResource(this,R.drawable.status),getMainExecutor(),result->{
+                    if(result==StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED)message("האריח נוסף");
+                    else if(result==StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED)message("האריח כבר נמצא בהגדרות המהירות");
+                    else if(result!=StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_NOT_ADDED)tileHelp();
+                });return;
+            }
+        }
+        tileHelp();
+    }
+    private void tileHelp(){help("הוספת אריח","משוך את וילון ההגדרות המהירות פעמיים, לחץ על עריכה וגרור את ״תאורת חירום״ אל האריחים הפעילים.");}
+    private void help(String title,String body){new AlertDialog.Builder(this).setTitle(title).setMessage(body).setPositiveButton("הבנתי",null).show();}
+    private void message(String text){Toast.makeText(this,text,Toast.LENGTH_LONG).show();}
+    public void onBackPressed(){
+        if(page==HOME || page==0){super.onBackPressed();return;}
+        if(pending!=null){cancel();}else if(page==CAMERA){page=getPreferences(0).getBoolean("guided11",false)?HOME:1;}else{page--;}
+        paint();
     }
 }
