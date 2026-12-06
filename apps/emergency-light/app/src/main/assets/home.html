@@ -9,6 +9,7 @@
 .console{display:flex;flex-direction:column;align-items:center;gap:12px}.console h1{font-size:19px}.power{width:64vw;height:64vw;max-width:225px;max-height:225px;min-width:138px;min-height:138px;border-radius:26%;color:#fbd7a9;background:radial-gradient(at 35% 15%,#36575c,#152e37 70%);border:1px solid #68818a;box-shadow:0 7px 0 #091b23,0 13px 22px #0005,inset 0 1px 0 #bed9d044;display:flex;flex-direction:column;align-items:center;justify-content:center}.power[aria-pressed=true]{color:#c1ffdf;background:radial-gradient(at 30% 15%,#346e62,#16463e 75%);border-color:#8cdab9;box-shadow:0 7px 0 #092823,0 0 30px #60d4a439}.power svg{width:40%;height:40%;filter:drop-shadow(0 0 8px currentColor)}.power strong{font-size:25px;margin-top:7px}.power small{color:white}.signal{font-size:14px;color:#e5f2ef;text-align:center;min-height:21px}.signal svg{width:18px;height:18px;color:#f4c57f}
 .group{margin-top:16px;padding:14px;background:#fffefa;border:1px solid #dbe1da;border-radius:20px}.group h2{margin-bottom:9px}.row{width:100%;display:flex;align-items:center;gap:10px;text-align:right;font-weight:600;background:transparent;min-height:46px;padding:8px;border-radius:10px}.row+.row{border-top:1px solid #e3e8e1}.row svg{color:#336763}.row:after{content:'‹';margin-right:auto;color:#637a78;font-size:22px}.test{width:100%;border-radius:14px;margin-top:14px;padding:12px;background:#dce9e4;color:#173f3a;font-weight:bold}.intro{padding:22px}.intro h1{margin:10px 0}.intro p{color:#deece9}.graphic{color:#fed498;margin:6px auto;display:block;width:100%;height:100px}.guide-card{background:#fffcf5;border:1px solid #d9ded6;border-radius:18px;padding:18px;margin:14px 0}.guide-card p{margin-top:6px}.steps{font-size:14px;font-weight:bold;color:#a9d3c9}.bar{height:4px;background:#45616a;margin:8px 0 16px;border-radius:9px;overflow:hidden}.bar i{height:100%;background:#ffd18c;display:block}.primary,.secondary{width:100%;border-radius:14px;min-height:48px;padding:9px;margin:4px 0;font-weight:bold}.primary{background:#15554d;color:white}.secondary{background:#e4e9e2}.hint{color:#455e5a;font-size:14px}.mark{font-weight:bold;color:#226053}.mark.off{color:#7d521c}
 @media(max-height:550px){.power{width:145px;height:145px}.graphic{height:62px}header{padding-top:7px;padding-bottom:7px}}
+.permission{display:block;width:100%;padding:14px 0;text-align:start;background:transparent}.permission+.permission{border-top:1px solid #dbe1da}.permission b{font-size:17px}.permission small{display:block;color:#455e5a;margin-top:5px}.indicator{float:left;display:flex;align-items:center;gap:5px;font-size:13px;font-weight:bold}.track{width:34px;height:20px;border-radius:12px;background:#667575;position:relative}.track:after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:white}.permission[aria-checked=true] .track{background:#196359}.permission[aria-checked=true] .track:after{left:17px}
 </style>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg"><defs>
 <symbol id="lamp" viewBox="0 0 24 24"><path d="M5 17v-4a7 7 0 0 1 14 0v4zM3 20h18M12 1v2M2 5l2 2m18-2-2 2"/></symbol>
@@ -33,6 +34,9 @@
 <h1 id="title"></h1><p id="copy"></p></div>
 <div class="guide-card"><h2 id="heading"></h2><p id="why"></p><p id="availability" class="mark"></p></div>
 <button id="primary" class="primary"></button><button id="secondary" class="secondary"></button></section>
+<section id="prompt" hidden><div class="intro"><h1>יש הרשאות שעדיין לא הופעלו</h1><p>אפשר להמשיך עם ההרשאות הקיימות. האם לפתוח את הגדרות ההרשאות עכשיו?</p></div><div class="guide-card"><h2>הרשאות שטרם הופעלו</h2><p id="missing"></p></div>
+<button class="primary" data-act="permissions">בחירת הרשאות</button><button class="secondary" data-act="proceed">הפעל בכל זאת</button><button class="secondary" data-act="cancel">ביטול</button></section>
+<section id="permissions" hidden><div class="intro"><h1>ניהול הרשאות</h1><p>לחיצה על מתג פותחת את הרשאת המכשיר. המצב מתעדכן כשחוזרים לכאן.</p></div><div id="rows" class="group"></div><button id="apply" class="primary"></button></section>
 </main>
 <script>
 var $=function(id){return document.getElementById(id)};
@@ -43,23 +47,37 @@ document.addEventListener('click',function(e){var b=e.target.closest('button');i
 var pages={
 0:['lamp','אור כשהחשמל נפסק','אפשר להפוך גם טלפון ישן לתאורת חירום.','איך מתכוננים?','מחברים למטען בשקע ומפעילים את מתג הניטור. גם הוצאת הכבל ביד תדליק את התאורה.'],
 1:['power','השליטה בידיים שלך','כשהניטור פעיל, ניתוק מהחשמל מדליק את הפנס ומסך לבן.','חזר החשמל?','התאורה נכבית והניטור נשאר מוכן. כשהמתג כבוי, ניתוק המטען לא יפעיל תאורה. כעת נעבור יחד על ההרשאות.'],
-3:['lamp','גישה לפנס','אנדרואיד מבקש הרשאת מצלמה כדי להדליק את הפנס האחורי.','למה צריך אותה?','האפליקציה משתמשת בנורת המבזק בלבד. היא אינה מצלמת או מקליטה. הרשאה זו נדרשת להפעלת הניטור.'],
-4:['tile','מסך לבן מעל אפליקציות','מאפשר להציג תאורה גם כשאפליקציה אחרת פתוחה.','מה מאשרים?','בהגדרות המכשיר בוחרים בתאורת חירום ומאפשרים תצוגה מעל אפליקציות. חוזרים לכאן להמשך. הרשאה זו נדרשת להפעלת הניטור.'],
-5:['bell','התראת מצב הניטור','ההתראה מציגה אם הניטור פעיל ומאפשרת לעצור אותו.','איך זה קשור לרקע?','שירות קדמי מפעיל את הניטור ברקע. אישור ההתראות מאפשר לראות את הודעת השירות בווילון ההתראות. אפשר לדלג.'],
+3:['lamp','גישה לפנס','אנדרואיד מבקש הרשאת מצלמה כדי להדליק את הפנס האחורי.','למה צריך אותה?','האפליקציה משתמשת בנורת המבזק בלבד. היא אינה מצלמת או מקליטה. אפשר להפעיל ניטור גם בלעדיה.'],
+4:['tile','מסך לבן מעל אפליקציות','מאפשר להציג תאורה גם כשאפליקציה אחרת פתוחה.','מה מאשרים?','בהגדרות המכשיר בוחרים בתאורת חירום ומאפשרים תצוגה מעל אפליקציות. חוזרים לכאן להמשך. אפשר להפעיל ניטור גם בלעדיה.'],
+5:['bell','התראת מצב הניטור','ההתראה מציגה אם הניטור פעיל ומאפשרת לעצור אותו.','איך זה קשור לרקע?','כדי לעזור לאפליקציה להמשיך לפעול ברקע, הניטור משתמש בשירות קדמי עם התראה קבועה. הרשאת ההתראות מציגה אותה בווילון ומאפשרת לעצור משם את הניטור. השירות יכול לפעול גם אם מדלגים.'],
 6:['shield','ניהול סוללה','החרגה מחיסכון בסוללה יכולה לצמצם הגבלות בזמן המתנה ממושכת.','מתי זה חשוב?','אם הטלפון נשאר מחובר במשך שעות, מומלץ לאפשר עבודה ללא הגבלת סוללה. אפשר לדלג ולשנות בהמשך.']
 };
+var actions=['camera','overlay','notices','battery'];
+actions.forEach(function(action,i){
+ var b=document.createElement('button');b.className='permission';b.dataset.act=action;b.id='perm'+i;b.setAttribute('role','switch');
+ b.innerHTML='<span class="indicator"><span class="track"></span><span id="value'+i+'"></span></span><b>'+pages[i+3][1]+'</b><small>'+pages[i+3][2]+' '+pages[i+3][4]+'</small>';
+ $('rows').appendChild(b);
+});
 var previous=-1;
 function show(s){
- var p=s.page,home=p===2; $('home').hidden=!home;$('guide').hidden=home;
+ var p=s.page,home=p===2; $('home').hidden=!home;$('guide').hidden=home||p>=7;$('permissions').hidden=p!==7;$('prompt').hidden=p!==8;
  if(home){
  $('switch').setAttribute('aria-pressed',String(s.armed));$('state').textContent=s.armed?'ניטור פעיל':'ניטור כבוי';$('instruction').textContent=s.armed?'לחיצה להשבתה':'לחיצה להפעלה';
- $('source').textContent=s.lit?('התאורה דולקת'+(s.detail?' · '+s.detail:'')):(s.plugged?(s.armed?'המטען מחובר · מוכן לניתוק':'המטען מחובר'):'המטען מנותק');
+ $('source').textContent=s.lit?('התאורה דולקת'+(s.detail?' · '+s.detail:'')):s.detail || (s.plugged?(s.armed?'המטען מחובר · מוכן לניתוק':'המטען מחובר'):'המטען מנותק');
+ }else if(p===7 || p===8){
+ var missing=[];
+ s.permissions.forEach(function(on,i){
+   $('perm'+i).setAttribute('aria-checked',String(on));$('value'+i).textContent=on?'פעיל':'כבוי';
+   if(!on)missing.push(pages[i+3][1]);
+ });
+ $('missing').textContent=missing.join(' · ');
+ $('apply').textContent=s.required?'הפעלה עם ההרשאות הקיימות':'חזרה ללוח הבקרה';$('apply').dataset.act=s.required?'proceed':'cancel';
  }else{
  var a=pages[p],n=p<2?p+1:p; $('step').textContent=p<2?'מדריך הפעלה · '+n+' מתוך 2':'הרשאות · '+(p-2)+' מתוך 4';
  $('progress').style.width=((p<2?n/2:(p-2)/4)*100)+'%';$('art').setAttributeNS('http://www.w3.org/1999/xlink','href','#'+a[0]);
  $('title').textContent=a[1];$('copy').textContent=a[2];$('heading').textContent=a[3];$('why').textContent=a[4];
  var perm=p>=3, granted=s.granted;
- $('availability').textContent=perm?(granted?'✓ מאושר במכשיר':(p<5?'נדרש להפעלה':'לבחירתך')):'';
+ $('availability').textContent=perm?(granted?'✓ מאושר במכשיר':'לבחירתך'):'';
  if(p===5&&s.oldNotices&&granted)$('availability').textContent='✓ ההתראות מופעלות במכשיר';
  $('availability').className='mark'+(granted?'':' off');
  $('primary').dataset.act=perm&&!granted?'grant':'next';
