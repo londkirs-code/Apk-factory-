@@ -1,1 +1,1 @@
-APK for emergency-light, versionName 1.1, versionCode 3, built from commit f10eb71adefeb7f60b3901fba328b8c5e9d4c478.
+APK for emergency-light, versionName 1.2, versionCode 4, built from commit 7733ac964d42a092854e4d72cbd55102f47a01c2.
