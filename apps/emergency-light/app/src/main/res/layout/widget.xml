@@ -1,0 +1,4 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/control" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_bg" android:orientation="vertical" android:layoutDirection="rtl" android:gravity="center" android:padding="6dp">
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="תאורת חירום" android:textSize="15sp" android:textColor="#FFFFFF" android:textStyle="bold"/>
+<TextView android:id="@+id/state" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="○  ניטור כבוי" android:textSize="14sp" android:textColor="#FFD18C"/>
+</LinearLayout>

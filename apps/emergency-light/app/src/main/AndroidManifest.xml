@@ -14,6 +14,14 @@
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
         </activity>
         <activity android:name=".LightActivity" android:taskAffinity="com.londkirs.emergencylight.lamp" android:excludeFromRecents="true" android:launchMode="singleTask" android:exported="false"/>
+        <activity android:name=".ControlActivity" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="com.londkirs.emergencylight.control"/>
+        <receiver android:name=".ControlWidget" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/control_widget"/>
+        </receiver>
+        <service android:name=".ControlTile" android:label="תאורת חירום" android:icon="@drawable/status" android:exported="true" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter>
+        </service>
         <service android:name=".Monitor" android:exported="false" android:foregroundServiceType="camera"/>
     </application>
 </manifest>

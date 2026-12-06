@@ -16,7 +16,9 @@ public class Monitor extends Service {
     static final String CHANNEL="power_monitor";
     static boolean running, lit, plugged;
     static String detail="";
-    private boolean armed, preview, known;
+    static boolean armed;
+    private boolean preview, known;
+    private boolean listening;
     private String torch;
     private View white;
     private final Handler handler=new Handler(Looper.getMainLooper());
@@ -45,22 +47,31 @@ public class Monitor extends Service {
     @Override public void onCreate(){
         super.onCreate();
         state=getSharedPreferences("power",0);
-        armed=state.getBoolean("armed",false);
-        known=armed && state.contains("plugged");
-        plugged=state.getBoolean("plugged",false);
+        armed=false;
         if(Build.VERSION.SDK_INT>=26)
             getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel(CHANNEL,"ניטור אספקת חשמל",NotificationManager.IMPORTANCE_LOW));
-        registerReceiver(battery,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+
     }
     @Override public int onStartCommand(Intent intent,int flags,int id){
         String action=intent==null?ARM:intent.getAction();
+        if(intent==null && !state.getBoolean("armed",false)){disarm();return START_NOT_STICKY;}
         if(STOP.equals(action)){disarm();return START_NOT_STICKY;}
         if(DARK.equals(action)){dark();return armed?START_STICKY:START_NOT_STICKY;}
-        if(checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED){disarm();return START_NOT_STICKY;}
+        if(checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED || !Settings.canDrawOverlays(this)){disarm();return START_NOT_STICKY;}
         try{startForeground(17,notification());}catch(RuntimeException e){disarm();return START_NOT_STICKY;}
         running=true;
         if(ARM.equals(action)){
-            armed=true;
+            if(!listening){
+                Intent initial=registerReceiver(null,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+                boolean wasPlugged=state.getBoolean("plugged",false);
+                plugged=initial!=null && initial.getIntExtra(BatteryManager.EXTRA_PLUGGED,0)!=0;
+                known=initial!=null;
+                if(intent==null && wasPlugged && known && !plugged)state.edit().putBoolean("outage",true).apply();
+                state.edit().putBoolean("plugged",plugged).apply();
+                armed=true;
+                listening=true;
+                registerReceiver(battery,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+            }
             state.edit().putBoolean("armed",true).apply();
             if(intent==null && state.getBoolean("outage",false) && !plugged) light(false);
         }else if(TEST.equals(action) && !lit) light(true);
@@ -84,6 +95,7 @@ public class Monitor extends Service {
     }
     private void refresh(){
         if(running) getSystemService(NotificationManager.class).notify(17,notification());
+        ControlWidget.refresh(this);
         sendBroadcast(new Intent(getPackageName()+".STATE").setPackage(getPackageName()));
     }
     private void light(boolean test){
@@ -144,7 +156,8 @@ public class Monitor extends Service {
         refresh();
     }
     @Override public void onDestroy(){
-        unregisterReceiver(battery);
+        if(listening)unregisterReceiver(battery);
+        armed=false;
         releaseLight();running=false;refresh();
         super.onDestroy();
     }
