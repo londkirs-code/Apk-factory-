@@ -1,1 +1,1 @@
-APK for mazkirut, versionName 0.17.1, versionCode 22, built from commit 9e9b733467e97dde5afd76a5a820ecfeed0fbcda.
+APK for mazkirut, versionName 0.17.2, versionCode 23, built from commit f872bb8e200ae822f510a1f5cfbb3489e27e2c79.
