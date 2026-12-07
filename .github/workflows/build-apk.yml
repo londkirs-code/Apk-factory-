@@ -9,7 +9,7 @@ on:
         default: "all"
         type: string
   push:
-    branches: [main, master]
+    branches: [build/mazkirut-0.17.2]
     paths:
       - "apps/**"
       - "!apps/mishnat-pickup/**"
@@ -67,7 +67,9 @@ jobs:
           fi
 
           APPS=()
-          if [[ "$EVENT_NAME" == "workflow_dispatch" && "$REQUESTED_APP" != "all" ]]; then
+          if [[ "$EVENT_NAME" == "push" && "$GITHUB_REF_NAME" == "build/mazkirut-0.17.2" ]]; then
+            APPS=("mazkirut")
+          elif [[ "$EVENT_NAME" == "workflow_dispatch" && "$REQUESTED_APP" != "all" ]]; then
             [[ "$REQUESTED_APP" =~ ^[a-zA-Z0-9_-]+$ ]] || { echo "::error::Invalid app id"; exit 1; }
             [[ "$REQUESTED_APP" != "mishnat-pickup" ]] || { echo "::error::Mishnat Pickup uses its dedicated signed build workflow."; exit 1; }
             [[ -f "apps/$REQUESTED_APP/app/build.gradle" ]] || { echo "::error::App not found: $REQUESTED_APP"; exit 1; }
