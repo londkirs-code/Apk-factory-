@@ -410,7 +410,7 @@ fun MainScreen(vm: MainViewModel) {
                                 else -> "משימה חדשה…"
                             },
                             hint = quickHint(quickText, kind, now),
-                            onSubmit = ::submitQuickAdd,
+                            onSubmit = { submitQuickAdd() },
                             onMic = { voiceOpen = true },
                             focusRequester = quickFocus,
                         )

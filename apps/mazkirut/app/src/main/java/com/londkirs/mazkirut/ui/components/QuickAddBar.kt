@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
@@ -64,7 +63,7 @@ fun QuickAddBar(
                 }
                 TextField(
                     value = text,
-                    onValueChange = onText,
+                    onValueChange = { updateChecklistInput(it, onText, onSubmit) },
                     placeholder = { Text(placeholder) },
                     singleLine = true,
                     shape = MaterialTheme.shapes.extraLarge,
@@ -73,7 +72,7 @@ fun QuickAddBar(
                         capitalization = KeyboardCapitalization.Sentences,
                     ),
                     // Enter saves and keeps the keyboard open for the next item.
-                    keyboardActions = KeyboardActions(onDone = { onSubmit() }),
+                    keyboardActions = checklistKeyboardActions(onSubmit),
                     colors = TextFieldDefaults.colors(
                         focusedIndicatorColor = Color.Transparent,
                         unfocusedIndicatorColor = Color.Transparent,
@@ -83,7 +82,8 @@ fun QuickAddBar(
                     ),
                     modifier = Modifier
                         .weight(1f)
-                        .focusRequester(focusRequester),
+                        .focusRequester(focusRequester)
+                        .submitOnEnter(onSubmit),
                 )
                 FilledIconButton(
                     onClick = onSubmit,

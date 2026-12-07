@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
@@ -46,6 +45,9 @@ import com.londkirs.mazkirut.data.model.Project
 import com.londkirs.mazkirut.data.model.ProjectStatus
 import com.londkirs.mazkirut.data.model.Task
 import com.londkirs.mazkirut.ui.components.EmptyState
+import com.londkirs.mazkirut.ui.components.checklistKeyboardActions
+import com.londkirs.mazkirut.ui.components.submitOnEnter
+import com.londkirs.mazkirut.ui.components.updateChecklistInput
 import com.londkirs.mazkirut.ui.components.SectionHeader
 
 /** "פרויקטים": big goals, one step at a time. */
@@ -140,7 +142,12 @@ private fun ProjectDetail(
     onToggleStep: (Task, Boolean) -> Unit, onOpenStep: (Task) -> Unit, onFocus: (Task) -> Unit,
     onComplete: () -> Unit, onArchive: () -> Unit, onDelete: () -> Unit, contentPadding: PaddingValues,
 ) {
-    var newStep by remember { mutableStateOf("") }
+    var newStep by rememberSaveable(p.id) { mutableStateOf("") }
+    fun submitStep() {
+        if (newStep.isBlank()) return
+        onAddStep(p.id, newStep, steps.size)
+        newStep = ""
+    }
     var confirmDelete by remember { mutableStateOf(false) }
     val next = steps.firstOrNull { !it.done }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
@@ -175,11 +182,12 @@ private fun ProjectDetail(
         }
         item(key = "add") {
             OutlinedTextField(
-                value = newStep, onValueChange = { newStep = it },
+                value = newStep,
+                onValueChange = { updateChecklistInput(it, { value -> newStep = value }, ::submitStep) },
                 label = { Text("להוסיף שלב (אנטר)") }, singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { onAddStep(p.id, newStep, steps.size); newStep = "" }),
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                keyboardActions = checklistKeyboardActions(::submitStep),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).submitOnEnter(::submitStep),
             )
             com.londkirs.mazkirut.ui.components.PlanWithAi(p, steps.size)
         }
