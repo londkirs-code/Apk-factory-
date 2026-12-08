@@ -1,0 +1,194 @@
+{
+  "app": "coin-pocket",
+  "package": "il.co.londkirs.coinpocket",
+  "mode": "scenario",
+  "passed": false,
+  "device": {
+    "model": "sdk_gphone64_x86_64",
+    "sdk": "33",
+    "release": "13",
+    "abi": "x86_64",
+    "locale": "",
+    "screen": "1080x2400"
+  },
+  "duration_seconds": 29.6,
+  "crashes": [],
+  "warnings": [],
+  "screens": [],
+  "steps": [
+    {
+      "index": 1,
+      "action": "clear_data",
+      "detail": "",
+      "status": "passed",
+      "seconds": 0.79,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 2,
+      "action": "shell",
+      "detail": "cmd='cmd uimode night no'",
+      "status": "passed",
+      "seconds": 0.72,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 3,
+      "action": "shell",
+      "detail": "cmd='pm grant il.co.londkirs.coinpocket android.permission.POST_NOTIFICATIONS'",
+      "status": "passed",
+      "seconds": 0.62,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 4,
+      "action": "launch",
+      "detail": "",
+      "status": "passed",
+      "seconds": 8.0,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 5,
+      "action": "tap",
+      "detail": "text='יציאה מההדרכה'",
+      "status": "passed",
+      "seconds": 3.56,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 6,
+      "action": "tap",
+      "detail": "desc='הגדרות'",
+      "status": "passed",
+      "seconds": 4.74,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 7,
+      "action": "assert_text",
+      "detail": "text='איסוף אוטומטי · כבוי'",
+      "status": "failed",
+      "seconds": 5.36,
+      "error": "element not found within 5s (also searched by scrolling): text='איסוף אוטומטי · כבוי' | on screen: הגדרות; איסוף אוטומטי · דלוק; עריכת שעת האיסוף 10:15; שעת האיסוף; 10:15; איסוף בפתיחת האפליקציה · דלוק; תזמון ואיסוף אוטומטי; רשת והתראות; חשבון וגישה מהירה; נראות, מערכת ועזרה; איסוף; אתר",
+      "screenshot": "screenshots/001-step7-assert_text-FAILED.png"
+    },
+    {
+      "index": 8,
+      "action": "assert_text",
+      "detail": "text='איסוף בפתיחת האפליקציה · דלוק'",
+      "status": "blocked",
+      "seconds": 0,
+      "error": "not run: step 7 failed",
+      "screenshot": ""
+    },
+    {
+      "index": 9,
+      "action": "screenshot",
+      "detail": "name='settings-day'",
+      "status": "blocked",
+      "seconds": 0,
+      "error": "not run: step 7 failed",
+      "screenshot": ""
+    },
+    {
+      "index": 10,
+      "action": "tap",
+      "detail": "text='איסוף בפתיחת האפליקציה · דלוק'",
+      "status": "blocked",
+      "seconds": 0,
+      "error": "not run: step 7 failed",
+      "screenshot": ""
+    },
+    {
+      "index": 11,
+      "action": "assert_text",
+      "detail": "text='איסוף בפתיחת האפליקציה · כבוי'",
+      "status": "blocked",
+      "seconds": 0,
+      "error": "not run: step 7 failed",
+      "screenshot": ""
+    },
+    {
+      "index": 12,
+      "action": "tap",
+      "detail": "text='איסוף בפתיחת האפליקציה · כבוי'",
+      "status": "blocked",
+      "seconds": 0,
+      "error": "not run: step 7 failed",
+      "screenshot": ""
+    },
+    {
+      "index": 13,
+      "action": "tap",
+      "detail": "text='נראות, מערכת ועזרה'",
+      "status": "blocked",
+      "seconds": 0,
+      "error": "not run: step 7 failed",
+      "screenshot": ""
+    },
+    {
+      "index": 14,
+      "action": "tap",
+      "detail": "text='מצב לילה · כבוי'",
+      "status": "blocked",
+      "seconds": 0,
+      "error": "not run: step 7 failed",
+      "screenshot": ""
+    },
+    {
+      "index": 15,
+      "action": "assert_text",
+      "detail": "text='מצב לילה · דלוק'",
+      "status": "blocked",
+      "seconds": 0,
+      "error": "not run: step 7 failed",
+      "screenshot": ""
+    },
+    {
+      "index": 16,
+      "action": "tap",
+      "detail": "text='נראות, מערכת ועזרה'",
+      "status": "blocked",
+      "seconds": 0,
+      "error": "not run: step 7 failed",
+      "screenshot": ""
+    },
+    {
+      "index": 17,
+      "action": "assert_text",
+      "detail": "text='איסוף אוטומטי · כבוי'",
+      "status": "blocked",
+      "seconds": 0,
+      "error": "not run: step 7 failed",
+      "screenshot": ""
+    },
+    {
+      "index": 18,
+      "action": "assert_text",
+      "detail": "text='איסוף בפתיחת האפליקציה · דלוק'",
+      "status": "blocked",
+      "seconds": 0,
+      "error": "not run: step 7 failed",
+      "screenshot": ""
+    },
+    {
+      "index": 19,
+      "action": "screenshot",
+      "detail": "name='settings-night'",
+      "status": "blocked",
+      "seconds": 0,
+      "error": "not run: step 7 failed",
+      "screenshot": ""
+    }
+  ],
+  "screenshots": [
+    "001-step7-assert_text-FAILED.png"
+  ]
+}

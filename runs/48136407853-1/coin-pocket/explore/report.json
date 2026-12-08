@@ -1,0 +1,251 @@
+{
+  "app": "coin-pocket",
+  "package": "il.co.londkirs.coinpocket",
+  "mode": "explore",
+  "passed": true,
+  "device": {
+    "model": "sdk_gphone64_x86_64",
+    "sdk": "33",
+    "release": "13",
+    "abi": "x86_64",
+    "locale": "",
+    "screen": "1080x2400"
+  },
+  "duration_seconds": 146.2,
+  "crashes": [],
+  "warnings": [
+    "explore: 9 distinct screens, 19 elements tapped, 0 relaunches, 131s"
+  ],
+  "screens": [
+    {
+      "signature": "5c325fe3da66",
+      "screenshot": "screenshots/001-screen-1.png",
+      "found_at_action": "0"
+    },
+    {
+      "signature": "b6e0686d6936",
+      "screenshot": "screenshots/002-screen-2.png",
+      "found_at_action": "1"
+    },
+    {
+      "signature": "54e3932e3240",
+      "screenshot": "screenshots/003-screen-3.png",
+      "found_at_action": "2"
+    },
+    {
+      "signature": "a96ad9d8a457",
+      "screenshot": "screenshots/004-screen-4.png",
+      "found_at_action": "3"
+    },
+    {
+      "signature": "0903e3b16967",
+      "screenshot": "screenshots/005-screen-5.png",
+      "found_at_action": "4"
+    },
+    {
+      "signature": "421f0c9c05d7",
+      "screenshot": "screenshots/006-screen-6.png",
+      "found_at_action": "5"
+    },
+    {
+      "signature": "90c0b401d5c2",
+      "screenshot": "screenshots/007-screen-7.png",
+      "found_at_action": "11"
+    },
+    {
+      "signature": "70a19a89c0f3",
+      "screenshot": "screenshots/008-screen-8.png",
+      "found_at_action": "13"
+    },
+    {
+      "signature": "8c8137f45a1e",
+      "screenshot": "screenshots/009-screen-9.png",
+      "found_at_action": "14"
+    }
+  ],
+  "steps": [
+    {
+      "index": 1,
+      "action": "explore-tap",
+      "detail": "העמוד נטען · מחפש אזור איסוף\nזמן בדיקה 00:09\nהכמות טרם התקבלה\nלחצו לפרטי הבדיקה",
+      "status": "passed",
+      "seconds": 1.83,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 2,
+      "action": "explore-tap",
+      "detail": "סיום ובדיקה",
+      "status": "passed",
+      "seconds": 1.43,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 3,
+      "action": "explore-tap",
+      "detail": "מרענן את נתוני המטבעות\nזמן בדיקה 00:01\nהכמות טרם התקבלה\nלחצו לפרטי הבדיקה",
+      "status": "passed",
+      "seconds": 1.66,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 4,
+      "action": "explore-tap",
+      "detail": "סגירה / #button1",
+      "status": "passed",
+      "seconds": 1.47,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 5,
+      "action": "explore-tap",
+      "detail": "החשבון מנותק\nהכמות טרם התקבלה\nבדיקה: 12/8/26 7:02 PM\nלחצו לפתיחת החשבון",
+      "status": "passed",
+      "seconds": 1.57,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 6,
+      "action": "explore-tap",
+      "detail": "סיום ובדיקה",
+      "status": "passed",
+      "seconds": 1.62,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 7,
+      "action": "explore-tap",
+      "detail": "מרענן את נתוני המטבעות\nזמן בדיקה 00:03\nהכמות טרם התקבלה\nלחצו לפרטי הבדיקה",
+      "status": "passed",
+      "seconds": 1.99,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 8,
+      "action": "explore-tap",
+      "detail": "רענון",
+      "status": "passed",
+      "seconds": 1.48,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 9,
+      "action": "explore-tap",
+      "detail": "התחברות",
+      "status": "passed",
+      "seconds": 1.54,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 10,
+      "action": "explore-tap",
+      "detail": "רענון",
+      "status": "passed",
+      "seconds": 1.47,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 11,
+      "action": "explore-tap",
+      "detail": "סיום ובדיקה",
+      "status": "passed",
+      "seconds": 2.15,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 12,
+      "action": "explore-tap",
+      "detail": "היסטוריה",
+      "status": "passed",
+      "seconds": 1.38,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 13,
+      "action": "explore-tap",
+      "detail": "התקבלו",
+      "status": "passed",
+      "seconds": 1.75,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 14,
+      "action": "explore-tap",
+      "detail": "התקבלו",
+      "status": "passed",
+      "seconds": 1.71,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 15,
+      "action": "explore-tap",
+      "detail": "הכול",
+      "status": "passed",
+      "seconds": 1.89,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 16,
+      "action": "explore-tap",
+      "detail": "יומן האפליקציה",
+      "status": "passed",
+      "seconds": 2.01,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 17,
+      "action": "explore-tap",
+      "detail": "הכול",
+      "status": "passed",
+      "seconds": 1.51,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 18,
+      "action": "explore-tap",
+      "detail": "פגו תוקף",
+      "status": "passed",
+      "seconds": 1.49,
+      "error": "",
+      "screenshot": ""
+    },
+    {
+      "index": 19,
+      "action": "explore-tap",
+      "detail": "נוצלו",
+      "status": "passed",
+      "seconds": 1.45,
+      "error": "",
+      "screenshot": ""
+    }
+  ],
+  "screenshots": [
+    "001-screen-1.png",
+    "002-screen-2.png",
+    "003-screen-3.png",
+    "004-screen-4.png",
+    "005-screen-5.png",
+    "006-screen-6.png",
+    "007-screen-7.png",
+    "008-screen-8.png",
+    "009-screen-9.png",
+    "010-final.png"
+  ]
+}

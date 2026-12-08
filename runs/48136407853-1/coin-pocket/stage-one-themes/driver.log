@@ -1,0 +1,11 @@
+[ok] 01 clear_data
+[ok] 02 shell cmd='cmd uimode night no'
+[ok] 03 shell cmd='pm grant il.co.londkirs.coinpocket android.permission.POST_NOTIFICATIONS'
+[ok] 04 launch
+[ok] 05 tap text='יציאה מההדרכה'
+[ok] 06 tap desc='הגדרות'
+[FAIL] 07 assert_text text='איסוף אוטומטי · כבוי' element not found within 5s (also searched by scrolling): text='איסוף אוטומטי · כבוי' | on screen: הגדרות; איסוף אוטומטי · דלוק; עריכת שעת האיסוף 10:15; שעת האיסוף; 10:15; איסוף בפתיחת האפליקציה · דלוק; תזמון ואיסוף אוטומטי; רשת והתראות; חשבון וגישה מהירה; נראות, מערכת ועזרה; איסוף; אתר
+First failure: step 7 assert_text text='איסוף אוטומטי · כבוי' — element not found within 5s (also searched by scrolling): text='איסוף אוטומטי · כבוי' | on screen: הגדרות; איסוף אוטומטי · דלוק; עריכת שעת האיסוף 10:15; שעת האיסוף; 10:15; איסוף בפתיחת האפליקציה · דלוק; תזמון ואיסוף אוטומטי; רשת והתראות; חשבון וגישה מהירה; נראות, מערכת ועזרה; איסוף; אתר
+12 later steps were not run because of the failure.
+
+Result: FAILED — 19 steps, 1 screenshots, 0 crashes
