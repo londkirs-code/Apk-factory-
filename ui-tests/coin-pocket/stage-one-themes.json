@@ -1,0 +1,25 @@
+{
+  "name": "stage-one-themes",
+  "package": "il.co.londkirs.coinpocket",
+  "steps": [
+    {"action":"clear_data"},
+    {"action":"shell","cmd":"cmd uimode night no"},
+    {"action":"shell","cmd":"pm grant il.co.londkirs.coinpocket android.permission.POST_NOTIFICATIONS"},
+    {"action":"launch"},
+    {"action":"tap","text":"יציאה מההדרכה"},
+    {"action":"tap","desc":"הגדרות"},
+    {"action":"assert_text","text":"איסוף אוטומטי · כבוי"},
+    {"action":"assert_text","text":"איסוף בפתיחת האפליקציה · דלוק"},
+    {"action":"screenshot","name":"settings-day"},
+    {"action":"tap","text":"איסוף בפתיחת האפליקציה · דלוק"},
+    {"action":"assert_text","text":"איסוף בפתיחת האפליקציה · כבוי"},
+    {"action":"tap","text":"איסוף בפתיחת האפליקציה · כבוי"},
+    {"action":"tap","text":"נראות, מערכת ועזרה"},
+    {"action":"tap","text":"מצב לילה · כבוי"},
+    {"action":"assert_text","text":"מצב לילה · דלוק"},
+    {"action":"tap","text":"נראות, מערכת ועזרה"},
+    {"action":"assert_text","text":"איסוף אוטומטי · כבוי"},
+    {"action":"assert_text","text":"איסוף בפתיחת האפליקציה · דלוק"},
+    {"action":"screenshot","name":"settings-night"}
+  ]
+}
