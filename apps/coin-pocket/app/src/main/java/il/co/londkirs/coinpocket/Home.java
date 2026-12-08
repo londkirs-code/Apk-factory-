@@ -188,9 +188,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     public void onPause() { keyTimer.removeCallbacks(liveTick);keyTimer.removeCallbacks(rollover);keyTimer.removeCallbacks(longFive);heldFive=false; Collector.prefs(this).unregisterOnSharedPreferenceChangeListener(this); super.onPause(); }
     public void onSharedPreferenceChanged(SharedPreferences prefs,String key) { if(screen==Screen.HISTORY && historySection==0 && "history".equals(key))renderHistory();else refresh(); }
     GradientDrawable shape(int color,int stroke) {
-        GradientDrawable d=new GradientDrawable(); d.setColor(color); d.setCornerRadius(design.px(R.dimen.tile_radius));
-        if(stroke!=0) d.setStroke(dp(3),stroke);
-        return d;
+        return design.shape(color,stroke,design.px(R.dimen.tile_radius));
     }
     void frame(LinearLayout layout) {
         layout.setFitsSystemWindows(true);
@@ -256,7 +254,6 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         TextView heading=label(header,title,26,ink,true);
         heading.setPaddingRelative(dp(10),0,0,0);
         if(screen==Screen.SETTINGS){
-
             header.addView(new Space(this),new LinearLayout.LayoutParams(0,1,1));
             ImageView waves=new ImageView(this);waves.setImageResource(R.drawable.settings_waves);
             waves.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -265,7 +262,8 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     }
     LinearLayout panel(String name,boolean dark) {
         LinearLayout box=new LinearLayout(this);box.setOrientation(1);
-        box.setPadding(dp(16),dp(14),dp(16),dp(14));
+        int inset=design.px(R.dimen.space_16);
+        box.setPadding(inset,inset,inset,inset);
         GradientDrawable bg=shape(dark?0xff521221:surface,0);
         bg.setStroke(dp(1),dark?0xff96414b:edge);
         if(dark){
@@ -281,7 +279,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     }
     LinearLayout tile(LinearLayout parent){
         LinearLayout cell=new LinearLayout(this);cell.setOrientation(1);
-        cell.setPadding(dp(7),dp(8),dp(7),dp(8));cell.setBackground(shape(night?0xff34282d:0xfffff1ed,0));
+        cell.setPadding(dp(7),dp(8),dp(7),dp(8));cell.setBackground(shape(design.color(R.attr.coinRaised),0));
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,1);lp.setMargins(dp(2),dp(5),dp(2),0);
         parent.addView(cell,lp);return cell;
     }
@@ -452,8 +450,9 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             int section=i;
             Button b=shortcut(row,historyNames[i],()->selectHistory(section));
             b.setSelected(i==selected);
-            b.setTextColor(i==selected?0xffffffff:ink);
-            b.setBackgroundTintList(ColorStateList.valueOf(i==selected?0xff971a35:surface));
+            b.setTextColor(i==selected?(night?paper:0xffffffff):ink);
+            b.setBackgroundTintList(null);
+            b.setBackground(design.selectable(i==selected?accent:surface,dp(48)));
         }
     }
     void history(){
@@ -564,13 +563,10 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         Drawable d=getDrawable(resource).mutate();d.setTint(color);d.setBounds(0,0,dp(size),dp(size));return d;
     }
     Drawable rowBackground(int fill){
-        StateListDrawable states=new StateListDrawable();
-        states.addState(new int[]{android.R.attr.state_focused},shape(fill,night?gold:0xffb38342));
-        states.addState(new int[]{},shape(fill,0));
-        return new RippleDrawable(ColorStateList.valueOf(0x337d4552),states,null);
+        return design.selectable(fill,design.px(R.dimen.tile_radius));
     }
     void settingsCard(View v,int fill){
-        GradientDrawable bg=shape(fill,0);bg.setStroke(dp(1),night?edge:0xffeadad2);
+        GradientDrawable bg=design.shape(fill,0,design.px(R.dimen.card_radius));bg.setStroke(dp(1),night?edge:0xffeadad2);
         v.setBackground(bg);v.setClipToOutline(true);v.setElevation(dp(1));
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(9);column.addView(v,lp);
     }

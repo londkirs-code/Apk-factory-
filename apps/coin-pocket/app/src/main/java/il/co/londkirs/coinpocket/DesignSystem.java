@@ -4,6 +4,9 @@ import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -26,6 +29,25 @@ final class DesignSystem {
 
     int px(int dimension) {
         return context.getResources().getDimensionPixelSize(dimension);
+    }
+
+    GradientDrawable shape(int fill, int outline, int radius) {
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(fill);
+        shape.setCornerRadius(radius);
+        if (outline != 0) {
+            int width = Math.round(3 * context.getResources().getDisplayMetrics().density);
+            shape.setStroke(width, outline);
+        }
+        return shape;
+    }
+
+    Drawable selectable(int fill, int radius) {
+        StateListDrawable states = new StateListDrawable();
+        states.addState(new int[] { android.R.attr.state_focused },
+                shape(fill, color(R.attr.coinGold), radius));
+        states.addState(new int[0], shape(fill, 0, radius));
+        return new RippleDrawable(ColorStateList.valueOf(0x337d4552), states, null);
     }
 
     interface Change { void apply(boolean checked); }

@@ -19,6 +19,7 @@
     {"action":"assert_text","text":"מצב לילה · דלוק"},
     {"action":"tap","text":"נראות, מערכת ועזרה"},
     {"action":"assert_text","text":"איסוף אוטומטי · כבוי"},
+    {"action":"assert_text","text":"איסוף בפתיחת האפליקציה · דלוק"},
     {"action":"screenshot","name":"settings-night"}
   ]
 }
