@@ -17,7 +17,7 @@ public final class Collector {
     static String recovery;
     boolean probe;
     String source="כפתור האיסוף";
-    long started;
+    long started,startedElapsed;
     final int[] forecast={-1,-1,-1};
     int reward=-1,balance=-1,streak=-1;
     int loadRetries;
@@ -95,6 +95,7 @@ public final class Collector {
         }
         current = this;
         started=System.currentTimeMillis();
+        startedElapsed=SystemClock.elapsedRealtime();
         if(!probe)prefs(app).edit().putLong("dailyAttempt",started).apply();
         String offline=OfflineRetry.reason(app);
         if(offline!=null){finish(offline,false);return;}
@@ -283,6 +284,17 @@ public final class Collector {
     void finishConfirmed(){
         finish(pressed?(reward>=0?"נאספו "+reward+" מטבעות":"האיסוף היומי אושר"):"המטבעות כבר נאספו היום",true);
     }
+    String collectionDetails(){
+        StringBuilder details=new StringBuilder();
+        if(balance>=0 && !pendingWallet){
+            details.append("יתרה: ").append(balance).append(" מטבעות");
+            if(worth!=null)details.append(" · ").append(worth);
+            details.append(String.format(Locale.US," · $%d.%02d",balance/100,balance%100));
+        }else details.append("ממתין לעדכון היתרה");
+        if(streak>=0)details.append("\nרצף איסוף: ").append(streak).append(" ימים");
+        if(forecast[1]>=0)details.append("\nצפויים מחר: ").append(forecast[1]).append(" מטבעות");
+        return details.toString();
+    }
     void finish(String status, boolean verified) {
         if (current != this) return;
         if(!DailyTime.confirmedToday(started,System.currentTimeMillis())){claimSeen=false;verified=false;status="יום האיסוף התחלף במהלך הבדיקה";}
@@ -344,7 +356,10 @@ public final class Collector {
         handler.removeCallbacksAndMessages(null);
         if (web != null) { web.stopLoading(); web.destroy(); web = null; }
         current = null;
-        if(signedOut)Actions.notify(app,report,true);
+        if(verified && pressed){
+            String result=signedOut?report:status;
+            Actions.notify(app,result,signedOut,collectionDetails());
+        }else if(signedOut)Actions.notify(app,report,true);
         else if(offline==null && !probe && (pressed || !verified))Actions.notify(app,status,VERIFY.equals(status)||AUTH.equals(status));
         Actions.refresh(app);
         completion.run();

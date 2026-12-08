@@ -85,7 +85,8 @@ final class Actions {
             c.getSystemService(AlarmManager.class).set(AlarmManager.RTC,DailyTime.nextBoundary(System.currentTimeMillis()),tick);
         }
     }
-    static void notify(Context c,String text,boolean recover){
+    static void notify(Context c,String text,boolean recover){notify(c,text,recover,null);}
+    static void notify(Context c,String text,boolean recover,String details){
         if(!Collector.prefs(c).getBoolean("notify",true))return;
         if(Build.VERSION.SDK_INT>=33 && c.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)return;
         NotificationManager manager=c.getSystemService(NotificationManager.class);
@@ -103,6 +104,11 @@ final class Actions {
         builder.setWhen(now).setShowWhen(true);
         builder.setSmallIcon(R.drawable.collect_glyph).setContentTitle("מטבעות אקספרס").setContentText(time+" · "+text).setAutoCancel(true)
             .setContentIntent(PendingIntent.getActivity(c,recover?12:11,open,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT));
+        if(details!=null){
+            String summary=time+" · "+text;
+            builder.setContentText(summary+" · "+details.split("\n",2)[0]);
+            builder.setStyle(new Notification.BigTextStyle().bigText(summary+"\n"+details));
+        }
         manager.notify(4720,builder.build());
     }
 }

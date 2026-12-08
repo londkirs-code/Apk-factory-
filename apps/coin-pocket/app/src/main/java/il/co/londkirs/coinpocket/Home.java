@@ -265,20 +265,20 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         collect=action(top,"איסוף עכשיו","",true,()->run(false));
         top.removeView((View)collect.getTag());
         int side=dp(Math.min(164,getResources().getConfiguration().screenWidthDp-32));
-        LinearLayout.LayoutParams square=new LinearLayout.LayoutParams(side,side);
+        LinearLayout.LayoutParams square=new LinearLayout.LayoutParams(side+dp(12),side+dp(12));
         square.gravity=Gravity.CENTER;square.setMarginStart(narrow?0:dp(6));square.topMargin=narrow?dp(5):0;top.removeView(collect);
         FrameLayout tileBox=new FrameLayout(this);top.addView(tileBox,square);
-        tileBox.addView(collect,new FrameLayout.LayoutParams(-1,-1));
+        FrameLayout.LayoutParams face=new FrameLayout.LayoutParams(side,side,Gravity.BOTTOM|Gravity.END);
+        tileBox.addView(collect,face);
         collectSpinner=new ProgressBar(this);
         collectSpinner.setIndeterminateTintList(ColorStateList.valueOf(0xffffdf9f));
         FrameLayout.LayoutParams spinnerParams=new FrameLayout.LayoutParams(dp(18),dp(18),Gravity.TOP|Gravity.END);
-        spinnerParams.setMargins(dp(6),dp(6),dp(6),0);tileBox.addView(collectSpinner,spinnerParams);
+        spinnerParams.setMargins(dp(6),dp(18),dp(6),0);tileBox.addView(collectSpinner,spinnerParams);
         pendingWarning=new ImageView(this);
         pendingWarning.setImageResource(R.drawable.pending_warning);
         pendingWarning.setContentDescription("איסוף המטבעות להיום טרם אושר");
         pendingWarning.setTranslationZ(dp(10));
-        FrameLayout.LayoutParams warningParams=new FrameLayout.LayoutParams(dp(30),dp(30),Gravity.TOP|Gravity.START);
-        warningParams.topMargin=dp(6);warningParams.setMarginStart(dp(6));
+        FrameLayout.LayoutParams warningParams=new FrameLayout.LayoutParams(dp(44),dp(44),Gravity.TOP|Gravity.START);
         tileBox.addView(pendingWarning,warningParams);
         squareColor=0;
         collect.setPadding(dp(5),dp(5),dp(5),dp(5));collect.setTextSize(14);collect.setGravity(Gravity.CENTER);
@@ -564,7 +564,12 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             java.util.Calendar localDay=java.util.Calendar.getInstance();
 
             localDay.add(java.util.Calendar.DATE,i);
-            String name=i==0?"היום":(i==1?"צפוי מחר":"צפוי מחרתיים");
+            String name=i==0?(today?"✓ נאספו היום":"היום"):(i==1?"צפוי מחר":"צפוי מחרתיים");
+            if(i==0){
+                int success=night?0xff88e4ab:0xff216449;
+                bars[i].setBackgroundTintList(ColorStateList.valueOf(today?success:0xffa51d37));
+                dayLabels[i].setTextColor(today?success:muted);
+            }
             dayLabels[i].setText(name+"\n"+android.text.format.DateFormat.format("dd/MM",localDay.getTime()));
             dayValues[i].setTextSize(values[i]<0?13:20);
             dayValues[i].setText(values[i]<0?(busy?"בודק…":"טרם התקבל"):String.valueOf(values[i]));
@@ -581,7 +586,8 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         boolean retryWaiting=!busy && !today && p.getBoolean("auto",false) && p.getString("scheduledResult","").contains("ממתין לניסיון נוסף");
         if(busy){
             title=task.phase();
-            if(!task.claimSeen)title+=" · "+Math.max(0,(System.currentTimeMillis()-task.started)/1000)+" שנ׳";
+            long seconds=(android.os.SystemClock.elapsedRealtime()-task.startedElapsed)/1000;
+            title+="\nזמן בדיקה "+String.format(java.util.Locale.US,"%02d:%02d",seconds/60,seconds%60);
             if(task.expected>=0 && !today)values[0]=task.expected;
         }else if(needsLogin)title="החשבון מנותק · לחצו להתחברות";
         else if(today && p.getBoolean("walletPending",false))title="האיסוף אושר · ממתין לעדכון היתרה";
