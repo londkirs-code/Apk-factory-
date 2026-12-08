@@ -61,7 +61,12 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             runConnectionCheck();
         }
     };
-    void runConnectionCheck(){run(true);}
+    void runConnectionCheck(){
+        Collector check=Collector.inspect(this,()->{if(!isDestroyed())refresh();});
+        check.resumeAfterLogin=true;
+        check.source="בדיקת חשבון לאחר התחברות";check.start();
+        refresh();
+    }
     static final String[][] GUIDE={
         {"כניסה לחשבון","פתחו את אתר AliExpress והתחברו. אם האתר מבקש קוד אימות, השלימו אותו שם. אפשר לפתוח את האתר גם כשבדיקה ברקע כבר פועלת."},
         {"איסוף ורענון","״איסוף עכשיו״ מבקש את המטבעות היומיים. ״רענון נתוני מטבעות״ קורא את היתרה והרצף. בהיסטוריה אפשר לראות מה הפעיל כל איסוף ומתי התקבל האישור."},
@@ -377,6 +382,10 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             if(keyed)appearance.requestFocus();
         });
         LinearLayout schedule=panel("שעון הבדיקות",false);
+        action(schedule,"בדיקת רקע בעוד 2 דקות","אפשר לנעול את המסך. זמן ההפעלה בפועל ותוצאת בדיקת החשבון יופיעו בהיסטוריה.",false,()->{
+            boolean queued=DailyJob.test(this);
+            Toast.makeText(this,queued?"בדיקת הרקע ממתינה להרצת אנדרואיד":"תזמון בדיקת הרקע נכשל",Toast.LENGTH_LONG).show();
+        });
         autoSetting=action(schedule,"","מפעיל או משהה את בדיקות האיסוף ברקע.",true,()->toggle("auto",false));
         hourSetting=action(schedule,"","קובע באיזו שעה מקומית תתחיל הבדיקה היומית.",false,()->{
             int old=prefs().getInt("minute",DailyTime.DEFAULT_MINUTE);

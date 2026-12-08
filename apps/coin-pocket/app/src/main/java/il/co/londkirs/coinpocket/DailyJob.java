@@ -4,7 +4,7 @@ import android.app.job.*;
 import android.content.*;
 
 public class DailyJob extends JobService {
-    static final int ID = 4721, MANUAL = 4722, RECOVERY = 4723;
+    static final int ID = 4721, MANUAL = 4722, RECOVERY = 4723, TEST = 4725;
     int activeId;
     Collector run;
     static void enqueue(Context c) {
@@ -31,7 +31,30 @@ public class DailyJob extends JobService {
         if(js.schedule(b.build())==JobScheduler.RESULT_SUCCESS)return true;
         return js.schedule(new JobInfo.Builder(MANUAL,new ComponentName(c,DailyJob.class)).setExtras(extras).setOverrideDeadline(0).build())==JobScheduler.RESULT_SUCCESS;
     }
+    static boolean test(Context c){
+        JobScheduler scheduler=c.getSystemService(JobScheduler.class);
+        for(JobInfo job:scheduler.getAllPendingJobs())if(job.getId()==TEST)return true;
+        long delay=120000L;
+        android.os.PersistableBundle extras=new android.os.PersistableBundle();
+        extras.putLong("due",System.currentTimeMillis()+delay);
+        return scheduler.schedule(new JobInfo.Builder(TEST,new ComponentName(c,DailyJob.class))
+            .setExtras(extras).setMinimumLatency(delay).setOverrideDeadline(delay+1000).build())==JobScheduler.RESULT_SUCCESS;
+    }
     public boolean onStartJob(JobParameters p) {
+        boolean test=p.getJobId()==TEST;
+        if(test){
+            if(Collector.current!=null){jobFinished(p,true);return true;}
+            activeId=TEST;
+            run=Collector.inspect(this,()->{if(run!=null){run=null;jobFinished(p,false);}});
+            run.diagnostic=true;run.testDue=p.getExtras().getLong("due");run.source="בדיקת רקע יזומה";
+            android.content.SharedPreferences prefs=Collector.prefs(this);
+            android.content.SharedPreferences.Editor log=prefs.edit();
+            History.add(prefs,log,System.currentTimeMillis(),run.source,"אנדרואיד הפעילה את הבדיקה",-1,-1);
+            log.apply();
+            Collector testRun=run;
+            new android.os.Handler(getMainLooper()).post(()->{if(run==testRun)testRun.start();});
+            return true;
+        }
         boolean manual=p.getJobId()==MANUAL;
         boolean recovery=p.getJobId()==RECOVERY;
         boolean probe=recovery && p.getExtras().getBoolean("probe",false);
@@ -63,6 +86,7 @@ public class DailyJob extends JobService {
     public boolean onStopJob(JobParameters p) {
         if(activeId!=p.getJobId())return false;
         Collector stopped = run; run = null;
+        if(stopped!=null && stopped.diagnostic){stopped.finish("אנדרואיד הפסיקה את בדיקת הרקע",false);return false;}
         String offline=OfflineRetry.reason(this);
         if (stopped != null && !stopped.claimSeen && offline!=null){
             stopped.finish(offline,false);return false;

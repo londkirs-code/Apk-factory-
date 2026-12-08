@@ -15,7 +15,9 @@ public final class Collector {
     static final String AUTH = "חשבון AliExpress מנותק · נדרשת התחברות";
     static final String VERIFY = "AliExpress מבקשת אימות";
     static String recovery;
-    boolean probe;
+    boolean probe,diagnostic,resumeAfterLogin;
+    long testDue;
+
     String source="כפתור האיסוף";
     long started,startedElapsed;
     final int[] forecast={-1,-1,-1};
@@ -175,6 +177,7 @@ public final class Collector {
             if ("\"verify\"".equals(value)) { recovery=url; finish(VERIFY,false); return; }
             if ("\"confirmed\"".equals(value)) {
                 pageSeen=true;areaSeen=true;
+                if(diagnostic){connected=true;finish("העמוד נטען · החשבון מחובר",false);return;}
                 if(!claimSeen){confirmAndRefresh();return;}
             }
             if ("\"connected\"".equals(value) && probe && !claimSeen){connected=true;finish("החשבון מחובר",false);return;}
@@ -190,6 +193,9 @@ public final class Collector {
                         firstConfirmedBalance=result.optInt("baseline",prefs(app).getInt("balance",-1));
                         baselineWorth=result.isNull("baselineWorth")?null:result.optString("baselineWorth");
                         allowTime(200000);
+                    }
+                    if(diagnostic && (state.equals("confirmed") || state.equals("connected"))){
+                        connected=true;finish("העמוד נטען · החשבון מחובר",false);return;
                     }
                     boolean claimed="confirmed".equals(result.optString("state"));
                     if(claimed || "connected".equals(result.optString("state"))){
@@ -236,6 +242,11 @@ public final class Collector {
         }
         pendingWallet=true;
         saved.putBoolean("walletPending",true).putInt("pendingBaseline",firstConfirmedBalance).putString("pendingWorth",baselineWorth).apply();
+        if(pressed){
+            long at=prefs(app).getLong("confirmedAt",System.currentTimeMillis());
+            prefs(app).edit().putLong("collectionNoticeAt",at).apply();
+            Actions.collectionNotice(app,reward,at,collectionDetails());
+        }
         allowTime(200000);
         forecastDeadline=SystemClock.elapsedRealtime()+12000;
         handler.postDelayed(this::check,1000);
@@ -297,6 +308,16 @@ public final class Collector {
     }
     void finish(String status, boolean verified) {
         if (current != this) return;
+        if(diagnostic){
+            SharedPreferences p=prefs(app);
+            SharedPreferences.Editor e=p.edit();
+            String plan=android.text.format.DateFormat.format("dd/MM HH:mm:ss",testDue).toString();
+            History.add(p,e,started,source,status,-1,-1,-1,false,null,"תוכנן ל־"+plan+"\n"+diagnosis());
+            e.apply();current=null;
+            handler.removeCallbacksAndMessages(null);
+            if(web!=null){web.stopLoading();web.destroy();web=null;}
+            completion.run();return;
+        }
         if(!DailyTime.confirmedToday(started,System.currentTimeMillis())){claimSeen=false;verified=false;status="יום האיסוף התחלף במהלך הבדיקה";}
         String offline=(!verified && !claimSeen && !AUTH.equals(status) && !VERIFY.equals(status))?OfflineRetry.reason(app):null;
         if(offline!=null){
@@ -329,6 +350,10 @@ public final class Collector {
         edit.putString("checkDetails","חיבור: "+connection+"\nאיסוף: "+collection+"\nארנק: "+funds
             +(refreshFailure!=null?"\nרענון: "+refreshFailure:!verified && !status.equals("החשבון מחובר")?"\nתוצאה: "+status:""));
         boolean error=!verified && !status.equals("החשבון מחובר") && !VERIFY.equals(status) && !AUTH.equals(status);
+        boolean continueClaim=resumeAfterLogin && account.equals("in") && !error && !verified && DailyTime.open(now)
+            && !Actions.done(app) && DailyTime.confirmedToday(prefs(app).getLong("resumeClaimAt",0),now);
+        if(!probe && signedOut && !verified)edit.putLong("resumeClaimAt",started);
+        if(verified || continueClaim)edit.remove("resumeClaimAt");
         if(!account.equals("unknown"))edit.putString("account",account).putLong("accountAt",now);
         edit.putBoolean("probeError",probe && error).putString("error",error?status:"");
         if(!probe) edit.putString("status",status).putLong("last",now);
@@ -356,12 +381,18 @@ public final class Collector {
         handler.removeCallbacksAndMessages(null);
         if (web != null) { web.stopLoading(); web.destroy(); web = null; }
         current = null;
-        if(verified && pressed){
-            String result=signedOut?report:status;
-            Actions.notify(app,result,signedOut,collectionDetails());
-        }else if(signedOut)Actions.notify(app,report,true);
-        else if(offline==null && !probe && (pressed || !verified))Actions.notify(app,status,VERIFY.equals(status)||AUTH.equals(status));
+        long noticeAt=prefs(app).getLong("collectionNoticeAt",0);
+        if(verified && !pendingWallet && DailyTime.confirmedToday(noticeAt,now)){
+            Actions.collectionNotice(app,reward>=0?reward:prefs(app).getInt("reward",-1),noticeAt,collectionDetails());
+            prefs(app).edit().remove("collectionNoticeAt").apply();
+        }
+        if(signedOut)Actions.notify(app,report,true);
+        else if(offline==null && !probe && !verified)Actions.notify(app,status,VERIFY.equals(status)||AUTH.equals(status));
         Actions.refresh(app);
+        if(continueClaim){
+            Collector claim=new Collector(app,completion);
+            claim.source="המשך איסוף לאחר התחברות";claim.start();return;
+        }
         completion.run();
         if (verified) {
             app.getSystemService(android.app.job.JobScheduler.class).cancel(DailyJob.ID);

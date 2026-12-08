@@ -85,8 +85,11 @@ final class Actions {
             c.getSystemService(AlarmManager.class).set(AlarmManager.RTC,DailyTime.nextBoundary(System.currentTimeMillis()),tick);
         }
     }
-    static void notify(Context c,String text,boolean recover){notify(c,text,recover,null);}
-    static void notify(Context c,String text,boolean recover,String details){
+    static void notify(Context c,String text,boolean recover){notify(c,text,recover,null,System.currentTimeMillis());}
+    static void collectionNotice(Context c,int reward,long at,String details){
+        notify(c,reward>=0?"נאספו "+reward+" מטבעות":"האיסוף היומי אושר",false,details,at);
+    }
+    static void notify(Context c,String text,boolean recover,String details,long now){
         if(!Collector.prefs(c).getBoolean("notify",true))return;
         if(Build.VERSION.SDK_INT>=33 && c.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)return;
         NotificationManager manager=c.getSystemService(NotificationManager.class);
@@ -99,7 +102,7 @@ final class Actions {
         } else builder=new Notification.Builder(c);
         Intent open=new Intent(c,Home.class).setAction(recover?"coins.RECOVER":"coins.STATUS").addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
         builder.setDefaults(0).setSound(null).setVibrate(null).setPriority(Notification.PRIORITY_LOW);
-        long now=System.currentTimeMillis();
+        builder.setOnlyAlertOnce(details!=null);
         String time=android.text.format.DateFormat.getTimeFormat(c).format(new Date(now));
         builder.setWhen(now).setShowWhen(true);
         builder.setSmallIcon(R.drawable.collect_glyph).setContentTitle("מטבעות אקספרס").setContentText(time+" · "+text).setAutoCancel(true)
@@ -109,6 +112,6 @@ final class Actions {
             builder.setContentText(summary+" · "+details.split("\n",2)[0]);
             builder.setStyle(new Notification.BigTextStyle().bigText(summary+"\n"+details));
         }
-        manager.notify(4720,builder.build());
+        manager.notify(details==null?4720:4724,builder.build());
     }
 }
