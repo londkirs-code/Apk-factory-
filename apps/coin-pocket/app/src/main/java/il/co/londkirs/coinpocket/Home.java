@@ -149,7 +149,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     @Override public void onSaveInstanceState(Bundle state){
         super.onSaveInstanceState(state);state.putInt("slide",guideStep);state.putBoolean("replay",replayGuide);
     }
-    @Override public void onDestroy(){keyTimer.removeCallbacks(checkAfterSite);parkSite();if(parkedSite!=null)parkedSite.destroy();super.onDestroy();}
+    @Override public void onDestroy(){if(accountWindow!=null)accountWindow.dismiss();keyTimer.removeCallbacks(checkAfterSite);parkSite();if(parkedSite!=null)parkedSite.destroy();super.onDestroy();}
     public void onResume() { super.onResume();keyTimer.removeCallbacks(liveTick);keyTimer.post(liveTick);armRollover(); prefs().registerOnSharedPreferenceChangeListener(this); Schedule.arm(this,false); refresh(); }
     public void onPause() { keyTimer.removeCallbacks(liveTick);keyTimer.removeCallbacks(rollover);keyTimer.removeCallbacks(longFive);heldFive=false; Collector.prefs(this).unregisterOnSharedPreferenceChangeListener(this); super.onPause(); }
     public void onSharedPreferenceChanged(SharedPreferences prefs,String key) { if(showingHistory && "history".equals(key))history();else refresh(); }
@@ -630,6 +630,68 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             +(checkedAt>0?"\nבדיקה אחרונה · "+stamp(checkedAt)+" · "+p.getString("checkDetails",p.getString("checkResult","")):""));
 
     }
+    Dialog accountWindow;
+
+    void configureAccountWindow(WebView view){
+        Collector.configure(view);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(view,true);
+        view.getSettings().setSupportMultipleWindows(true);
+        view.setWebChromeClient(new WebChromeClient(){
+            @Override public boolean onCreateWindow(WebView opener,boolean dialog,boolean userGesture,android.os.Message result){
+                if(!userGesture || accountWindow!=null || isFinishing() || isDestroyed())return false;
+                WebView child=new WebView(Home.this);
+                configureAccountWindow(child);
+                child.setWebViewClient(accountClient());
+                Dialog window=new Dialog(Home.this);
+                window.setTitle("התחברות ל־AliExpress");
+                window.setContentView(child);
+                window.setOnDismissListener(ignored->{
+                    accountWindow=null;
+                    CookieManager.getInstance().flush();
+                    child.stopLoading();
+                    if(child.getParent() instanceof ViewGroup)((ViewGroup)child.getParent()).removeView(child);
+                    child.destroy();
+                });
+                accountWindow=window;window.show();
+                window.getWindow().setLayout(-1,-1);
+                ((WebView.WebViewTransport)result.obj).setWebView(child);result.sendToTarget();
+                return true;
+            }
+            @Override public void onCloseWindow(WebView closing){
+                if(closing!=login && accountWindow!=null)accountWindow.dismiss();
+            }
+        });
+    }
+
+    WebViewClient accountClient(){
+        return new Collector.Guard(){
+            boolean failed;
+            boolean blocked(String url){
+                if(Collector.allowed(url) || "about:blank".equals(url))return false;
+                String host=android.net.Uri.parse(url).getHost();
+                Toast.makeText(Home.this,"המעבר מדף ההתחברות נחסם"+(host==null?"":" · "+host),Toast.LENGTH_LONG).show();
+                return true;
+            }
+            @Override public boolean shouldOverrideUrlLoading(WebView view,String url){return blocked(url);}
+            @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest request){
+                return request.isForMainFrame() && blocked(request.getUrl().toString());
+            }
+            @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap icon){failed=false;}
+            @Override public void onReceivedError(WebView view,android.webkit.WebResourceRequest req,android.webkit.WebResourceError error){
+                if(req.isForMainFrame())recordFailure();
+            }
+            @Override public void onReceivedHttpError(WebView view,android.webkit.WebResourceRequest req,android.webkit.WebResourceResponse response){
+                if(req.isForMainFrame() && response.getStatusCode()>=400)recordFailure();
+            }
+            void recordFailure(){failed=true;prefs().edit().putBoolean("siteOpenFailed",true).apply();}
+            @Override public void doUpdateVisitedHistory(WebView view,String url,boolean reload){browserButtons();}
+            @Override public void onPageFinished(WebView view,String url){
+                browserButtons();
+                if(!failed && Collector.allowed(url)){CookieManager.getInstance().flush();prefs().edit().putBoolean("siteOpenFailed",false).apply();}
+            }
+        };
+    }
+
     void openLogin() {
         if(login!=null)return;
         keyTimer.removeCallbacks(checkAfterSite);
@@ -644,26 +706,10 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             login=parkedSite;parkedSite=null;box.addView(login,new LinearLayout.LayoutParams(-1,0,1));
             login.onResume();browserButtons();return;
         }
-        login=new WebView(this);Collector.configure(login);login.setWebViewClient(new Collector.Guard(){
-            boolean failed;
-            @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap icon){failed=false;}
-            @Override public void onReceivedError(WebView view,android.webkit.WebResourceRequest req,android.webkit.WebResourceError error){
-                if(req.isForMainFrame())recordFailure();
-            }
-            @Override public void onReceivedHttpError(WebView view,android.webkit.WebResourceRequest req,android.webkit.WebResourceResponse response){
-                if(req.isForMainFrame() && response.getStatusCode()>=400)recordFailure();
-            }
-            void recordFailure(){failed=true;prefs().edit().putBoolean("siteOpenFailed",true).apply();}
-            @Override public void doUpdateVisitedHistory(WebView view,String url,boolean reload){browserButtons();}
-            @Override public void onPageFinished(WebView view,String url){
-                browserButtons();
-                if(!failed && Collector.allowed(url))prefs().edit().putBoolean("siteOpenFailed",false).apply();
-            }
-        });
+        login=new WebView(this);configureAccountWindow(login);login.setWebViewClient(accountClient());
         box.addView(login,new LinearLayout.LayoutParams(-1,0,1));String state=prefs().getString("account","unknown");
         String url=state.equals("verify") && Collector.allowed(Collector.recovery)?Collector.recovery:Collector.PAGE;
-        if(state.equals("out") || (state.equals("unknown") && prefs().getString("error","").isEmpty()))
-            url="https://login.aliexpress.com/?return_url="+android.net.Uri.encode(Collector.PAGE);
+        // Start on Coins so the site creates its own sign-in session and return URL.
         browserButtons();login.loadUrl(url);login.requestFocus();
     }
     void closeLogin() {
