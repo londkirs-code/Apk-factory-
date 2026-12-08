@@ -36,10 +36,19 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     LinearLayout column, card;
     TextView account, accountDetail, next;
     Button access, retry, autoSetting, hourSetting, exactSetting, networkSetting, permission;
-    boolean settings, showingHistory, heldFive;
+    enum Screen { HOME, SETTINGS, HISTORY, SITE, GUIDE }
+    Screen screen=Screen.HOME;
+    boolean heldFive;
+    void enter(Screen destination){
+        keyTimer.removeCallbacks(longFive);
+        heldFive=false;
+        screen=destination;
+        if(destination!=Screen.GUIDE)guideStep=-1;
+    }
     Button battery,overlay;
     TextView checkHeading,walletTime;
     final Runnable rollover=new Runnable(){public void run(){
+        if(isFinishing() || isDestroyed())return;
         refresh();
         if(DailyTime.open(System.currentTimeMillis()) && guideStep<0 && login==null && prefs().getBoolean("onOpen",true) && !Actions.done(Home.this) && Collector.current==null)Home.this.run(false,"תחילת יום איסוף");
         armRollover();
@@ -107,8 +116,9 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     ImageView pendingWarning;
     int squareColor;
     final Runnable liveTick=new Runnable(){public void run(){
-        if(!settings && !showingHistory && login==null && guideStep<0 && Collector.current!=null)refresh();
-        if(showingHistory && sync!=null && sync.running)updateLedgerStatus();
+        if(isFinishing() || isDestroyed())return;
+        if(screen==Screen.HOME && Collector.current!=null)refresh();
+        if(screen==Screen.HISTORY && sync!=null && sync.running)updateLedgerStatus();
         keyTimer.postDelayed(this,1000);
     }};
     WebView login,parkedSite;
@@ -130,7 +140,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         for(int i=0;i<titles.length;i++){
             boolean active=i==selected;
             Button tab=new Button(this);
-            tab.setText(titles[i]);tab.setAllCaps(false);tab.setTextSize(14);
+            tab.setTag("nav"+i);tab.setText(titles[i]);tab.setAllCaps(false);tab.setTextSize(14);
             tab.setTypeface(Typeface.DEFAULT,active?Typeface.BOLD:Typeface.NORMAL);
             tab.setTextColor(active?accent:ink);tab.setSelected(active);
             tab.setGravity(Gravity.CENTER);tab.setMinWidth(0);tab.setMinimumWidth(0);
@@ -176,7 +186,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     @Override public void onDestroy(){closeLedger();if(accountWindow!=null)accountWindow.dismiss();keyTimer.removeCallbacks(checkAfterSite);parkSite();if(parkedSite!=null)parkedSite.destroy();super.onDestroy();}
     public void onResume() { super.onResume();keyTimer.removeCallbacks(liveTick);keyTimer.post(liveTick);armRollover(); prefs().registerOnSharedPreferenceChangeListener(this); Schedule.arm(this,false); refresh(); }
     public void onPause() { keyTimer.removeCallbacks(liveTick);keyTimer.removeCallbacks(rollover);keyTimer.removeCallbacks(longFive);heldFive=false; Collector.prefs(this).unregisterOnSharedPreferenceChangeListener(this); super.onPause(); }
-    public void onSharedPreferenceChanged(SharedPreferences prefs,String key) { if(showingHistory && historySection==0 && "history".equals(key))renderHistory();else refresh(); }
+    public void onSharedPreferenceChanged(SharedPreferences prefs,String key) { if(screen==Screen.HISTORY && historySection==0 && "history".equals(key))renderHistory();else refresh(); }
     GradientDrawable shape(int color,int stroke) {
         GradientDrawable d=new GradientDrawable(); d.setColor(color); d.setCornerRadius(dp(16));
         if(stroke!=0) d.setStroke(dp(3),stroke);
@@ -212,17 +222,21 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         b.setPadding(dp(12),dp(8),dp(12),dp(8));
         b.setBackgroundTintList(null); b.setBackground(bg); b.setMinHeight(dp(48)); b.setOnClickListener(v->click.run());
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2); lp.topMargin=dp(8);parent.addView(b,lp);
-        TextView help=label(parent,hint,13,muted,false);help.setPaddingRelative(dp(6),dp(3),dp(6),dp(4));b.setTag(help);return b;
+        if(!hint.isEmpty()){
+            TextView help=label(parent,hint,13,muted,false);
+            help.setPaddingRelative(dp(6),dp(3),dp(6),dp(4));
+        }
+        b.setTag(title);return b;
     }
-    static final String NEWS="פתיחת האתר זמינה גם בזמן בדיקה, להגדרות ולהרשאות יש חיווי צבעוני, ומדריך שימוש זמין בפתיחה הראשונה ובהגדרות.";
+    static final String NEWS="שלוש הגדרות האיסוף בראש המסך, קבוצות מתקפלות ושיפור הניווט במקשים.";
     void page(String title) {
-        if(!showingHistory)closeLedger();
+        if(screen!=Screen.HISTORY)closeLedger();
         parkSite();
         ScrollView scroll=new ScrollView(this);
         scroll.setFitsSystemWindows(true); scroll.setBackgroundColor(paper);
         column=new LinearLayout(this); frame(column); column.setPadding(dp(14),dp(12),dp(14),dp(24));
         scroll.addView(column);
-        if(!settings && !showingHistory && guideStep<0){
+        if(screen==Screen.HOME){
             LinearLayout root=new LinearLayout(this);
             frame(root);root.setFitsSystemWindows(true);scroll.setFitsSystemWindows(false);
             checkBanner=new LinearLayout(this);checkBanner.setGravity(Gravity.CENTER);checkBanner.setPadding(dp(12),dp(10),dp(12),dp(10));
@@ -234,7 +248,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             checkHeading.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
             root.addView(checkBanner);checkBanner.setVisibility(View.GONE);
             root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));displayTab(root,0);
-        }else if(guideStep>=0)setContentView(scroll);else displayTab(scroll,settings?3:2);
+        }else if(guideStep>=0)setContentView(scroll);else displayTab(scroll,screen==Screen.SETTINGS?3:2);
         LinearLayout header=new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);column.addView(header);
         ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.coin);mark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -251,7 +265,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             bg=new OrbitPanel(getResources().getDisplayMetrics().density,night);
             box.setPaddingRelative(dp(16),dp(16),dp(getResources().getConfiguration().screenWidthDp<280?49:78),dp(17));
         }
-        box.setElevation(dp(dark?4:2));
+        box.setElevation(dp(dark?2:1));
         box.setBackground(bg);
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(10);column.addView(box,lp);
         label(box,name,14,dark?0xffffd7da:muted,true);
@@ -265,15 +279,13 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     }
     Button shortcut(LinearLayout row,String title,Runnable click){
         Button b=action(row,title,"",false,click);
-        row.removeView((View)b.getTag());
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);
         lp.setMargins(dp(2),dp(2),dp(2),0);b.setLayoutParams(lp);
         b.setPadding(dp(3),dp(3),dp(3),dp(3));b.setTextSize(14);b.setMinWidth(0);
         return b;
     }
     void dashboard() {
-        guideStep=-1;
-        showingHistory=false;settings=false;page("מטבעות אקספרס");
+        enter(Screen.HOME);page("מטבעות אקספרס");
         LinearLayout top=new LinearLayout(this);top.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams topLp=new LinearLayout.LayoutParams(-1,-2);topLp.topMargin=dp(10);column.addView(top,topLp);
         card=new LinearLayout(this);card.setOrientation(1);card.setGravity(Gravity.CENTER_VERTICAL);card.setPadding(dp(10),dp(8),dp(10),dp(8));card.setBackground(shape(0xff681829,0));
@@ -288,7 +300,6 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         LinearLayout more=new LinearLayout(this);card.addView(more);
         shortcut(more,"הגדרות",this::preferences);shortcut(more,"היסטוריה",this::history);
         collect=action(top,"איסוף עכשיו","",true,()->run(false));
-        top.removeView((View)collect.getTag());
         int side=dp(Math.min(164,getResources().getConfiguration().screenWidthDp-32));
         LinearLayout.LayoutParams square=new LinearLayout.LayoutParams(side+dp(12),side+dp(12));
         square.gravity=Gravity.CENTER;square.setMarginStart(narrow?0:dp(6));square.topMargin=narrow?dp(5):0;top.removeView(collect);
@@ -373,7 +384,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         });
     }
     void updateLedgerStatus(){
-        if(!showingHistory || sync==null || ledgerStatus==null)return;
+        if(screen!=Screen.HISTORY || sync==null || ledgerStatus==null)return;
         if(!sync.status.contentEquals(ledgerStatus.getText()))ledgerStatus.setText(sync.status);
         ledgerBusy.setVisibility(sync.running?View.VISIBLE:View.GONE);
         if(sync.running)ledgerTime.setText("זמן בדיקה · "+((android.os.SystemClock.elapsedRealtime()-sync.started)/1000)+" שנ׳");
@@ -392,7 +403,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         ledgerStatus=label(line,"",15,ink,true);ledgerStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         ledgerTime=label(panel,"",13,muted,false);
         LinearLayout buttons=new LinearLayout(this);panel.addView(buttons);
-        shortcut(buttons,showLedgerLog?"הסתר תיעוד":"הצג תיעוד",()->{showLedgerLog=!showLedgerLog;renderHistory();});
+        shortcut(buttons,showLedgerLog?"הסתר תיעוד":"הצג תיעוד",()->{showLedgerLog=!showLedgerLog;renderHistory();}).setTag("ledger-log");
         shortcut(buttons,"העתק תיעוד",()->{
             getSystemService(android.content.ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("תיעוד בדיקת היסטוריה",traceText()));
             Toast.makeText(this,"התיעוד הועתק",Toast.LENGTH_SHORT).show();
@@ -401,7 +412,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             boolean on=!prefs().getBoolean("ledgerVoice",false);prefs().edit().putBoolean("ledgerVoice",on).apply();
             if(on){spoken="";startLedgerVoice();}else if(ledgerVoice!=null)ledgerVoice.stop();
             renderHistory();
-        });
+        }).setTag("ledger-voice");
         ledgerLog=label(panel,"",13,muted,false);ledgerLog.setVisibility(showLedgerLog?View.VISIBLE:View.GONE);
         updateLedgerStatus();
     }
@@ -422,13 +433,13 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         }
     }
     void history(){
-        if(!showingHistory){
+        if(screen!=Screen.HISTORY){
             historySection=0;
-            guideStep=-1;showingHistory=true;settings=false;
+            enter(Screen.HISTORY);
             String previous=prefs().getString("ledgerTrace","");
             prefs().edit().putString("previousLedgerTrace",previous.isEmpty()?"":"בדיקה קודמת\n"+previous).remove("ledgerTrace").apply();
             sync=new LedgerSync(this,this::updateLedgerStatus);
-            sync.saved=index->{if(showingHistory && historySection==index+1)renderHistory();};
+            sync.saved=index->{if(screen==Screen.HISTORY && historySection==index+1)renderHistory();};
             spoken="";
             if(prefs().getBoolean("ledgerVoice",false))startLedgerVoice();
             renderHistory();
@@ -442,7 +453,21 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         if(title.equalsIgnoreCase("Expired"))return "מטבעות שפג תוקפם";
         return title;
     }
+    Object focusKey(){
+        View current=getCurrentFocus();
+        return current!=null && !current.isInTouchMode()?current.getTag():null;
+    }
+    void restoreFocus(Object key){
+        if(key==null)return;
+        View target=getWindow().getDecorView().findViewWithTag(key);
+        if(target!=null && target.isShown())target.requestFocus();
+    }
     void renderHistory(){
+        Object focus=focusKey();
+        buildHistory();
+        restoreFocus(focus);
+    }
+    void buildHistory(){
         page("היסטוריית מטבעות");historyCards(column,historySection);ledgerPanel();
         collect=action(column,"חזרה","חוזר למסך האיסוף.",false,this::dashboard);
         if(historySection!=0){
@@ -478,7 +503,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
                 action(box,"העתק פרטי בדיקה","",false,()->{
                     android.content.ClipboardManager clip=getSystemService(android.content.ClipboardManager.class);
                     clip.setPrimaryClip(ClipData.newPlainText("פרטי בדיקה",stamp(row.optLong("at"))+" · "+row.optString("source")+"\n"+row.optString("status")+"\n"+detail));
-                });
+                }).setTag("detail"+row.optLong("at")+row.optString("source"));
             }
             String[] keys={"reward","balance","worth","streak"};
             String[] titles={"נאספו","יתרה","שווי מקומי","ימים ברצף"};
@@ -492,32 +517,72 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             }
         }
     }
-    String dollars(int balance){return String.format(java.util.Locale.US,"$%d.%02d",balance/100,balance%100);}
+    String dollars(int balance){if(balance<=0)return "$0.00";return String.format(java.util.Locale.US,"$%d.%02d",balance/100,balance%100);}
     boolean exempt(){return getSystemService(android.os.PowerManager.class).isIgnoringBatteryOptimizations(getPackageName());}
     void special(String action){
         try{startActivity(new Intent(action,android.net.Uri.parse("package:"+getPackageName())));}
         catch(ActivityNotFoundException ex){Toast.makeText(this,"מסך ההרשאה אינו זמין במכשיר",Toast.LENGTH_LONG).show();}
     }
+    int expandedGroups;
+    Button guideButton,accountSetting;
+    LinearLayout preferenceGroup(int bit,String title){
+        LinearLayout wrapper=new LinearLayout(this);
+        wrapper.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
+        lp.topMargin=dp(8);column.addView(wrapper,lp);
+        Button heading=new Button(this);
+        LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);
+        wrapper.addView(heading);wrapper.addView(body);
+        body.setPaddingRelative(dp(8),0,dp(8),dp(6));
+        stylePreference(heading);
+        Runnable bind=()->{
+            boolean open=(expandedGroups & bit)!=0;
+            heading.setText(title+(open?"  ▴":"  ▾"));
+            heading.setContentDescription(title+(open?" · מורחב":" · מכווץ"));
+            body.setVisibility(open?View.VISIBLE:View.GONE);
+        };
+        heading.setOnClickListener(v->{expandedGroups^=bit;bind.run();});
+        bind.run();
+        return body;
+    }
+    void stylePreference(Button b){
+        GradientDrawable normal=shape(surface,0);
+        normal.setStroke(dp(1),edge);
+        StateListDrawable bg=new StateListDrawable();
+        bg.addState(new int[]{android.R.attr.state_focused},shape(surface,accent));
+        bg.addState(new int[]{},normal);
+        b.setBackgroundTintList(null);
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(night?0x44ff939d:0x22aa172c),bg,null));
+        b.setTextColor(ink);b.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+        b.setStateListAnimator(null);b.setElevation(0);b.setAllCaps(false);
+        b.setMinHeight(dp(48));b.setPaddingRelative(dp(12),dp(8),dp(12),dp(8));
+        b.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+    }
+    Button prefAction(LinearLayout parent,String title,Runnable click){
+        Button b=new Button(this);stylePreference(b);b.setTextSize(16);b.setText(title);
+        b.setOnClickListener(v->click.run());
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
+        lp.topMargin=dp(4);parent.addView(b,lp);return b;
+    }
+    String installedVersion(){
+        try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}
+        catch(android.content.pm.PackageManager.NameNotFoundException e){return "—";}
+    }
     void preferences(){
-        guideStep=-1;
-        showingHistory=false;settings=true;page("הגדרות");
-        collect=action(column,"חזרה למסך הראשי","חוזר לתוצאת האיסוף ולמצב החשבון.",false,this::dashboard);
-        appearance=action(column,night?"מצב לילה · פעיל":"מצב לילה · כבוי","מחליף בין הצבעים הבהירים והכהים ושומר את הבחירה.",false,()->{
-            boolean keyed=!getWindow().getDecorView().isInTouchMode();
-            prefs().edit().putBoolean("nightMode",!night).apply();
-            palette();Actions.refresh(this);preferences();
-            if(keyed)appearance.requestFocus();
-        });
-        LinearLayout schedule=panel("שעון הבדיקות",false);
-        action(schedule,"בדיקת רקע בעוד 2 דקות","אפשר לנעול את המסך. זמן ההפעלה בפועל ותוצאת בדיקת החשבון יופיעו בהיסטוריה.",false,()->{
-            boolean queued=DailyJob.test(this);
-            Toast.makeText(this,queued?"בדיקת הרקע ממתינה להרצת אנדרואיד":"תזמון בדיקת הרקע נכשל",Toast.LENGTH_LONG).show();
-        });
-        autoSetting=action(schedule,"","מפעיל או משהה את בדיקות האיסוף ברקע.",true,()->toggle("auto",false));
-        hourSetting=action(schedule,"","קובע באיזו שעה מקומית תתחיל הבדיקה היומית.",false,()->{
+        enter(Screen.SETTINGS);
+        buildPreferencesUi();
+        bindPreferencesState();
+    }
+    void buildPreferencesUi(){
+        page("הגדרות");
+        autoSetting=prefAction(column,"",()->toggle("auto",false));
+        hourSetting=prefAction(column,"",()->{
             int old=prefs().getInt("minute",DailyTime.DEFAULT_MINUTE);
             new TimePickerDialog(this,(v,h,m)->{prefs().edit().putInt("minute",60*h+m).apply();Schedule.arm(this,true);refresh();},old/60,old%60,true).show();
         });
+        launchCollect=prefAction(column,"",()->toggle("onOpen",true));
+        collect=autoSetting;
+        LinearLayout schedule=preferenceGroup(1,"תזמון ואיסוף אוטומטי");
         retryLabel=label(schedule,"",16,ink,true);
         retryLabel.setPadding(0,dp(12),0,0);
         retryHours=new SeekBar(this);
@@ -537,73 +602,81 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         label(schedule,"בחרו מרווח במגע או במקשים 4 ו־6. אפס מכבה ניסיונות חוזרים.",13,muted,false);
         showRetryHours(retryHours.getProgress());
         retryHours.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
-            public void onStartTrackingTouch(SeekBar bar){}
-            public void onStopTrackingTouch(SeekBar bar){saveRetryHours(bar.getProgress());}
+            boolean tracking;
+            public void onStartTrackingTouch(SeekBar bar){tracking=true;}
+            public void onStopTrackingTouch(SeekBar bar){tracking=false;saveRetryHours(bar.getProgress());}
             public void onProgressChanged(SeekBar bar,int value,boolean user){
                 showRetryHours(value);
-                if(user && !bar.isPressed()) saveRetryHours(value);
+                if(!tracking)saveRetryHours(value);
             }
         });
-        exactSetting=action(schedule,"","בוחר אם לבקש מאנדרואיד להעיר את האפליקציה בשעה שנקבעה.",false,()->toggle("exact",true));
-        permission=action(schedule,"מתן הרשאה לשעון מדויק","פותח את הרשאת השעונים המדויקים בהגדרות המכשיר.",false,()->{
+        exactSetting=prefAction(schedule,"",()->toggle("exact",true));
+        permission=prefAction(schedule,"מתן הרשאה לשעון מדויק",()->{
             if(android.os.Build.VERSION.SDK_INT>=31) {
                 try { startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,android.net.Uri.parse("package:"+getPackageName()))); }
                 catch(ActivityNotFoundException e){Toast.makeText(this,"מסך ההרשאה אינו זמין במכשיר",Toast.LENGTH_LONG).show();}
             }
         });
-        networkSetting=action(schedule,"","קובע אם בדיקות מתוזמנות ימתינו לחיבור שאינו מוגבל לפי שימוש.",false,()->toggle("wifi",false));
-        LinearLayout offlinePanel=panel("בדיקות אחרי חוסר רשת",false);
+        prefAction(schedule,"בדיקת רקע בעוד 2 דקות",()->{
+            boolean queued=DailyJob.test(this);
+            Toast.makeText(this,queued?"בדיקת הרקע ממתינה להרצת אנדרואיד":"תזמון בדיקת הרקע נכשל",Toast.LENGTH_LONG).show();
+        });
+        LinearLayout offlinePanel=preferenceGroup(2,"רשת והתראות");
+        networkSetting=prefAction(offlinePanel,"",()->toggle("wifi",false));
         int[] intervals={0,1,2,3,4,6,12};
         String[] options={"כבוי","שעה","שעתיים","3 שעות","4 שעות","6 שעות","12 שעות"};
-        offlineInterval=action(offlinePanel,"","קובע מתי לנסות שוב אחרי חוסר רשת. בדיקות חוזרות פועלות כשהתזמון מופעל.",false,()->{
+        offlineInterval=prefAction(offlinePanel,"",()->{
             int selected=java.util.Arrays.binarySearch(intervals,prefs().getInt("offlineHours",2));
-            new AlertDialog.Builder(this).setTitle("מרווח בדיקה חוזרת").setSingleChoiceItems(options,selected,(dialog,index)->{
+            new AlertDialog.Builder(this).setTitle("בדיקה נוספת אחרי חוסר אינטרנט").setSingleChoiceItems(options,selected,(dialog,index)->{
                 OfflineRetry.configure(this,intervals[index]);dialog.dismiss();refresh();
             }).setNegativeButton("ביטול",null).show();
         });
-        offlineAlerts=action(offlinePanel,"","התראה שקטה כשהמכשיר מנותק או שהרשת דורשת כניסה.",false,()->{
+        offlineAlerts=prefAction(offlinePanel,"",()->{
             toggle("offlineAlert",true);if(prefs().getBoolean("offlineAlert",true))requestNotice();
         });
-        validation=action(offlinePanel,"","כשפעיל, גם רשת שאנדרואיד טרם אימתה תיחשב לחוסר אינטרנט.",false,()->toggle("requireValidated",false));
-        LinearLayout profile=panel("חשבון",false);
-        action(profile,"פתיחת החשבון והשלמת אימות","פותח את האתר לטיפול בהתחברות, בסיסמה או באימות.",false,this::openLogin);
-        action(profile,"בדיקת חיבור","בודק באתר את מצב החיבור לחשבון.",false,()->{dashboard();run(true);});
-        LinearLayout quick=panel("גישה מהירה",false);
-        launchCollect=action(quick,"","מנסה לאסוף בפתיחה אם טרם התקבל אישור להיום.",false,()->toggle("onOpen",true));
-        notices=action(quick,"","מציג או מסתיר התראות שקטות על האיסוף והחשבון.",false,()->{
+        validation=prefAction(offlinePanel,"",()->toggle("requireValidated",false));
+        notices=prefAction(offlinePanel,"",()->{
             if(!prefs().getBoolean("notify",true)){toggle("notify",true);requestNotice();return;}
             if(android.os.Build.VERSION.SDK_INT>=24 && !getSystemService(NotificationManager.class).areNotificationsEnabled()){
                 startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:"+getPackageName())));return;
             }
             toggle("notify",true);
         });
-        action(quick,"הוסף קיצור ״אסוף עכשיו״","מוסיף סמל לחיץ שמשתנה אחרי איסוף מוצלח.",false,()->Actions.pinShortcut(this));
-        action(quick,"הוסף וידג׳ט למסך הבית","מוסיף כפתור איסוף עם מצב היום ומועד הבדיקה הבאה.",false,()->{
+        LinearLayout quick=preferenceGroup(4,"חשבון וגישה מהירה");
+        accountSetting=prefAction(quick,"פתיחת החשבון והשלמת אימות",this::openLogin);
+        prefAction(quick,"בדיקת חיבור",()->{dashboard();run(true);});
+        prefAction(quick,"הוסף קיצור ״אסוף עכשיו״",()->Actions.pinShortcut(this));
+        prefAction(quick,"הוסף וידג׳ט למסך הבית",()->{
             android.appwidget.AppWidgetManager manager=android.appwidget.AppWidgetManager.getInstance(this);
             if(android.os.Build.VERSION.SDK_INT>=26 && manager.isRequestPinAppWidgetSupported() &&
                 manager.requestPinAppWidget(new ComponentName(this,CoinWidget.class),null,null))return;
             Toast.makeText(this,"במסך הבית פתחו וידג׳טים ובחרו ״אסוף עכשיו״",Toast.LENGTH_LONG).show();
         });
-        if(android.os.Build.VERSION.SDK_INT>=24)action(quick,"הוסף אריח להגדרות המהירות","מאפשר להפעיל איסוף מלוח ההגדרות המהירות.",false,()->{
+        if(android.os.Build.VERSION.SDK_INT>=24)prefAction(quick,"הוסף אריח להגדרות המהירות",()->{
             if(android.os.Build.VERSION.SDK_INT>=33){
                 getSystemService(android.app.StatusBarManager.class).requestAddTileService(new ComponentName(this,CoinTile.class),"אסוף עכשיו",
                     android.graphics.drawable.Icon.createWithResource(this,R.drawable.collect_glyph),getMainExecutor(),result->{});
             }else Toast.makeText(this,"פתחו עריכה בהגדרות המהירות וגררו את ״אסוף עכשיו״",Toast.LENGTH_LONG).show();
         });
-        LinearLayout background=panel("הרשאות רקע",false);
-        battery=action(background,"סוללה","פותח את הגדרות אנדרואיד לאישור החרגה מחיסכון בסוללה.",false,()->{
+        LinearLayout background=preferenceGroup(8,"נראות, מערכת ועזרה");
+        appearance=prefAction(background,night?"מצב לילה · פעיל":"מצב לילה · כבוי",()->{
+            boolean keyed=!getWindow().getDecorView().isInTouchMode();
+            prefs().edit().putBoolean("nightMode",!night).apply();
+            palette();Actions.refresh(this);preferences();
+            if(keyed)appearance.requestFocus();
+        });
+        battery=prefAction(background,"סוללה",()->{
             if(!exempt())special(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
             else special(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
         });
-        overlay=action(background,"תצוגה מעל אפליקציות","פותח הרשאה לחלון צף לשימוש עתידי. האיסוף הרגיל פועל בלעדיה.",false,()->special(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION));
-        LinearLayout help=panel("עזרה",false);
-        action(help,"מדריך שימוש","פותח מחדש את מסכי ההדרכה. אפשר לדפדף ביניהם במגע או במקשים.",false,()->guide(0,true));
-        LinearLayout about=panel("מה חדש",false);label(about,NEWS,14,ink,false);
-        action(about,"פרטי גרסה 1.9","מציג את השינויים בגרסה המותקנת.",false,()->new AlertDialog.Builder(this).setTitle("מטבעות אקספרס · 1.9").setMessage(NEWS).setPositiveButton("סגור",null).show());
-        refresh();
+        overlay=prefAction(background,"תצוגה מעל אפליקציות",()->special(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION));
+        guideButton=prefAction(background,"מדריך שימוש",()->guide(0,true));
+        String version=installedVersion();
+        prefAction(background,"מה חדש · גרסה "+version,()->new AlertDialog.Builder(this)
+            .setTitle("מטבעות אקספרס · "+version).setMessage(NEWS).setPositiveButton("סגור",null).show());
     }
     void showRetryHours(int value){
-        String text=value==0?"בדיקות חוזרות · כבויות":value==1?"בדיקה חוזרת · כל שעה":"בדיקה חוזרת · כל "+value+" שעות";
+        String text="בדיקה נוספת אם טרם נאסף · "+(value==0?"כבויה":value==1?"כל שעה":"כל "+value+" שעות");
         retryLabel.setText(text);retryHours.setContentDescription(text);
     }
     void saveRetryHours(int value){
@@ -612,7 +685,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         Schedule.arm(this,true);refresh();
     }
     void guide(int step,boolean replay){
-        guideStep=step;replayGuide=replay;settings=false;showingHistory=false;
+        enter(Screen.GUIDE);guideStep=step;replayGuide=replay;
         page("מדריך שימוש");LinearLayout box=panel("שלב "+(step+1)+" מתוך "+GUIDE.length,false);
         label(box,GUIDE[step][0],23,ink,true);label(box,GUIDE[step][1],17,muted,false);
         boolean last=step==GUIDE.length-1;
@@ -625,54 +698,66 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     }
     void exitGuide(){
         boolean replay=replayGuide;
-        guideStep=-1;prefs().edit().putBoolean("guideSeen",true).apply();
-        if(replay)preferences();
+        prefs().edit().putBoolean("guideSeen",true).apply();
+        if(replay){expandedGroups|=8;preferences();if(!column.isInTouchMode())guideButton.requestFocus();}
         else {
             dashboard();askFirstNotice();
             if(prefs().getBoolean("onOpen",true) && DailyTime.open(System.currentTimeMillis()) && !Actions.done(this) && Collector.current==null)run(false,"פתיחת האפליקציה");
         }
     }
-    // Keep the focus outline visible on top of each state colour.
     void indicator(Button b,int level){
-        if(b==null)return;
-        int fill=level==1?0xff196347:level==2?0xff8a490b:0xff505055;
-        StateListDrawable bg=new StateListDrawable();
-        bg.addState(new int[]{android.R.attr.state_pressed},shape(fill,0xffffffff));
-        bg.addState(new int[]{android.R.attr.state_focused},shape(fill,0xffffd487));
-        bg.addState(new int[]{},shape(fill,0));b.setBackground(bg);
+        GradientDrawable dot=new GradientDrawable();dot.setShape(GradientDrawable.OVAL);
+        dot.setColor(level==1?(night?0xff89dbad:0xff24734e):level==2?(night?0xffffbc65:0xffa5530c):muted);
+        dot.setBounds(0,0,dp(10),dp(10));
+        b.setCompoundDrawablePadding(dp(8));b.setCompoundDrawablesRelative(dot,null,null,null);
+    }
+    void bindPreferencesState(){
+        SharedPreferences p=prefs();
+        if(networkSetting==null || launchCollect==null || notices==null)return;
+        if(battery!=null)battery.setText(exempt()?"סוללה · הוחרג מחיסכון":"בקשת החרגה מחיסכון בסוללה");
+        if(overlay!=null)overlay.setText(android.provider.Settings.canDrawOverlays(this)?"תצוגה מעל אפליקציות · מאושרת":"אישור תצוגה מעל אפליקציות");
+        launchCollect.setText("איסוף בפתיחת האפליקציה · "+(prefs().getBoolean("onOpen",true)?"פעיל":"כבוי"));
+        appearance.setText(night?"מצב לילה · פעיל":"מצב לילה · כבוי");
+        boolean blocked=android.os.Build.VERSION.SDK_INT>=24 && !getSystemService(NotificationManager.class).areNotificationsEnabled();
+        notices.setText("התראות מצב · "+(!prefs().getBoolean("notify",true)?"כבויות":blocked?"נדרש אישור":"פעילות"));
+        int hours=p.getInt("offlineHours",2);
+        offlineInterval.setText(hours==0?"בדיקה נוספת אחרי חוסר אינטרנט · כבויה":"בדיקה נוספת אחרי חוסר אינטרנט · "+(hours==1?"כל שעה":hours==2?"כל שעתיים":"כל "+hours+" שעות"));
+        indicator(offlineInterval,hours>0?1:0);
+        offlineAlerts.setText("התראה על חוסר רשת · "+(p.getBoolean("offlineAlert",true)?"פעילה":"כבויה"));
+        indicator(offlineAlerts,p.getBoolean("offlineAlert",true)?1:0);
+        validation.setText("דרישת אינטרנט מאומת · "+(p.getBoolean("requireValidated",false)?"פעילה":"כבויה"));
+        indicator(validation,p.getBoolean("requireValidated",false)?1:0);
+        autoSetting.setText(p.getBoolean("auto",false)?"איסוף אוטומטי · פעיל":"איסוף אוטומטי · כבוי");
+        hourSetting.setText("שעת האיסוף · "+clock(p.getInt("minute",DailyTime.DEFAULT_MINUTE)));
+
+        boolean exact=p.getBoolean("exact",true);
+        exactSetting.setText("תזמון · "+(!exact?"גמיש":Schedule.permitted(this)?"מדויק":"גמיש עד למתן הרשאה"));
+        permission.setVisibility(exact&&!Schedule.permitted(this)?View.VISIBLE:View.GONE);
+        indicator(autoSetting,p.getBoolean("auto",false)?1:0);
+        indicator(appearance,night?1:0);indicator(launchCollect,p.getBoolean("onOpen",true)?1:0);
+        indicator(notices,!p.getBoolean("notify",true)?0:blocked?2:1);
+        indicator(battery,exempt()?1:2);indicator(overlay,android.provider.Settings.canDrawOverlays(this)?1:2);
+        indicator(exactSetting,!exact?0:Schedule.permitted(this)?1:2);indicator(permission,2);
+        indicator(networkSetting,p.getBoolean("wifi",false)?1:0);
+        networkSetting.setText(p.getBoolean("wifi",false)?"רשת · ללא חיוב לפי שימוש בלבד":"רשת · כל חיבור זמין");
+        String state=p.getString("account","unknown");
+        accountSetting.setText("פתיחת החשבון והשלמת אימות · "+(state.equals("in")?"מחובר":state.equals("out")?"נדרשת כניסה":state.equals("verify")?"נדרש אימות":"טרם אומת"));
+        indicator(accountSetting,state.equals("in")?1:state.equals("unknown")?0:2);
+        for(Button b:new Button[]{appearance,launchCollect,notices,offlineInterval,offlineAlerts,validation,autoSetting,hourSetting,exactSetting,networkSetting,battery,overlay,accountSetting}){
+            String text=b.getText().toString();
+            int split=text.indexOf(" · ");
+            if(split<0)continue;
+            android.text.SpannableString caption=new android.text.SpannableString(text.substring(0,split)+"\n"+text.substring(split+3));
+            int start=split+1;
+            caption.setSpan(new android.text.style.RelativeSizeSpan(0.84f),start,caption.length(),0);
+            caption.setSpan(new android.text.style.ForegroundColorSpan(muted),start,caption.length(),0);
+            b.setText(caption);
+        }
     }
     void refresh(){
-        if(login!=null || showingHistory || guideStep>=0)return;
+        if(screen==Screen.SETTINGS){bindPreferencesState();return;}
+        if(screen!=Screen.HOME)return;
         SharedPreferences p=prefs();
-        if(settings){
-            if(networkSetting==null || launchCollect==null || notices==null)return;
-            if(battery!=null)battery.setText(exempt()?"סוללה · הוחרג מחיסכון":"בקשת החרגה מחיסכון בסוללה");
-            if(overlay!=null)overlay.setText(android.provider.Settings.canDrawOverlays(this)?"תצוגה מעל אפליקציות · מאושרת":"אישור תצוגה מעל אפליקציות");
-            launchCollect.setText("איסוף בפתיחה · "+(prefs().getBoolean("onOpen",true)?"פעיל":"כבוי"));
-            boolean blocked=android.os.Build.VERSION.SDK_INT>=24 && !getSystemService(NotificationManager.class).areNotificationsEnabled();
-            notices.setText("התראות מצב · "+(!prefs().getBoolean("notify",true)?"כבויות":blocked?"נדרש אישור":"פעילות"));
-            int hours=p.getInt("offlineHours",2);
-            offlineInterval.setText(hours==0?"ניסיון חוזר ללא רשת · כבוי":"ניסיון חוזר אחרי חוסר רשת · "+(hours==1?"כל שעה":hours==2?"כל שעתיים":"כל "+hours+" שעות"));
-            indicator(offlineInterval,hours>0?1:0);
-            offlineAlerts.setText("התראה על חוסר רשת · "+(p.getBoolean("offlineAlert",true)?"פעילה":"כבויה"));
-            indicator(offlineAlerts,p.getBoolean("offlineAlert",true)?1:0);
-            validation.setText("דרישת אינטרנט מאומת · "+(p.getBoolean("requireValidated",false)?"פעילה":"כבויה"));
-            indicator(validation,p.getBoolean("requireValidated",false)?1:0);
-            autoSetting.setText(p.getBoolean("auto",false)?"בדיקות מתוזמנות · פעיל":"בדיקות מתוזמנות · כבוי");
-            hourSetting.setText("שעה מקומית · "+clock(p.getInt("minute",DailyTime.DEFAULT_MINUTE)));
-
-            boolean exact=p.getBoolean("exact",true);
-            exactSetting.setText("תזמון · "+(!exact?"גמיש":Schedule.permitted(this)?"מדויק":"גמיש עד למתן הרשאה"));
-            permission.setVisibility(exact&&!Schedule.permitted(this)?View.VISIBLE:View.GONE);
-            ((View)permission.getTag()).setVisibility(permission.getVisibility());
-            indicator(autoSetting,p.getBoolean("auto",false)?1:0);
-            indicator(appearance,night?1:0);indicator(launchCollect,p.getBoolean("onOpen",true)?1:0);
-            indicator(notices,!p.getBoolean("notify",true)?0:blocked?2:1);
-            indicator(battery,exempt()?1:2);indicator(overlay,android.provider.Settings.canDrawOverlays(this)?1:2);
-            indicator(exactSetting,!exact?0:Schedule.permitted(this)?1:2);indicator(permission,2);
-            indicator(networkSetting,p.getBoolean("wifi",false)?1:0);
-            networkSetting.setText(p.getBoolean("wifi",false)?"רשת · ללא חיוב לפי שימוש בלבד":"רשת · כל חיבור זמין");return;
-        }
         if(next==null)return;
         boolean busy=Collector.current!=null;
         checkBanner.setVisibility(View.GONE);
@@ -690,10 +775,11 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         metrics[3].setText(streak>=0?String.valueOf(streak):"—");
         int day=DailyTime.dayNumber(System.currentTimeMillis());
         int[] values=new int[3];int max=1;
+        int reward=p.getInt("reward",-1);
         for(int i=0;i<3;i++){
             int date=day+(opened?0:1)+i,slot=date%3;
             values[i]=p.getInt("forecastDate"+slot,-1)==date?p.getInt("forecastCoins"+slot,-1):-1;
-            if(i==0 && today)values[i]=p.getInt("reward",-1);
+            if(i==0 && today && reward>=0)values[i]=reward;
             max=Math.max(max,values[i]);
         }
         for(int i=0;i<3;i++){
@@ -855,7 +941,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         closeLedger();
         if(login!=null)return;
         keyTimer.removeCallbacks(checkAfterSite);
-        settings=false;showingHistory=false;guideStep=-1;
+        enter(Screen.SITE);
         LinearLayout box=new LinearLayout(this);frame(box);displayTab(box,1);
         LinearLayout toolbar=new LinearLayout(this);toolbar.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         toolbar.setGravity(Gravity.CENTER_VERTICAL);toolbar.setBackgroundColor(surface);box.addView(toolbar);
@@ -879,13 +965,14 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
 
         dashboard();checkAfterSite.run();
     }
-    public void onBackPressed(){if(showingHistory && historySection!=0){historySection=0;renderHistory();return;}if(login!=null){if(login.canGoBack())login.goBack();else dashboard();return;}if(guideStep>=0){if(guideStep>0)guide(guideStep-1,replayGuide);else exitGuide();return;}if(settings || showingHistory){dashboard();return;}super.onBackPressed();}
+    public void onBackPressed(){if(screen==Screen.HISTORY && historySection!=0){historySection=0;renderHistory();return;}if(login!=null){if(login.canGoBack())login.goBack();else dashboard();return;}if(guideStep>=0){if(guideStep>0)guide(guideStep-1,replayGuide);else exitGuide();return;}if(screen==Screen.SETTINGS || screen==Screen.HISTORY){dashboard();return;}super.onBackPressed();}
     public boolean dispatchKeyEvent(KeyEvent e) {
-        if(showingHistory && (e.getKeyCode()==KeyEvent.KEYCODE_2 || e.getKeyCode()==KeyEvent.KEYCODE_8)){
+        if(accountWindow!=null)return super.dispatchKeyEvent(e);
+        if(screen==Screen.HISTORY && column!=null && column.getParent() instanceof ScrollView && (e.getKeyCode()==KeyEvent.KEYCODE_2 || e.getKeyCode()==KeyEvent.KEYCODE_8)){
             if(e.getAction()==KeyEvent.ACTION_DOWN)((ScrollView)column.getParent()).smoothScrollBy(0,dp(e.getKeyCode()==KeyEvent.KEYCODE_2?-90:90));
             return true;
         }
-        if(guideStep<0 && !settings && !showingHistory && login==null && e.getKeyCode()==KeyEvent.KEYCODE_5){
+        if(screen==Screen.HOME && e.getKeyCode()==KeyEvent.KEYCODE_5){
             if(e.getAction()==KeyEvent.ACTION_DOWN && e.getRepeatCount()==0){
                 heldFive=false;keyTimer.postDelayed(longFive,ViewConfiguration.getLongPressTimeout());
             }else if(e.getAction()==KeyEvent.ACTION_UP){
@@ -895,11 +982,11 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             }
             return true;
         }
-        if(settings && login==null && retryHours!=null && retryHours.hasFocus() &&
+        if(screen==Screen.SETTINGS && login==null && retryHours!=null && retryHours.hasFocus() &&
                 (e.getKeyCode()==KeyEvent.KEYCODE_4 || e.getKeyCode()==KeyEvent.KEYCODE_6)){
             if(e.getAction()==KeyEvent.ACTION_DOWN){
-                retryHours.setProgress(retryHours.getProgress()+(e.getKeyCode()==KeyEvent.KEYCODE_6?1:-1));
-                saveRetryHours(retryHours.getProgress());
+                int delta=e.getKeyCode()==KeyEvent.KEYCODE_6?1:-1;
+                retryHours.setProgress(Math.max(0,Math.min(12,retryHours.getProgress()+delta)));
             }
             return true;
         }
