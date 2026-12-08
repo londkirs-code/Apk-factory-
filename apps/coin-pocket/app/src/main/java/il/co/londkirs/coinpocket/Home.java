@@ -108,6 +108,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     int squareColor;
     final Runnable liveTick=new Runnable(){public void run(){
         if(!settings && !showingHistory && login==null && guideStep<0 && Collector.current!=null)refresh();
+        if(showingHistory && sync!=null && sync.running)updateLedgerStatus();
         keyTimer.postDelayed(this,1000);
     }};
     WebView login,parkedSite;
@@ -339,9 +340,57 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     }
     final String[] historyNames={"יומן האפליקציה","הכול","התקבלו","נוצלו","פגו תוקף"};
     LedgerSync sync;
+    TextView ledgerStatus,ledgerTime,ledgerLog;
+    ProgressBar ledgerBusy;
+    android.speech.tts.TextToSpeech ledgerVoice;
+    boolean voiceReady,showLedgerLog;
+    String spoken="";
+    void startLedgerVoice(){
+        if(ledgerVoice!=null)return;
+        ledgerVoice=new android.speech.tts.TextToSpeech(this,result->{
+            if(ledgerVoice==null || isDestroyed())return;
+            voiceReady=result==android.speech.tts.TextToSpeech.SUCCESS && ledgerVoice.setLanguage(new java.util.Locale("he","IL"))>=0;
+            if(!voiceReady)Toast.makeText(this,"הקראה בעברית אינה זמינה במכשיר",Toast.LENGTH_LONG).show();
+            updateLedgerStatus();
+        });
+    }
+    void updateLedgerStatus(){
+        if(!showingHistory || sync==null || ledgerStatus==null)return;
+        if(!sync.status.contentEquals(ledgerStatus.getText()))ledgerStatus.setText(sync.status);
+        ledgerBusy.setVisibility(sync.running?View.VISIBLE:View.GONE);
+        if(sync.running)ledgerTime.setText("זמן בדיקה · "+((android.os.SystemClock.elapsedRealtime()-sync.started)/1000)+" שנ׳");
+        if(showLedgerLog)ledgerLog.setText(traceText());
+        if(voiceReady && prefs().getBoolean("ledgerVoice",false) && !spoken.equals(sync.status)){
+            spoken=sync.status;ledgerVoice.speak(spoken,android.speech.tts.TextToSpeech.QUEUE_FLUSH,null,"history");
+        }
+    }
+    String traceText(){
+        return prefs().getString("ledgerTrace","")+"\n"+prefs().getString("previousLedgerTrace","");
+    }
+    void ledgerPanel(){
+        LinearLayout panel=panel("בדיקת היסטוריה מהאתר",false);
+        LinearLayout line=new LinearLayout(this);line.setGravity(Gravity.CENTER_VERTICAL);panel.addView(line);
+        ledgerBusy=new ProgressBar(this);line.addView(ledgerBusy,new LinearLayout.LayoutParams(dp(24),dp(24)));
+        ledgerStatus=label(line,"",15,ink,true);ledgerStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        ledgerTime=label(panel,"",13,muted,false);
+        LinearLayout buttons=new LinearLayout(this);panel.addView(buttons);
+        shortcut(buttons,showLedgerLog?"הסתר תיעוד":"הצג תיעוד",()->{showLedgerLog=!showLedgerLog;renderHistory();});
+        shortcut(buttons,"העתק תיעוד",()->{
+            getSystemService(android.content.ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("תיעוד בדיקת היסטוריה",traceText()));
+            Toast.makeText(this,"התיעוד הועתק",Toast.LENGTH_SHORT).show();
+        });
+        shortcut(buttons,prefs().getBoolean("ledgerVoice",false)?"הקראה פעילה":"הקראה כבויה",()->{
+            boolean on=!prefs().getBoolean("ledgerVoice",false);prefs().edit().putBoolean("ledgerVoice",on).apply();
+            if(on){spoken="";startLedgerVoice();}else if(ledgerVoice!=null)ledgerVoice.stop();
+            renderHistory();
+        });
+        ledgerLog=label(panel,"",13,muted,false);ledgerLog.setVisibility(showLedgerLog?View.VISIBLE:View.GONE);
+        updateLedgerStatus();
+    }
     int historySection;
     void closeLedger(){
         if(sync!=null){sync.close();sync=null;}
+        if(ledgerVoice!=null){ledgerVoice.stop();ledgerVoice.shutdown();ledgerVoice=null;voiceReady=false;}
     }
     void historyCards(LinearLayout parent,int selected){
         LinearLayout row=null;
@@ -358,7 +407,12 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         if(!showingHistory){
             historySection=0;
             guideStep=-1;showingHistory=true;settings=false;
-            sync=new LedgerSync(this,()->{if(showingHistory && historySection!=0)renderHistory();});
+            String previous=prefs().getString("ledgerTrace","");
+            prefs().edit().putString("previousLedgerTrace",previous.isEmpty()?"":"בדיקה קודמת\n"+previous).remove("ledgerTrace").apply();
+            sync=new LedgerSync(this,this::updateLedgerStatus);
+            sync.saved=index->{if(showingHistory && historySection==index+1)renderHistory();};
+            spoken="";
+            if(prefs().getBoolean("ledgerVoice",false))startLedgerVoice();
             renderHistory();
             sync.start();
         }else renderHistory();
@@ -371,13 +425,13 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         return title;
     }
     void renderHistory(){
-        page("היסטוריית מטבעות");historyCards(column,historySection);
+        page("היסטוריית מטבעות");historyCards(column,historySection);ledgerPanel();
         collect=action(column,"חזרה","חוזר למסך האיסוף.",false,this::dashboard);
         if(historySection!=0){
             int index=historySection-1;
             long at=prefs().getLong("ledgerAt"+index,0);
             if(at>0)label(column,"עודכן מהאתר · "+stamp(at),13,muted,false);
-            if(sync!=null && !sync.status.isEmpty())label(column,sync.status,14,muted,false);
+
             try{
                 org.json.JSONArray rows=new org.json.JSONArray(prefs().getString("ledgerRows"+index,"[]"));
                 if(rows.length()==0)label(column,at>0?"אין תנועות בכרטיס הזה":"טרם התקבלו נתונים לכרטיס הזה",16,ink,false);

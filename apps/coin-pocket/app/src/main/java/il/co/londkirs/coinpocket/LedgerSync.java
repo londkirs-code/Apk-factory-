@@ -18,7 +18,22 @@ final class LedgerSync {
     final Map<String,JSONObject> rows=new LinkedHashMap<>();
     WebView view;
     String select,read,status="בודק עדכונים מהאתר…";
+    final long started=android.os.SystemClock.elapsedRealtime();
+    final StringBuilder log=new StringBuilder();
+    final String[] names={"הכול","התקבלו","נוצלו","פגו תוקף"};
+    boolean running=true;
     int section,checks,stable,failed;
+    void note(String message){
+        if(message.equals(status) && log.length()>0)return;
+        status=message;
+        String time=android.text.format.DateFormat.format("HH:mm:ss",System.currentTimeMillis()).toString();
+        log.append(time).append(" · ").append(message).append('\n');
+        if(log.length()>14000)log.delete(0,log.indexOf("\n",log.length()-12000)+1);
+        Collector.prefs(context).edit().putString("ledgerTrace",log.toString()).apply();
+        changed.run();
+    }
+    interface SectionSaved {void update(int index);}
+    SectionSaved saved;
     boolean reading;
     LedgerSync(Context context,Runnable changed){this.context=context;this.changed=changed;}
     String script(String file)throws IOException{
@@ -34,13 +49,19 @@ final class LedgerSync {
         e.apply();
     }
     void start(){
+        note("מתחיל בדיקת היסטוריה");
         String offline=OfflineRetry.reason(context);
         if(offline!=null){finish(offline);return;}
         try{select=script("history-section.js");read=script("history-rows.js");}
         catch(IOException e){finish("קריאת ההיסטוריה אינה זמינה");return;}
         view=new WebView(context);Collector.configure(view);
         CookieManager.getInstance().setAcceptThirdPartyCookies(view,true);
-        view.setWebViewClient(new Collector.Guard());
+        view.setWebViewClient(new Collector.Guard(){
+            public void onPageFinished(WebView w,String url){if(view==w)note("טעינת העמוד הסתיימה · מחפש את רכיבי ההיסטוריה");}
+            public void onReceivedError(WebView w,android.webkit.WebResourceRequest req,android.webkit.WebResourceError err){
+                if(view==w && req.isForMainFrame())finish("טעינת העמוד נכשלה · קוד "+err.getErrorCode());
+            }
+        });
         view.getSettings().setJavaScriptCanOpenWindowsAutomatically(true);
         int width=context.getResources().getDisplayMetrics().widthPixels;
         int height=context.getResources().getDisplayMetrics().heightPixels;
@@ -52,12 +73,24 @@ final class LedgerSync {
     void poll(){
         if(view==null)return;
         if(++checks>90){if(!reading && section==0){finish("לא ניתן לפתוח את היסטוריית המטבעות");return;}next(false);return;}
-        if(!Collector.allowed(view.getUrl())){later();return;}
+        if(!Collector.allowed(view.getUrl())){note("ממתין לעמוד AliExpress");later();return;}
+        Runnable stalled=()->finish("לא התקבלה תשובה מקריאת העמוד · "+names[section]);
+        handler.postDelayed(stalled,15000);
         view.evaluateJavascript((reading?read:select)+"("+section+")",value->{
+            handler.removeCallbacks(stalled);
             if(view==null)return;
             if(!reading){
                 if("\"login\"".equals(value)){forget(context);finish(Collector.AUTH);return;}
-                if("\"selected\"".equals(value)){reading=true;checks=0;}
+                switch(value==null?"null":value){
+                case "\"selected\"":reading=true;checks=0;note("נמצאו ארבע הלשוניות · נשלחה בחירה ב״"+names[section]+"״");break;
+                case "\"clicked\"":note("נשלחה לחיצה על החץ או על קישור היתרה");break;
+                case "\"waiting_recap\"":note("ממתין לפתיחת סיכום המטבעות ולזיהוי הלשוניות");break;
+                case "\"frame\"":note("אחרי הלחיצה זוהתה מסגרת שאינה נגישה לקריאה · מחפש לשוניות");break;
+                case "\"recap\"":note("סיכום המטבעות נטען · מחפש את ארבע הלשוניות");break;
+                case "\"missing_arrow\"":note("זוהתה שורת היתרה או השווי · החץ מימין למספר טרם זוהה");break;
+                case "\"missing_balance\"":note("מחפש יתרה ושורת שווי בראש עמוד המטבעות");break;
+                default:note("ממתין לתשובה מרכיבי העמוד");break;
+                }
             }else{
                 try{
                     JSONObject data=new JSONObject(value);
@@ -70,10 +103,11 @@ final class LedgerSync {
                         int count=occurrences.containsKey(key)?occurrences.get(key)+1:1;
                         occurrences.put(key,count);rows.put(key+count,row);
                     }
+                    note(names[section]+" · נקראו "+rows.size()+" תנועות · "+(data.optBoolean("end")?"זוהה סוף הרשימה":data.optBoolean("bottom")?"בתחתית הרשימה":"בודק המשך רשימה"));
                     stable=previous==rows.size()?stable+1:0;
                     if((!rows.isEmpty() && ((data.optBoolean("end") && stable>=2) || (data.optBoolean("bottom") && stable>=5))) ||
                         (rows.isEmpty() && data.optBoolean("empty") && stable>=3)){next(true);return;}
-                }catch(JSONException | NullPointerException ignored){}
+                }catch(JSONException | NullPointerException ignored){note(names[section]+" · ממתין לרשימה קריאה במסנן שנבחר");}
             }
             later();
         });
@@ -83,12 +117,14 @@ final class LedgerSync {
             JSONArray result=new JSONArray();for(JSONObject row:rows.values())result.put(row);
             SharedPreferences.Editor edit=Collector.prefs(context).edit();
             edit.putString("ledgerRows"+section,result.toString()).putLong("ledgerAt"+section,System.currentTimeMillis()).apply();
-        }else failed++;
+            if(saved!=null)saved.update(section);
+            note(names[section]+" · נשמרו "+rows.size()+" תנועות");
+        }else {failed++;note(names[section]+" · הזמן הסתיים לפני השלמת הקריאה");}
         section++;rows.clear();reading=false;checks=0;stable=0;
         if(section==4){finish(failed==0?"":"חלק מהנתונים לא התקבלו מהאתר");return;}
         if(!success && section==1 && !Collector.allowed(view.getUrl())){finish("טעינת היסטוריית האתר נכשלה");return;}
         changed.run();later();
     }
-    void finish(String message){status=message;close();changed.run();}
-    void close(){handler.removeCallbacksAndMessages(null);if(view!=null){view.stopLoading();view.destroy();view=null;}}
+    void finish(String message){running=false;close();note(message.isEmpty()?"עדכון ההיסטוריה הושלם":message);}
+    void close(){if(running && log.length()>0){running=false;note("בדיקת ההיסטוריה הופסקה ביציאה מהמסך");}handler.removeCallbacksAndMessages(null);if(view!=null){view.stopLoading();view.destroy();view=null;}}
 }
