@@ -121,13 +121,31 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     void displayTab(View content,int selected){
         LinearLayout shell=new LinearLayout(this);frame(shell);
         content.setFitsSystemWindows(false);shell.addView(content,new LinearLayout.LayoutParams(-1,0,1));
-        LinearLayout nav=new LinearLayout(this);nav.setBackgroundColor(surface);shell.addView(nav);
+        View divider=new View(this);divider.setBackgroundColor(edge);
+        shell.addView(divider,new LinearLayout.LayoutParams(-1,dp(1)));
+        LinearLayout nav=new LinearLayout(this);nav.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        nav.setBackgroundColor(surface);shell.addView(nav,new LinearLayout.LayoutParams(-1,-2));
         String[] titles={"איסוף","אתר","היסטוריה","הגדרות"};
         Runnable[] pages={this::dashboard,this::openLogin,this::history,this::preferences};
         for(int i=0;i<titles.length;i++){
-            Button tab=new Button(this);tab.setText(titles[i]);tab.setAllCaps(false);tab.setTextSize(14);
-            tab.setPadding(dp(1),dp(4),dp(1),dp(4));tab.setMinWidth(0);tab.setTextColor(i==selected?0xffffffff:ink);
-            tab.setBackgroundTintList(ColorStateList.valueOf(i==selected?0xff971a35:surface));tab.setSelected(i==selected);
+            boolean active=i==selected;
+            Button tab=new Button(this);
+            tab.setText(titles[i]);tab.setAllCaps(false);tab.setTextSize(14);
+            tab.setTypeface(Typeface.DEFAULT,active?Typeface.BOLD:Typeface.NORMAL);
+            tab.setTextColor(active?accent:ink);tab.setSelected(active);
+            tab.setGravity(Gravity.CENTER);tab.setMinWidth(0);tab.setMinimumWidth(0);
+            tab.setMinHeight(dp(48));tab.setPadding(dp(2),dp(6),dp(2),dp(6));
+            tab.setStateListAnimator(null);tab.setElevation(0);tab.setBackgroundTintList(null);
+            GradientDrawable focus=new GradientDrawable();focus.setColor(surface);focus.setStroke(dp(2),accent);
+            StateListDrawable background=new StateListDrawable();
+            background.addState(new int[]{android.R.attr.state_focused},focus);
+            background.addState(new int[]{},new ColorDrawable(surface));
+            tab.setBackground(new RippleDrawable(ColorStateList.valueOf(night?0x44ff939d:0x22aa172c),background,null));
+            if(active){
+                GradientDrawable mark=new GradientDrawable();mark.setColor(accent);mark.setCornerRadius(dp(2));
+                mark.setSize(dp(32),dp(3));tab.setForeground(mark);
+                tab.setForegroundGravity(Gravity.TOP|Gravity.CENTER_HORIZONTAL);
+            }
             Runnable page=pages[i];tab.setOnClickListener(v->{if(!v.isSelected())page.run();});
             nav.addView(tab,new LinearLayout.LayoutParams(0,-2,1));
         }
