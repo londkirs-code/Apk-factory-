@@ -50,7 +50,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     LinearLayout checkBanner;
     final android.os.Handler keyTimer=new android.os.Handler(android.os.Looper.getMainLooper());
     final Runnable longFive=()->{heldFive=true;run(false,"לחיצה ארוכה על 5");};
-    Button launchCollect, notices;
+    Button launchCollect, notices, offlineInterval, offlineAlerts, validation;
     boolean processingNotice;
     int guideStep=-1;
     boolean replayGuide;
@@ -85,7 +85,8 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     @Override protected void onStart(){
         super.onStart();
         boolean autoStartPending=guideStep<0 && !processingNotice && login==null && prefs().getBoolean("onOpen",true) && DailyTime.open(System.currentTimeMillis()) && !Actions.done(this) && Collector.current==null;
-        if(autoStartPending)run(false,"פתיחת האפליקציה");
+        boolean catchUp=guideStep<0 && login==null && !processingNotice && Schedule.catchUp(this);
+        if(autoStartPending && !catchUp)run(false,"פתיחת האפליקציה");
 
         processingNotice=false;
     }
@@ -407,6 +408,19 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             }
         });
         networkSetting=action(schedule,"","קובע אם בדיקות מתוזמנות ימתינו לחיבור שאינו מוגבל לפי שימוש.",false,()->toggle("wifi",false));
+        LinearLayout offlinePanel=panel("בדיקות אחרי חוסר רשת",false);
+        int[] intervals={0,1,2,3,4,6,12};
+        String[] options={"כבוי","שעה","שעתיים","3 שעות","4 שעות","6 שעות","12 שעות"};
+        offlineInterval=action(offlinePanel,"","קובע מתי לנסות שוב אחרי חוסר רשת. בדיקות חוזרות פועלות כשהתזמון מופעל.",false,()->{
+            int selected=java.util.Arrays.binarySearch(intervals,prefs().getInt("offlineHours",2));
+            new AlertDialog.Builder(this).setTitle("מרווח בדיקה חוזרת").setSingleChoiceItems(options,selected,(dialog,index)->{
+                OfflineRetry.configure(this,intervals[index]);dialog.dismiss();refresh();
+            }).setNegativeButton("ביטול",null).show();
+        });
+        offlineAlerts=action(offlinePanel,"","התראה שקטה כשהמכשיר מנותק או שהרשת דורשת כניסה.",false,()->{
+            toggle("offlineAlert",true);if(prefs().getBoolean("offlineAlert",true))requestNotice();
+        });
+        validation=action(offlinePanel,"","כשפעיל, גם רשת שאנדרואיד טרם אימתה תיחשב לחוסר אינטרנט.",false,()->toggle("requireValidated",false));
         LinearLayout profile=panel("חשבון",false);
         action(profile,"פתיחת החשבון והשלמת אימות","פותח את האתר לטיפול בהתחברות, בסיסמה או באימות.",false,this::openLogin);
         action(profile,"בדיקת חיבור","בודק באתר את מצב החיבור לחשבון.",false,()->{dashboard();run(true);});
@@ -493,6 +507,13 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             launchCollect.setText("איסוף בפתיחה · "+(prefs().getBoolean("onOpen",true)?"פעיל":"כבוי"));
             boolean blocked=android.os.Build.VERSION.SDK_INT>=24 && !getSystemService(NotificationManager.class).areNotificationsEnabled();
             notices.setText("התראות מצב · "+(!prefs().getBoolean("notify",true)?"כבויות":blocked?"נדרש אישור":"פעילות"));
+            int hours=p.getInt("offlineHours",2);
+            offlineInterval.setText(hours==0?"ניסיון חוזר ללא רשת · כבוי":"ניסיון חוזר אחרי חוסר רשת · "+(hours==1?"כל שעה":hours==2?"כל שעתיים":"כל "+hours+" שעות"));
+            indicator(offlineInterval,hours>0?1:0);
+            offlineAlerts.setText("התראה על חוסר רשת · "+(p.getBoolean("offlineAlert",true)?"פעילה":"כבויה"));
+            indicator(offlineAlerts,p.getBoolean("offlineAlert",true)?1:0);
+            validation.setText("דרישת אינטרנט מאומת · "+(p.getBoolean("requireValidated",false)?"פעילה":"כבויה"));
+            indicator(validation,p.getBoolean("requireValidated",false)?1:0);
             autoSetting.setText(p.getBoolean("auto",false)?"בדיקות מתוזמנות · פעיל":"בדיקות מתוזמנות · כבוי");
             hourSetting.setText("שעה מקומית · "+clock(p.getInt("minute",DailyTime.DEFAULT_MINUTE)));
 
@@ -546,14 +567,16 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         long checkedAt=p.getLong("checkedAt",0);
         String title=!opened?"ייפתח ב־10:00":today?"האיסוף ליום זה אושר":busy?"בודק את האיסוף":"איסוף עכשיו";
         Collector task=Collector.current;
+        boolean offlinePending=p.contains("offlineNext");
         boolean retryWaiting=!busy && !today && p.getBoolean("auto",false) && p.getString("scheduledResult","").contains("ממתין לניסיון נוסף");
         if(busy){
             title=task.phase();
             if(!task.claimSeen)title+=" · "+Math.max(0,(System.currentTimeMillis()-task.started)/1000)+" שנ׳";
             if(task.expected>=0 && !today)values[0]=task.expected;
         }else if(today && p.getBoolean("walletPending",false))title="האיסוף אושר · ממתין לעדכון היתרה";
+        else if(offlinePending)title=p.getString("offlineReason","אין חיבור לרשת")+" · ממתין לבדיקה חוזרת";
         else if(retryWaiting)title="החיבור נכשל · ממתין לניסיון חוזר";
-        int fill=today || (busy && task.claimSeen)?0xff216449:retryWaiting?0xff994710:0xffa11936;
+        int fill=today || (busy && task.claimSeen)?0xff216449:(retryWaiting || offlinePending)?0xff994710:0xffa11936;
         if(squareColor!=fill){
             StateListDrawable base=new StateListDrawable();
             base.addState(new int[]{android.R.attr.state_focused},shape(fill,0xffffd487));
@@ -581,16 +604,18 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         String state=p.getString("account","unknown"),error=p.getString("error","");
         boolean out=state.equals("out"),verify=state.equals("verify"),linked=state.equals("in");
         boolean failedOpen=p.getBoolean("siteOpenFailed",false) || error.startsWith("טעינת העמוד נכשלה");
-        boolean failedCheck=!error.isEmpty() && !error.startsWith("טעינת העמוד נכשלה");
-        int color=out || failedCheck?0xff942139:failedOpen || verify?0xff994710:linked?0xff216449:0xff55515a;
+        boolean offlineError=error.equals(p.getString("offlineReason","")) && !error.isEmpty();
+        boolean failedCheck=!offlineError && !error.isEmpty() && !error.startsWith("טעינת העמוד נכשלה");
+        int color=out || failedCheck?0xff942139:failedOpen || verify || offlineError?0xff994710:linked?0xff216449:0xff55515a;
         card.setBackground(shape(color,0));
-        account.setText(out?"החשבון מנותק":failedCheck?"שגיאה בבדיקה":failedOpen?"פתיחת החשבון נכשלה":verify?"נדרש אימות":linked?"החשבון מחובר":"החיבור טרם נבדק");
+        account.setText(offlineError?"אין גישה לאינטרנט":out?"החשבון מנותק":failedCheck?"שגיאה בבדיקה":failedOpen?"פתיחת החשבון נכשלה":verify?"נדרש אימות":linked?"החשבון מחובר":"החיבור טרם נבדק");
         accountDetail.setText(!error.isEmpty()?error:failedOpen?"אפשר לנסות לפתוח שוב":verify?"פתחו חשבון להשלמת האימות":"חשבון AliExpress");
         access.setText(verify?"השלמת אימות":out?"התחברות":"פתח חשבון");
         retry.setEnabled(!busy);
         long due=p.getLong("next",0),scheduled=p.getLong("scheduledAt",0);
         next.setText((p.getBoolean("auto",false)&&due>0?"הבדיקה המתוזמנת הבאה · "+stamp(due):"התזמון כבוי")
             +"\n"+(scheduled>0?"תזמון אחרון · "+stamp(scheduled)+" · "+p.getString("scheduledResult",""):"טרם תועדה בדיקה מתוזמנת בגרסה זו")
+            +(offlinePending?"\nבדיקת רשת חוזרת · "+stamp(p.getLong("offlineNext",0)):"")
             +(checkedAt>0?"\nבדיקה אחרונה · "+stamp(checkedAt)+" · "+p.getString("checkDetails",p.getString("checkResult","")):""));
 
     }

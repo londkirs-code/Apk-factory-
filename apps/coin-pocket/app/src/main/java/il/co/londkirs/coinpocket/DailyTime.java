@@ -21,6 +21,16 @@ final class DailyTime {
         return confirmed>0 && dayNumber(confirmed)==dayNumber(now);
     }
 
+    static boolean missed(long now,int minute,long attempted,long confirmed){
+        if(!open(now) || confirmedToday(confirmed,now))return false;
+        Calendar due=Calendar.getInstance();
+        due.setTimeInMillis(now);
+        minute=Math.max(600,minute);
+        due.set(Calendar.HOUR_OF_DAY,minute/60);due.set(Calendar.MINUTE,minute%60);
+        due.set(Calendar.SECOND,0);due.set(Calendar.MILLISECOND,0);
+        return now>=due.getTimeInMillis() && attempted<due.getTimeInMillis();
+    }
+
     static long nextBoundary(long now){
         Calendar at=Calendar.getInstance();
         at.setTimeInMillis(now);if(open(now))at.add(Calendar.DATE,1);

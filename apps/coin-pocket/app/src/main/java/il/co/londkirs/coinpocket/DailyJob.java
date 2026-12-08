@@ -4,15 +4,22 @@ import android.app.job.*;
 import android.content.*;
 
 public class DailyJob extends JobService {
-    static final int ID = 4721, MANUAL = 4722;
+    static final int ID = 4721, MANUAL = 4722, RECOVERY = 4723;
     int activeId;
     Collector run;
     static void enqueue(Context c) {
-        JobInfo job=new JobInfo.Builder(ID,new ComponentName(c,DailyJob.class))
+        enqueue(c,"תזמון ברקע");
+    }
+    static void enqueue(Context c,String source){schedule(c,ID,source,false);}
+    static boolean enqueueRecovery(Context c,boolean probe){return schedule(c,RECOVERY,"ניסיון חוזר לאחר חוסר רשת",probe);}
+    static boolean schedule(Context c,int id,String source,boolean probe){
+        android.os.PersistableBundle data=new android.os.PersistableBundle();
+        data.putString("source",source);data.putBoolean("probe",probe);
+        JobInfo job=new JobInfo.Builder(id,new ComponentName(c,DailyJob.class)).setExtras(data)
             .setRequiredNetworkType(Collector.prefs(c).getBoolean("wifi",false)?JobInfo.NETWORK_TYPE_UNMETERED:JobInfo.NETWORK_TYPE_ANY)
             .setBackoffCriteria(5 * 60_000L, JobInfo.BACKOFF_POLICY_LINEAR)
             .setPersisted(true).build();
-        c.getSystemService(JobScheduler.class).schedule(job);
+        return c.getSystemService(JobScheduler.class).schedule(job)==JobScheduler.RESULT_SUCCESS;
     }
     static boolean manual(Context c,String source) {
         JobScheduler js=c.getSystemService(JobScheduler.class);
@@ -26,8 +33,11 @@ public class DailyJob extends JobService {
     }
     public boolean onStartJob(JobParameters p) {
         boolean manual=p.getJobId()==MANUAL;
+        boolean recovery=p.getJobId()==RECOVERY;
+        boolean probe=recovery && p.getExtras().getBoolean("probe",false);
+        if(recovery && Collector.prefs(this).getInt("offlineHours",2)==0)return false;
         if(!manual)Collector.prefs(this).edit().putLong("scheduledAt",System.currentTimeMillis()).putString("scheduledResult",Actions.done(this)?"דולג · האיסוף כבר אושר":Collector.current!=null?"בדיקה אחרת מתבצעת":"הבדיקה התחילה").apply();
-        if ((!manual && !Collector.prefs(this).getBoolean("auto",false)) || Actions.done(this))return false;
+        if ((!manual && !Collector.prefs(this).getBoolean("auto",false)) || (!probe && Actions.done(this)))return false;
         if(Collector.current!=null){
             if(!manual || Collector.current.probe){jobFinished(p,true);return true;}
             return false;
@@ -45,13 +55,18 @@ public class DailyJob extends JobService {
             }
             jobFinished(p, retry);
         });
-        run.source=manual?p.getExtras().getString("source","גישה מהירה"):"תזמון ברקע";
+        run.probe=probe;
+        run.source=p.getExtras().getString("source",manual?"גישה מהירה":"תזמון ברקע");
         run.start();
         return true;
     }
     public boolean onStopJob(JobParameters p) {
         if(activeId!=p.getJobId())return false;
         Collector stopped = run; run = null;
+        String offline=OfflineRetry.reason(this);
+        if (stopped != null && !stopped.claimSeen && offline!=null){
+            stopped.finish(offline,false);return false;
+        }
         if (stopped != null) stopped.finish("בדיקת הרקע הופסקה", false);
         return true;
     }

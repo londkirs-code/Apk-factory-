@@ -95,6 +95,9 @@ public final class Collector {
         }
         current = this;
         started=System.currentTimeMillis();
+        if(!probe)prefs(app).edit().putLong("dailyAttempt",started).apply();
+        String offline=OfflineRetry.reason(app);
+        if(offline!=null){finish(offline,false);return;}
 
         try (BufferedReader in = new BufferedReader(new InputStreamReader(app.getAssets().open("collect.js"), "UTF-8"))) {
             StringBuilder buf = new StringBuilder(); String line;
@@ -283,13 +286,21 @@ public final class Collector {
     void finish(String status, boolean verified) {
         if (current != this) return;
         if(!DailyTime.confirmedToday(started,System.currentTimeMillis())){claimSeen=false;verified=false;status="יום האיסוף התחלף במהלך הבדיקה";}
+        String offline=(!verified && !claimSeen && !AUTH.equals(status) && !VERIFY.equals(status))?OfflineRetry.reason(app):null;
+        if(offline!=null){
+            status=offline;retryableConnectionFailure=false;
+            OfflineRetry.record(app,probe,offline);
+        }else if(verified || connected){
+            if(verified || prefs(app).getBoolean("offlineProbe",false))OfflineRetry.clear(app);
+            prefs(app).edit().remove("offlineReason").apply();
+        }
         if(claimSeen && !verified){refreshFailure=status;finishConfirmed();return;}
         if(pendingWallet || (!verified && prefs(app).getBoolean("walletPending",false))){balance=-1;worth=null;}
         long now=System.currentTimeMillis();
         SharedPreferences.Editor edit=prefs(app).edit();
         if(verified)edit.putBoolean("walletPending",pendingWallet);
         edit.putLong("checkedAt",now).putString("checkResult",status);
-        if("תזמון ברקע".equals(source))edit.putLong("scheduledAt",now).putString("scheduledResult",status);
+        if("תזמון ברקע".equals(source) || "השלמת תזמון שפוספס".equals(source) || "ניסיון חוזר לאחר חוסר רשת".equals(source))edit.putLong("scheduledAt",now).putString("scheduledResult",status);
         String account=VERIFY.equals(status)||VERIFY.equals(refreshFailure)?"verify":AUTH.equals(status)||AUTH.equals(refreshFailure)?"out":verified||connected?"in":"unknown";
         String connection=account.equals("in")?"החיבור אומת":account.equals("out")?"נדרשת התחברות":account.equals("verify")?"נדרש אימות":"לא התקבל אישור חיבור";
         String collection=verified?status:probe?"רענון נתונים בלבד":pressed?"נשלחה בקשת איסוף, טרם התקבל אישור":"האיסוף לא אושר";
@@ -325,7 +336,7 @@ public final class Collector {
         handler.removeCallbacksAndMessages(null);
         if (web != null) { web.stopLoading(); web.destroy(); web = null; }
         current = null;
-        if(!probe && (pressed || !verified))Actions.notify(app,status,VERIFY.equals(status)||AUTH.equals(status));
+        if(offline==null && !probe && (pressed || !verified))Actions.notify(app,status,VERIFY.equals(status)||AUTH.equals(status));
         Actions.refresh(app);
         completion.run();
         if (verified) {

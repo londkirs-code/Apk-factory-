@@ -12,6 +12,28 @@ public class Schedule extends BroadcastReceiver {
         SharedPreferences p=Collector.prefs(c);
         return DailyTime.next(now, p.getInt("minute", DailyTime.DEFAULT_MINUTE), p.getInt("retryHours",0), p.getLong("confirmedAt",0));
     }
+    static boolean catchUp(Context c){
+        SharedPreferences p=Collector.prefs(c);
+        if(!p.getBoolean("auto",false) || Collector.current!=null || !DailyTime.missed(System.currentTimeMillis(),
+                p.getInt("minute",DailyTime.DEFAULT_MINUTE),p.getLong("dailyAttempt",0),p.getLong("confirmedAt",0)))return false;
+        dispatch(c,"השלמת תזמון שפוספס");
+        return true;
+    }
+    static void dispatch(Context c,String source){
+        if(Actions.done(c) || !DailyTime.open(System.currentTimeMillis()))return;
+        SharedPreferences p=Collector.prefs(c);
+        String offline=OfflineRetry.reason(c);
+        long now=System.currentTimeMillis();
+        if(offline!=null){
+            SharedPreferences.Editor result=p.edit().putLong("dailyAttempt",now).putLong("scheduledAt",now).putString("scheduledResult",source+" · "+offline);
+            History.add(p,result,now,source,offline,-1,-1);
+            result.apply();
+            OfflineRetry.record(c,false,offline);
+            return;
+        }
+        for(JobInfo job:c.getSystemService(JobScheduler.class).getAllPendingJobs())if(job.getId()==DailyJob.ID)return;
+        DailyJob.enqueue(c,source);
+    }
     static boolean permitted(Context c) {
         return Build.VERSION.SDK_INT<31 || c.getSystemService(AlarmManager.class).canScheduleExactAlarms();
     }
@@ -33,6 +55,7 @@ public class Schedule extends BroadcastReceiver {
             reset=true;
         }
         if(!p.getBoolean("auto",false)) {
+            OfflineRetry.clear(c);c.getSystemService(JobScheduler.class).cancel(DailyJob.RECOVERY);
             am.cancel(tick(c,1,0));am.cancel(tick(c,2,0));
             c.getSystemService(JobScheduler.class).cancel(DailyJob.ID);
             if(p.contains("next")){p.edit().remove("next").apply();Actions.refresh(c);}
@@ -52,17 +75,13 @@ public class Schedule extends BroadcastReceiver {
     }
     public void onReceive(Context c,Intent i) {
         SharedPreferences p=Collector.prefs(c);
+        if(OfflineRetry.ACTION.equals(i.getAction())){OfflineRetry.fire(c);return;}
         if(TICK.equals(i.getAction())) {
             if(!p.getBoolean("auto",false) || i.getLongExtra("due",-1)!=p.getLong("next",0)) return;
             boolean done=Actions.done(c);
             p.edit().putLong("scheduledAt",System.currentTimeMillis()).putString("scheduledResult",done?"דולג · האיסוף כבר אושר":"ממתין להרצת אנדרואיד ולרשת").apply();
             arm(c,true);
-            if(!DailyTime.confirmedToday(p.getLong("confirmedAt",0),System.currentTimeMillis())) {
-                JobScheduler js=c.getSystemService(JobScheduler.class);
-                boolean pending=false;
-                for(JobInfo job:js.getAllPendingJobs()) if(job.getId()==DailyJob.ID) pending=true;
-                if(!pending) DailyJob.enqueue(c);
-            }
-        } else { Actions.refresh(c); arm(c,Intent.ACTION_TIME_CHANGED.equals(i.getAction()) || Intent.ACTION_TIMEZONE_CHANGED.equals(i.getAction())); }
+            if(!done)dispatch(c,"תזמון ברקע");
+        } else { OfflineRetry.restore(c); catchUp(c); Actions.refresh(c); arm(c,Intent.ACTION_TIME_CHANGED.equals(i.getAction()) || Intent.ACTION_TIMEZONE_CHANGED.equals(i.getAction())); }
     }
 }
