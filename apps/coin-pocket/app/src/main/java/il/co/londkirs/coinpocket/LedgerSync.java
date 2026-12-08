@@ -22,7 +22,8 @@ final class LedgerSync {
     final StringBuilder log=new StringBuilder();
     final String[] names={"הכול","התקבלו","נוצלו","פגו תוקף"};
     boolean running=true;
-    int section,checks,stable,failed;
+    final int section;
+    int checks,stable;
     void note(String message){
         if(message.equals(status) && log.length()>0)return;
         status=message;
@@ -35,7 +36,7 @@ final class LedgerSync {
     interface SectionSaved {void update(int index);}
     SectionSaved saved;
     boolean reading;
-    LedgerSync(Context context,Runnable changed){this.context=context;this.changed=changed;}
+    LedgerSync(Context context,int section,Runnable changed){this.context=context;this.section=section;this.changed=changed;}
     String script(String file)throws IOException{
         try(BufferedReader in=new BufferedReader(new InputStreamReader(context.getAssets().open(file),"UTF-8"))){
             StringBuilder js=new StringBuilder();String line;
@@ -72,7 +73,7 @@ final class LedgerSync {
     void later(){handler.postDelayed(this::poll,900);}
     void poll(){
         if(view==null)return;
-        if(++checks>90){if(!reading && section==0){finish("לא ניתן לפתוח את היסטוריית המטבעות");return;}next(false);return;}
+        if(++checks>90){if(!reading){finish("לא ניתן לפתוח את היסטוריית המטבעות");return;}complete(false);return;}
         if(!Collector.allowed(view.getUrl())){note("ממתין לעמוד AliExpress");later();return;}
         Runnable stalled=()->finish("לא התקבלה תשובה מקריאת העמוד · "+names[section]);
         handler.postDelayed(stalled,15000);
@@ -106,24 +107,21 @@ final class LedgerSync {
                     note(names[section]+" · נקראו "+rows.size()+" תנועות · "+(data.optBoolean("end")?"זוהה סוף הרשימה":data.optBoolean("bottom")?"בתחתית הרשימה":"בודק המשך רשימה"));
                     stable=previous==rows.size()?stable+1:0;
                     if((!rows.isEmpty() && ((data.optBoolean("end") && stable>=2) || (data.optBoolean("bottom") && stable>=5))) ||
-                        (rows.isEmpty() && data.optBoolean("empty") && stable>=3)){next(true);return;}
+                        (rows.isEmpty() && data.optBoolean("empty") && stable>=3)){complete(true);return;}
                 }catch(JSONException | NullPointerException ignored){note(names[section]+" · ממתין לרשימה קריאה במסנן שנבחר");}
             }
             later();
         });
     }
-    void next(boolean success){
+    void complete(boolean success){
         if(success){
             JSONArray result=new JSONArray();for(JSONObject row:rows.values())result.put(row);
             SharedPreferences.Editor edit=Collector.prefs(context).edit();
             edit.putString("ledgerRows"+section,result.toString()).putLong("ledgerAt"+section,System.currentTimeMillis()).apply();
             if(saved!=null)saved.update(section);
             note(names[section]+" · נשמרו "+rows.size()+" תנועות");
-        }else {failed++;note(names[section]+" · הזמן הסתיים לפני השלמת הקריאה");}
-        section++;rows.clear();reading=false;checks=0;stable=0;
-        if(section==4){finish(failed==0?"":"חלק מהנתונים לא התקבלו מהאתר");return;}
-        if(!success && section==1 && !Collector.allowed(view.getUrl())){finish("טעינת היסטוריית האתר נכשלה");return;}
-        changed.run();later();
+            finish("עדכון הכרטיס הושלם · "+names[section]);
+        }else finish("הזמן הסתיים לפני השלמת הקריאה · "+names[section]);
     }
     void finish(String message){running=false;close();note(message.isEmpty()?"עדכון ההיסטוריה הושלם":message);}
     void close(){if(running && log.length()>0){running=false;note("בדיקת ההיסטוריה הופסקה ביציאה מהמסך");}handler.removeCallbacksAndMessages(null);if(view!=null){view.stopLoading();view.destroy();view=null;}}

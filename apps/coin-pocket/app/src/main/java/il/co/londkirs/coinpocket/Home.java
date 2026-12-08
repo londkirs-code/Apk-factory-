@@ -136,11 +136,12 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         LinearLayout nav=new LinearLayout(this);nav.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         nav.setBackgroundColor(surface);shell.addView(nav,new LinearLayout.LayoutParams(-1,-2));
         String[] titles={"איסוף","אתר","היסטוריה","הגדרות"};
+        String[] icons={"💰","🌐","📜","⚙️"};
         Runnable[] pages={this::dashboard,this::openLogin,this::history,this::preferences};
         for(int i=0;i<titles.length;i++){
             boolean active=i==selected;
             Button tab=new Button(this);
-            tab.setTag("nav"+i);tab.setText(titles[i]);tab.setAllCaps(false);tab.setTextSize(14);
+            tab.setTag("nav"+i);tab.setText(icons[i]+"\n"+titles[i]);tab.setContentDescription(titles[i]);tab.setAllCaps(false);tab.setTextSize(14);
             tab.setTypeface(Typeface.DEFAULT,active?Typeface.BOLD:Typeface.NORMAL);
             tab.setTextColor(active?accent:ink);tab.setSelected(active);
             tab.setGravity(Gravity.CENTER);tab.setMinWidth(0);tab.setMinimumWidth(0);
@@ -228,7 +229,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         }
         b.setTag(title);return b;
     }
-    static final String NEWS="שלוש הגדרות האיסוף בראש המסך, קבוצות מתקפלות ושיפור הניווט במקשים.";
+    static final String NEWS="סמלים בניווט ובהגדרות וכפתורים בגודל אחיד. לחיצה על ריבוע האיסוף מפעילה בדיקה ידנית. בהיסטוריה, לחצו על כרטיס מהאתר כדי לעדכן אותו.";
     void page(String title) {
         if(screen!=Screen.HISTORY)closeLedger();
         parkSite();
@@ -284,9 +285,21 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         b.setPadding(dp(3),dp(3),dp(3),dp(3));b.setTextSize(14);b.setMinWidth(0);
         return b;
     }
+    // Measure both cards at their actual widths before matching the taller one.
+    class MatchedCards extends LinearLayout {
+        MatchedCards(){super(Home.this);}
+        @Override protected void onMeasure(int width,int height){
+            for(int i=0;i<getChildCount();i++)getChildAt(i).getLayoutParams().height=LayoutParams.WRAP_CONTENT;
+            super.onMeasure(width,height);
+            int tallest=0;
+            for(int i=0;i<getChildCount();i++)tallest=Math.max(tallest,getChildAt(i).getMeasuredHeight());
+            for(int i=0;i<getChildCount();i++)getChildAt(i).getLayoutParams().height=tallest;
+            super.onMeasure(width,height);
+        }
+    }
     void dashboard() {
         enter(Screen.HOME);page("מטבעות אקספרס");
-        LinearLayout top=new LinearLayout(this);top.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout top=new MatchedCards();top.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams topLp=new LinearLayout.LayoutParams(-1,-2);topLp.topMargin=dp(10);column.addView(top,topLp);
         card=new LinearLayout(this);card.setOrientation(1);card.setGravity(Gravity.CENTER_VERTICAL);card.setPadding(dp(10),dp(8),dp(10),dp(8));card.setBackground(shape(0xff681829,0));
         boolean narrow=getResources().getConfiguration().screenWidthDp<340;
@@ -301,10 +314,11 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         shortcut(more,"הגדרות",this::preferences);shortcut(more,"היסטוריה",this::history);
         collect=action(top,"איסוף עכשיו","",true,()->run(false));
         int side=dp(Math.min(164,getResources().getConfiguration().screenWidthDp-32));
-        LinearLayout.LayoutParams square=new LinearLayout.LayoutParams(side+dp(12),side+dp(12));
+        LinearLayout.LayoutParams square=new LinearLayout.LayoutParams(side,-2);
         square.gravity=Gravity.CENTER;square.setMarginStart(narrow?0:dp(6));square.topMargin=narrow?dp(5):0;top.removeView(collect);
-        FrameLayout tileBox=new FrameLayout(this);top.addView(tileBox,square);
-        FrameLayout.LayoutParams face=new FrameLayout.LayoutParams(side,side,Gravity.BOTTOM|Gravity.END);
+        FrameLayout tileBox=new FrameLayout(this);tileBox.setMinimumHeight(side);top.addView(tileBox,square);
+        tileBox.setClipChildren(false);top.setClipChildren(false);column.setClipChildren(false);
+        FrameLayout.LayoutParams face=new FrameLayout.LayoutParams(-1,-1);
         tileBox.addView(collect,face);
         collectSpinner=new ProgressBar(this);
         collectSpinner.setIndeterminateTintList(ColorStateList.valueOf(0xffffdf9f));
@@ -313,7 +327,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         pendingWarning=new ImageView(this);
         pendingWarning.setImageResource(R.drawable.pending_warning);
         pendingWarning.setContentDescription("איסוף המטבעות להיום טרם אושר");
-        pendingWarning.setTranslationZ(dp(10));
+        pendingWarning.setTranslationZ(dp(10));pendingWarning.setTranslationY(-dp(5));
         FrameLayout.LayoutParams warningParams=new FrameLayout.LayoutParams(dp(44),dp(44),Gravity.TOP|Gravity.START);
         tileBox.addView(pendingWarning,warningParams);
         squareColor=0;
@@ -322,18 +336,19 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         android.graphics.drawable.Drawable coins=getDrawable(R.drawable.collect_coins);
         collect.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{collect.getBackground(),coins}));
         collect.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        LinearLayout wallet=panel("הארנק שלי",false);
+        LinearLayout wallet=panel("👛 הארנק שלי",false);
+        LinearLayout walletRows=new MatchedCards();walletRows.setOrientation(LinearLayout.VERTICAL);wallet.addView(walletRows);
         String[] titles={"יתרת מטבעות","שווי מקומי","שווי בדולרים","ימים ברצף"};
         LinearLayout row=null;
         for(int i=0;i<titles.length;i++){
-            if(i%2==0){row=new LinearLayout(this);wallet.addView(row);}
+            if(i%2==0){row=new LinearLayout(this);walletRows.addView(row);}
             LinearLayout cell=tile(row);
             label(cell,titles[i],13,muted,false);
             metrics[i]=label(cell,"—",23,ink,true);
             if(i==2)label(cell,"סנט למטבע",12,muted,false);
         }
         walletTime=label(wallet,"",12,muted,false);
-        LinearLayout chart=panel("מטבעות באיסוף היומי",false);
+        LinearLayout chart=panel("📊 מטבעות באיסוף היומי",false);
         label(chart,"תגמול יומי לפי האתר · האיסוף נפתח ב־10:00 לפי שעון המכשיר",13,muted,false);
         LinearLayout days=new LinearLayout(this);chart.addView(days);
         String[] names={"היום","מחר","מחרתיים"};
@@ -347,7 +362,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             track.addView(bars[i],new android.widget.FrameLayout.LayoutParams(-1,0,Gravity.BOTTOM));
             dayLabels[i]=label(cell,names[i],13,muted,true);
         }
-        LinearLayout schedule=panel("תזמון",false);next=label(schedule,"",17,ink,true);
+        LinearLayout schedule=panel("🕒 תזמון",false);next=label(schedule,"",17,ink,true);
         refresh();
     }
     void run(boolean inspect){run(inspect,"כפתור האיסוף");}
@@ -426,7 +441,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         for(int i=0;i<historyNames.length;i++){
             if(i==0 || i==3){row=new LinearLayout(this);parent.addView(row);}
             int section=i;
-            Button b=shortcut(row,historyNames[i],()->{if(historySection!=section){historySection=section;renderHistory();}});
+            Button b=shortcut(row,historyNames[i],()->selectHistory(section));
             b.setSelected(i==selected);
             b.setTextColor(i==selected?0xffffffff:ink);
             b.setBackgroundTintList(ColorStateList.valueOf(i==selected?0xff971a35:surface));
@@ -436,15 +451,23 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         if(screen!=Screen.HISTORY){
             historySection=0;
             enter(Screen.HISTORY);
+        }
+        renderHistory();
+    }
+    void selectHistory(int section){
+        if(section==historySection && (section==0 || (sync!=null && sync.running)))return;
+        closeLedger();
+        historySection=section;
+        if(section!=0){
             String previous=prefs().getString("ledgerTrace","");
             prefs().edit().putString("previousLedgerTrace",previous.isEmpty()?"":"בדיקה קודמת\n"+previous).remove("ledgerTrace").apply();
-            sync=new LedgerSync(this,this::updateLedgerStatus);
+            sync=new LedgerSync(this,section-1,this::updateLedgerStatus);
             sync.saved=index->{if(screen==Screen.HISTORY && historySection==index+1)renderHistory();};
             spoken="";
             if(prefs().getBoolean("ledgerVoice",false))startLedgerVoice();
-            renderHistory();
-            sync.start();
-        }else renderHistory();
+        }
+        renderHistory();
+        if(sync!=null)sync.start();
     }
     String transactionTitle(String title){
         if(title.equalsIgnoreCase("App daily check-in"))return "איסוף יומי";
@@ -468,7 +491,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         restoreFocus(focus);
     }
     void buildHistory(){
-        page("היסטוריית מטבעות");historyCards(column,historySection);ledgerPanel();
+        page("היסטוריית מטבעות");historyCards(column,historySection);if(historySection!=0)ledgerPanel();
         collect=action(column,"חזרה","חוזר למסך האיסוף.",false,this::dashboard);
         if(historySection!=0){
             int index=historySection-1;
@@ -529,11 +552,11 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         LinearLayout wrapper=new LinearLayout(this);
         wrapper.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
-        lp.topMargin=dp(8);column.addView(wrapper,lp);
+        lp.topMargin=dp(4);column.addView(wrapper,lp);
         Button heading=new Button(this);
         LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);
         wrapper.addView(heading);wrapper.addView(body);
-        body.setPaddingRelative(dp(8),0,dp(8),dp(6));
+        body.setPadding(0,0,0,0);
         stylePreference(heading);
         Runnable bind=()->{
             boolean open=(expandedGroups & bit)!=0;
@@ -555,7 +578,8 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         b.setBackground(new RippleDrawable(ColorStateList.valueOf(night?0x44ff939d:0x22aa172c),bg,null));
         b.setTextColor(ink);b.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
         b.setStateListAnimator(null);b.setElevation(0);b.setAllCaps(false);
-        b.setMinHeight(dp(48));b.setPaddingRelative(dp(12),dp(8),dp(12),dp(8));
+        b.setTextSize(16);b.setMinHeight(dp(64));b.setMinimumHeight(dp(64));
+        b.setPaddingRelative(dp(12),dp(8),dp(12),dp(8));
         b.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
     }
     Button prefAction(LinearLayout parent,String title,Runnable click){
@@ -582,7 +606,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         });
         launchCollect=prefAction(column,"",()->toggle("onOpen",true));
         collect=autoSetting;
-        LinearLayout schedule=preferenceGroup(1,"תזמון ואיסוף אוטומטי");
+        LinearLayout schedule=preferenceGroup(1,"🕒 תזמון ואיסוף אוטומטי");
         retryLabel=label(schedule,"",16,ink,true);
         retryLabel.setPadding(0,dp(12),0,0);
         retryHours=new SeekBar(this);
@@ -621,7 +645,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             boolean queued=DailyJob.test(this);
             Toast.makeText(this,queued?"בדיקת הרקע ממתינה להרצת אנדרואיד":"תזמון בדיקת הרקע נכשל",Toast.LENGTH_LONG).show();
         });
-        LinearLayout offlinePanel=preferenceGroup(2,"רשת והתראות");
+        LinearLayout offlinePanel=preferenceGroup(2,"📶 רשת והתראות");
         networkSetting=prefAction(offlinePanel,"",()->toggle("wifi",false));
         int[] intervals={0,1,2,3,4,6,12};
         String[] options={"כבוי","שעה","שעתיים","3 שעות","4 שעות","6 שעות","12 שעות"};
@@ -642,7 +666,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             }
             toggle("notify",true);
         });
-        LinearLayout quick=preferenceGroup(4,"חשבון וגישה מהירה");
+        LinearLayout quick=preferenceGroup(4,"👤 חשבון וגישה מהירה");
         accountSetting=prefAction(quick,"פתיחת החשבון והשלמת אימות",this::openLogin);
         prefAction(quick,"בדיקת חיבור",()->{dashboard();run(true);});
         prefAction(quick,"הוסף קיצור ״אסוף עכשיו״",()->Actions.pinShortcut(this));
@@ -658,7 +682,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
                     android.graphics.drawable.Icon.createWithResource(this,R.drawable.collect_glyph),getMainExecutor(),result->{});
             }else Toast.makeText(this,"פתחו עריכה בהגדרות המהירות וגררו את ״אסוף עכשיו״",Toast.LENGTH_LONG).show();
         });
-        LinearLayout background=preferenceGroup(8,"נראות, מערכת ועזרה");
+        LinearLayout background=preferenceGroup(8,"🎨 נראות, מערכת ועזרה");
         appearance=prefAction(background,night?"מצב לילה · פעיל":"מצב לילה · כבוי",()->{
             boolean keyed=!getWindow().getDecorView().isInTouchMode();
             prefs().edit().putBoolean("nightMode",!night).apply();
@@ -811,7 +835,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             long seconds=(android.os.SystemClock.elapsedRealtime()-task.startedElapsed)/1000;
             title+="\nזמן בדיקה "+String.format(java.util.Locale.US,"%02d:%02d",seconds/60,seconds%60);
             if(task.expected>=0 && !today)values[0]=task.expected;
-        }else if(needsLogin)title="החשבון מנותק · לחצו להתחברות";
+        }else if(needsLogin)title="החשבון מנותק";
         else if(today && p.getBoolean("walletPending",false))title="האיסוף אושר · ממתין לעדכון היתרה";
         else if(offlinePending)title=p.getString("offlineReason","אין חיבור לרשת")+" · ממתין לבדיקה חוזרת";
         else if(retryWaiting)title="החיבור נכשל · ממתין לניסיון חוזר";
@@ -839,6 +863,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         if(!busy && checkedAt>0)caption.append("\nבדיקה: ").append(stamp(checkedAt));
         if(today && !busy && balance>=0 && !p.getBoolean("walletPending",false))caption.append("\nיתרה: ").append(String.valueOf(balance));
         if(caption.length()>details)caption.setSpan(new android.text.style.RelativeSizeSpan(.82f),details,caption.length(),android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        caption.append(busy?"\nלחצו לפרטי הבדיקה":needsLogin?"\nלחצו לפתיחת החשבון":"\nלחצו לבדיקת איסוף ידנית");
         collect.setText(caption);collect.setEnabled(true);collect.setOnClickListener(v->{if(needsLogin && Collector.current==null)openLogin();else run(today || !DailyTime.open(System.currentTimeMillis()));});
         String state=p.getString("account","unknown"),error=p.getString("error","");
         boolean out=state.equals("out"),verify=state.equals("verify"),linked=state.equals("in");
@@ -965,7 +990,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
 
         dashboard();checkAfterSite.run();
     }
-    public void onBackPressed(){if(screen==Screen.HISTORY && historySection!=0){historySection=0;renderHistory();return;}if(login!=null){if(login.canGoBack())login.goBack();else dashboard();return;}if(guideStep>=0){if(guideStep>0)guide(guideStep-1,replayGuide);else exitGuide();return;}if(screen==Screen.SETTINGS || screen==Screen.HISTORY){dashboard();return;}super.onBackPressed();}
+    public void onBackPressed(){if(screen==Screen.HISTORY && historySection!=0){selectHistory(0);return;}if(login!=null){if(login.canGoBack())login.goBack();else dashboard();return;}if(guideStep>=0){if(guideStep>0)guide(guideStep-1,replayGuide);else exitGuide();return;}if(screen==Screen.SETTINGS || screen==Screen.HISTORY){dashboard();return;}super.onBackPressed();}
     public boolean dispatchKeyEvent(KeyEvent e) {
         if(accountWindow!=null)return super.dispatchKeyEvent(e);
         if(screen==Screen.HISTORY && column!=null && column.getParent() instanceof ScrollView && (e.getKeyCode()==KeyEvent.KEYCODE_2 || e.getKeyCode()==KeyEvent.KEYCODE_8)){
