@@ -112,7 +112,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         keyTimer.postDelayed(this,1000);
     }};
     WebView login,parkedSite;
-    Button browserBack,browserForward;
+    ImageButton browserBack,browserForward;
     void parkSite(){
         if(login==null)return;
         ((ViewGroup)login.getParent()).removeView(login);login.onPause();
@@ -834,17 +834,36 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         };
     }
 
+    ImageButton browserAction(LinearLayout toolbar,int icon,String title,Runnable click){
+        ImageButton button=new ImageButton(this);
+        button.setContentDescription(title);
+        if(android.os.Build.VERSION.SDK_INT>=26)button.setTooltipText(title);
+        button.setImageResource(icon);
+        int[][] states={{-android.R.attr.state_enabled},{}};
+        button.setImageTintList(new ColorStateList(states,new int[]{night?0xff78727a:0xffa89ca0,ink}));
+        button.setScaleType(ImageView.ScaleType.CENTER);
+        StateListDrawable bg=new StateListDrawable();
+        bg.addState(new int[]{android.R.attr.state_focused},shape(surface,accent));
+        bg.addState(new int[]{},new ColorDrawable(surface));
+        button.setBackground(new RippleDrawable(ColorStateList.valueOf(night?0x44ff939d:0x22aa172c),bg,null));
+        button.setOnClickListener(v->click.run());
+        toolbar.addView(button,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        return button;
+    }
+
     void openLogin() {
         closeLedger();
         if(login!=null)return;
         keyTimer.removeCallbacks(checkAfterSite);
         settings=false;showingHistory=false;guideStep=-1;
         LinearLayout box=new LinearLayout(this);frame(box);displayTab(box,1);
-        LinearLayout toolbar=new LinearLayout(this);box.addView(toolbar);
-        browserBack=shortcut(toolbar,"חזרה",()->{if(login.canGoBack())login.goBack();});
-        browserForward=shortcut(toolbar,"קדימה",()->{if(login.canGoForward())login.goForward();});
-        shortcut(toolbar,"רענון",()->login.reload());
-        shortcut(toolbar,"סיום ובדיקה",this::closeLogin);
+        LinearLayout toolbar=new LinearLayout(this);toolbar.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        toolbar.setGravity(Gravity.CENTER_VERTICAL);toolbar.setBackgroundColor(surface);box.addView(toolbar);
+        browserBack=browserAction(toolbar,R.drawable.browser_back,"חזרה",()->{if(login.canGoBack())login.goBack();});
+        browserForward=browserAction(toolbar,R.drawable.browser_forward,"קדימה",()->{if(login.canGoForward())login.goForward();});
+        browserAction(toolbar,R.drawable.browser_refresh,"רענון",()->login.reload());
+        toolbar.addView(new Space(this),new LinearLayout.LayoutParams(0,1,1));
+        browserAction(toolbar,R.drawable.browser_done,"סיום ובדיקה",this::closeLogin);
         if(parkedSite!=null){
             login=parkedSite;parkedSite=null;box.addView(login,new LinearLayout.LayoutParams(-1,0,1));
             login.onResume();browserButtons();return;
