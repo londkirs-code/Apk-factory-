@@ -99,6 +99,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     SharedPreferences prefs(){return Collector.prefs(this);}
     Button auto, collect;
     ProgressBar collectSpinner;
+    ImageView pendingWarning;
     int squareColor;
     final Runnable liveTick=new Runnable(){public void run(){
         if(!settings && !showingHistory && login==null && guideStep<0 && Collector.current!=null)refresh();
@@ -272,6 +273,13 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         collectSpinner.setIndeterminateTintList(ColorStateList.valueOf(0xffffdf9f));
         FrameLayout.LayoutParams spinnerParams=new FrameLayout.LayoutParams(dp(18),dp(18),Gravity.TOP|Gravity.END);
         spinnerParams.setMargins(dp(6),dp(6),dp(6),0);tileBox.addView(collectSpinner,spinnerParams);
+        pendingWarning=new ImageView(this);
+        pendingWarning.setImageResource(R.drawable.pending_warning);
+        pendingWarning.setContentDescription("איסוף המטבעות להיום טרם אושר");
+        pendingWarning.setTranslationZ(dp(10));
+        FrameLayout.LayoutParams warningParams=new FrameLayout.LayoutParams(dp(30),dp(30),Gravity.TOP|Gravity.START);
+        warningParams.topMargin=dp(6);warningParams.setMarginStart(dp(6));
+        tileBox.addView(pendingWarning,warningParams);
         squareColor=0;
         collect.setPadding(dp(5),dp(5),dp(5),dp(5));collect.setTextSize(14);collect.setGravity(Gravity.CENTER);
         if(android.os.Build.VERSION.SDK_INT>=26)collect.setAutoSizeTextTypeUniformWithConfiguration(10,14,1,android.util.TypedValue.COMPLEX_UNIT_SP);
@@ -536,6 +544,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         long confirmed=p.getLong("confirmedAt",0);
         boolean opened=DailyTime.open(System.currentTimeMillis());
         boolean today=opened && Actions.done(this);
+        pendingWarning.setVisibility(opened && !today?View.VISIBLE:View.GONE);
         long walletAt=p.getLong("balanceAt",0);
         walletTime.setText(walletAt>0?"יתרה אחרונה מהאתר · "+stamp(walletAt):"ממתין ליתרה מהאתר");
         int balance=p.getInt("balance",-1),streak=p.getInt("streak",-1);

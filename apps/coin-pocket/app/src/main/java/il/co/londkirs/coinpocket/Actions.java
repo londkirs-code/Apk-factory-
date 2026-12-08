@@ -91,7 +91,10 @@ final class Actions {
         } else builder=new Notification.Builder(c);
         Intent open=new Intent(c,Home.class).setAction(recover?"coins.RECOVER":"coins.STATUS").addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
         builder.setDefaults(0).setSound(null).setVibrate(null).setPriority(Notification.PRIORITY_LOW);
-        builder.setSmallIcon(R.drawable.collect_glyph).setContentTitle("מטבעות אקספרס").setContentText(text).setAutoCancel(true)
+        long now=System.currentTimeMillis();
+        String time=android.text.format.DateFormat.getTimeFormat(c).format(new Date(now));
+        builder.setWhen(now).setShowWhen(true);
+        builder.setSmallIcon(R.drawable.collect_glyph).setContentTitle("מטבעות אקספרס").setContentText(time+" · "+text).setAutoCancel(true)
             .setContentIntent(PendingIntent.getActivity(c,recover?12:11,open,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT));
         manager.notify(4720,builder.build());
     }
