@@ -14,8 +14,15 @@ final class Actions {
     static final String TAP="il.co.londkirs.coinpocket.COLLECT", MIDNIGHT="il.co.londkirs.coinpocket.DAY_CHANGED";
     static final String SHORTCUT="collect-now", CHANNEL="collection-silent";
     static boolean done(Context c){return DailyTime.confirmedToday(Collector.prefs(c).getLong("confirmedAt",0),System.currentTimeMillis());}
-    static String label(Context c){return done(c)?"נאסף היום":"אסוף עכשיו";}
+    static String label(Context c){return "out".equals(Collector.prefs(c).getString("account","unknown"))?"נדרשת התחברות":done(c)?"נאסף היום":"אסוף עכשיו";}
+    static PendingIntent loginIntent(Context c){
+        Intent open=new Intent(c,Home.class).setAction("coins.RECOVER").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        return PendingIntent.getActivity(c,15,open,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
+    }
     static void collect(Context c,String source){
+        if("out".equals(Collector.prefs(c).getString("account","unknown"))){
+            c.startActivity(new Intent(c,Home.class).setAction("coins.RECOVER").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP));return;
+        }
         if(done(c)){localResult(c,source,"המטבעות כבר נאספו היום");refresh(c);return;}
         if(Collector.current!=null && !Collector.current.probe){localResult(c,source,"האיסוף כבר מתבצע");return;}
         if(!DailyJob.manual(c,source)) localResult(c,source,"לא ניתן לתזמן את האיסוף. נסו שוב.");
@@ -59,7 +66,7 @@ final class Actions {
         views.setViewVisibility(R.id.countdown,ticking?android.view.View.VISIBLE:android.view.View.GONE);
         if(ticking){views.setChronometerCountDown(R.id.countdown,true);
             views.setChronometer(R.id.countdown,android.os.SystemClock.elapsedRealtime()+due-System.currentTimeMillis(),"%s",true);}
-        views.setOnClickPendingIntent(R.id.panel,PendingIntent.getBroadcast(c,6,new Intent(c,CoinWidget.class).setAction(TAP),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT));
+        views.setOnClickPendingIntent(R.id.panel,"out".equals(Collector.prefs(c).getString("account","unknown"))?loginIntent(c):PendingIntent.getBroadcast(c,6,new Intent(c,CoinWidget.class).setAction(TAP),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT));
         manager.updateAppWidget(ids,views);
         boolean pinned=false;
         if(Build.VERSION.SDK_INT>=26){

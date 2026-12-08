@@ -12,7 +12,7 @@ import java.util.*;
 public final class Collector {
     static final String PAGE = "https://m.aliexpress.com/p/coin-index/index.html";
     static Collector current;
-    static final String AUTH = "נדרשת התחברות לחשבון";
+    static final String AUTH = "חשבון AliExpress מנותק · נדרשת התחברות";
     static final String VERIFY = "AliExpress מבקשת אימות";
     static String recovery;
     boolean probe;
@@ -220,7 +220,7 @@ public final class Collector {
                     }
                 }catch(org.json.JSONException ignored){}
             }
-            if ("\"auth\"".equals(value)) { finish(AUTH, false); return; }
+            if ("\"auth\"".equals(value)) { pageSeen=true;finish(AUTH, false); return; }
             handler.postDelayed(this::check, 1200);
         });
     }
@@ -290,6 +290,8 @@ public final class Collector {
         if(offline!=null){
             status=offline;retryableConnectionFailure=false;
             OfflineRetry.record(app,probe,offline);
+        }else if(AUTH.equals(status)){
+            OfflineRetry.clear(app);prefs(app).edit().remove("offlineReason").apply();
         }else if(verified || connected){
             if(verified || prefs(app).getBoolean("offlineProbe",false))OfflineRetry.clear(app);
             prefs(app).edit().remove("offlineReason").apply();
@@ -302,6 +304,12 @@ public final class Collector {
         edit.putLong("checkedAt",now).putString("checkResult",status);
         if("תזמון ברקע".equals(source) || "השלמת תזמון שפוספס".equals(source) || "ניסיון חוזר לאחר חוסר רשת".equals(source))edit.putLong("scheduledAt",now).putString("scheduledResult",status);
         String account=VERIFY.equals(status)||VERIFY.equals(refreshFailure)?"verify":AUTH.equals(status)||AUTH.equals(refreshFailure)?"out":verified||connected?"in":"unknown";
+        boolean signedOut=account.equals("out");
+        String report=signedOut && verified?status+" · "+AUTH:status;
+        if(signedOut){
+            edit.putString("checkResult",report);
+            if(source.equals("תזמון ברקע") || source.equals("השלמת תזמון שפוספס") || source.equals("ניסיון חוזר לאחר חוסר רשת"))edit.putString("scheduledResult",report);
+        }
         String connection=account.equals("in")?"החיבור אומת":account.equals("out")?"נדרשת התחברות":account.equals("verify")?"נדרש אימות":"לא התקבל אישור חיבור";
         String collection=verified?status:probe?"רענון נתונים בלבד":pressed?"נשלחה בקשת איסוף, טרם התקבל אישור":"האיסוף לא אושר";
         String funds=balance>=0?balance+" מטבעות · "+String.format(java.util.Locale.US,"$%d.%02d",balance/100,balance%100)
@@ -328,7 +336,7 @@ public final class Collector {
             int date=day+i;
             edit.putInt("forecastDate"+(date%3),date).putInt("forecastCoins"+(date%3),forecast[i]);
         }
-        if(!probe || !verified) History.add(prefs(app),edit,started,source,status,reward,balance,streak,verified,worth,diagnosis());
+        if(!probe || !verified || signedOut) History.add(prefs(app),edit,started,source,report,reward,balance,streak,verified,worth,diagnosis()+(signedOut?"\n"+AUTH:""));
         else if(verified)History.enrich(prefs(app),edit,now,reward,balance,streak,worth);
         if(verified || connected)edit.putBoolean("walletMissing",balance<0);
         current=null;
@@ -336,7 +344,8 @@ public final class Collector {
         handler.removeCallbacksAndMessages(null);
         if (web != null) { web.stopLoading(); web.destroy(); web = null; }
         current = null;
-        if(offline==null && !probe && (pressed || !verified))Actions.notify(app,status,VERIFY.equals(status)||AUTH.equals(status));
+        if(signedOut)Actions.notify(app,report,true);
+        else if(offline==null && !probe && (pressed || !verified))Actions.notify(app,status,VERIFY.equals(status)||AUTH.equals(status));
         Actions.refresh(app);
         completion.run();
         if (verified) {

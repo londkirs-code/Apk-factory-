@@ -42,3 +42,20 @@ balance=157;worth='₪5.22';
 assert.equal(poll().balance,157);assert.equal(poll().worth,'₪5.22');
 assert.equal(claim.clicks,1);assert.equal(sponsored.clicks,0);
 console.log('PASS: delayed daily control, single click, separate confirmation, delayed wallet');
+
+// Guest landing page uses the coins URL with no password input or redirect.
+context.document.body.innerText='AliExpress\nLog in';
+for(const mode of [true,false]){
+  context.accountOnly=mode;
+  assert.equal(poll(),'auth');
+}
+checked=false;
+context.document.body.innerText='Welcome back to AliExpress';
+const login=button('Log in');
+let header=false;
+login.closest=()=>header?{}:null;
+context.document.querySelectorAll=selector=>selector.includes('input[type="submit"]')?[login]:[];
+assert.equal(poll(),'auth');
+header=true;
+assert.equal(poll().state,'waiting');
+console.log('PASS: guest gate, manual and automated checks, optional navigation login');

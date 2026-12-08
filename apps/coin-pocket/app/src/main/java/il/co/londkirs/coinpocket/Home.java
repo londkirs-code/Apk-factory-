@@ -575,6 +575,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
 
         long checkedAt=p.getLong("checkedAt",0);
         String title=!opened?"ייפתח ב־10:00":today?"האיסוף ליום זה אושר":busy?"בודק את האיסוף":"איסוף עכשיו";
+        boolean needsLogin=p.getString("account","unknown").equals("out");
         Collector task=Collector.current;
         boolean offlinePending=p.contains("offlineNext");
         boolean retryWaiting=!busy && !today && p.getBoolean("auto",false) && p.getString("scheduledResult","").contains("ממתין לניסיון נוסף");
@@ -582,10 +583,11 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             title=task.phase();
             if(!task.claimSeen)title+=" · "+Math.max(0,(System.currentTimeMillis()-task.started)/1000)+" שנ׳";
             if(task.expected>=0 && !today)values[0]=task.expected;
-        }else if(today && p.getBoolean("walletPending",false))title="האיסוף אושר · ממתין לעדכון היתרה";
+        }else if(needsLogin)title="החשבון מנותק · לחצו להתחברות";
+        else if(today && p.getBoolean("walletPending",false))title="האיסוף אושר · ממתין לעדכון היתרה";
         else if(offlinePending)title=p.getString("offlineReason","אין חיבור לרשת")+" · ממתין לבדיקה חוזרת";
         else if(retryWaiting)title="החיבור נכשל · ממתין לניסיון חוזר";
-        int fill=today || (busy && task.claimSeen)?0xff216449:(retryWaiting || offlinePending)?0xff994710:0xffa11936;
+        int fill=needsLogin && !busy?0xff942139:today || (busy && task.claimSeen)?0xff216449:(retryWaiting || offlinePending)?0xff994710:0xffa11936;
         if(squareColor!=fill){
             StateListDrawable base=new StateListDrawable();
             base.addState(new int[]{android.R.attr.state_focused},shape(fill,0xffffd487));
@@ -609,7 +611,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         if(!busy && checkedAt>0)caption.append("\nבדיקה: ").append(stamp(checkedAt));
         if(today && !busy && balance>=0 && !p.getBoolean("walletPending",false))caption.append("\nיתרה: ").append(String.valueOf(balance));
         if(caption.length()>details)caption.setSpan(new android.text.style.RelativeSizeSpan(.82f),details,caption.length(),android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        collect.setText(caption);collect.setEnabled(true);collect.setOnClickListener(v->run(today || !DailyTime.open(System.currentTimeMillis())));
+        collect.setText(caption);collect.setEnabled(true);collect.setOnClickListener(v->{if(needsLogin && Collector.current==null)openLogin();else run(today || !DailyTime.open(System.currentTimeMillis()));});
         String state=p.getString("account","unknown"),error=p.getString("error","");
         boolean out=state.equals("out"),verify=state.equals("verify"),linked=state.equals("in");
         boolean failedOpen=p.getBoolean("siteOpenFailed",false) || error.startsWith("טעינת העמוד נכשלה");

@@ -6,6 +6,15 @@
   const data=window.coinMetrics||{};
   const firstVisible = selector => Array.from(document.querySelectorAll(selector)).find(visible);
   const confirmed = firstVisible('[class*="aecoin-today-checked-"], [class*="aecoin-isTodayChecked-"]');
+  // Some guest sessions stay on coin-index and render only a branded login gate.
+  const loginLabel=/^(?:log\s*in|sign\s*in|התחברות|היכנסו|כניסה לחשבון)$/i;
+  const normalize=value=>(value||'').replace(/[\u200e\u200f\u061c]/g,'').trim().replace(/\s+/g,' ');
+  const gateText=normalize(document.body && document.body.innerText);
+  const shortGate=loginLabel.test(gateText.replace(/^AliExpress\s*/i,''));
+  const loginControl=Array.from(document.querySelectorAll('button,a,[role="button"],input[type="button"],input[type="submit"],[class*="login" i],[class*="sign-in" i]')).some(el=>
+    visible(el) && !el.closest('header,nav,footer,[role="navigation"]') &&
+    [el.innerText,el.value,el.getAttribute('aria-label')].some(label=>loginLabel.test(normalize(label))));
+  if(shortGate || (loginControl && !confirmed && !firstVisible('#signButton,[class*="aecoin-today-unchecked-"],[class*="aecoin-signButton-"]')))return 'auth';
   const isConfirmed=data.claimed===true || visible(confirmed);
   if (isConfirmed || accountOnly) {
     // Capture the basic state before touching optional page fields.
