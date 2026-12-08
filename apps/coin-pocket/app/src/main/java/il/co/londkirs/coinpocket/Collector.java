@@ -340,6 +340,7 @@ public final class Collector {
         boolean signedOut=account.equals("out");
         String report=signedOut && verified?status+" · "+AUTH:status;
         if(signedOut){
+            LedgerSync.forget(app);
             edit.putString("checkResult",report);
             if(source.equals("תזמון ברקע") || source.equals("השלמת תזמון שפוספס") || source.equals("ניסיון חוזר לאחר חוסר רשת"))edit.putString("scheduledResult",report);
         }

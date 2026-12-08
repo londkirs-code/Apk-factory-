@@ -157,7 +157,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     @Override public void onDestroy(){closeLedger();if(accountWindow!=null)accountWindow.dismiss();keyTimer.removeCallbacks(checkAfterSite);parkSite();if(parkedSite!=null)parkedSite.destroy();super.onDestroy();}
     public void onResume() { super.onResume();keyTimer.removeCallbacks(liveTick);keyTimer.post(liveTick);armRollover(); prefs().registerOnSharedPreferenceChangeListener(this); Schedule.arm(this,false); refresh(); }
     public void onPause() { keyTimer.removeCallbacks(liveTick);keyTimer.removeCallbacks(rollover);keyTimer.removeCallbacks(longFive);heldFive=false; Collector.prefs(this).unregisterOnSharedPreferenceChangeListener(this); super.onPause(); }
-    public void onSharedPreferenceChanged(SharedPreferences prefs,String key) { if(showingHistory && ledger==null && "history".equals(key))history();else refresh(); }
+    public void onSharedPreferenceChanged(SharedPreferences prefs,String key) { if(showingHistory && historySection==0 && "history".equals(key))renderHistory();else refresh(); }
     GradientDrawable shape(int color,int stroke) {
         GradientDrawable d=new GradientDrawable(); d.setColor(color); d.setCornerRadius(dp(16));
         if(stroke!=0) d.setStroke(dp(3),stroke);
@@ -197,7 +197,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     }
     static final String NEWS="פתיחת האתר זמינה גם בזמן בדיקה, להגדרות ולהרשאות יש חיווי צבעוני, ומדריך שימוש זמין בפתיחה הראשונה ובהגדרות.";
     void page(String title) {
-        closeLedger();
+        if(!showingHistory)closeLedger();
         parkSite();
         ScrollView scroll=new ScrollView(this);
         scroll.setFitsSystemWindows(true); scroll.setBackgroundColor(paper);
@@ -338,72 +338,62 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         Schedule.arm(this,key.equals("auto"));refresh();
     }
     final String[] historyNames={"יומן האפליקציה","הכול","התקבלו","נוצלו","פגו תוקף"};
-    WebView ledger;
-    int ledgerVersion;
-    String ledgerScript;
+    LedgerSync sync;
+    int historySection;
     void closeLedger(){
-        ledgerVersion++;
-        if(ledger==null)return;
-        WebView old=ledger;ledger=null;
-        old.stopLoading();
-        if(old.getParent() instanceof ViewGroup)((ViewGroup)old.getParent()).removeView(old);
-        old.destroy();
+        if(sync!=null){sync.close();sync=null;}
     }
     void historyCards(LinearLayout parent,int selected){
         LinearLayout row=null;
         for(int i=0;i<historyNames.length;i++){
             if(i==0 || i==3){row=new LinearLayout(this);parent.addView(row);}
             int section=i;
-            Button b=shortcut(row,historyNames[i],()->{if(section==0)history();else siteHistory(section);});
+            Button b=shortcut(row,historyNames[i],()->{if(historySection!=section){historySection=section;renderHistory();}});
             b.setSelected(i==selected);
             b.setTextColor(i==selected?0xffffffff:ink);
             b.setBackgroundTintList(ColorStateList.valueOf(i==selected?0xff971a35:surface));
         }
     }
-    void siteHistory(int section){
-        closeLedger();parkSite();
-        showingHistory=true;settings=false;guideStep=-1;
-        LinearLayout box=new LinearLayout(this);frame(box);displayTab(box,2);
-        historyCards(box,section);
-        TextView status=label(box,"פותח את היסטוריית המטבעות באתר…",14,muted,false);
-        WebView view=new WebView(this);ledger=view;
-        Collector.configure(view);
-        CookieManager.getInstance().setAcceptThirdPartyCookies(view,true);
-        // Keep the site's target-blank recap inside this history tab.
-        view.getSettings().setSupportMultipleWindows(false);
-        view.getSettings().setJavaScriptCanOpenWindowsAutomatically(true);
-        view.setWebViewClient(new Collector.Guard());
-        box.addView(view,new LinearLayout.LayoutParams(-1,0,1));
-        if(ledgerScript==null){
-            try(java.io.BufferedReader in=new java.io.BufferedReader(new java.io.InputStreamReader(getAssets().open("history-section.js"),"UTF-8"))){
-                StringBuilder js=new StringBuilder();String line;
-                while((line=in.readLine())!=null)js.append(line).append('\n');
-                ledgerScript=js.toString();
-            }catch(java.io.IOException e){status.setText("לא ניתן לפתוח את מסנן ההיסטוריה");return;}
-        }
-        view.loadUrl(Collector.PAGE);
-        int version=ledgerVersion;
-        keyTimer.postDelayed(new Runnable(){
-            int attempts;
-            public void run(){
-                if(version!=ledgerVersion || ledger!=view || isDestroyed())return;
-                if(++attempts>45){
-                    status.setText("אפשר לפתוח ידנית את החץ ליד היתרה ולבחור "+historyNames[section]);return;
-                }
-                if(!Collector.allowed(view.getUrl())){keyTimer.postDelayed(this,900);return;}
-                view.evaluateJavascript(ledgerScript+"("+(section-1)+")",result->{
-                    if(version!=ledgerVersion || ledger!=view)return;
-                    if("\"selected\"".equals(result)){status.setVisibility(View.GONE);return;}
-                    if("\"login\"".equals(result))status.setText("יש להתחבר לחשבון כדי להציג את ההיסטוריה");
-                    keyTimer.postDelayed(this,900);
-                });
-            }
-        },700);
-    }
     void history(){
-        guideStep=-1;showingHistory=true;settings=false;page("היסטוריית איסופים");
-        historyCards(column,0);
+        if(!showingHistory){
+            historySection=0;
+            guideStep=-1;showingHistory=true;settings=false;
+            sync=new LedgerSync(this,()->{if(showingHistory && historySection!=0)renderHistory();});
+            renderHistory();
+            sync.start();
+        }else renderHistory();
+    }
+    String transactionTitle(String title){
+        if(title.equalsIgnoreCase("App daily check-in"))return "איסוף יומי";
+        if(title.equalsIgnoreCase("Coin page task"))return "משימה בעמוד המטבעות";
+        if(title.equalsIgnoreCase("Refund: Coins reclaimed"))return "החזר הזמנה · מטבעות שנגרעו";
+        if(title.equalsIgnoreCase("Expired"))return "מטבעות שפג תוקפם";
+        return title;
+    }
+    void renderHistory(){
+        page("היסטוריית מטבעות");historyCards(column,historySection);
         collect=action(column,"חזרה","חוזר למסך האיסוף.",false,this::dashboard);
+        if(historySection!=0){
+            int index=historySection-1;
+            long at=prefs().getLong("ledgerAt"+index,0);
+            if(at>0)label(column,"עודכן מהאתר · "+stamp(at),13,muted,false);
+            if(sync!=null && !sync.status.isEmpty())label(column,sync.status,14,muted,false);
+            try{
+                org.json.JSONArray rows=new org.json.JSONArray(prefs().getString("ledgerRows"+index,"[]"));
+                if(rows.length()==0)label(column,at>0?"אין תנועות בכרטיס הזה":"טרם התקבלו נתונים לכרטיס הזה",16,ink,false);
+                for(int i=0;i<rows.length();i++){
+                    org.json.JSONObject row=rows.getJSONObject(i);
+                    LinearLayout box=panel(row.getString("date"),false);
+                    label(box,transactionTitle(row.getString("title")),17,ink,true);
+                    String amount=row.getString("amount");
+                    TextView value=label(box,amount,22,amount.startsWith("+")?(night?0xff88e4ab:0xff216449):ink,true);
+                    value.setTextDirection(View.TEXT_DIRECTION_LTR);
+                    value.setContentDescription(amount+" מטבעות");
+                    if(!row.optString("order").isEmpty())label(box,"הזמנה "+row.optString("order"),14,muted,false);
+                }
+            }catch(org.json.JSONException e){label(column,"קריאת הנתונים השמורים נכשלה",14,muted,false);}
+            return;
+        }
         org.json.JSONArray rows=History.read(prefs());
         if(rows.length()==0)label(column,"ניסיונות האיסוף הבאים יופיעו כאן.",16,ink,false);
         for(int i=rows.length()-1;i>=0;i--){
@@ -798,9 +788,9 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
 
         dashboard();checkAfterSite.run();
     }
-    public void onBackPressed(){if(ledger!=null){history();return;}if(login!=null){if(login.canGoBack())login.goBack();else dashboard();return;}if(guideStep>=0){if(guideStep>0)guide(guideStep-1,replayGuide);else exitGuide();return;}if(settings || showingHistory){dashboard();return;}super.onBackPressed();}
+    public void onBackPressed(){if(showingHistory && historySection!=0){historySection=0;renderHistory();return;}if(login!=null){if(login.canGoBack())login.goBack();else dashboard();return;}if(guideStep>=0){if(guideStep>0)guide(guideStep-1,replayGuide);else exitGuide();return;}if(settings || showingHistory){dashboard();return;}super.onBackPressed();}
     public boolean dispatchKeyEvent(KeyEvent e) {
-        if(showingHistory && ledger==null && (e.getKeyCode()==KeyEvent.KEYCODE_2 || e.getKeyCode()==KeyEvent.KEYCODE_8)){
+        if(showingHistory && (e.getKeyCode()==KeyEvent.KEYCODE_2 || e.getKeyCode()==KeyEvent.KEYCODE_8)){
             if(e.getAction()==KeyEvent.ACTION_DOWN)((ScrollView)column.getParent()).smoothScrollBy(0,dp(e.getKeyCode()==KeyEvent.KEYCODE_2?-90:90));
             return true;
         }
