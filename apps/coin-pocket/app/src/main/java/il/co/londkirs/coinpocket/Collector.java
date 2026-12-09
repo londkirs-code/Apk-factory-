@@ -37,10 +37,16 @@ public final class Collector {
     final Handler handler = new Handler(Looper.getMainLooper());
     final Context app;
     final Runnable completion;
-    WebView web;
+    WebView web, sponsoredWindow;
+    boolean openingSponsored, sponsoredNavigationConfigured;
     boolean pressed, checkInPressed, checkInFinished;
     static final long CHECK_IN_SEARCH_MS=60000;
     static final long CHECK_IN_CONFIRMATION_MS=45000;
+    private static final long SPONSORED_WAIT_MS=60000;
+    private static final long SPONSORED_SETTLE_MS=25000;
+    int checkInBaseline=-1, sponsoredRound, sponsoredBaseline=-1, sponsoredExpected;
+    boolean checkInConfirmed, sponsoredFinished, sponsoredReturning;
+    long sponsoredDeadline;
     long checkInDeadline;
     String checkInLast="";
     final StringBuilder checkInLog=new StringBuilder();
@@ -176,6 +182,108 @@ public final class Collector {
         retryableConnectionFailure = !pageSeen && !pressed;
         finish(pressed?"הכפתור נלחץ · לא התקבל אישור איסוף":!pageSeen?"עמוד המטבעות לא נטען":probe?"העמוד נטען · החשבון טרם אומת":areaSeen?"אזור האיסוף נטען · הכפתור לא זוהה":"העמוד נטען · אזור האיסוף לא זוהה",false);
     }
+    private void closeSponsoredWindow(){
+        if(sponsoredWindow==null)return;
+        sponsoredWindow.stopLoading();
+        sponsoredWindow.destroy();
+        sponsoredWindow=null;
+    }
+
+    private void configureSponsoredNavigation(){
+        if(sponsoredNavigationConfigured)return;
+        sponsoredNavigationConfigured=true;
+        web.getSettings().setSupportMultipleWindows(true);
+        web.setWebChromeClient(new android.webkit.WebChromeClient(){
+            @Override public boolean onCreateWindow(WebView opener,boolean dialog,boolean userGesture,android.os.Message result){
+                if(opener!=web || (!openingSponsored && sponsoredBaseline<0) || sponsoredWindow!=null)return false;
+                sponsoredWindow=new WebView(app);
+                configure(sponsoredWindow);
+                sponsoredWindow.setWebViewClient(new Guard());
+                CookieManager.getInstance().setAcceptThirdPartyCookies(sponsoredWindow,true);
+                int width=Math.max(1,opener.getWidth()),height=Math.max(1,opener.getHeight());
+                sponsoredWindow.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(height,View.MeasureSpec.EXACTLY));
+                sponsoredWindow.layout(0,0,width,height);
+                ((WebView.WebViewTransport)result.obj).setWebView(sponsoredWindow);
+                result.sendToTarget();
+                logCheckIn("נפתח חלון המשימה");
+                return true;
+            }
+        });
+    }
+
+    private void checkSponsored(String checkScript,String url){
+        long now=SystemClock.elapsedRealtime();
+        if(sponsoredDeadline==0){
+            sponsoredDeadline=now+SPONSORED_WAIT_MS;
+            allowTime(360000);
+            logCheckIn("מחפש Explore sponsored items · סבב "+(sponsoredRound+1));
+        }
+        if(sponsoredBaseline>=0 && !sponsoredReturning){
+            if(now<sponsoredDeadline){
+                if(sponsoredWindow!=null){
+                    web.evaluateJavascript(checkScript+"4)",value->{
+                        if(web==null)return;
+                        String result=value==null?"":value.replace("\"","");
+                        if(result.startsWith("sponsored:balance:")){
+                            int after=Integer.parseInt(result.substring("sponsored:balance:".length()));
+                            confirmSponsoredBalance(after);
+                        }
+                        handler.postDelayed(this::check,1500);
+                    });
+                }else handler.postDelayed(this::check,1000);
+                return;
+            }
+            sponsoredReturning=true;
+            sponsoredDeadline=now+SPONSORED_SETTLE_MS;
+            closeSponsoredWindow();
+            logCheckIn("חוזר לעמוד המטבעות ומרענן את היתרה");
+            web.loadUrl(PAGE);
+            handler.postDelayed(this::check,1500);
+            return;
+        }
+        if(now>=sponsoredDeadline){
+            logCheckIn(sponsoredBaseline<0?"לא הופיע כפתור זמין לסבב הבא":"היתרה לא עלתה לאחר ההמתנה · הסבב לא אושר");
+            sponsoredFinished=true;handler.post(this::check);return;
+        }
+        openingSponsored=!sponsoredReturning;
+        web.evaluateJavascript(checkScript+(sponsoredReturning?4:3)+")",value->{
+            openingSponsored=false;
+            if(web==null)return;
+            String result=value==null?"":value.replace("\"","");
+            if(result.equals("auth") || result.equals("verify")){
+                logCheckIn("בדיקת המשימה נעצרה · נדרשת כניסה או אימות");
+                if(result.equals("verify"))recovery=url;
+                finish(result.equals("verify")?VERIFY:AUTH,false);return;
+            }
+            if(result.startsWith("sponsored:pressed:")){
+                String[] amounts=result.split(":");
+                sponsoredBaseline=Integer.parseInt(amounts[2]);
+                sponsoredExpected=Integer.parseInt(amounts[3]);
+                sponsoredDeadline=SystemClock.elapsedRealtime()+SPONSORED_WAIT_MS;
+                logCheckIn("נלחץ כפתור סבב "+(sponsoredRound+1)+" · יתרה לפני "+sponsoredBaseline+" · תגמול צפוי "+sponsoredExpected+" · ממתין לאישור");
+            }else if(result.startsWith("sponsored:balance:")){
+                int after=Integer.parseInt(result.substring("sponsored:balance:".length()));
+                confirmSponsoredBalance(after);
+            }else if(result.equals("sponsored:complete")){
+                logCheckIn("האתר מציג 2 מתוך 2 סבבים");
+                sponsoredFinished=true;
+            }
+            handler.postDelayed(this::check,sponsoredFinished?0:1000);
+        });
+    }
+    private void confirmSponsoredBalance(int after){
+        if(sponsoredBaseline<0 || sponsoredExpected<=0 || after-sponsoredBaseline<sponsoredExpected)return;
+        sponsoredRound++;
+        logCheckIn("סבב "+sponsoredRound+" אושר · יתרה "+sponsoredBaseline+" ← "+after
+            +" · תגמול צפוי "+sponsoredExpected);
+        closeSponsoredWindow();
+        sponsoredBaseline=-1;
+        sponsoredReturning=false;
+        sponsoredDeadline=0;
+        sponsoredFinished=sponsoredRound>=2;
+    }
+
     void check() {
         if (web == null) return;
         if(!DailyTime.confirmedToday(started,System.currentTimeMillis())){claimSeen=false;finish("יום האיסוף התחלף במהלך הבדיקה",false);return;}
@@ -185,6 +293,10 @@ public final class Collector {
         if (SystemClock.elapsedRealtime() >= deadline) { timedOut(); return; }
         if (!allowed(url)) { handler.postDelayed(this::check, 1000); return; }
         String checkScript=(claimSeen || pressed)?readOnlyScript:script;
+        if(checkInFinished && checkInConfirmed && !sponsoredFinished){
+            configureSponsoredNavigation();
+            checkSponsored(checkScript,url);return;
+        }
         if(!checkInFinished && (probe || claimSeen || !pressed)){
             if(checkInDeadline==0){
                 checkInDeadline=SystemClock.elapsedRealtime()+CHECK_IN_SEARCH_MS;
@@ -203,11 +315,23 @@ public final class Collector {
                 if(result.startsWith("check-in:pressed:")){
                     checkInPressed=true;
                     checkInDeadline=now+CHECK_IN_CONFIRMATION_MS;
-                    logCheckIn("נלחץ כפתור בונוס +"+result.substring("check-in:pressed:".length()));
+                    String[] parts=result.split(":");
+                    checkInBaseline=Integer.parseInt(parts[3]);
+                    logCheckIn("נלחץ כפתור בונוס +"+parts[2]);
+
                 }else if(result.equals("check-in:completed")){
                     logCheckIn(checkInPressed?"האתר מציג שהמשימה הושלמה":"האתר מציג שהמשימה כבר הושלמה");
                     checkInFinished=true;
+                    checkInConfirmed=true;
                 }else {
+                    String[] observation=result.split(":");
+                    if(checkInPressed && checkInBaseline>=0 && observation.length==3
+                            && Integer.parseInt(observation[2])>checkInBaseline){
+                        checkInFinished=true;checkInConfirmed=true;
+                        logCheckIn("הבונוס אושר לפי העלייה ביתרה");
+                        handler.post(this::check);return;
+                    }
+                    if(observation.length==3)result=observation[0]+":"+observation[1];
                     String state=result.equals("check-in:no-row")?"השורה טרם זוהתה":
                             result.equals("check-in:no-control")?"השורה זוהתה, הכפתור טרם זוהה":
                             result.equals("check-in:disabled")?"הכפתור חסום":
@@ -375,6 +499,7 @@ public final class Collector {
     }
     void finish(String status, boolean verified) {
         if (current != this) return;
+        closeSponsoredWindow();
         if(diagnostic){
             SharedPreferences p=prefs(app);
             SharedPreferences.Editor e=p.edit();
