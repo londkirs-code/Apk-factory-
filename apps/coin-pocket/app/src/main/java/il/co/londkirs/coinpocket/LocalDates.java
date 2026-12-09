@@ -41,7 +41,7 @@ final class LocalDates {
         Calendar utc=Calendar.getInstance(TimeZone.getTimeZone("UTC"));
         utc.clear();
         utc.set(local.get(Calendar.YEAR),local.get(Calendar.MONTH),local.get(Calendar.DAY_OF_MONTH));
-        long date=Math.floorDiv(utc.getTimeInMillis(),86400000L);
+        long date=utc.getTimeInMillis()/86400000L;
         int year=local.get(Calendar.YEAR)+3760;
         while(newYear(year+1)<=date)year++;
         while(newYear(year)>date)year--;
