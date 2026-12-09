@@ -21,6 +21,7 @@ final class History {
         if(latestClaim>stamp || DailyTime.confirmedToday(stamp,latestClaim))stamp=latestClaim;
         SharedPreferences.Editor e=p.edit().putBoolean("rewardClockV2",true).remove("next");
         for(int i=0;i<3;i++)e.remove("forecastDate"+i).remove("forecastCoins"+i);
+        e.remove("extraForecastDate").remove("extraForecastCoins");
         if(stamp>0)e.putLong("confirmedAt",stamp);
         e.apply();
     }

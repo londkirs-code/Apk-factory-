@@ -52,7 +52,7 @@ final class LocalDates {
         int month=0;
         while(day>=lengths[month])day-=lengths[month++];
         String name=leap && month==5?"אדר א׳":leap && month==6?"אדר ב׳":MONTHS[month>=7?month-1:month];
-        return (day+1)+" ב"+name+(includeYear?" "+year:"");
+        return formatDate(day+1,name,year,includeYear);
     }
 
     // Days from the Hebrew epoch to Tishrei, including the postponement rules.
@@ -69,11 +69,32 @@ final class LocalDates {
         return -2092590+day+correction;
     }
 
+    private static String formatDate(int day,String month,int year,boolean includeYear) {
+        return letters(day)+" "+month+(includeYear?" "+letters(year%1000):"");
+    }
+
+    private static String letters(int number) {
+        StringBuilder result=new StringBuilder();
+        while(number>=400){result.append('ת');number-=400;}
+        if(number>=100){result.append("קרש".charAt(number/100-1));number%=100;}
+        if(number==15 || number==16)result.append(number==15?"טו":"טז");
+        else {
+            if(number>=10){result.append("יכלמנסעפצ".charAt(number/10-1));number%=10;}
+            if(number!=0)result.append("אבגדהוזחט".charAt(number-1));
+        }
+        if(result.length()==1)result.append('׳');
+        else if(result.length()>1)result.insert(result.length()-1,'״');
+        return result.toString();
+    }
+
     private static final class PlatformHebrew {
         static String format(long time,boolean includeYear) {
             android.icu.util.ULocale locale=android.icu.util.ULocale.forLocale(HEBREW).setKeywordValue("calendar","hebrew");
-            android.icu.text.SimpleDateFormat formatter=new android.icu.text.SimpleDateFormat(includeYear?"d 'ב'MMMM y":"d 'ב'MMMM",locale);
-            return formatter.format(new Date(time));
+            android.icu.util.Calendar date=android.icu.util.Calendar.getInstance(locale);
+            date.setTimeInMillis(time);
+            android.icu.text.SimpleDateFormat formatter=new android.icu.text.SimpleDateFormat("MMMM",locale);
+            return formatDate(date.get(android.icu.util.Calendar.DAY_OF_MONTH),formatter.format(new Date(time)),
+                    date.get(android.icu.util.Calendar.YEAR),includeYear);
         }
     }
 }
