@@ -37,7 +37,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         decor.setSystemUiVisibility(night?flags & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR:flags | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
     }
     LinearLayout column;
-    TextView next, walletTime;
+    TextView next, scheduledSummary, retrySummary, walletTime;
     Button accountChip;
     Button permission;
     Switch exactSetting, networkSetting, notices, offlineAlerts, validation;
@@ -278,7 +278,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     LinearLayout tile(LinearLayout parent){
         LinearLayout cell=new LinearLayout(this);cell.setOrientation(1);
         cell.setPadding(dp(7),dp(8),dp(7),dp(8));cell.setBackground(shape(design.color(R.attr.coinRaised),0));
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,1);lp.setMargins(dp(2),dp(5),dp(2),0);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(dp(2),dp(5),dp(2),0);
         parent.addView(cell,lp);return cell;
     }
     Button shortcut(LinearLayout row,String title,Runnable click){
@@ -336,32 +336,35 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
                 .setPositiveButton("סגירה",null).show();
         });
         LinearLayout wallet=panel("👛 הארנק שלי",false);
-        LinearLayout walletRows=new MatchedCards();walletRows.setOrientation(LinearLayout.VERTICAL);wallet.addView(walletRows);
-        String[] titles={"יתרת מטבעות","שווי מקומי","שווי בדולרים","ימים ברצף"};
+        LinearLayout walletRows=new LinearLayout(this);walletRows.setOrientation(LinearLayout.VERTICAL);wallet.addView(walletRows);
+        String[] titles={"יתרת מטבעות","שווי מקומי","שווי בדולרים","◦ ימים ברצף"};
         LinearLayout row=null;
         for(int i=0;i<titles.length;i++){
-            if(i%2==0){row=new LinearLayout(this);walletRows.addView(row);}
+            if(i%2==0){row=new MatchedCards();walletRows.addView(row);}
             LinearLayout cell=tile(row);
             label(cell,titles[i],13,muted,false);
             metrics[i]=label(cell,"—",i==0?36:23,ink,true);
             if(i==2)label(cell,"סנט למטבע",12,muted,false);
         }
         walletTime=label(wallet,"",12,muted,false);
-        LinearLayout chart=panel("📊 מטבעות באיסוף היומי",false);
-        label(chart,"תגמול יומי לפי האתר · האיסוף נפתח ב־10:00 לפי שעון המכשיר",13,muted,false);
-        LinearLayout days=new LinearLayout(this);chart.addView(days);
+        LinearLayout chart=panel("תגמול יומי",false);
+        LinearLayout days=new MatchedCards();chart.addView(days);
         String[] names={"היום","מחר","מחרתיים"};
         for(int i=0;i<3;i++){
             LinearLayout cell=tile(days);cell.setGravity(Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
+            dayLabels[i]=label(cell,names[i],13,muted,true);
+            dayLabels[i].setGravity(Gravity.CENTER);
             dayValues[i]=label(cell,"—",20,ink,true);
+            dayValues[i].setGravity(Gravity.CENTER);
             android.widget.FrameLayout track=new android.widget.FrameLayout(this);
             cell.addView(track,new LinearLayout.LayoutParams(dp(22),dp(60)));
             bars[i]=new View(this);
             bars[i].setBackground(shape(i==0?0xffa51d37:i==1?0xffd88922:0xfff3bd4a,0));
             track.addView(bars[i],new android.widget.FrameLayout.LayoutParams(-1,0,Gravity.BOTTOM));
-            dayLabels[i]=label(cell,names[i],13,muted,true);
         }
         LinearLayout schedule=panel("🕒 תזמון",false);next=label(schedule,"",17,ink,true);
+        scheduledSummary=label(schedule,"",14,ink,false);
+        retrySummary=label(schedule,"",13,muted,false);
         refresh();
     }
     void manualAction(String source){
@@ -536,7 +539,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
                 }).setTag("detail"+row.optLong("at")+row.optString("source"));
             }
             String[] keys={"reward","balance","worth","streak"};
-            String[] titles={"נאספו","יתרה","שווי מקומי","ימים ברצף"};
+            String[] titles={"נאספו","יתרה","שווי מקומי","◦ ימים ברצף"};
             LinearLayout group=null;int shown=0;
             for(int k=0;k<keys.length;k++){
                 if(!row.has(keys[k]))continue;
@@ -845,9 +848,15 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         boolean today=opened && Actions.done(this);
         pendingWarning.setVisibility(opened && !today?View.VISIBLE:View.GONE);
         long walletAt=p.getLong("balanceAt",0);
-        walletTime.setText((today && p.getBoolean("walletPending",false)?"ממתין לעדכון יתרה · ":"")+(walletAt>0?"יתרה אחרונה מהאתר · "+stamp(walletAt):"ממתין ליתרה מהאתר"));
+        boolean updating=p.getBoolean("walletPending",false);
+        walletTime.setText((updating?"ממתין לעדכון יתרה\n":"")+(walletAt>0?"עדכון אחרון · "+stamp(walletAt):"טרם התקבלה יתרה מהאתר"));
         int balance=p.getInt("balance",-1),streak=p.getInt("streak",-1);
-        metrics[0].setText(balance>=0?String.valueOf(balance):"—");
+        metrics[0].setText(balance>=0?String.valueOf(balance)+(updating?"\nיתרה אחרונה":""):"—");
+        if(updating && balance>=0){
+            android.text.SpannableString last=new android.text.SpannableString(metrics[0].getText());
+            last.setSpan(new android.text.style.RelativeSizeSpan(.38f),last.toString().indexOf('\n')+1,last.length(),0);
+            metrics[0].setText(last);
+        }
         metrics[1].setText(p.getString("worth","—"));
         metrics[2].setText(balance>=0?dollars(balance):"—");
         metrics[3].setText(streak>=0?String.valueOf(streak):"—");
@@ -857,14 +866,14 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         for(int i=0;i<3;i++){
             int date=day+(opened?0:1)+i,slot=date%3;
             values[i]=p.getInt("forecastDate"+slot,-1)==date?p.getInt("forecastCoins"+slot,-1):-1;
-            if(i==0 && today && reward>=0)values[i]=reward;
+            if(i==0 && today)values[i]=reward;
             max=Math.max(max,values[i]);
         }
         for(int i=0;i<3;i++){
             java.util.Calendar localDay=java.util.Calendar.getInstance();
 
             localDay.add(java.util.Calendar.DATE,i);
-            String name=i==0?(today?"✓ נאספו היום":"היום"):(i==1?"צפוי מחר":"צפוי מחרתיים");
+            String name=i==0?(today?"✓ היום":"היום"):(i==1?"צפוי מחר":"צפוי מחרתיים");
             if(i==0){
                 int success=night?0xff88e4ab:0xff216449;
                 bars[i].setBackgroundTintList(ColorStateList.valueOf(today?success:0xffa51d37));
@@ -872,7 +881,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             }
             dayLabels[i].setText(name+"\n"+android.text.format.DateFormat.format("dd/MM",localDay.getTime()));
             dayValues[i].setTextSize(values[i]<0?13:20);
-            dayValues[i].setText(values[i]<0?(busy?"בודק…":"טרם התקבל"):String.valueOf(values[i]));
+            dayValues[i].setText(values[i]<0?"טרם התקבל":String.valueOf(values[i]));
             ViewGroup.LayoutParams lp=bars[i].getLayoutParams();
             lp.height=values[i]<=0?0:Math.max(dp(2),Math.round(dp(60)*(values[i]/(float)max)));
             bars[i].setLayoutParams(lp);
@@ -915,11 +924,14 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
                 state.equals("out")?"התחברות":state.equals("verify")?"נדרש אימות":state.equals("in")?"מחובר":"חשבון");
         indicator(accountChip,display.mode==CollectionState.Mode.OFFLINE || state.equals("out") || state.equals("verify")?2:state.equals("in")?1:0);
         long due=p.getLong("next",0),scheduled=p.getLong("scheduledAt",0);
-        next.setText((p.getBoolean("auto",false)&&due>0?"הבדיקה המתוזמנת הבאה · "+stamp(due):"התזמון כבוי")
-            +"\n"+(scheduled>0?"תזמון אחרון · "+stamp(scheduled)+" · "+p.getString("scheduledResult",""):"טרם תועדה בדיקה מתוזמנת בגרסה זו")
-            +(p.getBoolean("missedSchedule",false)?"\nהתזמון הוחמץ · בוצעה בדיקת השלמה":"")
-            +(offlinePending?"\nבדיקת רשת חוזרת · "+stamp(p.getLong("offlineNext",0)):"")
-            +(checkedAt>0?"\nבדיקה אחרונה · "+stamp(checkedAt)+" · "+p.getString("checkResult",""):""));
+        next.setText(p.getBoolean("auto",false) && due>0?"הבדיקה הבאה · "+stamp(due):"התזמון כבוי");
+        String result=p.getString("scheduledResult","");
+        String lastScheduled=scheduled>0?"תזמון אחרון · "+stamp(scheduled)+"\n"+result:"טרם תועדה בדיקה מתוזמנת";
+        if(p.getBoolean("missedSchedule",false) && !result.equals("הבדיקה התחילה"))
+            lastScheduled="התזמון הוחמץ · בוצעה בדיקת השלמה\n"+lastScheduled;
+        scheduledSummary.setText(lastScheduled+(checkedAt>0?"\nבדיקה אחרונה · "+stamp(checkedAt)+"\n"+p.getString("checkResult",""):""));
+        retrySummary.setVisibility(offlinePending?View.VISIBLE:View.GONE);
+        if(offlinePending)retrySummary.setText("ניסיון חוזר · "+stamp(p.getLong("offlineNext",0))+"\n"+p.getString("offlineReason","חיבור לרשת"));
 
     }
     void accountDetails(){
