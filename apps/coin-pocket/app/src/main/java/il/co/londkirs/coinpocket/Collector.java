@@ -258,8 +258,14 @@ public final class Collector {
             }
             if(result.startsWith("sponsored:pressed:")){
                 String[] amounts=result.split(":",4);
-                sponsoredBaseline=Integer.parseInt(amounts[2]);
-                sponsoredExpected=Integer.parseInt(amounts[3]);
+                if(amounts.length!=4 || !amounts[1].matches("[0-9]{1,9}") || !amounts[2].matches("[1-9][0-9]{0,3}")){
+                    logCheckIn("תשובת כפתור התגמול לא זוהתה · הסבב הופסק");
+                    sponsoredFinished=true;
+                    handler.post(this::check);
+                    return;
+                }
+                sponsoredBaseline=Integer.parseInt(amounts[1]);
+                sponsoredExpected=Integer.parseInt(amounts[2]);
                 sponsoredDeadline=SystemClock.elapsedRealtime()+SPONSORED_WAIT_MS;
                 logCheckIn("נלחץ כפתור סבב "+(sponsoredRound+1)+" · יתרה לפני "+sponsoredBaseline+" · תגמול צפוי "+sponsoredExpected+" · "+amounts[3]+" · ממתין לאישור");
             }else if(result.startsWith("sponsored:balance:")){
