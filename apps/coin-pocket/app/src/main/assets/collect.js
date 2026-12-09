@@ -16,26 +16,34 @@
     [el.innerText,el.value,el.getAttribute('aria-label')].some(label=>loginLabel.test(normalize(label))));
   if(shortGate || (loginControl && !confirmed && !firstVisible('#signButton,[class*="aecoin-today-unchecked-"],[class*="aecoin-signButton-"]')))return 'auth';
   const isConfirmed=data.claimed===true || visible(confirmed);
-  // The separate task gives a bonus; it does not confirm the main daily collection.
-  if(checkInAllowed && (isConfirmed || accountOnly)){
-    const rewardLabel=/^\+\s*[1-9]\d{0,3}(?:\s*(?:coins?|מטבעות))?$/i;
-    const taskLabels=Array.from(document.querySelectorAll('span,div,p')).filter(el=>
-      el.childElementCount===0 && visible(el) && /^Daily check[-‑– ]in$/i.test(normalize(el.innerText)));
-    for(const label of taskLabels){
-      let row=label.parentElement;
-      for(let level=0;row && level<5 && row!==document.body;level++,row=row.parentElement){
+  if(checkInMode){
+    const taskName=/^(?:Daily check[-‑– ]in|צ['׳’]?ק[ -]?אין יומי|כניסה יומית)$/i;
+    const reward=/^\+\s*[1-9]\d{0,3}(?:\s*(?:coins?|מטבעות))?$/i;
+    const completed=/^(?:claimed|completed|checked in|done|נאסף|הושלם|בוצע|[✓✔✅])$/i;
+    const labels=Array.from(document.querySelectorAll('span,div,p,strong')).filter(el=>
+      visible(el) && taskName.test(normalize(el.innerText)) &&
+      !Array.from(el.children).some(child=>taskName.test(normalize(child.innerText))));
+    let result=labels.length?'check-in:no-control':'check-in:no-row';
+    for(const label of labels){
+      for(let row=label.parentElement, depth=0;row && row!==document.body && depth<5;row=row.parentElement,depth++){
         const rowText=normalize(row.innerText);
-        if(!/^Daily check[-‑– ]in\s*\+\s*[1-9]\d{0,3}(?:\s*(?:coins?|מטבעות))?$/i.test(rowText))continue;
-        const button=Array.from(row.querySelectorAll('button,[role="button"],[class*="button" i],[class*="reward" i]')).find(el=>
-          visible(el) && !el.closest('[disabled],[aria-disabled="true"]') &&
-          !/disabled|claimed|completed/i.test(String(el.className)) &&
-          rewardLabel.test(normalize(el.innerText || el.getAttribute('aria-label'))));
-        if(button && getComputedStyle(button).pointerEvents!=='none'){
-          button.click();
-          return 'check-in-pressed';
-        }
+        if(!rowText.startsWith(normalize(label.innerText)))continue;
+        const remainder=rowText.slice(normalize(label.innerText).length).trim();
+        if(completed.test(remainder))return 'check-in:completed';
+        if(!reward.test(remainder))continue;
+        const candidates=Array.from(row.querySelectorAll('button,[role="button"],a,[class*="button" i],[class*="reward" i],span,div'));
+        const target=candidates.find(el=>visible(el) && reward.test(normalize(el.innerText || el.getAttribute('aria-label'))) &&
+          (el.matches('button,[role="button"],a,[class*="button" i],[class*="reward" i]') ||
+            typeof el.onclick==='function' || getComputedStyle(el).cursor==='pointer'));
+        if(!target)continue;
+        if(target.closest('[disabled],[aria-disabled="true"]') || /disabled|claimed|completed/i.test(String(target.className)) ||
+          getComputedStyle(target).pointerEvents==='none'){result='check-in:disabled';continue;}
+        if(checkInMode===2)return 'check-in:available';
+        target.click();
+        return 'check-in:pressed:'+remainder.replace(/[^0-9]/g,'');
       }
     }
+    return result;
   }
 
   if (isConfirmed || accountOnly) {
