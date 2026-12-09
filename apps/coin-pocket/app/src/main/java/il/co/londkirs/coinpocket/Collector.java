@@ -45,7 +45,7 @@ public final class Collector {
     private static final long SPONSORED_WAIT_MS=60000;
     private static final long SPONSORED_SETTLE_MS=25000;
     int checkInBaseline=-1, sponsoredRound, sponsoredBaseline=-1, sponsoredExpected;
-    boolean checkInConfirmed, sponsoredFinished, sponsoredReturning;
+    boolean sponsoredFinished, sponsoredReturning;
     long sponsoredDeadline;
     long checkInDeadline;
     String checkInLast="";
@@ -217,7 +217,7 @@ public final class Collector {
         if(sponsoredDeadline==0){
             sponsoredDeadline=now+SPONSORED_WAIT_MS;
             allowTime(360000);
-            logCheckIn("מחפש Explore sponsored items · סבב "+(sponsoredRound+1));
+            logCheckIn("מחפש שורת תגמול זמינה · סבב "+(sponsoredRound+1));
         }
         if(sponsoredBaseline>=0 && !sponsoredReturning){
             if(now<sponsoredDeadline){
@@ -257,17 +257,18 @@ public final class Collector {
                 finish(result.equals("verify")?VERIFY:AUTH,false);return;
             }
             if(result.startsWith("sponsored:pressed:")){
-                String[] amounts=result.split(":");
+                String[] amounts=result.split(":",4);
                 sponsoredBaseline=Integer.parseInt(amounts[2]);
                 sponsoredExpected=Integer.parseInt(amounts[3]);
                 sponsoredDeadline=SystemClock.elapsedRealtime()+SPONSORED_WAIT_MS;
-                logCheckIn("נלחץ כפתור סבב "+(sponsoredRound+1)+" · יתרה לפני "+sponsoredBaseline+" · תגמול צפוי "+sponsoredExpected+" · ממתין לאישור");
+                logCheckIn("נלחץ כפתור סבב "+(sponsoredRound+1)+" · יתרה לפני "+sponsoredBaseline+" · תגמול צפוי "+sponsoredExpected+" · "+amounts[3]+" · ממתין לאישור");
             }else if(result.startsWith("sponsored:balance:")){
                 int after=Integer.parseInt(result.substring("sponsored:balance:".length()));
                 confirmSponsoredBalance(after);
-            }else if(result.equals("sponsored:complete")){
-                logCheckIn("האתר מציג 2 מתוך 2 סבבים");
-                sponsoredFinished=true;
+            }else if(result.equals("sponsored:no-balance")){
+                logCheckIn("ממתין ליתרה לפני ניסיון תגמול");
+            }else if(result.equals("sponsored:unavailable")){
+                logCheckIn("זוהו שורות תגמול · ממתין לכפתור זמין");
             }
             handler.postDelayed(this::check,sponsoredFinished?0:1000);
         });
@@ -293,7 +294,7 @@ public final class Collector {
         if (SystemClock.elapsedRealtime() >= deadline) { timedOut(); return; }
         if (!allowed(url)) { handler.postDelayed(this::check, 1000); return; }
         String checkScript=(claimSeen || pressed)?readOnlyScript:script;
-        if(checkInFinished && checkInConfirmed && !sponsoredFinished){
+        if(checkInFinished && !sponsoredFinished && (probe || claimSeen || Actions.done(app))){
             configureSponsoredNavigation();
             checkSponsored(checkScript,url);return;
         }
@@ -322,12 +323,11 @@ public final class Collector {
                 }else if(result.equals("check-in:completed")){
                     logCheckIn(checkInPressed?"האתר מציג שהמשימה הושלמה":"האתר מציג שהמשימה כבר הושלמה");
                     checkInFinished=true;
-                    checkInConfirmed=true;
                 }else {
                     String[] observation=result.split(":");
                     if(checkInPressed && checkInBaseline>=0 && observation.length==3
                             && Integer.parseInt(observation[2])>checkInBaseline){
-                        checkInFinished=true;checkInConfirmed=true;
+                        checkInFinished=true;
                         logCheckIn("הבונוס אושר לפי העלייה ביתרה");
                         handler.post(this::check);return;
                     }
