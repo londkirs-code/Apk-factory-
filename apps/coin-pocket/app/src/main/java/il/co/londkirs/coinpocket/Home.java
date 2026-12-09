@@ -434,58 +434,35 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     }
     final String[] historyNames={"יומן האפליקציה","הכול","התקבלו","נוצלו","פגו תוקף"};
     LedgerSync sync;
-    TextView ledgerStatus,ledgerTime,ledgerLog;
+    TextView ledgerStatus,ledgerTime;
     ProgressBar ledgerBusy;
-    android.speech.tts.TextToSpeech ledgerVoice;
-    boolean voiceReady,showLedgerLog;
-    String spoken="";
-    void startLedgerVoice(){
-        if(ledgerVoice!=null)return;
-        ledgerVoice=new android.speech.tts.TextToSpeech(this,result->{
-            if(ledgerVoice==null || isDestroyed())return;
-            voiceReady=result==android.speech.tts.TextToSpeech.SUCCESS && ledgerVoice.setLanguage(new java.util.Locale("he","IL"))>=0;
-            if(!voiceReady)Toast.makeText(this,"הקראה בעברית אינה זמינה במכשיר",Toast.LENGTH_LONG).show();
-            updateLedgerStatus();
-        });
-    }
     void updateLedgerStatus(){
         if(screen!=Screen.HISTORY || sync==null || ledgerStatus==null)return;
         if(!sync.status.contentEquals(ledgerStatus.getText()))ledgerStatus.setText(sync.status);
         ledgerBusy.setVisibility(sync.running?View.VISIBLE:View.GONE);
-        if(sync.running)ledgerTime.setText("זמן בדיקה · "+((android.os.SystemClock.elapsedRealtime()-sync.started)/1000)+" שנ׳");
-        if(showLedgerLog)ledgerLog.setText(traceText());
-        if(voiceReady && prefs().getBoolean("ledgerVoice",false) && !spoken.equals(sync.status)){
-            spoken=sync.status;ledgerVoice.speak(spoken,android.speech.tts.TextToSpeech.QUEUE_FLUSH,null,"history");
-        }
-    }
-    String traceText(){
-        return prefs().getString("ledgerTrace","")+"\n"+prefs().getString("previousLedgerTrace","");
+        ledgerTime.setText("זמן בדיקה · "+sync.elapsedSeconds()+" שנ׳");
     }
     void ledgerPanel(){
         LinearLayout panel=panel("בדיקת היסטוריה מהאתר",false);
         LinearLayout line=new LinearLayout(this);line.setGravity(Gravity.CENTER_VERTICAL);panel.addView(line);
         ledgerBusy=new ProgressBar(this);line.addView(ledgerBusy,new LinearLayout.LayoutParams(dp(24),dp(24)));
-        ledgerStatus=label(line,"",15,ink,true);ledgerStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        ledgerStatus=label(line,"",15,ink,true);
+        ledgerStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         ledgerTime=label(panel,"",13,muted,false);
-        LinearLayout buttons=new LinearLayout(this);panel.addView(buttons);
-        shortcut(buttons,showLedgerLog?"הסתר תיעוד":"הצג תיעוד",()->{showLedgerLog=!showLedgerLog;renderHistory();}).setTag("ledger-log");
-        shortcut(buttons,"העתק תיעוד",()->{
-            getSystemService(android.content.ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("תיעוד בדיקת היסטוריה",traceText()));
-            Toast.makeText(this,"התיעוד הועתק",Toast.LENGTH_SHORT).show();
-        });
-        Switch voice=design.toggle("הקראת מצב הבדיקה",prefs().getBoolean("ledgerVoice",false),ink,rowBackground(0),on->{
-            prefs().edit().putBoolean("ledgerVoice",on).apply();
-            if(on){spoken="";startLedgerVoice();}else if(ledgerVoice!=null)ledgerVoice.stop();
-            renderHistory();
-        });
-        voice.setTag("ledger-voice");panel.addView(voice);
-        ledgerLog=label(panel,"",13,muted,false);ledgerLog.setVisibility(showLedgerLog?View.VISIBLE:View.GONE);
         updateLedgerStatus();
+        SharedPreferences p=prefs();
+        int section=historySection-1;
+        long at=p.getLong("ledgerCheckAt"+section,0);
+        if(at>0){
+            LinearLayout previous=panel("בדיקה אחרונה · "+stamp(at),false);
+            label(previous,p.getString("ledgerCheckStatus"+section,"")+" · "+p.getLong("ledgerCheckSeconds"+section,0)+" שנ׳",15,ink,true);
+            String trace=p.getString("ledgerCheckLog"+section,"");
+            if(!trace.isEmpty())label(previous,trace.trim(),13,muted,false);
+        }
     }
     int historySection;
     void closeLedger(){
         if(sync!=null){sync.close();sync=null;}
-        if(ledgerVoice!=null){ledgerVoice.stop();ledgerVoice.shutdown();ledgerVoice=null;voiceReady=false;}
     }
     void historyCards(LinearLayout parent,int selected){
         LinearLayout sources=new LinearLayout(this);parent.addView(sources);
@@ -518,12 +495,11 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         closeLedger();
         historySection=section;
         if(section!=0){
-            String previous=prefs().getString("ledgerTrace","");
-            prefs().edit().putString("previousLedgerTrace",previous.isEmpty()?"":"בדיקה קודמת\n"+previous).remove("ledgerTrace").apply();
-            sync=new LedgerSync(this,section-1,this::updateLedgerStatus);
+            sync=new LedgerSync(this,section-1,()->{
+                if(sync!=null && !sync.running && screen==Screen.HISTORY)renderHistory();
+                else updateLedgerStatus();
+            });
             sync.saved=index->{if(screen==Screen.HISTORY && historySection==index+1)renderHistory();};
-            spoken="";
-            if(prefs().getBoolean("ledgerVoice",false))startLedgerVoice();
         }
         renderHistory();
         if(sync!=null)sync.start();
@@ -592,10 +568,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             if(row.has("details")){
                 String detail=row.optString("details");
                 label(box,detail,13,muted,false);
-                action(box,"העתק פרטי בדיקה","",false,()->{
-                    android.content.ClipboardManager clip=getSystemService(android.content.ClipboardManager.class);
-                    clip.setPrimaryClip(ClipData.newPlainText("פרטי בדיקה",stamp(row.optLong("at"))+" · "+row.optString("source")+"\n"+row.optString("status")+"\n"+detail));
-                }).setTag("detail"+row.optLong("at")+row.optString("source"));
+
             }
             String[] keys={"reward","balance","worth","streak"};
             String[] titles={"נאספו","יתרה","שווי מקומי","◦ ימים ברצף"};

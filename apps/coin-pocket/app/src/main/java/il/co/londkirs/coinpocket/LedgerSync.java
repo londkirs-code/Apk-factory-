@@ -19,6 +19,8 @@ final class LedgerSync {
     WebView view;
     String select,read,status="בודק עדכונים מהאתר…";
     final long started=android.os.SystemClock.elapsedRealtime();
+    final long startedAt=System.currentTimeMillis();
+    long finished;
     final StringBuilder log=new StringBuilder();
     final String[] names={"הכול","התקבלו","נוצלו","פגו תוקף"};
     boolean running=true;
@@ -27,11 +29,10 @@ final class LedgerSync {
     void note(String message){
         if(message.equals(status) && log.length()>0)return;
         status=message;
-        String time=android.text.format.DateFormat.format("HH:mm:ss",System.currentTimeMillis()).toString();
+        String time=elapsedSeconds()+" שנ׳";
         log.append(time).append(" · ").append(message).append('\n');
         if(log.length()>14000)log.delete(0,log.indexOf("\n",log.length()-12000)+1);
-        Collector.prefs(context).edit().putString("ledgerTrace",log.toString()).apply();
-        changed.run();
+        if(running)changed.run();
     }
     interface SectionSaved {void update(int index);}
     SectionSaved saved;
@@ -123,6 +124,32 @@ final class LedgerSync {
             finish("עדכון הכרטיס הושלם · "+names[section]);
         }else finish("הזמן הסתיים לפני השלמת הקריאה · "+names[section]);
     }
-    void finish(String message){running=false;close();note(message.isEmpty()?"עדכון ההיסטוריה הושלם":message);}
-    void close(){if(running && log.length()>0){running=false;note("בדיקת ההיסטוריה הופסקה ביציאה מהמסך");}handler.removeCallbacksAndMessages(null);if(view!=null){view.stopLoading();view.destroy();view=null;}}
+    long elapsedSeconds(){
+        return ((finished==0?android.os.SystemClock.elapsedRealtime():finished)-started)/1000;
+    }
+    void finish(String message){
+        if(!running)return;
+        running=false;
+        finished=android.os.SystemClock.elapsedRealtime();
+        dispose();
+        note(message.isEmpty()?"עדכון ההיסטוריה הושלם":message);
+        SharedPreferences prefs=Collector.prefs(context);
+        SharedPreferences.Editor edit=prefs.edit();
+        edit.putLong("ledgerCheckAt"+section,startedAt)
+            .putLong("ledgerCheckSeconds"+section,elapsedSeconds())
+            .putString("ledgerCheckStatus"+section,status)
+            .putString("ledgerCheckLog"+section,log.toString());
+        History.add(prefs,edit,startedAt,"בדיקת היסטוריית אתר · "+names[section],
+            status+" · "+elapsedSeconds()+" שנ׳",-1,-1,-1,false,null,log.toString());
+        edit.apply();
+        changed.run();
+    }
+    void close(){
+        if(running)finish("בדיקת ההיסטוריה הופסקה");
+        else dispose();
+    }
+    private void dispose(){
+        handler.removeCallbacksAndMessages(null);
+        if(view!=null){view.stopLoading();view.destroy();view=null;}
+    }
 }
