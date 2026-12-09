@@ -324,17 +324,18 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         FrameLayout.LayoutParams warningParams=new FrameLayout.LayoutParams(dp(44),dp(44),Gravity.TOP|Gravity.START);
         tileBox.addView(pendingWarning,warningParams);
         squareColor=0;
-        collect.setMinimumHeight(side);collect.setPadding(dp(24),dp(24),dp(24),dp(24));collect.setTextSize(16);collect.setGravity(Gravity.CENTER);
+        collect.setMinimumHeight(side);collect.setPadding(dp(24),dp(24),dp(24),dp(52));collect.setTextSize(16);collect.setGravity(Gravity.CENTER);
         android.graphics.drawable.Drawable coins=getDrawable(R.drawable.collect_coins);
         collect.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{collect.getBackground(),coins}));
         collect.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        action(column,"פרטי בדיקה","",false,()->{
-            Collector task=Collector.current;
-            if(task!=null){run(true);return;}
-            new AlertDialog.Builder(this).setTitle("פרטי בדיקה")
-                .setMessage(prefs().getString("checkDetails","טרם בוצעה בדיקה"))
-                .setPositiveButton("סגירה",null).show();
-        });
+        Button info=new Button(this);info.setText("ⓘ");info.setTextSize(23);
+        info.setContentDescription("פרטי בדיקה");info.setTextColor(0xffffebbf);
+        info.setMinWidth(0);info.setMinimumWidth(0);info.setPadding(0,0,0,0);
+        info.setBackgroundTintList(null);info.setBackground(design.selectable(0xff67213a,dp(24)));
+        FrameLayout.LayoutParams infoPosition=new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.BOTTOM|Gravity.END);
+        infoPosition.setMarginEnd(dp(4));infoPosition.bottomMargin=dp(4);
+        tileBox.addView(info,infoPosition);
+        info.setOnClickListener(v->showCheckDetails());
         LinearLayout wallet=panel("👛 הארנק שלי",false);
         LinearLayout walletRows=new LinearLayout(this);walletRows.setOrientation(LinearLayout.VERTICAL);wallet.addView(walletRows);
         String[] titles={"יתרת מטבעות","שווי מקומי","שווי בדולרים","◦ ימים ברצף"};
@@ -370,11 +371,11 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     void manualAction(String source){
         CollectionState state=CollectionState.read(this);
         if(state.needsAccount()){openLogin();return;}
-        run(state.inspectOnly() || !DailyTime.open(System.currentTimeMillis()) || Actions.done(this),source);
+        run(!DailyTime.open(System.currentTimeMillis()) || Actions.done(this),source);
     }
     void run(boolean inspect){run(inspect,"כפתור האיסוף");}
     void run(boolean inspect,String source) {
-        if(Collector.current!=null){new AlertDialog.Builder(this).setTitle(Collector.current.phase()).setMessage(Collector.current.diagnosis()).setPositiveButton("סגירה",null).show();return;}
+        if(Collector.current!=null){showCheckDetails();return;}
         Runnable done=()->{if(!isDestroyed())refresh();};
         Collector task=inspect?Collector.inspect(this,done):new Collector(this,done);
         task.source=source;task.start();refresh();
@@ -446,16 +447,23 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         if(ledgerVoice!=null){ledgerVoice.stop();ledgerVoice.shutdown();ledgerVoice=null;voiceReady=false;}
     }
     void historyCards(LinearLayout parent,int selected){
-        LinearLayout row=null;
-        for(int i=0;i<historyNames.length;i++){
-            if(i==0 || i==3){row=new LinearLayout(this);parent.addView(row);}
-            int section=i;
-            Button b=shortcut(row,historyNames[i],()->selectHistory(section));
-            b.setSelected(i==selected);
-            b.setTextColor(i==selected?(night?paper:0xffffffff):ink);
-            b.setBackgroundTintList(null);
-            b.setBackground(design.selectable(i==selected?accent:surface,dp(48)));
+        LinearLayout sources=new LinearLayout(this);parent.addView(sources);
+        historyTab(sources,"היסטוריית אפליקציה",0,selected==0);
+        historyTab(sources,"היסטוריית אתר",1,selected!=0);
+        if(selected==0)return;
+        for(int start=1;start<=3;start+=2){
+            LinearLayout row=new LinearLayout(this);parent.addView(row);
+            for(int i=start;i<start+2;i++)historyTab(row,historyNames[i],i,i==selected);
         }
+    }
+    void historyTab(LinearLayout row,String title,int section,boolean selected){
+        Button button=shortcut(row,title,()->selectHistory(section));
+        button.setTag(title);
+        button.setSelected(selected);
+        button.setTextColor(selected?(night?paper:0xffffffff):ink);
+        button.setBackgroundTintList(null);
+        button.setBackground(design.selectable(selected?accent:surface,dp(48)));
+        if(section==0)collect=button;
     }
     void history(){
         if(screen!=Screen.HISTORY){
@@ -502,7 +510,6 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     }
     void buildHistory(){
         page("היסטוריית מטבעות");historyCards(column,historySection);if(historySection!=0)ledgerPanel();
-        collect=action(column,"חזרה","חוזר למסך האיסוף.",false,this::dashboard);
         if(historySection!=0){
             int index=historySection-1;
             long at=prefs().getLong("ledgerAt"+index,0);
@@ -511,15 +518,26 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             try{
                 org.json.JSONArray rows=new org.json.JSONArray(prefs().getString("ledgerRows"+index,"[]"));
                 if(rows.length()==0)label(column,at>0?"אין תנועות בכרטיס הזה":"טרם התקבלו נתונים לכרטיס הזה",16,ink,false);
+                LinearLayout box=null;
+                String previousDay=null;
                 for(int i=0;i<rows.length();i++){
-                    org.json.JSONObject row=rows.getJSONObject(i);
-                    LinearLayout box=panel(row.getString("date"),false);
-                    label(box,transactionTitle(row.getString("title")),17,ink,true);
-                    String amount=row.getString("amount");
-                    TextView value=label(box,amount,22,amount.startsWith("+")?(night?0xff88e4ab:0xff216449):ink,true);
+                    org.json.JSONObject row=rows.optJSONObject(i);
+                    if(row==null)continue;
+                    String date=row.optString("date");
+                    String day=date.split("[ T]\\d{1,2}:",2)[0];
+                    if(box==null || !day.equals(previousDay)){
+                        box=panel(day.isEmpty()?"תנועות":day,false);
+                        previousDay=day;
+                    }
+                    String order=row.optString("order");
+                    action(box,transactionTitle(row.optString("title","תנועת מטבעות")),"",false,
+                        ()->detailDialog("פרטי תנועה",date+(order.isEmpty()?"":"\nהזמנה "+order),null,null,null,null));
+
+                    String amount=row.optString("amount");
+                    TextView value=label(box,amount,22,amount.startsWith("+")?design.color(R.attr.coinSuccess):amount.startsWith("-")?design.color(R.attr.coinAccent):ink,true);
                     value.setTextDirection(View.TEXT_DIRECTION_LTR);
                     value.setContentDescription(amount+" מטבעות");
-                    if(!row.optString("order").isEmpty())label(box,"הזמנה "+row.optString("order"),14,muted,false);
+                    if(!date.isEmpty())label(box,date,13,muted,false);
                 }
             }catch(org.json.JSONException e){label(column,"קריאת הנתונים השמורים נכשלה",14,muted,false);}
             return;
@@ -941,13 +959,42 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         String account=p.getString("account","unknown");
         String status=account.equals("in")?"מחובר":account.equals("out")?"נדרשת התחברות":account.equals("verify")?"נדרש אימות":"טרם אומת";
         long due=p.getLong("next",0),checked=p.getLong("checkedAt",0);
-        new AlertDialog.Builder(this).setTitle("חשבון AliExpress")
-            .setMessage(status+"\n"+(network==null?"חיבור רשת זמין":network)
+        detailDialog("חשבון AliExpress",status+"\n"+(network==null?"חיבור רשת זמין":network)
                 +"\n"+(due>0?"בדיקה מתוזמנת · "+stamp(due):"התזמון כבוי")
-                +(checked>0?"\nבדיקה אחרונה · "+stamp(checked):""))
-            .setPositiveButton(account.equals("verify")?"השלמת אימות":"פתח חשבון",(d,w)->openLogin())
-            .setNeutralButton(state.mode==CollectionState.Mode.RUNNING?"פרטי בדיקה":"בדוק חשבון",(d,w)->run(true))
-            .setNegativeButton("סגירה",null).show();
+                +(checked>0?"\nבדיקה אחרונה · "+stamp(checked):""),
+                account.equals("verify")?"השלמת אימות":"פתח חשבון",this::openLogin,
+                state.mode==CollectionState.Mode.RUNNING?"פרטי בדיקה":"בדוק חשבון",()->run(true));
+    }
+    void showCheckDetails(){
+        Collector task=Collector.current;
+        String details=task==null?prefs().getString("checkDetails","טרם בוצעה בדיקה"):
+                task.phase()+"\n"+task.diagnosis();
+        detailDialog("פרטי בדיקה",details,null,null,null,null);
+    }
+    void detailDialog(String title,String details,String primary,Runnable click,String secondary,Runnable second){
+        Dialog dialog=new Dialog(this);
+        LinearLayout content=new LinearLayout(this);frame(content);
+        content.setPadding(dp(20),dp(20),dp(20),dp(16));
+        GradientDrawable background=design.shape(surface,0,dp(24));
+        background.setStroke(dp(1),edge);content.setBackground(background);
+        TextView heading=label(content,title,23,accent,true);
+        heading.setPadding(0,0,0,dp(12));
+        for(String line:details.split("\n")){
+            TextView entry=label(content,line,16,ink,false);
+            entry.setPadding(dp(12),dp(8),dp(12),dp(8));
+            entry.setBackground(shape(design.color(R.attr.coinRaised),0));
+            LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(-1,-2);
+            layout.bottomMargin=dp(4);entry.setLayoutParams(layout);
+        }
+        if(primary!=null)action(content,primary,"",true,()->{dialog.dismiss();click.run();});
+        if(secondary!=null)action(content,secondary,"",false,()->{dialog.dismiss();second.run();});
+        Button close=prefAction(content,"סגירה",dialog::dismiss);
+        close.setMinimumHeight(dp(48));close.setMinHeight(dp(48));
+        ScrollView scroll=new ScrollView(this);scroll.addView(content);
+        dialog.setContentView(scroll);
+        dialog.show();
+        dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        dialog.getWindow().setLayout(Math.min(dp(440),getResources().getDisplayMetrics().widthPixels-dp(32)),-2);
     }
     Dialog accountWindow;
 
