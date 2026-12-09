@@ -16,6 +16,33 @@
     [el.innerText,el.value,el.getAttribute('aria-label')].some(label=>loginLabel.test(normalize(label))));
   if(shortGate || (loginControl && !confirmed && !firstVisible('#signButton,[class*="aecoin-today-unchecked-"],[class*="aecoin-signButton-"]')))return 'auth';
   const isConfirmed=data.claimed===true || visible(confirmed);
+  if(checkInMode===3 || checkInMode===4){
+    const wallet=readWallet();
+    const balance=wallet && Number.isInteger(wallet.balance)?wallet.balance:-1;
+    if(checkInMode===4)return 'sponsored:balance:'+balance;
+    const title=/^Explore sponsored items$/i;
+    const labels=Array.from(document.querySelectorAll('span,div,p,strong')).filter(el=>
+      visible(el) && title.test(normalize(el.innerText)) &&
+      !Array.from(el.children).some(child=>title.test(normalize(child.innerText))));
+    for(const label of labels){
+      for(let row=label.parentElement,depth=0;row && row!==document.body && depth<5;row=row.parentElement,depth++){
+        const extra=normalize(row.innerText).slice(normalize(label.innerText).length).trim();
+        if(!/^(?:[012]\s*\/\s*2\s*)?\+\s*[1-9]\d{0,3}(?:\s*[012]\s*\/\s*2)?(?:\s*[✓✔✅])?$/.test(extra))continue;
+        if(/2\s*\/\s*2/.test(extra))return 'sponsored:complete';
+        const candidates=Array.from(row.querySelectorAll('button,[role="button"],a,[class*="button" i],[class*="reward" i],div,span'));
+        const target=candidates.find(el=>visible(el) && /^\+\s*[1-9]\d{0,3}(?:\s*[012]\s*\/\s*2)?$/.test(normalize(el.innerText)) &&
+          (el.matches('button,[role="button"],a,[class*="button" i],[class*="reward" i]') ||
+            typeof el.onclick==='function' || getComputedStyle(el).cursor==='pointer') &&
+          !el.closest('[disabled],[aria-disabled="true"]') && !/disabled|claimed|completed/i.test(String(el.className)) &&
+          getComputedStyle(el).pointerEvents!=='none');
+        if(!target || balance<0)continue;
+        target.click();
+        return 'sponsored:pressed:'+balance;
+      }
+    }
+    return 'sponsored:waiting';
+  }
+
   if(checkInMode){
     const taskName=/^(?:Daily check[-‑– ]in|צ['׳’]?ק[ -]?אין יומי|כניסה יומית)$/i;
     const reward=/^\+\s*[1-9]\d{0,3}(?:\s*(?:coins?|מטבעות))?$/i;
@@ -39,9 +66,15 @@
         if(target.closest('[disabled],[aria-disabled="true"]') || /disabled|claimed|completed/i.test(String(target.className)) ||
           getComputedStyle(target).pointerEvents==='none'){result='check-in:disabled';continue;}
         if(checkInMode===2)return 'check-in:available';
+        const wallet=readWallet();
+        const before=wallet && Number.isInteger(wallet.balance)?wallet.balance:-1;
         target.click();
-        return 'check-in:pressed:'+remainder.replace(/[^0-9]/g,'');
+        return 'check-in:pressed:'+remainder.replace(/[^0-9]/g,'')+':'+before;
       }
+    }
+    if(checkInMode===2){
+      const wallet=readWallet();
+      if(wallet && Number.isInteger(wallet.balance))return result+":"+wallet.balance;
     }
     return result;
   }
