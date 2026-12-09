@@ -39,6 +39,8 @@ public final class Collector {
     final Runnable completion;
     WebView web;
     boolean pressed, checkInPressed, checkInFinished;
+    static final long CHECK_IN_SEARCH_MS=60000;
+    static final long CHECK_IN_CONFIRMATION_MS=45000;
     long checkInDeadline;
     String checkInLast="";
     final StringBuilder checkInLog=new StringBuilder();
@@ -162,13 +164,14 @@ public final class Collector {
                     });
                 }
             });
-            allowTime(probe?60000:200000);
+            allowTime(probe?150000:300000);
             web.loadUrl(PAGE);
             handler.postDelayed(this::check, 1200);
 
         } catch (Exception e) { finish("מנוע הדפדפן אינו זמין", false); }
     }
     void timedOut() {
+        if(!checkInFinished)logCheckIn("זמן הבדיקה הכולל הסתיים");
         if(claimSeen){finishConfirmed();return;}
         retryableConnectionFailure = !pageSeen && !pressed;
         finish(pressed?"הכפתור נלחץ · לא התקבל אישור איסוף":!pageSeen?"עמוד המטבעות לא נטען":probe?"העמוד נטען · החשבון טרם אומת":areaSeen?"אזור האיסוף נטען · הכפתור לא זוהה":"העמוד נטען · אזור האיסוף לא זוהה",false);
@@ -184,7 +187,7 @@ public final class Collector {
         String checkScript=(claimSeen || pressed)?readOnlyScript:script;
         if(!checkInFinished && (probe || claimSeen || !pressed)){
             if(checkInDeadline==0){
-                checkInDeadline=SystemClock.elapsedRealtime()+(probe || claimSeen?20000:5000);
+                checkInDeadline=SystemClock.elapsedRealtime()+CHECK_IN_SEARCH_MS;
                 logCheckIn("מחפש את שורת הבונוס");
             }
             web.evaluateJavascript(checkScript+(checkInPressed?2:1)+")",value->{
@@ -199,7 +202,7 @@ public final class Collector {
                 long now=SystemClock.elapsedRealtime();
                 if(result.startsWith("check-in:pressed:")){
                     checkInPressed=true;
-                    checkInDeadline=now+15000;
+                    checkInDeadline=now+CHECK_IN_CONFIRMATION_MS;
                     logCheckIn("נלחץ כפתור בונוס +"+result.substring("check-in:pressed:".length()));
                 }else if(result.equals("check-in:completed")){
                     logCheckIn(checkInPressed?"האתר מציג שהמשימה הושלמה":"האתר מציג שהמשימה כבר הושלמה");
@@ -240,7 +243,7 @@ public final class Collector {
                         buttonLabel=result.optString("label");expected=result.optInt("expected",-1);
                         firstConfirmedBalance=result.optInt("baseline",prefs(app).getInt("balance",-1));
                         baselineWorth=result.isNull("baselineWorth")?null:result.optString("baselineWorth");
-                        allowTime(200000);
+                        allowTime(300000);
                     }
                     if(diagnostic && (state.equals("confirmed") || state.equals("connected"))){
                         connected=true;finish("העמוד נטען · החשבון מחובר",false);return;
@@ -311,7 +314,7 @@ public final class Collector {
             prefs(app).edit().putLong("collectionNoticeAt",at).apply();
             Actions.collectionNotice(app,reward,at,collectionDetails());
         }
-        allowTime(200000);
+        allowTime(300000);
         forecastDeadline=SystemClock.elapsedRealtime()+12000;
         handler.postDelayed(this::check,1000);
     }
