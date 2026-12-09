@@ -51,10 +51,12 @@
     const daily=page.split(/Daily coins|מטבעות יומיים/i)[1] || page;
     const today=daily.match(/(?:\bToday\b|היום)\s*[✓✔✅]?\s*(\+\s*\d{1,9})(?=\s|$)/i);
     const tomorrow=daily.match(/(?:\bTomorrow\b|מחר(?!תיים))\s*\+?\s*(\d{1,9})(?=\s|$)/i);
-    // Day N following Tomorrow is the next daily card, even as the streak advances.
+    // Use consecutive cards following Tomorrow within the daily rewards strip.
     const explicitFollowing=daily.match(/(?:\bDay after tomorrow\b|מחרתיים)\s*[:·-]?\s*\+?\s*(\d{1,9})(?=\s|$)/i);
-    const following=explicitFollowing || (tomorrow && daily.slice(tomorrow.index+tomorrow[0].length)
-      .match(/^(?:\s*(?:worth|שווי)[^\s]*(?:\s+[^\s]+){0,2}?)?\s*(?:Day\s*\d+|יום\s*\d+|מחרתיים)\s*[:·-]?\s*\+?\s*(\d{1,9})(?=\s|$)/i));
+    const followingCards=tomorrow ? daily.slice(tomorrow.index+tomorrow[0].length)
+      .split(/Daily check[-‑– ]in|Explore sponsored items|מטבעות יומיים/i,1)[0] : '';
+    const following=explicitFollowing || followingCards.match(/(?:\bDay\s*|יום\s*)(\d{1,3})\s*[:·-]?\s*\+?\s+(\d{1,9})(?=\s|$)/i);
+    const followingAmount=following ? Number(following[explicitFollowing?1:2]) : null;
     const current=daily.match(/(?:\bToday\b|היום)\s*[✓✔✅]?\s*\+?\s*(\d{1,9})(?=\s|$)/i);
 
     const checkedText=confirmed && confirmed.innerText && confirmed.innerText.match(/\+\s*(\d{1,9})\b/);
@@ -62,7 +64,8 @@
     const match=page.match(/(\d{1,4})\s*(?:ימים ברצף|consecutive days|days in a row|days? streak)/i) || page.match(/(?:רצף של|streak of)\s*(\d{1,4})/i);
     const balance=wallet?wallet.balance:null;
     const streak=data.streak!=null?data.streak:match?Number(match[1]):null;
-    const forecast=[current,tomorrow,following].map((m,i)=>m?Number(m[1]):(data.forecast||[])[i]);
+    const forecast=[current?Number(current[1]):null,tomorrow?Number(tomorrow[1]):null,followingAmount]
+      .map((value,i)=>value==null?(data.forecast||[])[i]:value);
     // Some layouts name every future card by its streak day rather than "Tomorrow".
     if(streak>0 && (isConfirmed || tomorrow)){
       const cards=page.split(/(?:days? streak|ימים ברצף|Explore sponsored items|Daily check-in)/i)[0];
