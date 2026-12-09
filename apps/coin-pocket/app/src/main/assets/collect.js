@@ -30,19 +30,21 @@
       if(/disabled|claimed|completed/i.test(String(target.className)) || getComputedStyle(target).pointerEvents==='none')continue;
       if(!(target.matches('button,[role="button"],a,[class*="button" i],[class*="reward" i]') ||
            typeof target.onclick==='function' || getComputedStyle(target).cursor==='pointer'))continue;
-      const offer=textOf(target).match(/^\+\s*([1-9]\d{0,3})(?:\s*([01])\s*\/\s*2)?$/);
+      const offer=textOf(target).match(/^\+\s*([1-9]\d{0,3})(?:\s*(\d{1,2}\s*\/\s*\d{1,2}))?$/);
       if(!offer)continue;
       if(target.matches('a') && target.href && !/^https:\/\/([^/.]+\.)*aliexpress\.com(?=[:/]|$)/i.test(target.href))continue;
       for(let row=target.parentElement,depth=0;row && row!==document.body && depth<5;row=row.parentElement,depth++){
-        const parts=normalize(row.innerText).match(/^(.{3,100}?)\s*(?:([0-2])\s*\/\s*2\s*)?\+\s*([1-9]\d{0,3})(?:\s*([0-2])\s*\/\s*2)?(?:\s*([✓✔✅]))?$/);
+        const parts=normalize(row.innerText).match(/^(.{3,100}?)\s*(?:(\d{1,2}\s*\/\s*\d{1,2})\s*)?\+\s*([1-9]\d{0,3})(?:\s*(\d{1,2}\s*\/\s*\d{1,2}))?(?:\s*([✓✔✅]))?$/);
         if(!parts || parts[3]!==offer[1])continue;
         const title=parts[1].trim();
         const progress=parts[2] || parts[4] || offer[2];
-        if(!progress || !/\p{L}/u.test(title) || /\+\s*\d|\d+\s*\/\s*\d|daily check[-‑– ]in/i.test(title))continue;
+        if(!/\p{L}/u.test(title) || /\+\s*\d|\d+\s*\/\s*\d|daily check[-‑– ]in/i.test(title))continue;
         rowFound=true;
-        if(progress==='2' || parts[5] || /buy|purchase|checkout|payment|subscribe|הזמן|רכיש|תשלום|קנה/i.test(title))break;
+        const counts=progress?progress.split('/').map(Number):[0,1];
+        const key=encodeURIComponent(title.toLowerCase())+'@'+counts.join('/');
+        if((skippedRewards||[]).includes(key) || counts[0]>=counts[1] || parts[5] || /buy|purchase|checkout|payment|subscribe|הזמן|רכיש|תשלום|קנה/i.test(title))break;
         target.click();
-        return 'sponsored:pressed:'+balance+':'+offer[1]+':'+title;
+        return 'sponsored:pressed:'+balance+':'+offer[1]+':'+key+':'+title;
       }
     }
     if(rowFound)return 'sponsored:unavailable';
