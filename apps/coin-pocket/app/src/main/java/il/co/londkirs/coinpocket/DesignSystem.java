@@ -66,16 +66,21 @@ final class DesignSystem {
         control.setPadding(horizontal, vertical, horizontal, vertical);
         control.setSwitchPadding(px(R.dimen.space_8));
         control.setShowText(false);
-        control.setThumbTintList(ColorStateList.valueOf(0xfffffaf1));
-        control.setTrackTintList(new ColorStateList(
-            new int[][] { { android.R.attr.state_checked }, {} },
-            new int[] { color(R.attr.coinAccent), 0xff706a70 }));
+        int unit = px(R.dimen.space_4);
+        int[][] states = { { android.R.attr.state_checked }, {} };
+        GradientDrawable track = shape(0xffffffff, 0, unit * 4);
+        track.setSize(unit * 13, unit * 7);
+        control.setTrackDrawable(track);
+        control.setTrackTintList(new ColorStateList(states, new int[]{0xff00864e, 0xff585960}));
+        GradientDrawable thumb = shape(0xffffffff, 0, unit * 3);
+        thumb.setSize(unit * 6, unit * 6);
+        control.setThumbDrawable(thumb);
+        control.setThumbTintList(new ColorStateList(states, new int[]{0xffffffff, 0xffb6b7bd}));
+        control.setSplitTrack(false);
+        control.setSwitchMinWidth(unit * 13);
         control.setChecked(enabled);
-        control.setText(title + " · " + (enabled ? "דלוק" : "כבוי"));
-        control.setOnCheckedChangeListener((button, checked) -> {
-            button.setText(title + " · " + (checked ? "דלוק" : "כבוי"));
-            change.apply(checked);
-        });
+        control.setText(title);
+        control.setOnCheckedChangeListener((button, checked) -> change.apply(checked));
         return control;
     }
 }

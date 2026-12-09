@@ -30,7 +30,7 @@ final class OfflineRetry {
     }
     static void record(Context c,boolean probe,String reason){
         SharedPreferences p=Collector.prefs(c);
-        boolean retry=p.getBoolean("auto",true) && p.getInt("offlineHours",2)>0 && (probe || !Actions.done(c));
+        boolean retry=p.getBoolean("auto",false) && p.getInt("offlineHours",2)>0 && (probe || !Actions.done(c));
         long now=System.currentTimeMillis(),at=p.getLong("offlineNext",0);
         SharedPreferences.Editor e=p.edit().putString("offlineReason",reason);
         if(retry){
@@ -39,7 +39,7 @@ final class OfflineRetry {
         }
         e.apply();
         if(retry)restore(c);
-        if(p.getBoolean("offlineAlert",true))Actions.notify(c,reason+(retry?" · נקבעה בדיקה חוזרת":""),false);
+        if(p.getBoolean("offlineAlert",true))Actions.notify(c,"ממתין לרשת · "+reason+(retry?" · ניסיון חוזר "+android.text.format.DateFormat.format("HH:mm",p.getLong("offlineNext",0)):""),false);
     }
     static void fire(Context c){
         SharedPreferences p=Collector.prefs(c);
@@ -47,7 +47,7 @@ final class OfflineRetry {
         if(at==0)return;
         if(at>System.currentTimeMillis()){restore(c);return;}
         boolean probe=p.getBoolean("offlineProbe",false);
-        if(!p.getBoolean("auto",true) || p.getInt("offlineHours",2)==0 || (!probe && Actions.done(c))){clear(c);return;}
+        if(!p.getBoolean("auto",false) || p.getInt("offlineHours",2)==0 || (!probe && Actions.done(c))){clear(c);return;}
         String reason=reason(c);
         if(reason!=null){
             long now=System.currentTimeMillis();
