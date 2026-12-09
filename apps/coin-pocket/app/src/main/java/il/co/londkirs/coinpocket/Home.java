@@ -58,6 +58,8 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     void armRollover(){long now=System.currentTimeMillis();keyTimer.removeCallbacks(rollover);java.util.Calendar midnight=java.util.Calendar.getInstance();midnight.add(java.util.Calendar.DATE,1);midnight.set(java.util.Calendar.HOUR_OF_DAY,0);midnight.set(java.util.Calendar.MINUTE,0);midnight.set(java.util.Calendar.SECOND,0);midnight.set(java.util.Calendar.MILLISECOND,0);keyTimer.postDelayed(rollover,Math.min(midnight.getTimeInMillis(),DailyTime.nextBoundary(now))-now+100);}
     final TextView[] metrics=new TextView[4],dayValues=new TextView[3],dayLabels=new TextView[3];
     final View[] bars=new View[3];
+    final LinearLayout[] forecastCells=new LinearLayout[3];
+    final boolean[] forecastRefreshable=new boolean[3];
     final android.os.Handler keyTimer=new android.os.Handler(android.os.Looper.getMainLooper());
     final Runnable longFive=()->{heldFive=true;manualAction("לחיצה ארוכה על 5");};
     Button offlineInterval, noticePermission;
@@ -313,8 +315,8 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         tileBox.addView(collect,face);
         collectSpinner=new ProgressBar(this);
         collectSpinner.setIndeterminateTintList(ColorStateList.valueOf(0xffffdf9f));
-        FrameLayout.LayoutParams spinnerParams=new FrameLayout.LayoutParams(dp(18),dp(18),Gravity.TOP|Gravity.END);
-        spinnerParams.setMargins(dp(6),dp(18),dp(6),0);tileBox.addView(collectSpinner,spinnerParams);
+        FrameLayout.LayoutParams spinnerParams=new FrameLayout.LayoutParams(dp(18),dp(18),Gravity.BOTTOM|Gravity.END);
+        spinnerParams.setMargins(dp(6),0,dp(10),dp(10));tileBox.addView(collectSpinner,spinnerParams);
         pendingWarning=new ImageView(this);
         pendingWarning.setImageResource(R.drawable.pending_warning);
         pendingWarning.setContentDescription("איסוף המטבעות להיום טרם אושר");
@@ -326,32 +328,16 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         android.graphics.drawable.Drawable coins=getDrawable(R.drawable.collect_coins);
         collect.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{collect.getBackground(),coins}));
         collect.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        Button info=new Button(this);info.setText("ⓘ");info.setTextSize(23);
-        info.setContentDescription("פרטי בדיקה");info.setTextColor(0xffffebbf);
-        info.setMinWidth(0);info.setMinimumWidth(0);info.setPadding(0,0,0,0);
-        info.setBackgroundTintList(null);info.setBackground(design.selectable(0xff67213a,dp(24)));
-        FrameLayout.LayoutParams infoPosition=new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.BOTTOM|Gravity.END);
-        infoPosition.setMarginEnd(dp(4));infoPosition.bottomMargin=dp(4);
-        tileBox.addView(info,infoPosition);
-        info.setOnClickListener(v->showCheckDetails());
+        addCornerBadge(tileBox,"i","פרטי בדיקה",this::showCheckDetails);
         LinearLayout wallet=panel("👛 הארנק שלי",false);
-        View walletTitle=wallet.getChildAt(0);
-        wallet.removeView(walletTitle);
-        LinearLayout walletHeader=new LinearLayout(this);walletHeader.setGravity(Gravity.CENTER_VERTICAL);
-        wallet.addView(walletHeader);
-        walletHeader.addView(walletTitle,new LinearLayout.LayoutParams(0,-2,1));
-        Button refreshWallet=new Button(this);
-        refreshWallet.setText("↻");refreshWallet.setTextSize(23);refreshWallet.setTextColor(accent);
-        refreshWallet.setPadding(0,0,0,0);refreshWallet.setMinimumWidth(0);
-        refreshWallet.setContentDescription("רענון הארנק והתחזית מהאתר");
-        refreshWallet.setBackgroundTintList(null);
-        refreshWallet.setBackground(design.selectable(design.color(R.attr.coinRaised),dp(24)));
-        walletHeader.addView(refreshWallet,new LinearLayout.LayoutParams(dp(48),dp(48)));
-        refreshWallet.setOnClickListener(v->{
-            CollectionState state=CollectionState.read(this);
-            if(state.needsAccount())openLogin();
-            else run(true,"רענון הארנק והתחזית");
-        });
+        int walletIndex=column.indexOfChild(wallet);
+        ViewGroup.LayoutParams walletParams=wallet.getLayoutParams();
+        column.removeView(wallet);
+        FrameLayout walletFrame=new FrameLayout(this);
+        walletFrame.setClipChildren(false);walletFrame.setClipToPadding(false);
+        column.addView(walletFrame,walletIndex,walletParams);
+        walletFrame.addView(wallet,new FrameLayout.LayoutParams(-1,-2));
+        addCornerBadge(walletFrame,"↻","רענון הארנק והתחזית מהאתר",this::refreshWallet);
         LinearLayout walletRows=new LinearLayout(this);walletRows.setOrientation(LinearLayout.VERTICAL);wallet.addView(walletRows);
         String[] titles={"יתרת מטבעות","שווי מקומי","שווי בדולרים","◦ ימים ברצף"};
         LinearLayout row=null;
@@ -367,7 +353,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         LinearLayout days=new MatchedCards();chart.addView(days);
         String[] names={"היום","מחר","מחרתיים"};
         for(int i=0;i<3;i++){
-            LinearLayout cell=tile(days);cell.setGravity(Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
+            LinearLayout cell=tile(days);forecastCells[i]=cell;cell.setGravity(Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
             dayLabels[i]=label(cell,names[i],13,muted,true);
             dayLabels[i].setGravity(Gravity.CENTER);
             dayValues[i]=label(cell,"—",20,ink,true);
@@ -382,6 +368,26 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         scheduledSummary=label(schedule,"",14,ink,false);
         retrySummary=label(schedule,"",13,muted,false);
         refresh();
+    }
+    void addCornerBadge(FrameLayout frame,String glyph,String description,Runnable click){
+        Button badge=new Button(this);
+        badge.setText(glyph);badge.setTextSize(20);badge.setTypeface(design.font,Typeface.BOLD);
+        badge.setAllCaps(false);badge.setTextColor(0xffffebbf);
+        badge.setContentDescription(description);badge.setPadding(0,0,0,0);
+        badge.setMinWidth(0);badge.setMinimumWidth(0);badge.setElevation(dp(6));
+        badge.setBackgroundTintList(null);
+        InsetDrawable background=new InsetDrawable(design.selectable(0xff842442,dp(16)),dp(7));
+        badge.setBackground(background);
+        FrameLayout.LayoutParams position=new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.TOP|Gravity.END);
+        position.setMarginEnd(-dp(9));position.topMargin=-dp(9);
+        frame.addView(badge,position);
+        badge.setOnClickListener(v->click.run());
+    }
+    void refreshWallet(){
+        if(Collector.current!=null){showCheckDetails();return;}
+        CollectionState state=CollectionState.read(this);
+        if(state.needsAccount())openLogin();
+        else run(true,"רענון הארנק והתחזית");
     }
     void manualAction(String source){
         CollectionState state=CollectionState.read(this);
@@ -914,7 +920,18 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             }
             dayLabels[i].setText(name+"\n"+LocalDates.day(localDay.getTimeInMillis()));
             dayValues[i].setTextSize(values[i]<0?13:20);
-            dayValues[i].setText(values[i]<0?"טרם התקבל":String.valueOf(values[i]));
+            boolean missing=values[i]<0;
+            dayValues[i].setText(missing?"טרם התקבל\n↻ רענון":String.valueOf(values[i]));
+            if(forecastRefreshable[i]!=missing || forecastCells[i].getBackground()==null){
+                forecastRefreshable[i]=missing;
+                forecastCells[i].setBackground(missing
+                        ?design.selectable(design.color(R.attr.coinRaised),dp(16))
+                        :shape(design.color(R.attr.coinRaised),0));
+                forecastCells[i].setOnClickListener(missing?v->refreshWallet():null);
+                forecastCells[i].setClickable(missing);
+                forecastCells[i].setFocusable(missing);
+                forecastCells[i].setContentDescription(missing?name+" · רענון התחזית מהאתר":null);
+            }
             ViewGroup.LayoutParams lp=bars[i].getLayoutParams();
             lp.height=values[i]<=0?0:Math.max(dp(2),Math.round(dp(60)*(values[i]/(float)max)));
             bars[i].setLayoutParams(lp);
@@ -994,13 +1011,9 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         background.setStroke(dp(1),edge);content.setBackground(background);
         TextView heading=label(content,title,23,accent,true);
         heading.setPadding(0,0,0,dp(12));
-        for(String line:details.split("\n")){
-            TextView entry=label(content,line,16,ink,false);
-            entry.setPadding(dp(12),dp(8),dp(12),dp(8));
-            entry.setBackground(shape(design.color(R.attr.coinRaised),0));
-            LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(-1,-2);
-            layout.bottomMargin=dp(4);entry.setLayoutParams(layout);
-        }
+        TextView body=label(content,details,16,ink,false);
+        body.setLineSpacing(dp(5),1f);
+        body.setPadding(0,0,0,dp(12));
         if(primary!=null)action(content,primary,"",true,()->{dialog.dismiss();click.run();});
         if(secondary!=null)action(content,secondary,"",false,()->{dialog.dismiss();second.run();});
         Button close=prefAction(content,"סגירה",dialog::dismiss);
