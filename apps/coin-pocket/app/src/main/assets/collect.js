@@ -36,8 +36,10 @@
           !el.closest('[disabled],[aria-disabled="true"]') && !/disabled|claimed|completed/i.test(String(el.className)) &&
           getComputedStyle(el).pointerEvents!=='none');
         if(!target || balance<0)continue;
+        const expected=normalize(target.innerText).match(/^\+\s*([1-9]\d{0,3})/);
+        if(!expected)continue;
         target.click();
-        return 'sponsored:pressed:'+balance;
+        return 'sponsored:pressed:'+balance+':'+expected[1];
       }
     }
     return 'sponsored:waiting';
