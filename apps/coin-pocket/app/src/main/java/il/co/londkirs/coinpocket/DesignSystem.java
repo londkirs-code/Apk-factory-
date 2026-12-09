@@ -72,12 +72,12 @@ final class DesignSystem {
         track.setStroke(Math.max(1,unit/4),0xff33353a);
         track.setSize(unit * 10, unit * 5);
         control.setTrackDrawable(track);
-        control.setTrackTintList(new ColorStateList(states, new int[]{0xff00864e, 0xff585960}));
+        track.setColor(new ColorStateList(states, new int[]{0xff00864e, 0xff585960}));
         GradientDrawable thumb = shape(0xffffffff, 0, unit * 3);
         thumb.setStroke(Math.max(1,unit/4),0xff41434a);
         thumb.setSize(unit * 4, unit * 4);
         control.setThumbDrawable(thumb);
-        control.setThumbTintList(new ColorStateList(states, new int[]{0xffffffff, 0xffb6b7bd}));
+        thumb.setColor(new ColorStateList(states, new int[]{0xffffffff, 0xffb6b7bd}));
         control.setSplitTrack(false);
         control.setSwitchMinWidth(unit * 10);
         control.setChecked(enabled);
