@@ -20,28 +20,32 @@
     const wallet=readWallet();
     const balance=wallet && Number.isInteger(wallet.balance)?wallet.balance:-1;
     if(checkInMode===4)return 'sponsored:balance:'+balance;
-    const title=/^Explore sponsored items$/i;
-    const labels=Array.from(document.querySelectorAll('span,div,p,strong')).filter(el=>
-      visible(el) && title.test(normalize(el.innerText)) &&
-      !Array.from(el.children).some(child=>title.test(normalize(child.innerText))));
-    for(const label of labels){
-      for(let row=label.parentElement,depth=0;row && row!==document.body && depth<5;row=row.parentElement,depth++){
-        const extra=normalize(row.innerText).slice(normalize(label.innerText).length).trim();
-        if(!/^(?:[012]\s*\/\s*2\s*)?\+\s*[1-9]\d{0,3}(?:\s*[012]\s*\/\s*2)?(?:\s*[✓✔✅])?$/.test(extra))continue;
-        if(/2\s*\/\s*2/.test(extra))return 'sponsored:complete';
-        const candidates=Array.from(row.querySelectorAll('button,[role="button"],a,[class*="button" i],[class*="reward" i],div,span'));
-        const target=candidates.find(el=>visible(el) && /^\+\s*[1-9]\d{0,3}(?:\s*[012]\s*\/\s*2)?$/.test(normalize(el.innerText)) &&
-          (el.matches('button,[role="button"],a,[class*="button" i],[class*="reward" i]') ||
-            typeof el.onclick==='function' || getComputedStyle(el).cursor==='pointer') &&
-          !el.closest('[disabled],[aria-disabled="true"]') && !/disabled|claimed|completed/i.test(String(el.className)) &&
-          getComputedStyle(el).pointerEvents!=='none');
-        if(!target || balance<0)continue;
-        const expected=normalize(target.innerText).match(/^\+\s*([1-9]\d{0,3})/);
-        if(!expected)continue;
+    if(balance<0)return 'sponsored:no-balance';
+    const textOf=el=>normalize(el.innerText || el.getAttribute('aria-label'));
+    const targetSelector='button,[role="button"],a,[class*="button" i],[class*="reward" i],div,span';
+    const candidates=Array.from(document.querySelectorAll(targetSelector));
+    let rowFound=false;
+    for(const target of candidates){
+      if(!visible(target) || target.closest('header,nav,footer,[disabled],[aria-disabled="true"]'))continue;
+      if(/disabled|claimed|completed/i.test(String(target.className)) || getComputedStyle(target).pointerEvents==='none')continue;
+      if(!(target.matches('button,[role="button"],a,[class*="button" i],[class*="reward" i]') ||
+           typeof target.onclick==='function' || getComputedStyle(target).cursor==='pointer'))continue;
+      const offer=textOf(target).match(/^\+\s*([1-9]\d{0,3})(?:\s*([01])\s*\/\s*2)?$/);
+      if(!offer)continue;
+      if(target.matches('a') && target.href && !/^https:\/\/([^/.]+\.)*aliexpress\.com(?=[:/]|$)/i.test(target.href))continue;
+      for(let row=target.parentElement,depth=0;row && row!==document.body && depth<5;row=row.parentElement,depth++){
+        const parts=normalize(row.innerText).match(/^(.{3,100}?)\s*(?:([0-2])\s*\/\s*2\s*)?\+\s*([1-9]\d{0,3})(?:\s*([0-2])\s*\/\s*2)?(?:\s*([✓✔✅]))?$/);
+        if(!parts || parts[3]!==offer[1])continue;
+        const title=parts[1].trim();
+        const progress=parts[2] || parts[4] || offer[2];
+        if(!progress || !/\p{L}/u.test(title) || /\+\s*\d|\d+\s*\/\s*\d|daily check[-‑– ]in/i.test(title))continue;
+        rowFound=true;
+        if(progress==='2' || parts[5] || /buy|purchase|checkout|payment|subscribe|הזמן|רכיש|תשלום|קנה/i.test(title))break;
         target.click();
-        return 'sponsored:pressed:'+balance+':'+expected[1];
+        return 'sponsored:pressed:'+balance+':'+offer[1]+':'+title;
       }
     }
+    if(rowFound)return 'sponsored:unavailable';
     return 'sponsored:waiting';
   }
 
