@@ -215,6 +215,10 @@ public final class Collector {
                         if(forecastDeadline==0)forecastDeadline=now+12000;
                         boolean waitingForForecast=(forecast[1]<0 || forecast[2]<0) && now<forecastDeadline;
                         if(claimed || claimSeen){
+                            if(!claimSeen && probe && Actions.done(app) && !prefs(app).getBoolean("walletPending",false) && waitingForForecast){
+                                handler.postDelayed(this::check,600);
+                                return;
+                            }
                             if(!claimSeen){confirmAndRefresh();return;}
                             if(walletUpdated(firstConfirmedBalance,baselineWorth,balance,worth) && !waitingForForecast && now-stableSince>=2000){
                                 pendingWallet=false;
@@ -319,7 +323,7 @@ public final class Collector {
         if(diagnostic){
             SharedPreferences p=prefs(app);
             SharedPreferences.Editor e=p.edit();
-            String plan=android.text.format.DateFormat.format("dd/MM HH:mm:ss",testDue).toString();
+            String plan=LocalDates.stamp(testDue);
             History.add(p,e,started,source,status,-1,-1,-1,false,null,"תוכנן ל־"+plan+"\n"+diagnosis());
             e.apply();current=null;
             handler.removeCallbacksAndMessages(null);

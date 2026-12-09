@@ -64,10 +64,10 @@ final class Actions {
         views.setTextViewText(R.id.caption,state.title+(state.mode==CollectionState.Mode.PENDING_WALLET?" · "+state.detail:""));
         long due=Collector.prefs(c).getLong("next",0);
         boolean scheduled=Collector.prefs(c).getBoolean("auto",false) && due>0;
-        String next=scheduled?android.text.format.DateFormat.format("dd/MM HH:mm",due).toString():"תזמון כבוי";
+        String next=scheduled?LocalDates.stamp(due):"תזמון כבוי";
         if(state.retryAt>0){
             due=state.retryAt;scheduled=true;
-            next="ניסיון חוזר · "+android.text.format.DateFormat.format("HH:mm",due);
+            next="ניסיון חוזר · "+LocalDates.stamp(due);
         }
         views.setTextViewText(R.id.next_time,next);
         boolean ticking=scheduled && Build.VERSION.SDK_INT>=24 && due>System.currentTimeMillis();
@@ -111,7 +111,7 @@ final class Actions {
         Intent open=new Intent(c,Home.class).setAction(recover?"coins.RECOVER":"coins.STATUS").addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
         builder.setDefaults(0).setSound(null).setVibrate(null).setPriority(Notification.PRIORITY_LOW);
         builder.setOnlyAlertOnce(details!=null);
-        String time=android.text.format.DateFormat.getTimeFormat(c).format(new Date(now));
+        String time=LocalDates.stamp(now);
         builder.setWhen(now).setShowWhen(true);
         builder.setSmallIcon(R.drawable.collect_glyph).setContentTitle("מטבעות אקספרס").setContentText(time+" · "+text).setAutoCancel(true)
             .setContentIntent(PendingIntent.getActivity(c,recover?12:11,open,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT));

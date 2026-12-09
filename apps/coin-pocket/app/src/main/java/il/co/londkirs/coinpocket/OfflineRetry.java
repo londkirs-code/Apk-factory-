@@ -39,7 +39,7 @@ final class OfflineRetry {
         }
         e.apply();
         if(retry)restore(c);
-        if(p.getBoolean("offlineAlert",true))Actions.notify(c,"ממתין לרשת · "+reason+(retry?" · ניסיון חוזר "+android.text.format.DateFormat.format("HH:mm",p.getLong("offlineNext",0)):""),false);
+        if(p.getBoolean("offlineAlert",true))Actions.notify(c,"ממתין לרשת · "+reason+(retry?" · ניסיון חוזר "+LocalDates.stamp(p.getLong("offlineNext",0)):""),false);
     }
     static void fire(Context c){
         SharedPreferences p=Collector.prefs(c);
