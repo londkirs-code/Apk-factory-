@@ -39,7 +39,8 @@ final class CollectionState {
         if (!DailyTime.open(now)) {
             long minutes = (DailyTime.nextBoundary(now) - now + 59999) / 60000;
             return new CollectionState(Mode.BEFORE_OPEN, "האיסוף נפתח ב־10:00",
-                    String.format(Locale.US, "נותרו %d:%02d שעות", minutes / 60, minutes % 60), 0);
+                    minutes==1?"נותרה דקה":minutes<60?"נותרו "+minutes+" דקות":
+                            String.format(Locale.US, "נותרו %d:%02d שעות", minutes / 60, minutes % 60), 0);
         }
         if (DailyTime.confirmedToday(p.getLong("confirmedAt", 0), now)) {
             if (p.getBoolean("walletPending", false))

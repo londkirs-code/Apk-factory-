@@ -19,19 +19,20 @@ final class LedgerSync {
     WebView view;
     String select,read,status="בודק עדכונים מהאתר…";
     final long started=android.os.SystemClock.elapsedRealtime();
+    final long startedAt=System.currentTimeMillis();
+    long finished;
     final StringBuilder log=new StringBuilder();
     final String[] names={"הכול","התקבלו","נוצלו","פגו תוקף"};
     boolean running=true;
     final int section;
-    int checks,stable;
+    int checks,stable,readGeneration,stalledReads;
     void note(String message){
         if(message.equals(status) && log.length()>0)return;
         status=message;
-        String time=android.text.format.DateFormat.format("HH:mm:ss",System.currentTimeMillis()).toString();
+        String time=elapsedSeconds()+" שנ׳";
         log.append(time).append(" · ").append(message).append('\n');
         if(log.length()>14000)log.delete(0,log.indexOf("\n",log.length()-12000)+1);
-        Collector.prefs(context).edit().putString("ledgerTrace",log.toString()).apply();
-        changed.run();
+        if(running)changed.run();
     }
     interface SectionSaved {void update(int index);}
     SectionSaved saved;
@@ -58,7 +59,20 @@ final class LedgerSync {
         view=new WebView(context);Collector.configure(view);
         CookieManager.getInstance().setAcceptThirdPartyCookies(view,true);
         view.setWebViewClient(new Collector.Guard(){
-            public void onPageFinished(WebView w,String url){if(view==w)note("טעינת העמוד הסתיימה · מחפש את רכיבי ההיסטוריה");}
+            public void onPageStarted(WebView w,String url,android.graphics.Bitmap icon){
+                if(view!=w)return;
+                readGeneration++;
+                handler.removeCallbacksAndMessages(null);
+                note("טוען את עמוד ההיסטוריה");
+                later();
+            }
+            public void onPageFinished(WebView w,String url){
+                if(view!=w)return;
+                readGeneration++;
+                handler.removeCallbacksAndMessages(null);
+                note("העמוד נטען · מתחיל לקרוא את רכיבי ההיסטוריה");
+                later();
+            }
             public void onReceivedError(WebView w,android.webkit.WebResourceRequest req,android.webkit.WebResourceError err){
                 if(view==w && req.isForMainFrame())finish("טעינת העמוד נכשלה · קוד "+err.getErrorCode());
             }
@@ -75,11 +89,19 @@ final class LedgerSync {
         if(view==null)return;
         if(++checks>90){if(!reading){finish("לא ניתן לפתוח את היסטוריית המטבעות");return;}complete(false);return;}
         if(!Collector.allowed(view.getUrl())){note("ממתין לעמוד AliExpress");later();return;}
-        Runnable stalled=()->finish("לא התקבלה תשובה מקריאת העמוד · "+names[section]);
-        handler.postDelayed(stalled,15000);
+        int generation=++readGeneration;
+        Runnable stalled=()->{
+            if(view==null || generation!=readGeneration)return;
+            readGeneration++;
+            if(++stalledReads>=3){finish("העמוד לא השיב לשלוש קריאות · "+names[section]);return;}
+            note("קריאת העמוד טרם השיבה · מנסה שוב");
+            later();
+        };
+        handler.postDelayed(stalled,22000);
         view.evaluateJavascript((reading?read:select)+"("+section+")",value->{
             handler.removeCallbacks(stalled);
-            if(view==null)return;
+            if(view==null || generation!=readGeneration)return;
+            stalledReads=0;
             if(!reading){
                 if("\"login\"".equals(value)){forget(context);finish(Collector.AUTH);return;}
                 switch(value==null?"null":value){
@@ -123,6 +145,32 @@ final class LedgerSync {
             finish("עדכון הכרטיס הושלם · "+names[section]);
         }else finish("הזמן הסתיים לפני השלמת הקריאה · "+names[section]);
     }
-    void finish(String message){running=false;close();note(message.isEmpty()?"עדכון ההיסטוריה הושלם":message);}
-    void close(){if(running && log.length()>0){running=false;note("בדיקת ההיסטוריה הופסקה ביציאה מהמסך");}handler.removeCallbacksAndMessages(null);if(view!=null){view.stopLoading();view.destroy();view=null;}}
+    long elapsedSeconds(){
+        return ((finished==0?android.os.SystemClock.elapsedRealtime():finished)-started)/1000;
+    }
+    void finish(String message){
+        if(!running)return;
+        running=false;
+        finished=android.os.SystemClock.elapsedRealtime();
+        dispose();
+        note(message.isEmpty()?"עדכון ההיסטוריה הושלם":message);
+        SharedPreferences prefs=Collector.prefs(context);
+        SharedPreferences.Editor edit=prefs.edit();
+        edit.putLong("ledgerCheckAt"+section,startedAt)
+            .putLong("ledgerCheckSeconds"+section,elapsedSeconds())
+            .putString("ledgerCheckStatus"+section,status)
+            .putString("ledgerCheckLog"+section,log.toString());
+        History.add(prefs,edit,startedAt,"בדיקת היסטוריית אתר · "+names[section],
+            status+" · "+elapsedSeconds()+" שנ׳",-1,-1,-1,false,null,log.toString());
+        edit.apply();
+        changed.run();
+    }
+    void close(){
+        if(running)finish("בדיקת ההיסטוריה הופסקה");
+        else dispose();
+    }
+    private void dispose(){
+        handler.removeCallbacksAndMessages(null);
+        if(view!=null){view.stopLoading();view.destroy();view=null;}
+    }
 }
