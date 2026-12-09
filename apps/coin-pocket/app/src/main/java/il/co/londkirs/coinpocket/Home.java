@@ -37,7 +37,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         decor.setSystemUiVisibility(night?flags & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR:flags | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
     }
     LinearLayout column;
-    TextView next;
+    TextView next, walletTime;
     Button accountChip;
     Button permission;
     Switch exactSetting, networkSetting, notices, offlineAlerts, validation;
