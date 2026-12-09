@@ -16,6 +16,28 @@
     [el.innerText,el.value,el.getAttribute('aria-label')].some(label=>loginLabel.test(normalize(label))));
   if(shortGate || (loginControl && !confirmed && !firstVisible('#signButton,[class*="aecoin-today-unchecked-"],[class*="aecoin-signButton-"]')))return 'auth';
   const isConfirmed=data.claimed===true || visible(confirmed);
+  // The separate task gives a bonus; it does not confirm the main daily collection.
+  if(checkInAllowed && (isConfirmed || accountOnly)){
+    const rewardLabel=/^\+\s*[1-9]\d{0,3}(?:\s*(?:coins?|מטבעות))?$/i;
+    const taskLabels=Array.from(document.querySelectorAll('span,div,p')).filter(el=>
+      el.childElementCount===0 && visible(el) && /^Daily check[-‑– ]in$/i.test(normalize(el.innerText)));
+    for(const label of taskLabels){
+      let row=label.parentElement;
+      for(let level=0;row && level<5 && row!==document.body;level++,row=row.parentElement){
+        const rowText=normalize(row.innerText);
+        if(!/^Daily check[-‑– ]in\s*\+\s*[1-9]\d{0,3}(?:\s*(?:coins?|מטבעות))?$/i.test(rowText))continue;
+        const button=Array.from(row.querySelectorAll('button,[role="button"],[class*="button" i],[class*="reward" i]')).find(el=>
+          visible(el) && !el.closest('[disabled],[aria-disabled="true"]') &&
+          !/disabled|claimed|completed/i.test(String(el.className)) &&
+          rewardLabel.test(normalize(el.innerText || el.getAttribute('aria-label'))));
+        if(button && getComputedStyle(button).pointerEvents!=='none'){
+          button.click();
+          return 'check-in-pressed';
+        }
+      }
+    }
+  }
+
   if (isConfirmed || accountOnly) {
     // Capture the basic state before touching optional page fields.
     const linked=isConfirmed || !!firstVisible('[class*="aecoin-today-unchecked-"]');

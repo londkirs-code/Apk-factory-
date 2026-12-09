@@ -38,7 +38,7 @@ public final class Collector {
     final Context app;
     final Runnable completion;
     WebView web;
-    boolean pressed;
+    boolean pressed, checkInPressed;
     long deadline;
     String script,readOnlyScript;
     String buttonLabel="", baselineWorth;
@@ -111,9 +111,9 @@ public final class Collector {
                 StringBuilder wallet=new StringBuilder(); String part;
                 while((part=reader.readLine())!=null)wallet.append(part).append('\n');
                 walletScript=wallet.toString();
-                String body="(function(accountOnly){const readWallet=()=>{return "+walletScript+"};return "+buf+"})";
-                script=body+"("+probe+")";
-                readOnlyScript=body+"(true)";
+                String body="(function(accountOnly,checkInAllowed){const readWallet=()=>{return "+walletScript+"};return "+buf+"})";
+                script=body+"("+probe+",";
+                readOnlyScript=body+"(true,";
             }
             web = new WebView(app);
             configure(web);
@@ -172,9 +172,15 @@ public final class Collector {
 
         if (SystemClock.elapsedRealtime() >= deadline) { timedOut(); return; }
         if (!allowed(url)) { handler.postDelayed(this::check, 1000); return; }
-        web.evaluateJavascript((claimSeen || pressed)?readOnlyScript:script, value -> {
+        String checkScript=(claimSeen || pressed)?readOnlyScript:script;
+        web.evaluateJavascript(checkScript+(!diagnostic && !checkInPressed)+")", value -> {
             if (web == null) return;
 
+            if ("\"check-in-pressed\"".equals(value)) {
+                checkInPressed=true;
+                handler.postDelayed(this::check,2200);
+                return;
+            }
             if ("\"verify\"".equals(value)) { recovery=url; finish(VERIFY,false); return; }
             if ("\"confirmed\"".equals(value)) {
                 pageSeen=true;areaSeen=true;
