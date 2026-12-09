@@ -36,9 +36,10 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         int flags=decor.getSystemUiVisibility();
         decor.setSystemUiVisibility(night?flags & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR:flags | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
     }
-    LinearLayout column, card;
-    TextView account, accountDetail, next;
-    Button access, retry, permission;
+    LinearLayout column;
+    TextView next;
+    Button accountChip;
+    Button permission;
     Switch exactSetting, networkSetting, notices, offlineAlerts, validation;
     enum Screen { HOME, SETTINGS, HISTORY, SITE, GUIDE }
     Screen screen=Screen.HOME;
@@ -50,7 +51,6 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         if(destination!=Screen.GUIDE)guideStep=-1;
     }
     Button battery,overlay;
-    TextView checkHeading,walletTime;
     final Runnable rollover=new Runnable(){public void run(){
         if(isFinishing() || isDestroyed())return;
         refresh();
@@ -60,7 +60,6 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     void armRollover(){long now=System.currentTimeMillis();keyTimer.removeCallbacks(rollover);java.util.Calendar midnight=java.util.Calendar.getInstance();midnight.add(java.util.Calendar.DATE,1);midnight.set(java.util.Calendar.HOUR_OF_DAY,0);midnight.set(java.util.Calendar.MINUTE,0);midnight.set(java.util.Calendar.SECOND,0);midnight.set(java.util.Calendar.MILLISECOND,0);keyTimer.postDelayed(rollover,Math.min(midnight.getTimeInMillis(),DailyTime.nextBoundary(now))-now+100);}
     final TextView[] metrics=new TextView[4],dayValues=new TextView[3],dayLabels=new TextView[3];
     final View[] bars=new View[3];
-    LinearLayout checkBanner;
     final android.os.Handler keyTimer=new android.os.Handler(android.os.Looper.getMainLooper());
     final Runnable longFive=()->{heldFive=true;manualAction("לחיצה ארוכה על 5");};
     Button offlineInterval, noticePermission;
@@ -238,14 +237,6 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         if(screen==Screen.HOME){
             LinearLayout root=new LinearLayout(this);
             frame(root);root.setFitsSystemWindows(true);scroll.setFitsSystemWindows(false);
-            checkBanner=new LinearLayout(this);checkBanner.setGravity(Gravity.CENTER);checkBanner.setPadding(dp(12),dp(10),dp(12),dp(10));
-            checkBanner.setBackgroundColor(night?0xff76253b:0xff98172e);
-            ProgressBar spinner=new ProgressBar(this);spinner.setIndeterminate(true);
-            spinner.setIndeterminateTintList(ColorStateList.valueOf(0xffffffff));
-            checkBanner.addView(spinner,new LinearLayout.LayoutParams(dp(30),dp(30)));
-            checkHeading=label(checkBanner,"",19,0xffffffff,true);checkHeading.setPaddingRelative(dp(10),0,0,0);
-            checkHeading.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-            root.addView(checkBanner);checkBanner.setVisibility(View.GONE);
             root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));displayTab(root,0);
         }else if(guideStep>=0)setContentView(scroll);else displayTab(scroll,screen==Screen.SETTINGS?3:2);
         LinearLayout header=new LinearLayout(this);
@@ -254,6 +245,12 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         header.addView(mark,new LinearLayout.LayoutParams(dp(34),dp(34)));
         TextView heading=label(header,title,26,ink,true);
         heading.setPaddingRelative(dp(10),0,0,0);
+        if(screen==Screen.HOME){
+            heading.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
+            accountChip=new Button(this);stylePreference(accountChip);
+            accountChip.setMinimumHeight(dp(48));accountChip.setMinHeight(dp(48));accountChip.setTextSize(13);
+            accountChip.setOnClickListener(v->accountDetails());header.addView(accountChip);
+        }
         if(screen==Screen.SETTINGS){
             header.addView(new Space(this),new LinearLayout.LayoutParams(0,1,1));
             ImageView waves=new ImageView(this);waves.setImageResource(R.drawable.settings_waves);
@@ -307,24 +304,14 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         enter(Screen.HOME);page("מטבעות אקספרס");
         LinearLayout top=new MatchedCards();top.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams topLp=new LinearLayout.LayoutParams(-1,-2);topLp.topMargin=dp(10);column.addView(top,topLp);
-        card=new LinearLayout(this);card.setOrientation(1);card.setGravity(Gravity.CENTER_VERTICAL);card.setPadding(dp(10),dp(8),dp(10),dp(8));card.setBackground(shape(0xff681829,0));
-        boolean narrow=getResources().getConfiguration().screenWidthDp<340;
-        if(narrow)top.setOrientation(LinearLayout.VERTICAL);
-        top.addView(card,narrow?new LinearLayout.LayoutParams(-1,-2):new LinearLayout.LayoutParams(0,-2,1));
-        account=label(card,"",17,-1,true);
-        accountDetail=label(card,"",12,-1,false);
-        LinearLayout links=new LinearLayout(this);card.addView(links);
-        access=shortcut(links,"פתח חשבון",this::openLogin);
-        retry=shortcut(links,"רענון",()->run(true));
-        LinearLayout more=new LinearLayout(this);card.addView(more);
-        shortcut(more,"הגדרות",this::preferences);shortcut(more,"היסטוריה",this::history);
-        collect=action(top,"איסוף עכשיו","",true,()->run(false));
-        int side=dp(Math.min(164,getResources().getConfiguration().screenWidthDp-32));
+        top.setGravity(Gravity.CENTER);
+        collect=action(top,"איסוף עכשיו","",true,()->manualAction("כפתור האיסוף"));
+        int side=dp(Math.min(248,getResources().getConfiguration().screenWidthDp-40));
         LinearLayout.LayoutParams square=new LinearLayout.LayoutParams(side,-2);
-        square.gravity=Gravity.CENTER;square.setMarginStart(narrow?0:dp(6));square.topMargin=narrow?dp(5):0;top.removeView(collect);
+        square.gravity=Gravity.CENTER;top.removeView(collect);
         FrameLayout tileBox=new FrameLayout(this);tileBox.setMinimumHeight(side);top.addView(tileBox,square);
         tileBox.setClipChildren(false);top.setClipChildren(false);column.setClipChildren(false);
-        FrameLayout.LayoutParams face=new FrameLayout.LayoutParams(-1,-1);
+        FrameLayout.LayoutParams face=new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER);
         tileBox.addView(collect,face);
         collectSpinner=new ProgressBar(this);
         collectSpinner.setIndeterminateTintList(ColorStateList.valueOf(0xffffdf9f));
@@ -337,11 +324,17 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         FrameLayout.LayoutParams warningParams=new FrameLayout.LayoutParams(dp(44),dp(44),Gravity.TOP|Gravity.START);
         tileBox.addView(pendingWarning,warningParams);
         squareColor=0;
-        collect.setPadding(dp(5),dp(5),dp(5),dp(5));collect.setTextSize(14);collect.setGravity(Gravity.CENTER);
-        if(android.os.Build.VERSION.SDK_INT>=26)collect.setAutoSizeTextTypeUniformWithConfiguration(10,14,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        collect.setMinimumHeight(side);collect.setPadding(dp(24),dp(24),dp(24),dp(24));collect.setTextSize(16);collect.setGravity(Gravity.CENTER);
         android.graphics.drawable.Drawable coins=getDrawable(R.drawable.collect_coins);
         collect.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{collect.getBackground(),coins}));
         collect.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        action(column,"פרטי בדיקה","",false,()->{
+            Collector task=Collector.current;
+            if(task!=null){run(true);return;}
+            new AlertDialog.Builder(this).setTitle("פרטי בדיקה")
+                .setMessage(prefs().getString("checkDetails","טרם בוצעה בדיקה"))
+                .setPositiveButton("סגירה",null).show();
+        });
         LinearLayout wallet=panel("👛 הארנק שלי",false);
         LinearLayout walletRows=new MatchedCards();walletRows.setOrientation(LinearLayout.VERTICAL);wallet.addView(walletRows);
         String[] titles={"יתרת מטבעות","שווי מקומי","שווי בדולרים","ימים ברצף"};
@@ -846,7 +839,6 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         SharedPreferences p=prefs();
         if(next==null)return;
         boolean busy=Collector.current!=null;
-        checkBanner.setVisibility(View.GONE);
         collectSpinner.setVisibility(busy?View.VISIBLE:View.GONE);
         long confirmed=p.getLong("confirmedAt",0);
         boolean opened=DailyTime.open(System.currentTimeMillis());
@@ -915,29 +907,35 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         }else if(!today)caption.append("\nהכמות טרם התקבלה");
         int details=caption.length();
         if(today && confirmed>0)caption.append("\nאישור: ").append(stamp(confirmed));
-        if(!busy && checkedAt>0)caption.append("\nבדיקה: ").append(stamp(checkedAt));
-        if(today && !busy && balance>=0 && !p.getBoolean("walletPending",false))caption.append("\nיתרה: ").append(String.valueOf(balance));
         if(caption.length()>details)caption.setSpan(new android.text.style.RelativeSizeSpan(.82f),details,caption.length(),android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         caption.append("\n").append(display.action());
         collect.setText(caption);collect.setEnabled(true);collect.setOnClickListener(v->manualAction("כפתור האיסוף"));
-        String state=p.getString("account","unknown"),error=p.getString("error","");
-        boolean out=state.equals("out"),verify=state.equals("verify"),linked=state.equals("in");
-        boolean failedOpen=p.getBoolean("siteOpenFailed",false) || error.startsWith("טעינת העמוד נכשלה");
-        boolean offlineError=error.equals(p.getString("offlineReason","")) && !error.isEmpty();
-        boolean failedCheck=!offlineError && !error.isEmpty() && !error.startsWith("טעינת העמוד נכשלה");
-        int color=out || failedCheck?0xff942139:failedOpen || verify || offlineError?0xff994710:linked?0xff216449:0xff55515a;
-        card.setBackground(shape(color,0));
-        account.setText(display.mode==CollectionState.Mode.OFFLINE?"אין גישה לאינטרנט":out?"החשבון מנותק":verify?"נדרש אימות":failedCheck?"שגיאה בבדיקה":failedOpen?"פתיחת החשבון נכשלה":verify?"נדרש אימות":linked?"החשבון מחובר":"החיבור טרם נבדק");
-        accountDetail.setText(!error.isEmpty()?error:failedOpen?"אפשר לנסות לפתוח שוב":verify?"פתחו חשבון להשלמת האימות":"חשבון AliExpress");
-        access.setText(verify?"השלמת אימות":out?"התחברות":"פתח חשבון");
-        retry.setEnabled(!busy);
+        String state=p.getString("account","unknown");
+        accountChip.setText(display.mode==CollectionState.Mode.OFFLINE?"ממתין לרשת":
+                state.equals("out")?"התחברות":state.equals("verify")?"נדרש אימות":state.equals("in")?"מחובר":"חשבון");
+        indicator(accountChip,display.mode==CollectionState.Mode.OFFLINE || state.equals("out") || state.equals("verify")?2:state.equals("in")?1:0);
         long due=p.getLong("next",0),scheduled=p.getLong("scheduledAt",0);
         next.setText((p.getBoolean("auto",false)&&due>0?"הבדיקה המתוזמנת הבאה · "+stamp(due):"התזמון כבוי")
             +"\n"+(scheduled>0?"תזמון אחרון · "+stamp(scheduled)+" · "+p.getString("scheduledResult",""):"טרם תועדה בדיקה מתוזמנת בגרסה זו")
             +(p.getBoolean("missedSchedule",false)?"\nהתזמון הוחמץ · בוצעה בדיקת השלמה":"")
             +(offlinePending?"\nבדיקת רשת חוזרת · "+stamp(p.getLong("offlineNext",0)):"")
-            +(checkedAt>0?"\nבדיקה אחרונה · "+stamp(checkedAt)+" · "+p.getString("checkDetails",p.getString("checkResult","")):""));
+            +(checkedAt>0?"\nבדיקה אחרונה · "+stamp(checkedAt)+" · "+p.getString("checkResult",""):""));
 
+    }
+    void accountDetails(){
+        SharedPreferences p=prefs();
+        CollectionState state=CollectionState.read(this);
+        String network=OfflineRetry.reason(this);
+        String account=p.getString("account","unknown");
+        String status=account.equals("in")?"מחובר":account.equals("out")?"נדרשת התחברות":account.equals("verify")?"נדרש אימות":"טרם אומת";
+        long due=p.getLong("next",0),checked=p.getLong("checkedAt",0);
+        new AlertDialog.Builder(this).setTitle("חשבון AliExpress")
+            .setMessage(status+"\n"+(network==null?"חיבור רשת זמין":network)
+                +"\n"+(due>0?"בדיקה מתוזמנת · "+stamp(due):"התזמון כבוי")
+                +(checked>0?"\nבדיקה אחרונה · "+stamp(checked):""))
+            .setPositiveButton(account.equals("verify")?"השלמת אימות":"פתח חשבון",(d,w)->openLogin())
+            .setNeutralButton(state.mode==CollectionState.Mode.RUNNING?"פרטי בדיקה":"בדוק חשבון",(d,w)->run(true))
+            .setNegativeButton("סגירה",null).show();
     }
     Dialog accountWindow;
 
