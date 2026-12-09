@@ -908,6 +908,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         for(int i=0;i<3;i++){
             int date=day+(opened?0:1)+i,slot=date%3;
             values[i]=p.getInt("forecastDate"+slot,-1)==date?p.getInt("forecastCoins"+slot,-1):-1;
+            if(values[i]<0 && p.getInt("extraForecastDate",-1)==date)values[i]=p.getInt("extraForecastCoins",-1);
             if(i==0 && today)values[i]=reward;
             max=Math.max(max,values[i]);
         }

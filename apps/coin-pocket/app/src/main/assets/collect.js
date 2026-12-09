@@ -57,6 +57,9 @@
       .split(/Daily check[-‑– ]in|Explore sponsored items|מטבעות יומיים/i,1)[0] : '';
     const following=explicitFollowing || followingCards.match(/(?:\bDay\s*|יום\s*)(\d{1,3})\s*[:·-]?\s*\+?\s+(\d{1,9})(?=\s|$)/i);
     const followingAmount=following ? Number(following[explicitFollowing?1:2]) : null;
+    const numberedCards=Array.from(followingCards.matchAll(/(?:\bDay\s*|יום\s*)(\d{1,3})\s*[:·-]?\s*\+?\s+(\d{1,9})(?=\s|$)/gi));
+    const thirdFuture=numberedCards.length>=2 && Number(numberedCards[1][1])===Number(numberedCards[0][1])+1
+      ?Number(numberedCards[1][2]):null;
     const current=daily.match(/(?:\bToday\b|היום)\s*[✓✔✅]?\s*\+?\s*(\d{1,9})(?=\s|$)/i);
 
     const checkedText=confirmed && confirmed.innerText && confirmed.innerText.match(/\+\s*(\d{1,9})\b/);
@@ -64,7 +67,7 @@
     const match=page.match(/(\d{1,4})\s*(?:ימים ברצף|consecutive days|days in a row|days? streak)/i) || page.match(/(?:רצף של|streak of)\s*(\d{1,4})/i);
     const balance=wallet?wallet.balance:null;
     const streak=data.streak!=null?data.streak:match?Number(match[1]):null;
-    const forecast=[current?Number(current[1]):null,tomorrow?Number(tomorrow[1]):null,followingAmount]
+    const forecast=[current?Number(current[1]):null,tomorrow?Number(tomorrow[1]):null,followingAmount,thirdFuture]
       .map((value,i)=>value==null?(data.forecast||[])[i]:value);
     // Some layouts name every future card by its streak day rather than "Tomorrow".
     if(streak>0 && (isConfirmed || tomorrow)){

@@ -20,7 +20,7 @@ public final class Collector {
 
     String source="כפתור האיסוף";
     long started,startedElapsed;
-    final int[] forecast={-1,-1,-1};
+    final int[] forecast={-1,-1,-1,-1};
     int reward=-1,balance=-1,streak=-1;
     int loadRetries;
     boolean retryableConnectionFailure;
@@ -219,7 +219,7 @@ public final class Collector {
                         balance=count;worth=localWorth;
                         connected=true;
                         if(forecastDeadline==0)forecastDeadline=now+12000;
-                        boolean waitingForForecast=(forecast[1]<0 || forecast[2]<0) && now<forecastDeadline;
+                        boolean waitingForForecast=(forecast[1]<0 || forecast[2]<0 || (!DailyTime.open(started) && forecast[3]<0)) && now<forecastDeadline;
                         if(claimed || claimSeen){
                             if(!claimSeen && probe && Actions.done(app) && !prefs(app).getBoolean("walletPending",false) && waitingForForecast){
                                 handler.postDelayed(this::check,600);
@@ -399,7 +399,8 @@ public final class Collector {
         int day=DailyTime.dayNumber(started);
         for(int i=0;i<forecast.length;i++)if(forecast[i]>=0){
             int date=day+i;
-            edit.putInt("forecastDate"+(date%3),date).putInt("forecastCoins"+(date%3),forecast[i]);
+            if(i<3)edit.putInt("forecastDate"+(date%3),date).putInt("forecastCoins"+(date%3),forecast[i]);
+            else edit.putInt("extraForecastDate",date).putInt("extraForecastCoins",forecast[i]);
         }
         if(!probe || !verified || signedOut) History.add(prefs(app),edit,started,source,report,reward,balance,streak,verified,worth,diagnosis()+(signedOut?"\n"+AUTH:""));
         else if(verified)History.enrich(prefs(app),edit,now,reward,balance,streak,worth);
