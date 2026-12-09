@@ -372,14 +372,17 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     void addCornerBadge(FrameLayout frame,String glyph,String description,Runnable click){
         Button badge=new Button(this);
         badge.setText(glyph);badge.setTextSize(20);badge.setTypeface(design.font,Typeface.BOLD);
-        badge.setAllCaps(false);badge.setTextColor(0xffffebbf);
+        badge.setAllCaps(false);
+        boolean information="i".equals(glyph);
+        badge.setTextColor(information?0xff381521:0xffffebbf);
         badge.setContentDescription(description);badge.setPadding(0,0,0,0);
         badge.setMinWidth(0);badge.setMinimumWidth(0);badge.setElevation(dp(6));
         badge.setBackgroundTintList(null);
-        InsetDrawable background=new InsetDrawable(design.selectable(0xff842442,dp(16)),dp(7));
+        InsetDrawable background=new InsetDrawable(design.selectable(information?0xffffd580:0xff842442,dp(17)),dp(7));
         badge.setBackground(background);
         FrameLayout.LayoutParams position=new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.TOP|Gravity.END);
-        position.setMarginEnd(-dp(9));position.topMargin=-dp(9);
+        position.setMarginEnd(information?dp(2):-dp(9));
+        position.topMargin=information?dp(2):-dp(9);
         frame.addView(badge,position);
         badge.setOnClickListener(v->click.run());
     }
