@@ -38,7 +38,16 @@ public final class Collector {
     final Context app;
     final Runnable completion;
     WebView web;
-    boolean pressed, checkInPressed;
+    boolean pressed, checkInPressed, checkInFinished;
+    long checkInDeadline;
+    String checkInLast="";
+    final StringBuilder checkInLog=new StringBuilder();
+    void logCheckIn(String status){
+        if(status.equals(checkInLast))return;
+        checkInLast=status;
+        checkInLog.append("\nDaily check-in · ").append(Math.max(0,android.os.SystemClock.elapsedRealtime()-startedElapsed)/1000)
+                  .append(" שנ׳ · ").append(status);
+    }
     long deadline;
     String script,readOnlyScript;
     String buttonLabel="", baselineWorth;
@@ -111,7 +120,7 @@ public final class Collector {
                 StringBuilder wallet=new StringBuilder(); String part;
                 while((part=reader.readLine())!=null)wallet.append(part).append('\n');
                 walletScript=wallet.toString();
-                String body="(function(accountOnly,checkInAllowed){const readWallet=()=>{return "+walletScript+"};return "+buf+"})";
+                String body="(function(accountOnly,checkInMode){const readWallet=()=>{return "+walletScript+"};return "+buf+"})";
                 script=body+"("+probe+",";
                 readOnlyScript=body+"(true,";
             }
@@ -173,14 +182,46 @@ public final class Collector {
         if (SystemClock.elapsedRealtime() >= deadline) { timedOut(); return; }
         if (!allowed(url)) { handler.postDelayed(this::check, 1000); return; }
         String checkScript=(claimSeen || pressed)?readOnlyScript:script;
-        web.evaluateJavascript(checkScript+(!diagnostic && !checkInPressed)+")", value -> {
+        if(!checkInFinished && (probe || claimSeen || !pressed)){
+            if(checkInDeadline==0){
+                checkInDeadline=SystemClock.elapsedRealtime()+(probe || claimSeen?20000:5000);
+                logCheckIn("מחפש את שורת הבונוס");
+            }
+            web.evaluateJavascript(checkScript+(checkInPressed?2:1)+")",value->{
+                if(web==null)return;
+                if("\"auth\"".equals(value) || "\"verify\"".equals(value)){
+                    boolean verify="\"verify\"".equals(value);
+                    logCheckIn(verify?"נדרש אימות באתר":"נדרשת התחברות");
+                    if(verify)recovery=url;
+                    finish(verify?VERIFY:AUTH,false);return;
+                }
+                String result=value==null?"":value.replace("\"","");
+                long now=SystemClock.elapsedRealtime();
+                if(result.startsWith("check-in:pressed:")){
+                    checkInPressed=true;
+                    checkInDeadline=now+15000;
+                    logCheckIn("נלחץ כפתור בונוס +"+result.substring("check-in:pressed:".length()));
+                }else if(result.equals("check-in:completed")){
+                    logCheckIn(checkInPressed?"האתר מציג שהמשימה הושלמה":"האתר מציג שהמשימה כבר הושלמה");
+                    checkInFinished=true;
+                }else {
+                    String state=result.equals("check-in:no-row")?"השורה טרם זוהתה":
+                            result.equals("check-in:no-control")?"השורה זוהתה, הכפתור טרם זוהה":
+                            result.equals("check-in:disabled")?"הכפתור חסום":
+                            result.equals("check-in:available")?"הכפתור עדיין מוצג לאחר הלחיצה":"עמוד המטבעות עוד לא זמין";
+                    logCheckIn(state);
+                    if(now>=checkInDeadline){
+                        logCheckIn(checkInPressed?"הסתיימה ההמתנה ללא אישור מפורש מהאתר":"הסתיימה ההמתנה ללא כפתור זמין");
+                        checkInFinished=true;
+                    }
+                }
+                handler.postDelayed(this::check,checkInFinished?0:750);
+            });
+            return;
+        }
+        web.evaluateJavascript(checkScript+"0)", value -> {
             if (web == null) return;
 
-            if ("\"check-in-pressed\"".equals(value)) {
-                checkInPressed=true;
-                handler.postDelayed(this::check,2200);
-                return;
-            }
             if ("\"verify\"".equals(value)) { recovery=url; finish(VERIFY,false); return; }
             if ("\"confirmed\"".equals(value)) {
                 pageSeen=true;areaSeen=true;
@@ -226,7 +267,8 @@ public final class Collector {
                                 return;
                             }
                             if(!claimSeen){confirmAndRefresh();return;}
-                            if(walletUpdated(firstConfirmedBalance,baselineWorth,balance,worth) && !waitingForForecast && now-stableSince>=2000){
+                            if((!pressed && Actions.done(app) && firstConfirmedBalance<0 && balance>=0 && worth!=null
+                                || walletUpdated(firstConfirmedBalance,baselineWorth,balance,worth)) && !waitingForForecast && now-stableSince>=2000){
                                 pendingWallet=false;
                                 finishConfirmed();
                             }else handler.postDelayed(this::check,1200);
@@ -244,10 +286,14 @@ public final class Collector {
     }
     void confirmAndRefresh(){
         claimSeen=true;connected=true;
+        if(!checkInPressed && !checkInLast.contains("הושלמה")){
+            checkInFinished=false;
+            checkInDeadline=0;
+        }
         SharedPreferences.Editor saved=prefs(app).edit();
         if(!Actions.done(app))saved.putLong("confirmedAt",System.currentTimeMillis()).putInt("reward",reward);
         else if(reward>=0)saved.putInt("reward",reward);
-        if(!pressed && Actions.done(app) && !prefs(app).getBoolean("walletPending",false) && balance>=0){
+        if(!pressed && Actions.done(app) && !prefs(app).getBoolean("walletPending",false) && balance>=0 && checkInFinished){
             pendingWallet=false;
             saved.apply();
             finishConfirmed();
@@ -376,7 +422,7 @@ public final class Collector {
         String funds=balance>=0?balance+" מטבעות · "+String.format(java.util.Locale.US,"$%d.%02d",balance/100,balance%100)
             +(worth!=null?" · "+worth:" · השווי המקומי לא התקבל"):"טרם התקבלה יתרה עדכנית";
         edit.putString("checkDetails","חיבור: "+connection+"\nאיסוף: "+collection+"\nארנק: "+funds
-            +(refreshFailure!=null?"\nרענון: "+refreshFailure:!verified && !status.equals("החשבון מחובר")?"\nתוצאה: "+status:""));
+            +checkInLog+(refreshFailure!=null?"\nרענון: "+refreshFailure:!verified && !status.equals("החשבון מחובר")?"\nתוצאה: "+status:""));
         boolean error=!verified && !status.equals("החשבון מחובר") && !VERIFY.equals(status) && !AUTH.equals(status);
         boolean continueClaim=resumeAfterLogin && account.equals("in") && !error && !verified && DailyTime.open(now)
             && !Actions.done(app) && DailyTime.confirmedToday(prefs(app).getLong("resumeClaimAt",0),now);
@@ -402,7 +448,7 @@ public final class Collector {
             if(i<3)edit.putInt("forecastDate"+(date%3),date).putInt("forecastCoins"+(date%3),forecast[i]);
             else edit.putInt("extraForecastDate",date).putInt("extraForecastCoins",forecast[i]);
         }
-        if(!probe || !verified || signedOut) History.add(prefs(app),edit,started,source,report,reward,balance,streak,verified,worth,diagnosis()+(signedOut?"\n"+AUTH:""));
+        if(!probe || !verified || signedOut || checkInLog.length()>0) History.add(prefs(app),edit,started,source,report,reward,balance,streak,verified,worth,diagnosis()+(signedOut?"\n"+AUTH:""));
         else if(verified)History.enrich(prefs(app),edit,now,reward,balance,streak,worth);
         if(verified || connected)edit.putBoolean("walletMissing",balance<0);
         current=null;
