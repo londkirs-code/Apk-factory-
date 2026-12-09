@@ -9,8 +9,6 @@ import android.os.Bundle;
 import android.view.*;
 import android.webkit.*;
 import android.widget.*;
-import java.text.DateFormat;
-import java.util.Date;
 
 public class Home extends Activity implements SharedPreferences.OnSharedPreferenceChangeListener {
     DesignSystem design;
@@ -337,6 +335,23 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         tileBox.addView(info,infoPosition);
         info.setOnClickListener(v->showCheckDetails());
         LinearLayout wallet=panel("👛 הארנק שלי",false);
+        View walletTitle=wallet.getChildAt(0);
+        wallet.removeView(walletTitle);
+        LinearLayout walletHeader=new LinearLayout(this);walletHeader.setGravity(Gravity.CENTER_VERTICAL);
+        wallet.addView(walletHeader);
+        walletHeader.addView(walletTitle,new LinearLayout.LayoutParams(0,-2,1));
+        Button refreshWallet=new Button(this);
+        refreshWallet.setText("↻");refreshWallet.setTextSize(23);refreshWallet.setTextColor(accent);
+        refreshWallet.setPadding(0,0,0,0);refreshWallet.setMinimumWidth(0);
+        refreshWallet.setContentDescription("רענון הארנק והתחזית מהאתר");
+        refreshWallet.setBackgroundTintList(null);
+        refreshWallet.setBackground(design.selectable(design.color(R.attr.coinRaised),dp(24)));
+        walletHeader.addView(refreshWallet,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        refreshWallet.setOnClickListener(v->{
+            CollectionState state=CollectionState.read(this);
+            if(state.needsAccount())openLogin();
+            else run(true,"רענון הארנק והתחזית");
+        });
         LinearLayout walletRows=new LinearLayout(this);walletRows.setOrientation(LinearLayout.VERTICAL);wallet.addView(walletRows);
         String[] titles={"יתרת מטבעות","שווי מקומי","שווי בדולרים","◦ ימים ברצף"};
         LinearLayout row=null;
@@ -381,7 +396,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         task.source=source;task.start();refresh();
     }
     String clock(int minute){return String.format(java.util.Locale.US,"%02d:%02d",minute/60,minute%60);}
-    String stamp(long t){return DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.SHORT).format(new Date(t));}
+    String stamp(long t){return LocalDates.stamp(t);}
     void toggle(String key,boolean fallback){
         prefs().edit().putBoolean(key,!prefs().getBoolean(key,fallback)).apply();
         if(key.equals("wifi") && prefs().getBoolean("auto",false)){
@@ -526,18 +541,18 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
                     String date=row.optString("date");
                     String day=date.split("[ T]\\d{1,2}:",2)[0];
                     if(box==null || !day.equals(previousDay)){
-                        box=panel(day.isEmpty()?"תנועות":day,false);
+                        box=panel(day.isEmpty()?"תנועות":LocalDates.siteDate(day),false);
                         previousDay=day;
                     }
                     String order=row.optString("order");
                     action(box,transactionTitle(row.optString("title","תנועת מטבעות")),"",false,
-                        ()->detailDialog("פרטי תנועה",date+(order.isEmpty()?"":"\nהזמנה "+order),null,null,null,null));
+                        ()->detailDialog("פרטי תנועה",LocalDates.siteDate(date)+(order.isEmpty()?"":"\nהזמנה "+order),null,null,null,null));
 
                     String amount=row.optString("amount");
                     TextView value=label(box,amount,22,amount.startsWith("+")?design.color(R.attr.coinSuccess):amount.startsWith("-")?design.color(R.attr.coinAccent):ink,true);
                     value.setTextDirection(View.TEXT_DIRECTION_LTR);
                     value.setContentDescription(amount+" מטבעות");
-                    if(!date.isEmpty())label(box,date,13,muted,false);
+                    if(!date.isEmpty())label(box,LocalDates.siteDate(date),13,muted,false);
                 }
             }catch(org.json.JSONException e){label(column,"קריאת הנתונים השמורים נכשלה",14,muted,false);}
             return;
@@ -897,7 +912,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
                 bars[i].setBackgroundTintList(ColorStateList.valueOf(today?success:0xffa51d37));
                 dayLabels[i].setTextColor(today?success:muted);
             }
-            dayLabels[i].setText(name+"\n"+android.text.format.DateFormat.format("dd/MM",localDay.getTime()));
+            dayLabels[i].setText(name+"\n"+LocalDates.day(localDay.getTimeInMillis()));
             dayValues[i].setTextSize(values[i]<0?13:20);
             dayValues[i].setText(values[i]<0?"טרם התקבל":String.valueOf(values[i]));
             ViewGroup.LayoutParams lp=bars[i].getLayoutParams();

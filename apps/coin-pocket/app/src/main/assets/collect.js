@@ -30,8 +30,9 @@
     const today=daily.match(/(?:\bToday\b|היום)\s*[✓✔✅]?\s*(\+\s*\d{1,9})(?=\s|$)/i);
     const tomorrow=daily.match(/(?:\bTomorrow\b|מחר(?!תיים))\s*\+?\s*(\d{1,9})(?=\s|$)/i);
     // Day N following Tomorrow is the next daily card, even as the streak advances.
-    const following=tomorrow && daily.slice(tomorrow.index+tomorrow[0].length)
-      .match(/^(?:\s*(?:worth|שווי)[^\s]*(?:\s+[^\s]+){0,2}?)?\s*(?:Day\s*\d+|יום\s*\d+|מחרתיים)\s*\+?\s*(\d{1,9})(?=\s|$)/i);
+    const explicitFollowing=daily.match(/(?:\bDay after tomorrow\b|מחרתיים)\s*[:·-]?\s*\+?\s*(\d{1,9})(?=\s|$)/i);
+    const following=explicitFollowing || (tomorrow && daily.slice(tomorrow.index+tomorrow[0].length)
+      .match(/^(?:\s*(?:worth|שווי)[^\s]*(?:\s+[^\s]+){0,2}?)?\s*(?:Day\s*\d+|יום\s*\d+|מחרתיים)\s*[:·-]?\s*\+?\s*(\d{1,9})(?=\s|$)/i));
     const current=daily.match(/(?:\bToday\b|היום)\s*[✓✔✅]?\s*\+?\s*(\d{1,9})(?=\s|$)/i);
 
     const checkedText=confirmed && confirmed.innerText && confirmed.innerText.match(/\+\s*(\d{1,9})\b/);
@@ -41,12 +42,12 @@
     const streak=data.streak!=null?data.streak:match?Number(match[1]):null;
     const forecast=[current,tomorrow,following].map((m,i)=>m?Number(m[1]):(data.forecast||[])[i]);
     // Some layouts name every future card by its streak day rather than "Tomorrow".
-    if(isConfirmed && streak>0){
+    if(streak>0 && (isConfirmed || tomorrow)){
       const cards=page.split(/(?:days? streak|ימים ברצף|Explore sponsored items|Daily check-in)/i)[0];
       const pattern=/(?:\bDay\s*|יום\s*)(\d{1,3})\s*[:·-]?\s*\+?\s+(\d{1,9})(?=\s|$)/gi;
       let card;
       while((card=pattern.exec(cards))){
-        const offset=Number(card[1])-streak;
+        const offset=Number(card[1])-streak-(isConfirmed?0:1);
         if((offset===1 || offset===2) && forecast[offset]==null)forecast[offset]=Number(card[2]);
       }
     }
