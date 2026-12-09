@@ -457,7 +457,8 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             LinearLayout previous=panel("בדיקה אחרונה · "+stamp(at),false);
             label(previous,p.getString("ledgerCheckStatus"+section,"")+" · "+p.getLong("ledgerCheckSeconds"+section,0)+" שנ׳",15,ink,true);
             String trace=p.getString("ledgerCheckLog"+section,"");
-            if(!trace.isEmpty())label(previous,trace.trim(),13,muted,false);
+            String summary=p.getString("ledgerCheckStatus"+section,"")+" · "+p.getLong("ledgerCheckSeconds"+section,0)+" שנ׳";
+            if(!trace.trim().isEmpty())bindHistoryDetails(previous,"בדיקה אחרונה · "+stamp(at),summary,trace);
         }
     }
     int historySection;
@@ -565,11 +566,9 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             org.json.JSONObject row=rows.optJSONObject(i);if(row==null)continue;
             LinearLayout box=panel(stamp(row.optLong("at"))+" · "+row.optString("source"),false);
             label(box,row.optString("status"),17,ink,true);
-            if(row.has("details")){
-                String detail=row.optString("details");
-                label(box,detail,13,muted,false);
-
-            }
+            String detail=row.optString("details").trim();
+            if(!detail.isEmpty())bindHistoryDetails(box,stamp(row.optLong("at"))+" · "+row.optString("source"),
+                    row.optString("status"),detail);
             String[] keys={"reward","balance","worth","streak"};
             String[] titles={"נאספו","יתרה","שווי מקומי","◦ ימים ברצף"};
             LinearLayout group=null;int shown=0;
@@ -581,6 +580,25 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
                 if(k==1)label(cell,dollars(row.optInt("balance")),13,muted,false);
             }
         }
+    }
+    void bindHistoryDetails(LinearLayout card,String title,String summary,String trace){
+        card.setFocusable(true);
+        int fill=design.color(R.attr.coinSurface);
+        GradientDrawable normal=design.shape(fill,0,dp(24));
+        normal.setStroke(dp(1),edge);
+        StateListDrawable states=new StateListDrawable();
+        states.addState(new int[]{android.R.attr.state_focused},design.shape(fill,accent,dp(24)));
+        states.addState(new int[0],normal);
+        card.setBackground(new RippleDrawable(ColorStateList.valueOf(0x337d4552),states,null));
+        TextView hint=label(card,"ⓘ  פתח פרטים והעתק",13,accent,true);
+        hint.setPadding(0,dp(6),0,0);
+        card.setOnClickListener(v->{
+            String details=summary.isEmpty()?trace.trim():summary+"\n\n"+trace.trim();
+            android.content.ClipboardManager clipboard=getSystemService(android.content.ClipboardManager.class);
+            clipboard.setPrimaryClip(ClipData.newPlainText("פרטי בדיקה",title+"\n"+details));
+            if(android.os.Build.VERSION.SDK_INT<33)Toast.makeText(this,"פרטי הבדיקה הועתקו",Toast.LENGTH_SHORT).show();
+            detailDialog(title,details,null,null,null,null);
+        });
     }
     String dollars(int balance){if(balance<=0)return "$0.00";return String.format(java.util.Locale.US,"$%d.%02d",balance/100,balance%100);}
     boolean exempt(){return getSystemService(android.os.PowerManager.class).isIgnoringBatteryOptimizations(getPackageName());}
