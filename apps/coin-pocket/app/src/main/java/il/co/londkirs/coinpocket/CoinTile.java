@@ -8,7 +8,7 @@ public class CoinTile extends TileService implements SharedPreferences.OnSharedP
     public void onStartListening(){super.onStartListening();Collector.prefs(this).registerOnSharedPreferenceChangeListener(this);draw();}
     public void onStopListening(){Collector.prefs(this).unregisterOnSharedPreferenceChangeListener(this);super.onStopListening();}
     public void onSharedPreferenceChanged(SharedPreferences p,String key){draw();}
-    public void onClick(){super.onClick();if("out".equals(Collector.prefs(this).getString("account","unknown"))){
+    public void onClick(){super.onClick();if(CollectionState.read(this).needsAccount()){
         if(Build.VERSION.SDK_INT>=34)startActivityAndCollapse(Actions.loginIntent(this));
         else startActivityAndCollapse(new android.content.Intent(this,Home.class).setAction("coins.RECOVER").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
         return;

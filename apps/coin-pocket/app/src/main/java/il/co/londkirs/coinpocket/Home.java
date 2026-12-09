@@ -62,7 +62,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     final View[] bars=new View[3];
     LinearLayout checkBanner;
     final android.os.Handler keyTimer=new android.os.Handler(android.os.Looper.getMainLooper());
-    final Runnable longFive=()->{heldFive=true;run(false,"לחיצה ארוכה על 5");};
+    final Runnable longFive=()->{heldFive=true;manualAction("לחיצה ארוכה על 5");};
     Button offlineInterval, noticePermission;
     boolean processingNotice;
     int guideStep=-1;
@@ -84,7 +84,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         {"כניסה לחשבון","פתחו את אתר AliExpress והתחברו. אם האתר מבקש קוד אימות, השלימו אותו שם. אפשר לפתוח את האתר גם כשבדיקה ברקע כבר פועלת."},
         {"איסוף ורענון","״איסוף עכשיו״ מבקש את המטבעות היומיים. ״רענון נתוני מטבעות״ קורא את היתרה והרצף. בהיסטוריה אפשר לראות מה הפעיל כל איסוף ומתי התקבל האישור."},
         {"שעון הבדיקות","ברירת המחדל היא 10:15 לפי שעון המכשיר. בהגדרות אפשר לשנות שעה ולבחור מרווח לניסיון חוזר. אחרי אישור איסוף, הבדיקה המתוזמנת הבאה עוברת למחר."},
-        {"צבעים והרשאות","במתגים מופיע הכיתוב דלוק או כבוי. ירוק מציין הרשאה מאושרת, אפור מציין מצב כבוי וכתום מציין הרשאה שחסרה. לחיצה על כפתור הרשאה פותחת את הגדרות המכשיר."},
+        {"צבעים והרשאות","מתג פעיל מסומן בירוק ובעיגול משמאל. ירוק מציין הרשאה מאושרת, אפור מציין מצב כבוי וכתום מציין הרשאה שחסרה. לחיצה על כפתור הרשאה פותחת את הגדרות המכשיר."},
         {"מקשים וגישה מהירה","2 ו־8 מזיזים את הסימון, ו־5 בוחר. במסך הראשי, לחיצה ארוכה על 5 מפעילה איסוף. בהגדרות אפשר להוסיף קיצור דרך, וידג׳ט או אריח לאיסוף ברקע."}
     };
     boolean requestNotice(){
@@ -96,8 +96,9 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     }
     void handleEntry(Intent intent){
         String action=intent.getAction();
-        processingNotice="coins.RECOVER".equals(action)||"coins.STATUS".equals(action);
+        processingNotice="coins.ATTEMPT".equals(action)||"coins.RECOVER".equals(action)||"coins.STATUS".equals(action);
         if("coins.RECOVER".equals(action)&&login==null)openLogin();
+        if("coins.ATTEMPT".equals(action)){dashboard();if(Collector.current!=null)run(true);}
     }
     @Override protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);handleEntry(i);}
     @Override protected void onStart(){
@@ -121,7 +122,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     int squareColor;
     final Runnable liveTick=new Runnable(){public void run(){
         if(isFinishing() || isDestroyed())return;
-        if(screen==Screen.HOME && Collector.current!=null)refresh();
+        if(screen==Screen.HOME && (Collector.current!=null || !DailyTime.open(System.currentTimeMillis())))refresh();
         if(screen==Screen.HISTORY && sync!=null && sync.running)updateLedgerStatus();
         keyTimer.postDelayed(this,1000);
     }};
@@ -226,7 +227,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         }
         b.setTag(title);return b;
     }
-    static final String NEWS="מתגים עם סימון דלוק וכבוי בהגדרות ובהיסטוריה, גופן עברי אחיד וצבעי יום ולילה חדשים.";
+    static final String NEWS="מצב חשבון, רשת ואיסוף משותף למסך ולווידג׳ט. שעת האישור נשמרת גם בזמן עדכון הארנק. מתגים פעילים מסומנים בירוק.";
     void page(String title) {
         if(screen!=Screen.HISTORY)closeLedger();
         parkSite();
@@ -369,6 +370,11 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         }
         LinearLayout schedule=panel("🕒 תזמון",false);next=label(schedule,"",17,ink,true);
         refresh();
+    }
+    void manualAction(String source){
+        CollectionState state=CollectionState.read(this);
+        if(state.needsAccount()){openLogin();return;}
+        run(state.inspectOnly() || !DailyTime.open(System.currentTimeMillis()) || Actions.done(this),source);
     }
     void run(boolean inspect){run(inspect,"כפתור האיסוף");}
     void run(boolean inspect,String source) {
@@ -847,7 +853,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         boolean today=opened && Actions.done(this);
         pendingWarning.setVisibility(opened && !today?View.VISIBLE:View.GONE);
         long walletAt=p.getLong("balanceAt",0);
-        walletTime.setText(walletAt>0?"יתרה אחרונה מהאתר · "+stamp(walletAt):"ממתין ליתרה מהאתר");
+        walletTime.setText((today && p.getBoolean("walletPending",false)?"ממתין לעדכון יתרה · ":"")+(walletAt>0?"יתרה אחרונה מהאתר · "+stamp(walletAt):"ממתין ליתרה מהאתר"));
         int balance=p.getInt("balance",-1),streak=p.getInt("streak",-1);
         metrics[0].setText(balance>=0?String.valueOf(balance):"—");
         metrics[1].setText(p.getString("worth","—"));
@@ -881,21 +887,14 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         }
 
         long checkedAt=p.getLong("checkedAt",0);
-        String title=!opened?"ייפתח ב־10:00":today?"האיסוף ליום זה אושר":busy?"בודק את האיסוף":"איסוף עכשיו";
-        boolean needsLogin=p.getString("account","unknown").equals("out");
-        Collector task=Collector.current;
-        boolean offlinePending=p.contains("offlineNext");
-        boolean retryWaiting=!busy && !today && p.getBoolean("auto",false) && p.getString("scheduledResult","").contains("ממתין לניסיון נוסף");
-        if(busy){
-            title=task.phase();
-            long seconds=(android.os.SystemClock.elapsedRealtime()-task.startedElapsed)/1000;
-            title+="\nזמן בדיקה "+String.format(java.util.Locale.US,"%02d:%02d",seconds/60,seconds%60);
-            if(task.expected>=0 && !today)values[0]=task.expected;
-        }else if(needsLogin)title="החשבון מנותק";
-        else if(today && p.getBoolean("walletPending",false))title="האיסוף אושר · ממתין לעדכון היתרה";
-        else if(offlinePending)title=p.getString("offlineReason","אין חיבור לרשת")+" · ממתין לבדיקה חוזרת";
-        else if(retryWaiting)title="החיבור נכשל · ממתין לניסיון חוזר";
-        int fill=needsLogin && !busy?0xff942139:today || (busy && task.claimSeen)?0xff216449:(retryWaiting || offlinePending)?0xff994710:0xffa11936;
+        CollectionState display=CollectionState.read(this);
+        String title=display.title;
+        if(!display.detail.isEmpty())title+="\n"+display.detail;
+        if(display.retryAt>0)title+="\nניסיון חוזר · "+stamp(display.retryAt);
+        if(busy && Collector.current.expected>=0 && !today)values[0]=Collector.current.expected;
+        boolean offlinePending=p.getLong("offlineNext",0)>System.currentTimeMillis();
+        int fill=display.needsAccount()?0xff942139:today?0xff216449:
+                display.mode==CollectionState.Mode.READY || busy?0xffa11936:0xff994710;
         if(squareColor!=fill){
             StateListDrawable base=new StateListDrawable();
             base.addState(new int[]{android.R.attr.state_focused},shape(fill,0xffffd487));
@@ -915,12 +914,12 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             caption.append(today?"\nמטבעות נאספו":"\nמטבעות צפויים");
         }else if(!today)caption.append("\nהכמות טרם התקבלה");
         int details=caption.length();
-        if(!busy && confirmed>0)caption.append("\nאישור: ").append(stamp(confirmed));
+        if(today && confirmed>0)caption.append("\nאישור: ").append(stamp(confirmed));
         if(!busy && checkedAt>0)caption.append("\nבדיקה: ").append(stamp(checkedAt));
         if(today && !busy && balance>=0 && !p.getBoolean("walletPending",false))caption.append("\nיתרה: ").append(String.valueOf(balance));
         if(caption.length()>details)caption.setSpan(new android.text.style.RelativeSizeSpan(.82f),details,caption.length(),android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        caption.append(busy?"\nלחצו לפרטי הבדיקה":needsLogin?"\nלחצו לפתיחת החשבון":"\nלחצו לבדיקת איסוף ידנית");
-        collect.setText(caption);collect.setEnabled(true);collect.setOnClickListener(v->{if(needsLogin && Collector.current==null)openLogin();else run(today || !DailyTime.open(System.currentTimeMillis()));});
+        caption.append("\n").append(display.action());
+        collect.setText(caption);collect.setEnabled(true);collect.setOnClickListener(v->manualAction("כפתור האיסוף"));
         String state=p.getString("account","unknown"),error=p.getString("error","");
         boolean out=state.equals("out"),verify=state.equals("verify"),linked=state.equals("in");
         boolean failedOpen=p.getBoolean("siteOpenFailed",false) || error.startsWith("טעינת העמוד נכשלה");
@@ -928,13 +927,14 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         boolean failedCheck=!offlineError && !error.isEmpty() && !error.startsWith("טעינת העמוד נכשלה");
         int color=out || failedCheck?0xff942139:failedOpen || verify || offlineError?0xff994710:linked?0xff216449:0xff55515a;
         card.setBackground(shape(color,0));
-        account.setText(offlineError?"אין גישה לאינטרנט":out?"החשבון מנותק":failedCheck?"שגיאה בבדיקה":failedOpen?"פתיחת החשבון נכשלה":verify?"נדרש אימות":linked?"החשבון מחובר":"החיבור טרם נבדק");
+        account.setText(display.mode==CollectionState.Mode.OFFLINE?"אין גישה לאינטרנט":out?"החשבון מנותק":verify?"נדרש אימות":failedCheck?"שגיאה בבדיקה":failedOpen?"פתיחת החשבון נכשלה":verify?"נדרש אימות":linked?"החשבון מחובר":"החיבור טרם נבדק");
         accountDetail.setText(!error.isEmpty()?error:failedOpen?"אפשר לנסות לפתוח שוב":verify?"פתחו חשבון להשלמת האימות":"חשבון AliExpress");
         access.setText(verify?"השלמת אימות":out?"התחברות":"פתח חשבון");
         retry.setEnabled(!busy);
         long due=p.getLong("next",0),scheduled=p.getLong("scheduledAt",0);
         next.setText((p.getBoolean("auto",false)&&due>0?"הבדיקה המתוזמנת הבאה · "+stamp(due):"התזמון כבוי")
             +"\n"+(scheduled>0?"תזמון אחרון · "+stamp(scheduled)+" · "+p.getString("scheduledResult",""):"טרם תועדה בדיקה מתוזמנת בגרסה זו")
+            +(p.getBoolean("missedSchedule",false)?"\nהתזמון הוחמץ · בוצעה בדיקת השלמה":"")
             +(offlinePending?"\nבדיקת רשת חוזרת · "+stamp(p.getLong("offlineNext",0)):"")
             +(checkedAt>0?"\nבדיקה אחרונה · "+stamp(checkedAt)+" · "+p.getString("checkDetails",p.getString("checkResult","")):""));
 

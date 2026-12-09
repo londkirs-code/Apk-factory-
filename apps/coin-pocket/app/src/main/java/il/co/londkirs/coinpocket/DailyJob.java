@@ -58,13 +58,15 @@ public class DailyJob extends JobService {
         boolean manual=p.getJobId()==MANUAL;
         boolean recovery=p.getJobId()==RECOVERY;
         boolean probe=recovery && p.getExtras().getBoolean("probe",false);
+        if(manual)probe=CollectionState.read(this).inspectOnly() || Actions.done(this) || !DailyTime.open(System.currentTimeMillis());
         if(recovery && Collector.prefs(this).getInt("offlineHours",2)==0)return false;
         if(!manual)Collector.prefs(this).edit().putLong("scheduledAt",System.currentTimeMillis()).putString("scheduledResult",Actions.done(this)?"דולג · האיסוף כבר אושר":Collector.current!=null?"בדיקה אחרת מתבצעת":"הבדיקה התחילה").apply();
         if ((!manual && !Collector.prefs(this).getBoolean("auto",false)) || (!probe && Actions.done(this)))return false;
         if(Collector.current!=null){
-            if(!manual || Collector.current.probe){jobFinished(p,true);return true;}
+            if(!manual){jobFinished(p,true);return true;}
             return false;
         }
+        if(!manual)Collector.prefs(this).edit().putBoolean("missedSchedule","השלמת תזמון שפוספס".equals(p.getExtras().getString("source"))).apply();
         activeId=p.getJobId();
         run = new Collector(this, () -> {
             if (run == null) return;

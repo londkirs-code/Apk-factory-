@@ -99,6 +99,7 @@ public final class Collector {
         started=System.currentTimeMillis();
         startedElapsed=SystemClock.elapsedRealtime();
         if(!probe)prefs(app).edit().putLong("dailyAttempt",started).apply();
+        Actions.refresh(app);
         String offline=OfflineRetry.reason(app);
         if(offline!=null){finish(offline,false);return;}
 
@@ -234,14 +235,21 @@ public final class Collector {
     void confirmAndRefresh(){
         claimSeen=true;connected=true;
         SharedPreferences.Editor saved=prefs(app).edit();
-        if(pressed || !Actions.done(app))saved.putLong("confirmedAt",System.currentTimeMillis()).putInt("reward",reward);
+        if(!Actions.done(app))saved.putLong("confirmedAt",System.currentTimeMillis()).putInt("reward",reward);
         else if(reward>=0)saved.putInt("reward",reward);
+        if(!pressed && Actions.done(app) && !prefs(app).getBoolean("walletPending",false) && balance>=0){
+            pendingWallet=false;
+            saved.apply();
+            finishConfirmed();
+            return;
+        }
         if(!pressed && DailyTime.confirmedToday(prefs(app).getLong("confirmedAt",0),started) && prefs(app).getBoolean("walletPending",false)){
             firstConfirmedBalance=prefs(app).getInt("pendingBaseline",-1);
             baselineWorth=prefs(app).getString("pendingWorth",null);
         }
         pendingWallet=true;
         saved.putBoolean("walletPending",true).putInt("pendingBaseline",firstConfirmedBalance).putString("pendingWorth",baselineWorth).apply();
+        Actions.refresh(app);
         if(pressed){
             long at=prefs(app).getLong("confirmedAt",System.currentTimeMillis());
             prefs(app).edit().putLong("collectionNoticeAt",at).apply();
@@ -316,7 +324,7 @@ public final class Collector {
             e.apply();current=null;
             handler.removeCallbacksAndMessages(null);
             if(web!=null){web.stopLoading();web.destroy();web=null;}
-            completion.run();return;
+            Actions.refresh(app);completion.run();return;
         }
         if(!DailyTime.confirmedToday(started,System.currentTimeMillis())){claimSeen=false;verified=false;status="יום האיסוף התחלף במהלך הבדיקה";}
         String offline=(!verified && !claimSeen && !AUTH.equals(status) && !VERIFY.equals(status))?OfflineRetry.reason(app):null;
@@ -330,10 +338,19 @@ public final class Collector {
             prefs(app).edit().remove("offlineReason").apply();
         }
         if(claimSeen && !verified){refreshFailure=status;finishConfirmed();return;}
-        if(pendingWallet || (!verified && prefs(app).getBoolean("walletPending",false))){balance=-1;worth=null;}
+        boolean walletOnlyUpdate=!verified && connected && Actions.done(app)
+                && prefs(app).getBoolean("walletPending",false)
+                && walletUpdated(prefs(app).getInt("pendingBaseline",-1),prefs(app).getString("pendingWorth",null),balance,worth);
+        if(pendingWallet || (!verified && !walletOnlyUpdate && prefs(app).getBoolean("walletPending",false))){balance=-1;worth=null;}
         long now=System.currentTimeMillis();
         SharedPreferences.Editor edit=prefs(app).edit();
         if(verified)edit.putBoolean("walletPending",pendingWallet);
+        if(walletOnlyUpdate)edit.putBoolean("walletPending",false);
+        if(verified || connected || AUTH.equals(status) || VERIFY.equals(status))edit.remove("loadFailureAt");
+        else if(offline==null && !pageSeen)edit.putLong("loadFailureAt",now);
+        if(verified || (probe && connected))edit.remove("unconfirmedAt");
+        else if(!probe && pageSeen && offline==null && !AUTH.equals(status) && !VERIFY.equals(status))
+            edit.putLong("unconfirmedAt",now);
         edit.putLong("checkedAt",now).putString("checkResult",status);
         if("תזמון ברקע".equals(source) || "השלמת תזמון שפוספס".equals(source) || "ניסיון חוזר לאחר חוסר רשת".equals(source))edit.putLong("scheduledAt",now).putString("scheduledResult",status);
         String account=VERIFY.equals(status)||VERIFY.equals(refreshFailure)?"verify":AUTH.equals(status)||AUTH.equals(refreshFailure)?"out":verified||connected?"in":"unknown";
@@ -367,7 +384,7 @@ public final class Collector {
         if(streak>=0) edit.putInt("streak",streak).putLong("streakAt",now);
         if(verified){
             if(reward>=0 || !Actions.done(app))edit.putInt("reward",reward);
-            if(pressed || !Actions.done(app))edit.putLong("confirmedAt",now);
+            if(!Actions.done(app))edit.putLong("confirmedAt",now);
         }
         int day=DailyTime.dayNumber(started);
         for(int i=0;i<forecast.length;i++)if(forecast[i]>=0){
@@ -383,12 +400,12 @@ public final class Collector {
         if (web != null) { web.stopLoading(); web.destroy(); web = null; }
         current = null;
         long noticeAt=prefs(app).getLong("collectionNoticeAt",0);
-        if(verified && !pendingWallet && DailyTime.confirmedToday(noticeAt,now)){
+        if((verified || walletOnlyUpdate) && !pendingWallet && DailyTime.confirmedToday(noticeAt,now)){
             Actions.collectionNotice(app,reward>=0?reward:prefs(app).getInt("reward",-1),noticeAt,collectionDetails());
             prefs(app).edit().remove("collectionNoticeAt").apply();
         }
-        if(signedOut)Actions.notify(app,report,true);
-        else if(offline==null && !probe && !verified)Actions.notify(app,status,VERIFY.equals(status)||AUTH.equals(status));
+        if(signedOut || account.equals("verify"))Actions.notify(app,CollectionState.read(app).title,true);
+        else if(offline==null && !probe && !verified)Actions.notify(app,CollectionState.read(app).title,false);
         Actions.refresh(app);
         if(continueClaim){
             Collector claim=new Collector(app,completion);
