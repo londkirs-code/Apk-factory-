@@ -306,9 +306,9 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         LinearLayout.LayoutParams topLp=new LinearLayout.LayoutParams(-1,-2);topLp.topMargin=dp(10);column.addView(top,topLp);
         top.setGravity(Gravity.CENTER);
         collect=action(top,"איסוף עכשיו","",true,()->manualAction("כפתור האיסוף"));
-        int side=dp(Math.min(248,getResources().getConfiguration().screenWidthDp-92));
+        int side=dp(Math.min(216,getResources().getConfiguration().screenWidthDp-80));
         FrameLayout badgeFrame=new FrameLayout(this);
-        LinearLayout.LayoutParams square=new LinearLayout.LayoutParams(side+dp(64),-2);
+        LinearLayout.LayoutParams square=new LinearLayout.LayoutParams(side+dp(48),-2);
         square.gravity=Gravity.CENTER;top.removeView(collect);
         top.addView(badgeFrame,square);
         FrameLayout tileBox=new FrameLayout(this);tileBox.setMinimumHeight(side);
@@ -329,7 +329,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         FrameLayout.LayoutParams warningParams=new FrameLayout.LayoutParams(dp(44),dp(44),Gravity.TOP|Gravity.START);
         tileBox.addView(pendingWarning,warningParams);
         squareColor=0;
-        collect.setMinimumHeight(side);collect.setPadding(dp(24),dp(24),dp(24),dp(52));collect.setTextSize(16);collect.setGravity(Gravity.CENTER);
+        collect.setMinimumHeight(side);collect.setPadding(dp(18),dp(20),dp(18),dp(20));collect.setTextSize(16);collect.setGravity(Gravity.CENTER);
         android.graphics.drawable.Drawable coins=getDrawable(R.drawable.collect_coins);
         collect.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{collect.getBackground(),coins}));
         collect.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -354,7 +354,10 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         FrameLayout walletFrame=new FrameLayout(this);
         walletFrame.setClipChildren(false);walletFrame.setClipToPadding(false);
         column.addView(walletFrame,walletIndex,walletParams);
-        walletFrame.addView(wallet,new FrameLayout.LayoutParams(-1,-2));
+        FrameLayout.LayoutParams walletPosition=new FrameLayout.LayoutParams(-1,-2);
+        walletPosition.leftMargin=dp(16);
+        walletPosition.topMargin=dp(12);
+        walletFrame.addView(wallet,walletPosition);
         addCornerBadge(walletFrame,"↻","רענון הארנק והתחזית מהאתר",this::refreshWallet);
         LinearLayout walletRows=new LinearLayout(this);walletRows.setOrientation(LinearLayout.VERTICAL);wallet.addView(walletRows);
         String[] titles={"יתרת מטבעות","שווי מקומי","שווי בדולרים","◦ ימים ברצף"};
@@ -971,13 +974,13 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             int start=caption.length();
             caption.append(String.valueOf(values[0]));
             int flags=android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE;
-            caption.setSpan(new android.text.style.RelativeSizeSpan(2.3f),start,caption.length(),flags);
+            caption.setSpan(new android.text.style.RelativeSizeSpan(2.05f),start,caption.length(),flags);
             caption.setSpan(new android.text.style.StyleSpan(Typeface.BOLD),start,caption.length(),flags);
             caption.setSpan(new android.text.style.ForegroundColorSpan(0xffffdd85),start,caption.length(),flags);
             caption.append(today?"\nמטבעות נאספו":"\nמטבעות צפויים");
         }else if(!today)caption.append("\nהכמות טרם התקבלה");
         int details=caption.length();
-        if(today && confirmed>0)caption.append("\nאישור: ").append(stamp(confirmed));
+        if(today && confirmed>0)caption.append("\nאושר ב־").append(android.text.format.DateFormat.getTimeFormat(this).format(new java.util.Date(confirmed)));
         if(caption.length()>details)caption.setSpan(new android.text.style.RelativeSizeSpan(.82f),details,caption.length(),android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         caption.append("\n").append(display.action());
         collect.setText(caption);collect.setEnabled(true);collect.setOnClickListener(v->manualAction("כפתור האיסוף"));
@@ -1013,6 +1016,8 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         Collector task=Collector.current;
         String details=task==null?prefs().getString("checkDetails","טרם בוצעה בדיקה"):
                 task.phase()+"\n"+task.diagnosis();
+        long confirmed=prefs().getLong("confirmedAt",0);
+        if(Actions.done(this) && confirmed>0)details="אישור איסוף · "+stamp(confirmed)+"\n"+details;
         detailDialog("פרטי בדיקה",details,null,null,null,null);
     }
     void detailDialog(String title,String details,String primary,Runnable click,String secondary,Runnable second){
