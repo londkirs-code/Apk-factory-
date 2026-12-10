@@ -26,7 +26,11 @@ final class LedgerSync {
     boolean running=true;
     final int section;
     int checks,stable,readGeneration,stalledReads;
+    private static final long END_QUIET_MS=60000;
+    private static final int END_SCROLL_RETRIES=6;
     long bottomSince;
+    int bottomRetries;
+    String lastTail="";
     void note(String message){
         if(message.equals(status) && log.length()>0)return;
         status=message;
@@ -88,7 +92,7 @@ final class LedgerSync {
     void later(){handler.postDelayed(this::poll,900);}
     void poll(){
         if(view==null)return;
-        if(++checks>90){if(!reading){finish("לא ניתן לפתוח את היסטוריית המטבעות");return;}complete(false);return;}
+        if(!reading && ++checks>90){if(!reading){finish("לא ניתן לפתוח את היסטוריית המטבעות");return;}complete(false);return;}
         if(!Collector.allowed(view.getUrl())){note("ממתין לעמוד AliExpress");later();return;}
         int generation=++readGeneration;
         Runnable stalled=()->{
@@ -127,18 +131,31 @@ final class LedgerSync {
                         int count=occurrences.containsKey(key)?occurrences.get(key)+1:1;
                         occurrences.put(key,count);rows.put(key+count,row);
                     }
-                    note(names[section]+" · נקראו "+rows.size()+" תנועות · "+(data.optBoolean("end")?"זוהה סוף הרשימה":data.optBoolean("bottom")?"בתחתית הרשימה":"בודק המשך רשימה"));
                     boolean unchanged=previous==rows.size();
-                    if(!unchanged)checks=0;
                     stable=unchanged?stable+1:0;
                     long now=android.os.SystemClock.elapsedRealtime();
-                    if(!unchanged || !data.optBoolean("bottom"))bottomSince=0;
-                    else if(bottomSince==0)bottomSince=now;
-                    if((!rows.isEmpty() && ((data.optBoolean("end") && stable>=2) || (bottomSince>0 && now-bottomSince>=20000))) ||
-                        (rows.isEmpty() && data.optBoolean("empty") && stable>=3)){complete(true);return;}
+                    boolean bottom=data.optBoolean("bottom");
+                    JSONObject last=page.optJSONObject(page.length()-1);
+                    String tail=last==null?"":last.toString()+"@"+data.optInt("scrollHeight");
+                    if(!bottom || !unchanged || !tail.equals(lastTail) || tail.isEmpty()){
+                        bottomSince=0;
+                        bottomRetries=0;
+                        lastTail=tail;
+                    }else{
+                        if(bottomSince==0)bottomSince=now;
+                        bottomRetries++;
+                    }
+                    note(names[section]+" · נקראו "+rows.size()+" תנועות · "
+                        +(bottom?"מנסה לטעון תנועות ישנות יותר":"גולל להמשך הרשימה"));
+                    if((!rows.isEmpty() && bottomSince>0 && now-bottomSince>=END_QUIET_MS
+                            && bottomRetries>=END_SCROLL_RETRIES)
+                        || (rows.isEmpty() && data.optBoolean("empty") && stable>=3)){
+                        complete(true);return;
+                    }
                 }catch(JSONException | NullPointerException ignored){note(names[section]+" · ממתין לרשימה קריאה במסנן שנבחר");}
             }
-            later();
+            if(bottomSince>0)handler.postDelayed(this::poll,8000);
+            else later();
         });
     }
     void complete(boolean success){
