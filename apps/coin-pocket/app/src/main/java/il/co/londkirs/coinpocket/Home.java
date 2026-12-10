@@ -812,13 +812,26 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     Button prefAction(LinearLayout parent,String title,Runnable click){
         Button b=new Button(this);stylePreference(b);b.setTextSize(16);b.setText(title);
         if(screen==Screen.SETTINGS && parent!=column){
-            if(parent.getChildCount()>0)divider(parent,edge);
-            b.setBackground(rowBackground(surface));
+            b.setBackground(rowBackground(0));
+            b.setMinHeight(dp(56));b.setMinimumHeight(dp(56));
             b.setCompoundDrawablesRelative(null,null,icon(R.drawable.line_chevron,accent,16),null);
         }
         b.setOnClickListener(v->click.run());
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
         lp.topMargin=dp(4);parent.addView(b,lp);return b;
+    }
+    CharSequence settingCaption(String title,String detail){
+        android.text.SpannableString text=new android.text.SpannableString(title+"\n"+detail);
+        int start=title.length()+1;
+        text.setSpan(new android.text.style.RelativeSizeSpan(0.8f),start,text.length(),0);
+        text.setSpan(new android.text.style.ForegroundColorSpan(muted),start,text.length(),0);
+        text.setSpan(new android.text.style.StyleSpan(Typeface.NORMAL),start,text.length(),0);
+        return text;
+    }
+    Button prefAction(LinearLayout parent,String title,String detail,Runnable click){
+        Button button=prefAction(parent,title,click);
+        button.setText(settingCaption(title,detail));
+        return button;
     }
     String installedVersion(){
         try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}
@@ -831,15 +844,16 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     }
     void buildPreferencesUi(){
         page("הגדרות");
-        LinearLayout switches=settingsSection("מתגים");
+        LinearLayout switches=settingsSection("איסוף ותזמון");
         autoSwitch=settingSwitch(switches,"איסוף אוטומטי","auto",false);
         openSwitch=settingSwitch(switches,"איסוף בפתיחת האפליקציה","onOpen",true);
         collect=autoSwitch;
         exactSetting=settingSwitch(switches,"תזמון מדויק","exact",true);
         networkSetting=settingSwitch(switches,"חיבור ללא חיוב לפי שימוש בלבד","wifi",false);
         validation=settingSwitch(switches,"דרישת אינטרנט מאומת","requireValidated",false);
-        offlineAlerts=settingSwitch(switches,"התראה על חוסר רשת","offlineAlert",true);
-        notices=settingSwitch(switches,"התראות מצב","notify",true);
+        LinearLayout display=settingsSection("תצוגה והתראות");
+        offlineAlerts=settingSwitch(display,"התראה על חוסר רשת","offlineAlert",true);
+        notices=settingSwitch(display,"התראות מצב","notify",true);
         appearance=design.toggle("מצב לילה",night,ink,rowBackground(0),checked->{
             if(checked==night)return;
             boolean keyed=!getWindow().getDecorView().isInTouchMode();
@@ -847,7 +861,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             palette();Actions.refresh(this);preferences();
             if(keyed)appearance.requestFocus();
         });
-        switches.addView(appearance);
+        display.addView(appearance);
         LinearLayout schedule=settingsSection("תזמון");
         timeValue=prefAction(schedule,"",()->{
             int old=prefs().getInt("minute",DailyTime.DEFAULT_MINUTE);
@@ -860,19 +874,19 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             if(hours!=prefs().getInt("offlineHours",2))OfflineRetry.configure(this,hours);
         });
         LinearLayout background=settingsSection("הרשאות ומערכת");
-        permission=prefAction(background,"מתן הרשאה לשעון מדויק",()->{
+        permission=prefAction(background,"מתן הרשאה לשעון מדויק","מאפשר לאנדרואיד להריץ את הבדיקה בשעה שנבחרה",()->{
             if(android.os.Build.VERSION.SDK_INT>=31) {
                 try { startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,android.net.Uri.parse("package:"+getPackageName()))); }
                 catch(ActivityNotFoundException e){Toast.makeText(this,"מסך ההרשאה אינו זמין במכשיר",Toast.LENGTH_LONG).show();}
             }
         });
-        noticePermission=prefAction(background,"התראות חסומות במכשיר · פתיחת הגדרות",()->{
+        noticePermission=prefAction(background,"התראות חסומות במכשיר · פתיחת הגדרות","פותח את הגדרות ההתראות של האפליקציה",()->{
             special(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
         });
         LinearLayout accountGroup=settingsSection("חשבון");
         accountSetting=prefAction(accountGroup,"פתיחת החשבון והשלמת אימות",this::openLogin);
-        prefAction(accountGroup,"בדיקת חיבור",()->{dashboard();run(true);});
-        prefAction(accountGroup,"בדיקת איסוף יומי",()->{dashboard();run(!DailyTime.open(System.currentTimeMillis()),"בדיקת איסוף מההגדרות");});
+        prefAction(accountGroup,"בדיקת חיבור","מוודא שהחשבון עדיין מחובר לאתר",()->{dashboard();run(true);});
+        prefAction(accountGroup,"בדיקת איסוף יומי","בודק באתר אם האיסוף היומי זמין ומנסה לאסוף",()->{dashboard();run(!DailyTime.open(System.currentTimeMillis()),"בדיקת איסוף מההגדרות");});
         LinearLayout quick=settingsSection("קיצורי דרך");
         prefAction(quick,"הוסף קיצור ״אסוף עכשיו״",()->Actions.pinShortcut(this));
         prefAction(quick,"הוסף וידג׳ט למסך הבית",()->{
@@ -881,7 +895,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
                 manager.requestPinAppWidget(new ComponentName(this,CoinWidget.class),null,null))return;
             Toast.makeText(this,"במסך הבית פתחו וידג׳טים ובחרו ״אסוף עכשיו״",Toast.LENGTH_LONG).show();
         });
-        if(android.os.Build.VERSION.SDK_INT>=24)prefAction(quick,"הוסף אריח להגדרות המהירות",()->{
+        if(android.os.Build.VERSION.SDK_INT>=24)prefAction(quick,"הוסף אריח להגדרות המהירות","מוסיף פעולה להפעלת איסוף מלוח ההגדרות המהירות",()->{
             if(android.os.Build.VERSION.SDK_INT>=33){
                 getSystemService(android.app.StatusBarManager.class).requestAddTileService(new ComponentName(this,CoinTile.class),"אסוף עכשיו",
                     android.graphics.drawable.Icon.createWithResource(this,R.drawable.collect_glyph),getMainExecutor(),result->{});
@@ -892,7 +906,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             else special(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
         });
         overlay=prefAction(background,"תצוגה מעל אפליקציות",()->special(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION));
-        prefAction(background,"בדיקת רקע בעוד 2 דקות",()->{
+        prefAction(background,"בדיקת רקע בעוד 2 דקות","בודק אם אנדרואיד יכולה להפעיל את האיסוף ברקע",()->{
             boolean queued=DailyJob.test(this);
             Toast.makeText(this,queued?"בדיקת הרקע ממתינה להרצת אנדרואיד":"תזמון בדיקת הרקע נכשל",Toast.LENGTH_LONG).show();
         });
@@ -921,7 +935,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         parent.addView(bar,new LinearLayout.LayoutParams(-1,-2));
         bar.setVisibility(View.GONE);
         java.util.function.IntConsumer bind=value->{
-            row.setText(title+"\n"+(value==0?"כבוי":value==1?"כל שעה":"כל "+value+" שעות"));
+            row.setText(settingCaption(title,value==0?"כבוי":value==1?"כל שעה":"כל "+value+" שעות"));
             bar.setContentDescription(row.getText());
         };
         bind.accept(initial);
@@ -986,7 +1000,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         offlineAlerts.setChecked(p.getBoolean("offlineAlert",true));
         validation.setChecked(p.getBoolean("requireValidated",false));
         autoSwitch.setChecked(p.getBoolean("auto",false));
-        timeValue.setText("שעת האיסוף\n"+clock(p.getInt("minute",DailyTime.DEFAULT_MINUTE)));
+        timeValue.setText(settingCaption("שעת האיסוף",clock(p.getInt("minute",DailyTime.DEFAULT_MINUTE))));
 
         boolean exact=p.getBoolean("exact",true);
         exactSetting.setChecked(exact);
@@ -995,7 +1009,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         indicator(battery,exempt()?1:2);indicator(overlay,android.provider.Settings.canDrawOverlays(this)?1:2);
         networkSetting.setChecked(p.getBoolean("wifi",false));
         String state=p.getString("account","unknown");
-        accountSetting.setText("פתיחת החשבון והשלמת אימות · "+(state.equals("in")?"מחובר":state.equals("out")?"נדרשת כניסה":state.equals("verify")?"נדרש אימות":"טרם אומת"));
+        accountSetting.setText(settingCaption("פתיחת החשבון והשלמת אימות",state.equals("in")?"מחובר":state.equals("out")?"נדרשת כניסה":state.equals("verify")?"נדרש אימות":"טרם אומת"));
         indicator(accountSetting,state.equals("in")?1:state.equals("unknown")?0:2);
         for(Button b:new Button[]{battery,overlay,accountSetting}){
             String text=b.getText().toString();
