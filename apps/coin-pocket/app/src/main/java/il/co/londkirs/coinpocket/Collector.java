@@ -55,7 +55,7 @@ public final class Collector {
     long sponsoredDeadline;
     String sponsoredKey;
     final org.json.JSONArray skippedRewards=new org.json.JSONArray();
-    long checkInDeadline;
+    long checkInDeadline, nextWalletSnapshot;
     String checkInLast="";
     final StringBuilder checkInLog=new StringBuilder();
     void logCheckIn(String status){
@@ -76,6 +76,9 @@ public final class Collector {
         handler.postDelayed(watchdog,millis);
     }
     String phase(){
+        if(sponsoredBaseline>=0)return sponsoredReturning?"בודק יתרה אחרי משימת בונוס":"משימת בונוס בתהליך";
+        if(checkInFinished && !sponsoredFinished && sponsoredDeadline>0)return "מחפש משימת בונוס";
+        if(!checkInFinished && checkInDeadline>0)return checkInPressed?"ממתין לאישור Daily check-in":"מחפש Daily check-in";
         if(claimSeen)return "האיסוף אושר · ממתין לעדכון הארנק";
         if(pressed)return "הכפתור נלחץ · ממתין לאישור מהאתר";
         if(probe)return "מרענן את נתוני המטבעות";
@@ -365,6 +368,31 @@ public final class Collector {
         handler.postDelayed(this::check,1500);
     }
 
+    private void publishWalletSnapshot(){
+        long elapsed=SystemClock.elapsedRealtime();
+        if(walletScript==null || elapsed<nextWalletSnapshot || diagnostic)return;
+        nextWalletSnapshot=elapsed+2500;
+        WebView page=web;
+        page.evaluateJavascript(walletScript,value->{
+            if(current!=this || web!=page || !allowed(page.getUrl()) || value==null || !value.startsWith("{"))return;
+            try{
+                org.json.JSONObject snapshot=new org.json.JSONObject(value);
+                int count=snapshot.optInt("balance",-1);
+                if(count<0)return;
+                pageSeen=true;
+                SharedPreferences p=prefs(app);
+                String localWorth=snapshot.optString("worth","");
+                if(localWorth.isEmpty() || localWorth.equals("null"))return;
+                boolean waiting=p.getBoolean("walletPending",false);
+                if(waiting && !walletUpdated(p.getInt("pendingBaseline",-1),p.getString("pendingWorth",null),count,localWorth))return;
+                if(!waiting && count==p.getInt("balance",-1) && localWorth.equals(p.getString("worth","")))return;
+                p.edit().putInt("balance",count).putString("worth",localWorth)
+                    .putLong("balanceAt",System.currentTimeMillis()).putBoolean("walletPending",false).apply();
+                Actions.refresh(app);
+            }catch(org.json.JSONException ignored){}
+        });
+    }
+
     void check() {
         if (web == null) return;
         if(!DailyTime.confirmedToday(started,System.currentTimeMillis())){claimSeen=false;finish("יום האיסוף התחלף במהלך הבדיקה",false);return;}
@@ -373,6 +401,7 @@ public final class Collector {
 
         if (SystemClock.elapsedRealtime() >= deadline) { timedOut(); return; }
         if (!allowed(url)) { handler.postDelayed(this::check, 1000); return; }
+        if(probe || claimSeen || Actions.done(app))publishWalletSnapshot();
         String checkScript=(claimSeen || pressed)?readOnlyScript:script;
         if(checkInFinished && !sponsoredFinished && (probe || claimSeen || Actions.done(app))){
             configureSponsoredNavigation();
@@ -608,7 +637,7 @@ public final class Collector {
         if(pendingWallet || (!verified && !walletOnlyUpdate && prefs(app).getBoolean("walletPending",false))){balance=-1;worth=null;}
         long now=System.currentTimeMillis();
         SharedPreferences.Editor edit=prefs(app).edit();
-        if(verified)edit.putBoolean("walletPending",pendingWallet);
+        if(verified && (!pendingWallet || prefs(app).getBoolean("walletPending",false)))edit.putBoolean("walletPending",pendingWallet);
         if(walletOnlyUpdate)edit.putBoolean("walletPending",false);
         if(verified || connected || AUTH.equals(status) || VERIFY.equals(status))edit.remove("loadFailureAt");
         else if(offline==null && !pageSeen)edit.putLong("loadFailureAt",now);
