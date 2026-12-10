@@ -229,6 +229,19 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     static final String NEWS="מצב חשבון, רשת ואיסוף משותף למסך ולווידג׳ט. שעת האישור נשמרת גם בזמן עדכון הארנק. מתגים פעילים מסומנים בירוק.";
     final class RefreshScroll extends ScrollView {
         float downY,downX;
+        final Drawable refreshIcon=icon(R.drawable.browser_refresh,accent,20);
+        final android.graphics.Paint refreshPaint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        @Override protected void dispatchDraw(android.graphics.Canvas canvas){
+            super.dispatchDraw(canvas);
+            if(!pulling)return;
+            float shift=getChildAt(0).getTranslationY();
+            if(shift<dp(8))return;
+            float x=getWidth()/2f,y=Math.min(dp(24),shift);
+            refreshPaint.setColor(surface);
+            canvas.drawCircle(x,y,dp(17),refreshPaint);
+            canvas.save();canvas.translate(x-dp(10),y-dp(10));
+            refreshIcon.draw(canvas);canvas.restore();
+        }
         boolean tracking,pulling;
         RefreshScroll(){super(Home.this);}
         @Override public boolean onInterceptTouchEvent(android.view.MotionEvent e){
@@ -247,9 +260,10 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             float distance=Math.max(0,e.getY()-downY);
             if(e.getActionMasked()==android.view.MotionEvent.ACTION_MOVE){
                 getChildAt(0).setTranslationY(Math.min(dp(42),distance/3));
+                invalidate();
             }else if(e.getActionMasked()==android.view.MotionEvent.ACTION_UP ||
                     e.getActionMasked()==android.view.MotionEvent.ACTION_CANCEL){
-                pulling=false;tracking=false;
+                pulling=false;tracking=false;invalidate();
                 getChildAt(0).animate().translationY(0).setDuration(120).start();
                 if(e.getActionMasked()==android.view.MotionEvent.ACTION_UP && distance>=dp(72)){
                     if(screen==Screen.HOME)refreshWallet();
@@ -824,16 +838,6 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         offlineHoursBar=intervalRow(schedule,"בדיקה חוזרת ללא אינטרנט","offlineHours",2,hours->{
             if(hours!=prefs().getInt("offlineHours",2))OfflineRetry.configure(this,hours);
         });
-        LinearLayout background=settingsSection("הרשאות ומערכת");
-        permission=prefAction(background,"מתן הרשאה לשעון מדויק",()->{
-            if(android.os.Build.VERSION.SDK_INT>=31) {
-                try { startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,android.net.Uri.parse("package:"+getPackageName()))); }
-                catch(ActivityNotFoundException e){Toast.makeText(this,"מסך ההרשאה אינו זמין במכשיר",Toast.LENGTH_LONG).show();}
-            }
-        });
-        noticePermission=prefAction(background,"התראות חסומות במכשיר · פתיחת הגדרות",()->{
-            special(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
-        });
         LinearLayout accountGroup=settingsSection("חשבון");
         accountSetting=prefAction(accountGroup,"פתיחת החשבון והשלמת אימות",this::openLogin);
         prefAction(accountGroup,"בדיקת חיבור",()->{dashboard();run(true);});
@@ -850,6 +854,16 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
                 getSystemService(android.app.StatusBarManager.class).requestAddTileService(new ComponentName(this,CoinTile.class),"אסוף עכשיו",
                     android.graphics.drawable.Icon.createWithResource(this,R.drawable.collect_glyph),getMainExecutor(),result->{});
             }else Toast.makeText(this,"פתחו עריכה בהגדרות המהירות וגררו את ״אסוף עכשיו״",Toast.LENGTH_LONG).show();
+        });
+        LinearLayout background=settingsSection("הרשאות ומערכת");
+        permission=prefAction(background,"מתן הרשאה לשעון מדויק",()->{
+            if(android.os.Build.VERSION.SDK_INT>=31) {
+                try { startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,android.net.Uri.parse("package:"+getPackageName()))); }
+                catch(ActivityNotFoundException e){Toast.makeText(this,"מסך ההרשאה אינו זמין במכשיר",Toast.LENGTH_LONG).show();}
+            }
+        });
+        noticePermission=prefAction(background,"התראות חסומות במכשיר · פתיחת הגדרות",()->{
+            special(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
         });
         battery=prefAction(background,"סוללה",()->{
             if(!exempt())special(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
