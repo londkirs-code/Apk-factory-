@@ -532,16 +532,31 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     LedgerSync sync;
     TextView ledgerStatus,ledgerTime;
     ProgressBar ledgerBusy;
+    LinearLayout ledgerPanelBox;
+    boolean ledgerLoadingShown;
     void updateLedgerStatus(){
         if(screen!=Screen.HISTORY || sync==null || sync.section!=historySection-1 || ledgerStatus==null)return;
-        if(!sync.status.contentEquals(ledgerStatus.getText()))ledgerStatus.setText(sync.status);
+        String status=sync.running?"טוען היסטוריה · "+sync.status:sync.status;
+        if(!status.contentEquals(ledgerStatus.getText()))ledgerStatus.setText(status);
         ledgerBusy.setVisibility(sync.running?View.VISIBLE:View.GONE);
+        if(ledgerLoadingShown!=sync.running){
+            ledgerLoadingShown=sync.running;
+            GradientDrawable frame=shape(sync.running?design.color(R.attr.coinRaised):surface,0);
+            frame.setCornerRadius(design.px(R.dimen.card_radius));
+            frame.setStroke(dp(1),sync.running?accent:edge);
+            ledgerPanelBox.setBackground(frame);
+        }
         ledgerTime.setText("זמן בדיקה · "+sync.elapsedSeconds()+" שנ׳");
     }
     void ledgerPanel(){
         LinearLayout panel=panel("בדיקת היסטוריה מהאתר",false);
+        ledgerPanelBox=panel;
+        ledgerLoadingShown=false;
         LinearLayout line=new LinearLayout(this);line.setGravity(Gravity.CENTER_VERTICAL);panel.addView(line);
-        ledgerBusy=new ProgressBar(this);line.addView(ledgerBusy,new LinearLayout.LayoutParams(dp(24),dp(24)));
+        ledgerBusy=new ProgressBar(this);
+        ledgerBusy.setIndeterminateTintList(ColorStateList.valueOf(accent));
+        LinearLayout.LayoutParams wheel=new LinearLayout.LayoutParams(dp(24),dp(24));
+        wheel.setMarginEnd(dp(10));line.addView(ledgerBusy,wheel);
         ledgerStatus=label(line,"",15,ink,true);
         ledgerStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         ledgerTime=label(panel,"",13,muted,false);
@@ -694,23 +709,40 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         }
         org.json.JSONArray rows=History.read(prefs());
         if(rows.length()==0)label(column,"ניסיונות האיסוף הבאים יופיעו כאן.",16,ink,false);
+        LinearLayout dayGroup=null;
+        String previousDay="";
         for(int i=rows.length()-1;i>=0;i--){
             org.json.JSONObject row=rows.optJSONObject(i);if(row==null)continue;
-            LinearLayout box=panel(stamp(row.optLong("at"))+" · "+row.optString("source"),false);
-            label(box,row.optString("status"),17,ink,true);
-            String detail=row.optString("details").trim();
-            if(!detail.isEmpty())bindHistoryDetails(box,stamp(row.optLong("at"))+" · "+row.optString("source"),
-                    row.optString("status"),detail);
+            long at=row.optLong("at");
+            String day=android.text.format.DateFormat.getDateFormat(this).format(new java.util.Date(at));
+            if(dayGroup==null || !day.equals(previousDay)){
+                dayGroup=panel(day,false);
+                previousDay=day;
+            }else divider(dayGroup,edge);
+            String title=row.optString("source");
+            String status=row.optString("status");
+            LinearLayout entry=new LinearLayout(this);
+            entry.setGravity(Gravity.CENTER_VERTICAL);
+            entry.setMinimumHeight(dp(56));
+            entry.setPadding(dp(8),dp(8),dp(8),dp(8));
+            dayGroup.addView(entry,new LinearLayout.LayoutParams(-1,-2));
+            entry.setBackground(design.selectable(surface,dp(12)));
+            entry.setFocusable(true);
+            LinearLayout text=new LinearLayout(this);text.setOrientation(LinearLayout.VERTICAL);
+            entry.addView(text,new LinearLayout.LayoutParams(0,-2,1));
+            label(text,title,16,ink,true);
+            label(text,status+" · "+stamp(at),12,muted,false);
+            if(row.optInt("reward")>0)
+                label(entry,"+"+row.optInt("reward"),19,design.color(R.attr.coinSuccess),true)
+                    .setTextDirection(View.TEXT_DIRECTION_LTR);
+            StringBuilder detail=new StringBuilder(status);
             String[] keys={"reward","balance","worth","streak"};
-            String[] titles={"נאספו","יתרה","שווי מקומי","◦ ימים ברצף"};
-            LinearLayout group=null;int shown=0;
-            for(int k=0;k<keys.length;k++){
-                if(!row.has(keys[k]))continue;
-                if(shown++%2==0){group=new LinearLayout(this);box.addView(group);}
-                LinearLayout cell=tile(group);label(cell,titles[k],13,muted,false);
-                label(cell,row.optString(keys[k]),18,ink,true);
-                if(k==1)label(cell,dollars(row.optInt("balance")),13,muted,false);
-            }
+            String[] names={"נאספו","יתרה","שווי מקומי","ימים ברצף"};
+            for(int k=0;k<keys.length;k++)if(row.has(keys[k]))
+                detail.append('\n').append(names[k]).append(" · ").append(row.optString(keys[k]));
+            String trace=row.optString("details").trim();
+            if(!trace.isEmpty())detail.append("\n\n").append(trace);
+            entry.setOnClickListener(v->detailDialog(title+" · "+stamp(at),detail.toString(),null,null,null,null));
         }
     }
     void bindHistoryDetails(LinearLayout card,String title,String summary,String trace){
@@ -1121,8 +1153,8 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         if(display.retryAt>0)title+="\nניסיון חוזר · "+stamp(display.retryAt);
         if(busy && Collector.current.expected>=0 && !today)values[0]=Collector.current.expected;
         boolean offlinePending=p.getLong("offlineNext",0)>System.currentTimeMillis();
-        int fill=display.needsAccount()?0xff942139:today?0xff216449:
-                display.mode==CollectionState.Mode.READY || busy?0xffa11936:0xff994710;
+        int fill=busy?0xff785125:display.needsAccount()?0xff942139:today?0xff216449:
+                display.mode==CollectionState.Mode.READY?0xffa11936:0xff994710;
         if(squareColor!=fill){
             StateListDrawable base=new StateListDrawable();
             base.addState(new int[]{android.R.attr.state_focused},shape(fill,0xffffd487));
