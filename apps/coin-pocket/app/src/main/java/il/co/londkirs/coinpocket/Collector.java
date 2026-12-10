@@ -54,7 +54,7 @@ public final class Collector {
     boolean sponsoredFinished, sponsoredReturning;
     long sponsoredDeadline;
     String sponsoredKey;
-    boolean bonusAttempted;
+    boolean bonusAttempted, checkInCredited;
     final org.json.JSONArray skippedRewards=new org.json.JSONArray();
     long checkInDeadline, nextWalletSnapshot;
     String checkInLast="";
@@ -435,11 +435,13 @@ public final class Collector {
                 }else if(result.equals("check-in:completed")){
                     logCheckIn(checkInPressed?"האתר מציג שהמשימה הושלמה":"האתר מציג שהמשימה כבר הושלמה");
                     checkInFinished=true;
+                    checkInCredited=checkInPressed;
                 }else {
                     String[] observation=result.split(":");
                     if(checkInPressed && checkInBaseline>=0 && observation.length==3
                             && Integer.parseInt(observation[2])>checkInBaseline){
                         checkInFinished=true;
+                        checkInCredited=true;
                         logCheckIn("הבונוס אושר לפי העלייה ביתרה");
                         handler.post(this::check);return;
                     }
@@ -690,7 +692,7 @@ public final class Collector {
             if(i<3)edit.putInt("forecastDate"+(date%3),date).putInt("forecastCoins"+(date%3),forecast[i]);
             else edit.putInt("extraForecastDate",date).putInt("extraForecastCoins",forecast[i]);
         }
-        if(sponsoredRound>0)edit.remove("bonusFailedAt");
+        if(sponsoredRound>0 || checkInCredited)edit.remove("bonusFailedAt");
         else if(bonusAttempted || checkInPressed)edit.putLong("bonusFailedAt",now);
         History.add(prefs(app),edit,started,source,report,reward,balance,streak,verified,worth,diagnosis()+(signedOut?"\n"+AUTH:""));
 

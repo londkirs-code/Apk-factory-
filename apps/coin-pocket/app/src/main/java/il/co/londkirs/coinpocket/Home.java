@@ -228,40 +228,72 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     }
     static final String NEWS="מצב חשבון, רשת ואיסוף משותף למסך ולווידג׳ט. שעת האישור נשמרת גם בזמן עדכון הארנק. מתגים פעילים מסומנים בירוק.";
     final class RefreshScroll extends ScrollView {
-        float downY,downX;
-        boolean tracking,pulling;
+        float anchorY,anchorX,pull;
+        boolean pulling;
+        final android.graphics.Paint indicator=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         RefreshScroll(){super(Home.this);}
-        @Override public boolean onInterceptTouchEvent(android.view.MotionEvent e){
-            if(e.getActionMasked()==android.view.MotionEvent.ACTION_DOWN){
-                tracking=getScrollY()==0;downY=e.getY();downX=e.getX();pulling=false;
-            }else if(e.getActionMasked()==android.view.MotionEvent.ACTION_MOVE && tracking){
-                if(e.getY()-downY>dp(12) && e.getY()-downY>Math.abs(e.getX()-downX)){
+
+        @Override public boolean dispatchTouchEvent(android.view.MotionEvent event){
+            int action=event.getActionMasked();
+            if(action==android.view.MotionEvent.ACTION_DOWN){
+                anchorY=event.getY();
+                anchorX=event.getX();
+                setPull(0);
+                pulling=false;
+            }else if(action==android.view.MotionEvent.ACTION_MOVE){
+                if(canScrollVertically(-1)){
+                    anchorY=event.getY();
+                    anchorX=event.getX();
+                }
+                float distance=event.getY()-anchorY;
+                if(!pulling && !canScrollVertically(-1)
+                        && distance>dp(12) && distance>Math.abs(event.getX()-anchorX)){
+                    android.view.MotionEvent cancel=android.view.MotionEvent.obtain(event);
+                    cancel.setAction(android.view.MotionEvent.ACTION_CANCEL);
+                    super.dispatchTouchEvent(cancel);
+                    cancel.recycle();
                     pulling=true;
+                }
+                if(pulling){
+                    setPull(Math.min(dp(60),Math.max(0,distance)*0.55f));
                     return true;
                 }
-            }
-            return super.onInterceptTouchEvent(e);
-        }
-        @Override public boolean onTouchEvent(android.view.MotionEvent e){
-            if(!pulling)return super.onTouchEvent(e);
-            float distance=Math.max(0,e.getY()-downY);
-            if(e.getActionMasked()==android.view.MotionEvent.ACTION_MOVE){
-                getChildAt(0).setTranslationY(Math.min(dp(42),distance/3));
-            }else if(e.getActionMasked()==android.view.MotionEvent.ACTION_UP ||
-                    e.getActionMasked()==android.view.MotionEvent.ACTION_CANCEL){
-                pulling=false;tracking=false;
-                getChildAt(0).animate().translationY(0).setDuration(120).start();
-                if(e.getActionMasked()==android.view.MotionEvent.ACTION_UP && distance>=dp(72)){
-                    if(screen==Screen.HOME)refreshWallet();
+            }else if(pulling && (action==android.view.MotionEvent.ACTION_UP
+                    || action==android.view.MotionEvent.ACTION_CANCEL)){
+                boolean refresh=action==android.view.MotionEvent.ACTION_UP && pull>=dp(40);
+                pulling=false;
+                setPull(0);
+                if(refresh){
+                    if(screen==Screen.HOME && Collector.current==null)refreshWallet();
                     else if(screen==Screen.HISTORY && historySection>0)refreshSiteHistory();
                 }
+                return true;
             }
-            return true;
+            return super.dispatchTouchEvent(event);
+        }
+
+        void setPull(float distance){
+            pull=distance;
+            if(getChildCount()>0)getChildAt(0).setTranslationY(pull);
+            invalidate();
+        }
+
+        @Override protected void dispatchDraw(android.graphics.Canvas canvas){
+            super.dispatchDraw(canvas);
+            if(pull<=0)return;
+            float x=getWidth()/2f;
+            float y=getScrollY()+pull-dp(18);
+            boolean ready=pull>=dp(40);
+            indicator.setColor(ready?accent:surface);
+            canvas.drawCircle(x,y,dp(17),indicator);
+            Drawable arrow=icon(android.R.drawable.ic_popup_sync,ready?0xffffffff:accent,20);
+            arrow.setBounds((int)x-dp(10),(int)y-dp(10),(int)x+dp(10),(int)y+dp(10));
+            arrow.draw(canvas);
         }
     }
 
     void page(String title) {
-        
+
         parkSite();
         ScrollView scroll=(screen==Screen.HOME || screen==Screen.HISTORY && historySection>0)
             ?new RefreshScroll():new ScrollView(this);
@@ -273,23 +305,21 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             frame(root);root.setFitsSystemWindows(true);scroll.setFitsSystemWindows(false);
             root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));displayTab(root,0);
         }else if(guideStep>=0)setContentView(scroll);else displayTab(scroll,screen==Screen.SETTINGS?3:2);
-        if(screen==Screen.SETTINGS){
-            label(column,"מטבעות אקספרס",14,accent,true);
-            TextView heading=label(column,title,32,ink,true);
-            heading.setPadding(0,dp(6),0,dp(12));
-            return;
-        }
-        LinearLayout header=new LinearLayout(this);
-        header.setGravity(Gravity.CENTER_VERTICAL);column.addView(header);
-        ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.coin);mark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        header.addView(mark,new LinearLayout.LayoutParams(dp(34),dp(34)));
-        TextView heading=label(header,title,26,ink,true);
-        heading.setPaddingRelative(dp(10),0,0,0);
-        if(screen==Screen.HOME){
-            heading.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
+        pageHeading(column,title,screen==Screen.HOME);
+    }
+
+    void pageHeading(LinearLayout parent,String title,boolean showAccount){
+        label(parent,"מטבעות אקספרס",14,accent,true);
+        LinearLayout row=new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        parent.addView(row);
+        TextView heading=label(row,title,32,ink,true);
+        heading.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
+        heading.setPadding(0,dp(6),0,dp(12));
+        if(showAccount){
             accountChip=new Button(this);stylePreference(accountChip);
             accountChip.setMinimumHeight(dp(48));accountChip.setMinHeight(dp(48));accountChip.setTextSize(13);
-            accountChip.setOnClickListener(v->accountDetails());header.addView(accountChip);
+            accountChip.setOnClickListener(v->accountDetails());row.addView(accountChip);
         }
     }
     LinearLayout panel(String name,boolean dark) {
@@ -335,7 +365,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         }
     }
     void dashboard() {
-        enter(Screen.HOME);page("מטבעות אקספרס");
+        enter(Screen.HOME);page("איסוף");
         LinearLayout top=new MatchedCards();top.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams topLp=new LinearLayout.LayoutParams(-1,-2);topLp.topMargin=dp(10);column.addView(top,topLp);
         top.setGravity(Gravity.CENTER);
@@ -1219,6 +1249,9 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         keyTimer.removeCallbacks(checkAfterSite);
         enter(Screen.SITE);
         LinearLayout box=new LinearLayout(this);frame(box);displayTab(box,1);
+        LinearLayout heading=new LinearLayout(this);frame(heading);
+        heading.setPadding(dp(14),dp(12),dp(14),0);box.addView(heading);
+        pageHeading(heading,"אתר",false);
         LinearLayout toolbar=new LinearLayout(this);toolbar.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         toolbar.setGravity(Gravity.CENTER_VERTICAL);toolbar.setBackgroundColor(surface);box.addView(toolbar);
         browserBack=browserAction(toolbar,R.drawable.browser_back,"חזרה",()->{if(login.canGoBack())login.goBack();});
