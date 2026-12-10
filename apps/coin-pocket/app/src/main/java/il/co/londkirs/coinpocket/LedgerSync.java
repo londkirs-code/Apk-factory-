@@ -26,6 +26,7 @@ final class LedgerSync {
     boolean running=true;
     final int section;
     int checks,stable,readGeneration,stalledReads;
+    long bottomSince;
     void note(String message){
         if(message.equals(status) && log.length()>0)return;
         status=message;
@@ -127,8 +128,13 @@ final class LedgerSync {
                         occurrences.put(key,count);rows.put(key+count,row);
                     }
                     note(names[section]+" · נקראו "+rows.size()+" תנועות · "+(data.optBoolean("end")?"זוהה סוף הרשימה":data.optBoolean("bottom")?"בתחתית הרשימה":"בודק המשך רשימה"));
-                    stable=previous==rows.size()?stable+1:0;
-                    if((!rows.isEmpty() && ((data.optBoolean("end") && stable>=2) || (data.optBoolean("bottom") && stable>=5))) ||
+                    boolean unchanged=previous==rows.size();
+                    if(!unchanged)checks=0;
+                    stable=unchanged?stable+1:0;
+                    long now=android.os.SystemClock.elapsedRealtime();
+                    if(!unchanged || !data.optBoolean("bottom"))bottomSince=0;
+                    else if(bottomSince==0)bottomSince=now;
+                    if((!rows.isEmpty() && ((data.optBoolean("end") && stable>=2) || (bottomSince>0 && now-bottomSince>=20000))) ||
                         (rows.isEmpty() && data.optBoolean("empty") && stable>=3)){complete(true);return;}
                 }catch(JSONException | NullPointerException ignored){note(names[section]+" · ממתין לרשימה קריאה במסנן שנבחר");}
             }

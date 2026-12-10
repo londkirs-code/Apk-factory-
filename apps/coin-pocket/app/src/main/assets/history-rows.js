@@ -34,15 +34,19 @@
     if(rows.some(r=>(section===1 && !r.amount.startsWith('+')) ||
                     (section===2 && !/^[-−]/.test(r.amount)) ||
                     (section===3 && !/expired|פג/i.test(r.title))))return null;
-    if(rows.length)last.scrollIntoView({block:'end'});
     let scroller=last.parentElement;
     while(scroller && !(scroller.scrollHeight>scroller.clientHeight+4 && /auto|scroll/.test(doc.defaultView.getComputedStyle(scroller).overflowY)))scroller=scroller.parentElement;
     scroller=scroller || doc.scrollingElement;
-    if(scroller)scroller.scrollTop+=Math.max(240,scroller.clientHeight);
+    const bottom=!!scroller && scroller.scrollTop+scroller.clientHeight>=scroller.scrollHeight-4;
+    const bounds=scroller && scroller.getBoundingClientRect();
+    const footer=nodes.find(el=>el.childElementCount===0 && visible(el) &&
+      /only shows records from the past year|רשומות מהשנה האחרונה/i.test(el.innerText||''));
+    const end=!!footer && bottom && footer.getBoundingClientRect().top<
+      (scroller===doc.scrollingElement?doc.defaultView.innerHeight:bounds.bottom);
+    if(scroller && !end)scroller.scrollTop+=Math.max(120,Math.round(scroller.clientHeight*0.72));
     const body=doc.body.innerText||'';
     return {rows, empty:/no (?:records|transactions|coin records)|אין (?:רשומות|תנועות)/i.test(body),
-      end:/only shows records from the past year|רשומות מהשנה האחרונה/i.test(body),
-      bottom:!!scroller && scroller.scrollTop+scroller.clientHeight>=scroller.scrollHeight-4};
+      end,bottom};
   }
   return null;
 })
