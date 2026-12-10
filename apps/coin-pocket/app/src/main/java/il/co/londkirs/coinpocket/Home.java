@@ -41,10 +41,20 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     Switch exactSetting, networkSetting, notices, offlineAlerts, validation;
     enum Screen { HOME, SETTINGS, HISTORY, SITE, GUIDE }
     Screen screen=Screen.HOME;
+    final java.util.Map<String,Integer> scrollPositions=new java.util.HashMap<>();
+    ScrollView activeScroll;
+    String activeScrollKey;
+    int siteX,siteY;
+    void rememberScroll(){
+        if(activeScroll!=null && activeScrollKey!=null && activeScroll.isAttachedToWindow())
+            scrollPositions.put(activeScrollKey,activeScroll.getScrollY());
+    }
     boolean heldFive;
     void enter(Screen destination){
         keyTimer.removeCallbacks(longFive);
         heldFive=false;
+        rememberScroll();
+        if(destination==Screen.SITE)activeScroll=null;
         screen=destination;
         if(destination!=Screen.GUIDE)guideStep=-1;
     }
@@ -129,6 +139,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     ImageButton browserBack,browserForward;
     void parkSite(){
         if(login==null)return;
+        siteX=login.getScrollX();siteY=login.getScrollY();
         ((ViewGroup)login.getParent()).removeView(login);login.onPause();
         parkedSite=login;login=null;CookieManager.getInstance().flush();
     }
@@ -229,6 +240,8 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     static final String NEWS="מצב חשבון, רשת ואיסוף משותף למסך ולווידג׳ט. שעת האישור נשמרת גם בזמן עדכון הארנק. מתגים פעילים מסומנים בירוק.";
     final class RefreshScroll extends ScrollView {
         float anchorY,anchorX,pull;
+        android.animation.ValueAnimator settle;
+        final Drawable refreshArrow=icon(R.drawable.browser_refresh,accent,22);
         boolean pulling;
         final android.graphics.Paint indicator=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         RefreshScroll(){super(Home.this);}
@@ -236,6 +249,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         @Override public boolean dispatchTouchEvent(android.view.MotionEvent event){
             int action=event.getActionMasked();
             if(action==android.view.MotionEvent.ACTION_DOWN){
+                if(settle!=null)settle.cancel();
                 anchorY=event.getY();
                 anchorX=event.getX();
                 setPull(0);
@@ -255,15 +269,21 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
                     pulling=true;
                 }
                 if(pulling){
-                    setPull(Math.min(dp(60),Math.max(0,distance)*0.55f));
+                    float drag=Math.max(0,distance-dp(12));
+                    setPull(dp(64)*drag/(dp(35)+drag));
                     return true;
                 }
             }else if(pulling && (action==android.view.MotionEvent.ACTION_UP
                     || action==android.view.MotionEvent.ACTION_CANCEL)){
                 boolean refresh=action==android.view.MotionEvent.ACTION_UP && pull>=dp(40);
                 pulling=false;
-                setPull(0);
+                settle=android.animation.ValueAnimator.ofFloat(pull,0);
+                settle.setDuration(180);
+                settle.setInterpolator(new android.view.animation.DecelerateInterpolator());
+                settle.addUpdateListener(animation->setPull((float)animation.getAnimatedValue()));
+                settle.start();
                 if(refresh){
+                    performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
                     if(screen==Screen.HOME && Collector.current==null)refreshWallet();
                     else if(screen==Screen.HISTORY && historySection>0)refreshSiteHistory();
                 }
@@ -280,20 +300,31 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
 
         @Override protected void dispatchDraw(android.graphics.Canvas canvas){
             super.dispatchDraw(canvas);
-            if(pull<=0)return;
+            boolean busy=screen==Screen.HOME && Collector.current!=null
+                && "רענון הארנק והתחזית".equals(Collector.current.source)
+                || screen==Screen.HISTORY && sync!=null && sync.running && sync.section==historySection-1;
+            if(pull<=0 && (!busy || getScrollY()>0))return;
             float x=getWidth()/2f;
-            float y=getScrollY()+pull-dp(18);
-            boolean ready=pull>=dp(40);
+            float y=getScrollY()+(busy?dp(31):pull-dp(18));
+            boolean ready=pull>=dp(40) || busy;
+            indicator.setColor(0x26000000);
+            canvas.drawCircle(x,y+dp(2),dp(19),indicator);
             indicator.setColor(ready?accent:surface);
-            canvas.drawCircle(x,y,dp(17),indicator);
-            Drawable arrow=icon(android.R.drawable.ic_popup_sync,ready?0xffffffff:accent,20);
-            arrow.setBounds((int)x-dp(10),(int)y-dp(10),(int)x+dp(10),(int)y+dp(10));
-            arrow.draw(canvas);
+            canvas.drawCircle(x,y,dp(18),indicator);
+            float rotation=busy?(android.os.SystemClock.uptimeMillis()%850)*360f/850:pull/dp(40)*285;
+            refreshArrow.setTint(ready?0xffffffff:accent);
+            refreshArrow.setBounds((int)x-dp(11),(int)y-dp(11),(int)x+dp(11),(int)y+dp(11));
+            canvas.save();
+            canvas.rotate(rotation,x,y);
+            refreshArrow.draw(canvas);
+            canvas.restore();
+            if(busy)postInvalidateOnAnimation();
         }
     }
 
     void page(String title) {
 
+        rememberScroll();
         parkSite();
         ScrollView scroll=(screen==Screen.HOME || screen==Screen.HISTORY && historySection>0)
             ?new RefreshScroll():new ScrollView(this);
@@ -306,6 +337,10 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));displayTab(root,0);
         }else if(guideStep>=0)setContentView(scroll);else displayTab(scroll,screen==Screen.SETTINGS?3:2);
         pageHeading(column,title,screen==Screen.HOME);
+        activeScroll=scroll;
+        activeScrollKey=screen==Screen.HISTORY?"history-"+historySection:screen.name();
+        int offset=scrollPositions.containsKey(activeScrollKey)?scrollPositions.get(activeScrollKey):0;
+        scroll.post(()->{if(activeScroll==scroll)scroll.scrollTo(0,offset);});
     }
 
     void pageHeading(LinearLayout parent,String title,boolean showAccount){
@@ -568,10 +603,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         if(section==0)collect=button;
     }
     void history(){
-        if(screen!=Screen.HISTORY){
-            historySection=0;
-            enter(Screen.HISTORY);
-        }
+        if(screen!=Screen.HISTORY)enter(Screen.HISTORY);
         renderHistory();
     }
     void selectHistory(int section){
@@ -610,14 +642,8 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     }
     void renderHistory(){
         Object focus=focusKey();
-        int position=column!=null && column.getParent() instanceof ScrollView
-            ?((ScrollView)column.getParent()).getScrollY():0;
         buildHistory();
         restoreFocus(focus);
-        if(position>0 && column.getParent() instanceof ScrollView){
-            ScrollView scroll=(ScrollView)column.getParent();
-            scroll.post(()->scroll.scrollTo(0,position));
-        }
     }
     void buildHistory(){
         page("היסטוריית מטבעות");historyCards(column,historySection);if(historySection!=0)ledgerPanel();
@@ -1275,7 +1301,11 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         browserAction(toolbar,R.drawable.browser_done,"סיום ובדיקה",this::closeLogin);
         if(parkedSite!=null){
             login=parkedSite;parkedSite=null;box.addView(login,new LinearLayout.LayoutParams(-1,0,1));
-            login.onResume();browserButtons();return;
+            login.onResume();browserButtons();
+            WebView restored=login;
+            int x=siteX,y=siteY;
+            restored.post(()->{if(login==restored)restored.scrollTo(x,y);});
+            return;
         }
         login=new WebView(this);configureAccountWindow(login);login.setWebViewClient(accountClient());
         box.addView(login,new LinearLayout.LayoutParams(-1,0,1));String state=prefs().getString("account","unknown");
