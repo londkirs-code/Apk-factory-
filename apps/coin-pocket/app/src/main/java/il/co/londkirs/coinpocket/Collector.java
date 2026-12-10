@@ -56,7 +56,30 @@ public final class Collector {
     String sponsoredKey;
     boolean bonusAttempted, checkInCredited;
     final org.json.JSONArray skippedRewards=new org.json.JSONArray();
-    long checkInDeadline, nextWalletSnapshot;
+    long checkInDeadline, nextWalletSnapshot, disabledSince;
+    private static String bonusDay(long time){
+        return new java.text.SimpleDateFormat("yyyy-MM-dd",java.util.Locale.US).format(new java.util.Date(time));
+    }
+    private void confirmCheckIn(String reason){
+        checkInFinished=true;
+        checkInCredited=checkInPressed;
+        prefs(app).edit().putString("checkInConfirmedDay",bonusDay(started)).apply();
+        logCheckIn(reason);
+    }
+    void stop(){
+        if(current!=this)return;
+        current=null;
+        handler.removeCallbacksAndMessages(null);
+        closeSponsoredWindow();
+        if(web!=null){web.stopLoading();web.destroy();web=null;}
+        SharedPreferences preferences=prefs(app);
+        SharedPreferences.Editor edit=preferences.edit().putLong("checkedAt",System.currentTimeMillis())
+            .putString("checkResult","הבדיקה הופסקה");
+        History.add(preferences,edit,started,source,"הבדיקה הופסקה",-1,-1,-1,false,null,diagnosis());
+        edit.apply();
+        Actions.refresh(app);
+        completion.run();
+    }
     String checkInLast="";
     final StringBuilder checkInLog=new StringBuilder();
     void logCheckIn(String status){
@@ -79,7 +102,7 @@ public final class Collector {
     String phase(){
         if(sponsoredBaseline>=0)return sponsoredReturning?"בודק יתרה אחרי משימת בונוס":"משימת בונוס בתהליך";
         if(checkInFinished && !sponsoredFinished && sponsoredDeadline>0)return "מחפש משימת בונוס";
-        if(!checkInFinished && checkInDeadline>0)return checkInPressed?"ממתין לאישור Daily check-in":"מחפש Daily check-in";
+        if(!checkInFinished && checkInDeadline>0)return checkInPressed?"ממתין לאישור הצ׳ק־אין היומי":"מחפש את הצ׳ק־אין היומי";
         if(claimSeen)return "האיסוף אושר · ממתין לעדכון הארנק";
         if(pressed)return "הכפתור נלחץ · ממתין לאישור מהאתר";
         if(probe)return "מרענן את נתוני המטבעות";
@@ -406,6 +429,10 @@ public final class Collector {
         if (!allowed(url)) { handler.postDelayed(this::check, 1000); return; }
         if(probe || claimSeen || Actions.done(app))publishWalletSnapshot();
         String checkScript=(claimSeen || pressed)?readOnlyScript:script;
+        if(!checkInFinished && bonusDay(started).equals(prefs(app).getString("checkInConfirmedDay","")))
+            checkInFinished=true;
+        if(!checkInFinished && LedgerSync.hasCheckInCredit(app,started))
+            confirmCheckIn("זיכוי Daily check-in נמצא בהיסטוריית האתר");
         if(checkInFinished && !sponsoredFinished && (probe || claimSeen || Actions.done(app))){
             configureSponsoredNavigation();
             checkSponsored(checkScript,url);return;
@@ -433,16 +460,12 @@ public final class Collector {
                     logCheckIn("נלחץ כפתור בונוס +"+parts[2]);
 
                 }else if(result.equals("check-in:completed")){
-                    logCheckIn(checkInPressed?"האתר מציג שהמשימה הושלמה":"האתר מציג שהמשימה כבר הושלמה");
-                    checkInFinished=true;
-                    checkInCredited=checkInPressed;
+                    confirmCheckIn("האתר מציג שהמשימה הושלמה");
                 }else {
                     String[] observation=result.split(":");
                     if(checkInPressed && checkInBaseline>=0 && observation.length==3
                             && Integer.parseInt(observation[2])>checkInBaseline){
-                        checkInFinished=true;
-                        checkInCredited=true;
-                        logCheckIn("הבונוס אושר לפי העלייה ביתרה");
+                        confirmCheckIn("הבונוס אושר לפי העלייה ביתרה");
                         handler.post(this::check);return;
                     }
                     if(observation.length==3)result=observation[0]+":"+observation[1];
@@ -451,7 +474,14 @@ public final class Collector {
                             result.equals("check-in:disabled")?"הכפתור חסום":
                             result.equals("check-in:available")?"הכפתור עדיין מוצג לאחר הלחיצה":"עמוד המטבעות עוד לא זמין";
                     logCheckIn(state);
-                    if(now>=checkInDeadline){
+                    if(checkInPressed && result.equals("check-in:disabled")){
+                        if(disabledSince==0)disabledSince=now;
+                        if(now-disabledSince>=4500){
+                            logCheckIn("הכפתור ננעל אחרי הלחיצה · טרם התקבל זיכוי");
+                            checkInFinished=true;
+                        }
+                    }else disabledSince=0;
+                    if(!checkInFinished && now>=checkInDeadline){
                         logCheckIn(checkInPressed?"הסתיימה ההמתנה ללא אישור מפורש מהאתר":"הסתיימה ההמתנה ללא כפתור זמין");
                         checkInFinished=true;
                     }

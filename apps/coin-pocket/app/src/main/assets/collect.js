@@ -67,12 +67,14 @@
         if(completed.test(remainder))return 'check-in:completed';
         if(!reward.test(remainder))continue;
         const candidates=Array.from(row.querySelectorAll('button,[role="button"],a,[class*="button" i],[class*="reward" i],span,div'));
+        const disabled=el=>Boolean(el.closest('[disabled],[aria-disabled="true"],[inert],[data-disabled="true"]')) ||
+          /disabled|claimed|completed/i.test(String(el.className)) ||
+          ['none','not-allowed'].includes(getComputedStyle(el).pointerEvents) || getComputedStyle(el).cursor==='not-allowed';
         const target=candidates.find(el=>visible(el) && reward.test(normalize(el.innerText || el.getAttribute('aria-label'))) &&
           (el.matches('button,[role="button"],a,[class*="button" i],[class*="reward" i]') ||
-            typeof el.onclick==='function' || getComputedStyle(el).cursor==='pointer'));
+            typeof el.onclick==='function' || getComputedStyle(el).cursor==='pointer' || disabled(el)));
         if(!target)continue;
-        if(target.closest('[disabled],[aria-disabled="true"]') || /disabled|claimed|completed/i.test(String(target.className)) ||
-          getComputedStyle(target).pointerEvents==='none'){result='check-in:disabled';continue;}
+        if(disabled(target)){result='check-in:disabled';break;}
         if(checkInMode===2)return 'check-in:available';
         const wallet=readWallet();
         const before=wallet && Number.isInteger(wallet.balance)?wallet.balance:-1;

@@ -127,6 +127,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     SharedPreferences prefs(){return Collector.prefs(this);}
     Button auto, collect;
     ProgressBar collectSpinner;
+    Button stopCollection,stopHistory;
     ImageView pendingWarning;
     int squareColor;
     final Runnable liveTick=new Runnable(){public void run(){
@@ -405,14 +406,14 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         LinearLayout.LayoutParams topLp=new LinearLayout.LayoutParams(-1,-2);topLp.topMargin=dp(10);column.addView(top,topLp);
         top.setGravity(Gravity.CENTER);
         collect=action(top,"איסוף עכשיו","",true,()->manualAction("כפתור האיסוף"));
-        int side=dp(Math.min(216,getResources().getConfiguration().screenWidthDp-80));
+        int side=dp(Math.min(390,getResources().getConfiguration().screenWidthDp-48));
         FrameLayout badgeFrame=new FrameLayout(this);
-        LinearLayout.LayoutParams square=new LinearLayout.LayoutParams(side+dp(48),-2);
+        LinearLayout.LayoutParams square=new LinearLayout.LayoutParams(side+dp(20),-2);
         square.gravity=Gravity.CENTER;top.removeView(collect);
         top.addView(badgeFrame,square);
-        FrameLayout tileBox=new FrameLayout(this);tileBox.setMinimumHeight(side);
+        FrameLayout tileBox=new FrameLayout(this);
         FrameLayout.LayoutParams tilePosition=new FrameLayout.LayoutParams(side,-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);
-        tilePosition.topMargin=dp(16);
+        tilePosition.topMargin=dp(8);
         badgeFrame.addView(tileBox,tilePosition);
         tileBox.setClipChildren(false);
         FrameLayout.LayoutParams face=new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER);
@@ -428,7 +429,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         FrameLayout.LayoutParams warningParams=new FrameLayout.LayoutParams(dp(44),dp(44),Gravity.TOP|Gravity.START);
         tileBox.addView(pendingWarning,warningParams);
         squareColor=0;
-        collect.setMinimumHeight(side);collect.setPadding(dp(18),dp(20),dp(18),dp(20));collect.setTextSize(16);collect.setGravity(Gravity.CENTER);
+        collect.setMinimumHeight(dp(176));collect.setPadding(dp(18),dp(20),dp(18),dp(20));collect.setTextSize(16);collect.setGravity(Gravity.CENTER);
         android.graphics.drawable.Drawable coins=getDrawable(R.drawable.collect_coins);
         collect.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{collect.getBackground(),coins}));
         collect.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -446,6 +447,9 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         FrameLayout.LayoutParams infoPosition=new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.TOP|Gravity.RIGHT);
         badgeFrame.addView(info,infoPosition);
         info.bringToFront();
+        stopCollection=prefAction(column,"עצור בדיקה",()->{
+            if(Collector.current!=null)Collector.current.stop();
+        });
         LinearLayout wallet=panel("הארנק שלי",false);
         walletGain=label(wallet,"",14,design.color(R.attr.coinSuccess),true);
         walletGain.setGravity(Gravity.CENTER);
@@ -560,6 +564,8 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         ledgerStatus=label(line,"",15,ink,true);
         ledgerStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         ledgerTime=label(panel,"",13,muted,false);
+        stopHistory=prefAction(panel,"עצור רענון היסטוריה",()->{if(sync!=null)sync.close();});
+        stopHistory.setVisibility(sync!=null && sync.running?View.VISIBLE:View.GONE);
         updateLedgerStatus();
         if(sync==null || sync.section!=historySection-1){
             ledgerStatus.setText(sync!=null && sync.running?"לשונית אחרת מתעדכנת · משכו לרענון לאחר הסיום":"משכו לרענון");
@@ -1087,6 +1093,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         if(next==null)return;
         boolean busy=Collector.current!=null;
         collectSpinner.setVisibility(busy?View.VISIBLE:View.GONE);
+        stopCollection.setVisibility(busy?View.VISIBLE:View.GONE);
         long confirmed=p.getLong("confirmedAt",0);
         boolean opened=DailyTime.open(System.currentTimeMillis());
         boolean today=opened && Actions.done(this);
@@ -1153,7 +1160,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         if(display.retryAt>0)title+="\nניסיון חוזר · "+stamp(display.retryAt);
         if(busy && Collector.current.expected>=0 && !today)values[0]=Collector.current.expected;
         boolean offlinePending=p.getLong("offlineNext",0)>System.currentTimeMillis();
-        int fill=busy?0xff785125:display.needsAccount()?0xff942139:today?0xff216449:
+        int fill=busy?0xff6e452c:display.needsAccount()?0xff942139:today?0xff216449:
                 display.mode==CollectionState.Mode.READY?0xffa11936:0xff994710;
         if(squareColor!=fill){
             StateListDrawable base=new StateListDrawable();
@@ -1171,7 +1178,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             caption.setSpan(new android.text.style.RelativeSizeSpan(2.05f),start,caption.length(),flags);
             caption.setSpan(new android.text.style.StyleSpan(Typeface.BOLD),start,caption.length(),flags);
             caption.setSpan(new android.text.style.ForegroundColorSpan(0xffffdd85),start,caption.length(),flags);
-            caption.append(today?"\nמטבעות נאספו":"\nמטבעות צפויים");
+            caption.append(today?"\nמטבעות באיסוף היומי":"\nמטבעות צפויים");
         }else if(!today)caption.append("\nהכמות טרם התקבלה");
         int details=caption.length();
         if(today && confirmed>0)caption.append("\nאושר ב־").append(android.text.format.DateFormat.getTimeFormat(this).format(new java.util.Date(confirmed)));

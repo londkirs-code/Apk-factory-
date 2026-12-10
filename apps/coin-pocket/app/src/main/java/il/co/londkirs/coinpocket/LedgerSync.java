@@ -193,6 +193,22 @@ final class LedgerSync {
     long elapsedSeconds(){
         return ((finished==0?android.os.SystemClock.elapsedRealtime():finished)-started)/1000;
     }
+    static boolean hasCheckInCredit(Context context,long time){
+        SharedPreferences prefs=Collector.prefs(context);
+        for(int section=0;section<2;section++){
+            JSONArray cached;
+            try{cached=new JSONArray(prefs.getString("ledgerRows"+section,"[]"));}
+            catch(JSONException ignored){continue;}
+            for(int i=0;i<cached.length();i++){
+                JSONObject row=cached.optJSONObject(i);
+                if(row==null || !row.optString("amount").trim().matches("\\+\\s*[1-9]\\d*"))continue;
+                String title=row.optString("title").trim();
+                if(!title.matches("(?i)(?:Daily check[-‑– ]in|Daily check[-‑– ]in bonus|בונוס צ׳ק־אין יומי)"))continue;
+                if(LocalDates.sameSiteDay(row.optString("date"),time))return true;
+            }
+        }
+        return false;
+    }
     void finish(String message){
         if(!running)return;
         running=false;
