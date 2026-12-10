@@ -48,6 +48,7 @@ public final class Collector {
     static final long CHECK_IN_SEARCH_MS=60000;
     static final long CHECK_IN_CONFIRMATION_MS=45000;
     private static final long SPONSORED_WAIT_MS=60000;
+    private static final long REWARD_VISIT_MS=3000;
     private static final long SPONSORED_SETTLE_MS=25000;
     int checkInBaseline=-1, sponsoredRound, sponsoredBaseline=-1, sponsoredExpected;
     boolean sponsoredFinished, sponsoredReturning;
@@ -274,20 +275,20 @@ public final class Collector {
                 finish(result.equals("verify")?VERIFY:AUTH,false);return;
             }
             if(result.startsWith("sponsored:pressed:")){
-                String[] amounts=result.split(":",5);
-                if(amounts.length!=5 || !amounts[1].matches("[0-9]{1,9}") || !amounts[2].matches("[1-9][0-9]{0,3}")){
+                String[] amounts=result.substring("sponsored:pressed:".length()).split(":",4);
+                if(amounts.length!=4 || !amounts[0].matches("[0-9]{1,9}") || !amounts[1].matches("[1-9][0-9]{0,3}")){
                     logCheckIn("תשובת כפתור התגמול לא זוהתה · הסבב הופסק");
                     sponsoredFinished=true;
                     handler.post(this::check);
                     return;
                 }
-                sponsoredBaseline=Integer.parseInt(amounts[1]);
-                sponsoredExpected=Integer.parseInt(amounts[2]);
-                sponsoredKey=amounts[3];
-                sponsoredDeadline=SystemClock.elapsedRealtime()+SPONSORED_WAIT_MS;
+                sponsoredBaseline=Integer.parseInt(amounts[0]);
+                sponsoredExpected=Integer.parseInt(amounts[1]);
+                sponsoredKey=amounts[2];
+                sponsoredDeadline=SystemClock.elapsedRealtime()+(amounts[3].toLowerCase(java.util.Locale.ROOT).contains("browse surprise items")?SPONSORED_WAIT_MS:REWARD_VISIT_MS);
                 surpriseRoundComplete=false;surpriseProgress=-1;nextSurpriseTap=0;
                 while(surpriseItems.length()>0)surpriseItems.remove(surpriseItems.length()-1);
-                logCheckIn("נלחץ כפתור סבב "+(sponsoredRound+1)+" · יתרה לפני "+sponsoredBaseline+" · תגמול צפוי "+sponsoredExpected+" · "+amounts[4]+" · ממתין לאישור");
+                logCheckIn("נלחץ כפתור סבב "+(sponsoredRound+1)+" · יתרה לפני "+sponsoredBaseline+" · תגמול צפוי "+sponsoredExpected+" · "+amounts[3]+" · ממתין לאישור");
             }else if(result.startsWith("sponsored:balance:")){
                 int after=Integer.parseInt(result.substring("sponsored:balance:".length()));
                 confirmSponsoredBalance(after);
@@ -317,7 +318,7 @@ public final class Collector {
                 }
                 if(state.equals("opened")){
                     surpriseItems.put(result.getString("key"));
-                    nextSurpriseTap=SystemClock.elapsedRealtime()+8000;
+                    nextSurpriseTap=SystemClock.elapsedRealtime()+REWARD_VISIT_MS;
                     sponsoredDeadline=Math.max(sponsoredDeadline,nextSurpriseTap+12000);
                     logCheckIn("נפתח פריט "+surpriseItems.length()+" מתוך 3 · ממתין לטעינה");
                 }else if(state.equals("product") && surpriseItems.length()>0){
