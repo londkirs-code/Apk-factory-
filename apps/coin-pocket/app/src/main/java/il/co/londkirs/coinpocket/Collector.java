@@ -54,6 +54,7 @@ public final class Collector {
     boolean sponsoredFinished, sponsoredReturning;
     long sponsoredDeadline;
     String sponsoredKey;
+    boolean bonusAttempted;
     final org.json.JSONArray skippedRewards=new org.json.JSONArray();
     long checkInDeadline, nextWalletSnapshot;
     String checkInLast="";
@@ -288,6 +289,7 @@ public final class Collector {
                 sponsoredBaseline=Integer.parseInt(amounts[0]);
                 sponsoredExpected=Integer.parseInt(amounts[1]);
                 sponsoredKey=amounts[2];
+                bonusAttempted=true;
                 sponsoredDeadline=SystemClock.elapsedRealtime()+(amounts[3].toLowerCase(java.util.Locale.ROOT).contains("browse surprise items")?SPONSORED_WAIT_MS:REWARD_VISIT_MS);
                 surpriseRoundComplete=false;surpriseProgress=-1;nextSurpriseTap=0;
                 while(surpriseItems.length()>0)surpriseItems.remove(surpriseItems.length()-1);
@@ -386,7 +388,8 @@ public final class Collector {
                 boolean waiting=p.getBoolean("walletPending",false);
                 if(waiting && !walletUpdated(p.getInt("pendingBaseline",-1),p.getString("pendingWorth",null),count,localWorth))return;
                 if(!waiting && count==p.getInt("balance",-1) && localWorth.equals(p.getString("worth","")))return;
-                p.edit().putInt("balance",count).putString("worth",localWorth)
+                p.edit().putInt("walletGain",p.contains("balance")?Math.max(0,count-p.getInt("balance",count)):0)
+                    .putInt("balance",count).putString("worth",localWorth)
                     .putLong("balanceAt",System.currentTimeMillis()).putBoolean("walletPending",false).apply();
                 Actions.refresh(app);
             }catch(org.json.JSONException ignored){}
@@ -672,6 +675,8 @@ public final class Collector {
         if(balance>=0){
             if(worth!=null)edit.putString("worth",worth);
             else if(balance!=prefs(app).getInt("balance",-1))edit.remove("worth");
+            if(balance!=prefs(app).getInt("balance",balance))
+                edit.putInt("walletGain",Math.max(0,balance-prefs(app).getInt("balance",balance)));
             edit.putInt("balance",balance).putLong("balanceAt",now);
         }
         if(streak>=0) edit.putInt("streak",streak).putLong("streakAt",now);
@@ -685,8 +690,10 @@ public final class Collector {
             if(i<3)edit.putInt("forecastDate"+(date%3),date).putInt("forecastCoins"+(date%3),forecast[i]);
             else edit.putInt("extraForecastDate",date).putInt("extraForecastCoins",forecast[i]);
         }
-        if(!probe || !verified || signedOut || checkInLog.length()>0) History.add(prefs(app),edit,started,source,report,reward,balance,streak,verified,worth,diagnosis()+(signedOut?"\n"+AUTH:""));
-        else if(verified)History.enrich(prefs(app),edit,now,reward,balance,streak,worth);
+        if(sponsoredRound>0)edit.remove("bonusFailedAt");
+        else if(bonusAttempted || checkInPressed)edit.putLong("bonusFailedAt",now);
+        History.add(prefs(app),edit,started,source,report,reward,balance,streak,verified,worth,diagnosis()+(signedOut?"\n"+AUTH:""));
+
         if(verified || connected)edit.putBoolean("walletMissing",balance<0);
         current=null;
         edit.apply();

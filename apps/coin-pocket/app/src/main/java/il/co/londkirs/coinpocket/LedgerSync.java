@@ -132,6 +132,7 @@ final class LedgerSync {
                         occurrences.put(key,count);rows.put(key+count,row);
                     }
                     boolean unchanged=previous==rows.size();
+                    if(!unchanged)publishRows(false);
                     stable=unchanged?stable+1:0;
                     long now=android.os.SystemClock.elapsedRealtime();
                     boolean bottom=data.optBoolean("bottom");
@@ -158,12 +159,33 @@ final class LedgerSync {
             else later();
         });
     }
+    private void publishRows(boolean finishedReading){
+        SharedPreferences prefs=Collector.prefs(context);
+        JSONArray result=new JSONArray();
+        for(JSONObject row:rows.values())result.put(row);
+        if(!finishedReading){
+            try{
+                JSONArray cached=new JSONArray(prefs.getString("ledgerRows"+section,"[]"));
+                Map<String,Integer> occurrences=new HashMap<>();
+                for(int i=0;i<cached.length();i++){
+                    JSONObject row=cached.getJSONObject(i);
+                    String key=new JSONArray().put(row.getString("date")).put(row.getString("title"))
+                        .put(row.getString("amount")).put(row.optString("order")).toString();
+                    int count=occurrences.containsKey(key)?occurrences.get(key)+1:1;
+                    occurrences.put(key,count);
+                    if(!rows.containsKey(key+count))result.put(row);
+                }
+            }catch(JSONException ignored){}
+        }
+        SharedPreferences.Editor changes=prefs.edit().putString("ledgerRows"+section,result.toString());
+        if(finishedReading)changes.putLong("ledgerAt"+section,System.currentTimeMillis());
+        changes.apply();
+        if(saved!=null)saved.update(section);
+    }
+
     void complete(boolean success){
         if(success){
-            JSONArray result=new JSONArray();for(JSONObject row:rows.values())result.put(row);
-            SharedPreferences.Editor edit=Collector.prefs(context).edit();
-            edit.putString("ledgerRows"+section,result.toString()).putLong("ledgerAt"+section,System.currentTimeMillis()).apply();
-            if(saved!=null)saved.update(section);
+            publishRows(true);
             note(names[section]+" · נשמרו "+rows.size()+" תנועות");
             finish("עדכון הכרטיס הושלם · "+names[section]);
         }else finish("הזמן הסתיים לפני השלמת הקריאה · "+names[section]);

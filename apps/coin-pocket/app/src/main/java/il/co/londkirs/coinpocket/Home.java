@@ -35,7 +35,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         decor.setSystemUiVisibility(night?flags & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR:flags | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
     }
     LinearLayout column;
-    TextView next, scheduledSummary, retrySummary, walletTime;
+    TextView next, scheduledSummary, retrySummary, walletTime, walletGain;
     Button accountChip;
     Button permission;
     Switch exactSetting, networkSetting, notices, offlineAlerts, validation;
@@ -229,19 +229,6 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     static final String NEWS="מצב חשבון, רשת ואיסוף משותף למסך ולווידג׳ט. שעת האישור נשמרת גם בזמן עדכון הארנק. מתגים פעילים מסומנים בירוק.";
     final class RefreshScroll extends ScrollView {
         float downY,downX;
-        final Drawable refreshIcon=icon(R.drawable.browser_refresh,accent,20);
-        final android.graphics.Paint refreshPaint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-        @Override protected void dispatchDraw(android.graphics.Canvas canvas){
-            super.dispatchDraw(canvas);
-            if(!pulling)return;
-            float shift=getChildAt(0).getTranslationY();
-            if(shift<dp(8))return;
-            float x=getWidth()/2f,y=Math.min(dp(24),shift);
-            refreshPaint.setColor(surface);
-            canvas.drawCircle(x,y,dp(17),refreshPaint);
-            canvas.save();canvas.translate(x-dp(10),y-dp(10));
-            refreshIcon.draw(canvas);canvas.restore();
-        }
         boolean tracking,pulling;
         RefreshScroll(){super(Home.this);}
         @Override public boolean onInterceptTouchEvent(android.view.MotionEvent e){
@@ -260,10 +247,9 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             float distance=Math.max(0,e.getY()-downY);
             if(e.getActionMasked()==android.view.MotionEvent.ACTION_MOVE){
                 getChildAt(0).setTranslationY(Math.min(dp(42),distance/3));
-                invalidate();
             }else if(e.getActionMasked()==android.view.MotionEvent.ACTION_UP ||
                     e.getActionMasked()==android.view.MotionEvent.ACTION_CANCEL){
-                pulling=false;tracking=false;invalidate();
+                pulling=false;tracking=false;
                 getChildAt(0).animate().translationY(0).setDuration(120).start();
                 if(e.getActionMasked()==android.view.MotionEvent.ACTION_UP && distance>=dp(72)){
                     if(screen==Screen.HOME)refreshWallet();
@@ -275,7 +261,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     }
 
     void page(String title) {
-        if(screen!=Screen.HISTORY)closeLedger();
+        
         parkSite();
         ScrollView scroll=(screen==Screen.HOME || screen==Screen.HISTORY && historySection>0)
             ?new RefreshScroll():new ScrollView(this);
@@ -396,17 +382,11 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         badgeFrame.addView(info,infoPosition);
         info.bringToFront();
         LinearLayout wallet=panel("הארנק שלי",false);
-        int walletIndex=column.indexOfChild(wallet);
-        ViewGroup.LayoutParams walletParams=wallet.getLayoutParams();
-        column.removeView(wallet);
-        FrameLayout walletFrame=new FrameLayout(this);
-        walletFrame.setClipChildren(false);walletFrame.setClipToPadding(false);
-        column.addView(walletFrame,walletIndex,walletParams);
-        FrameLayout.LayoutParams walletPosition=new FrameLayout.LayoutParams(-1,-2);
-        walletPosition.leftMargin=dp(16);
-        walletPosition.topMargin=dp(12);
-        walletFrame.addView(wallet,walletPosition);
-        addCornerBadge(walletFrame,"↻","רענון הארנק והתחזית מהאתר",this::refreshWallet);
+        walletGain=label(wallet,"",14,design.color(R.attr.coinSuccess),true);
+        walletGain.setGravity(Gravity.CENTER);
+        walletGain.setPadding(dp(12),dp(4),dp(12),dp(4));
+        walletGain.setBackground(shape(design.color(R.attr.coinRaised),0));
+        walletGain.setVisibility(View.GONE);
         LinearLayout walletRows=new LinearLayout(this);walletRows.setOrientation(LinearLayout.VERTICAL);wallet.addView(walletRows);
         String[] titles={"יתרת מטבעות","שווי מקומי","שווי בדולרים","◦ ימים ברצף"};
         LinearLayout row=null;
@@ -488,7 +468,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     TextView ledgerStatus,ledgerTime;
     ProgressBar ledgerBusy;
     void updateLedgerStatus(){
-        if(screen!=Screen.HISTORY || sync==null || ledgerStatus==null)return;
+        if(screen!=Screen.HISTORY || sync==null || sync.section!=historySection-1 || ledgerStatus==null)return;
         if(!sync.status.contentEquals(ledgerStatus.getText()))ledgerStatus.setText(sync.status);
         ledgerBusy.setVisibility(sync.running?View.VISIBLE:View.GONE);
         ledgerTime.setText("זמן בדיקה · "+sync.elapsedSeconds()+" שנ׳");
@@ -501,7 +481,10 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         ledgerStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         ledgerTime=label(panel,"",13,muted,false);
         updateLedgerStatus();
-        if(sync==null)ledgerStatus.setText("משכו לרענון");
+        if(sync==null || sync.section!=historySection-1){
+            ledgerStatus.setText(sync!=null && sync.running?"לשונית אחרת מתעדכנת · משכו לרענון לאחר הסיום":"משכו לרענון");
+            ledgerBusy.setVisibility(View.GONE);
+        }
         SharedPreferences p=prefs();
         int section=historySection-1;
         long at=p.getLong("ledgerCheckAt"+section,0);
@@ -563,7 +546,6 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     }
     void selectHistory(int section){
         if(section==historySection)return;
-        closeLedger();
         historySection=section;
         renderHistory();
     }
@@ -571,9 +553,12 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         if(sync!=null && sync.running)return;
         int section=historySection-1;
         sync=new LedgerSync(this,section,()->{
-            if(sync!=null && !sync.running && screen==Screen.HISTORY)renderHistory();
+            if(sync!=null && !sync.running && screen==Screen.HISTORY && historySection==section+1)renderHistory();
             else updateLedgerStatus();
         });
+        sync.saved=index->{
+            if(screen==Screen.HISTORY && historySection==index+1)renderHistory();
+        };
         renderHistory();
         sync.start();
     }
@@ -595,8 +580,14 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     }
     void renderHistory(){
         Object focus=focusKey();
+        int position=column!=null && column.getParent() instanceof ScrollView
+            ?((ScrollView)column.getParent()).getScrollY():0;
         buildHistory();
         restoreFocus(focus);
+        if(position>0 && column.getParent() instanceof ScrollView){
+            ScrollView scroll=(ScrollView)column.getParent();
+            scroll.post(()->scroll.scrollTo(0,position));
+        }
     }
     void buildHistory(){
         page("היסטוריית מטבעות");historyCards(column,historySection);if(historySection!=0)ledgerPanel();
@@ -838,9 +829,20 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         offlineHoursBar=intervalRow(schedule,"בדיקה חוזרת ללא אינטרנט","offlineHours",2,hours->{
             if(hours!=prefs().getInt("offlineHours",2))OfflineRetry.configure(this,hours);
         });
+        LinearLayout background=settingsSection("הרשאות ומערכת");
+        permission=prefAction(background,"מתן הרשאה לשעון מדויק",()->{
+            if(android.os.Build.VERSION.SDK_INT>=31) {
+                try { startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,android.net.Uri.parse("package:"+getPackageName()))); }
+                catch(ActivityNotFoundException e){Toast.makeText(this,"מסך ההרשאה אינו זמין במכשיר",Toast.LENGTH_LONG).show();}
+            }
+        });
+        noticePermission=prefAction(background,"התראות חסומות במכשיר · פתיחת הגדרות",()->{
+            special(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+        });
         LinearLayout accountGroup=settingsSection("חשבון");
         accountSetting=prefAction(accountGroup,"פתיחת החשבון והשלמת אימות",this::openLogin);
         prefAction(accountGroup,"בדיקת חיבור",()->{dashboard();run(true);});
+        prefAction(accountGroup,"בדיקת איסוף יומי",()->{dashboard();run(!DailyTime.open(System.currentTimeMillis()),"בדיקת איסוף מההגדרות");});
         LinearLayout quick=settingsSection("קיצורי דרך");
         prefAction(quick,"הוסף קיצור ״אסוף עכשיו״",()->Actions.pinShortcut(this));
         prefAction(quick,"הוסף וידג׳ט למסך הבית",()->{
@@ -854,16 +856,6 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
                 getSystemService(android.app.StatusBarManager.class).requestAddTileService(new ComponentName(this,CoinTile.class),"אסוף עכשיו",
                     android.graphics.drawable.Icon.createWithResource(this,R.drawable.collect_glyph),getMainExecutor(),result->{});
             }else Toast.makeText(this,"פתחו עריכה בהגדרות המהירות וגררו את ״אסוף עכשיו״",Toast.LENGTH_LONG).show();
-        });
-        LinearLayout background=settingsSection("הרשאות ומערכת");
-        permission=prefAction(background,"מתן הרשאה לשעון מדויק",()->{
-            if(android.os.Build.VERSION.SDK_INT>=31) {
-                try { startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,android.net.Uri.parse("package:"+getPackageName()))); }
-                catch(ActivityNotFoundException e){Toast.makeText(this,"מסך ההרשאה אינו זמין במכשיר",Toast.LENGTH_LONG).show();}
-            }
-        });
-        noticePermission=prefAction(background,"התראות חסומות במכשיר · פתיחת הגדרות",()->{
-            special(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
         });
         battery=prefAction(background,"סוללה",()->{
             if(!exempt())special(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
@@ -999,6 +991,9 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         pendingWarning.setVisibility(opened && !today?View.VISIBLE:View.GONE);
         long walletAt=p.getLong("balanceAt",0);
         boolean updating=p.getBoolean("walletPending",false);
+        int gain=p.getInt("walletGain",0);
+        walletGain.setText("+"+gain+" מטבעות");
+        walletGain.setVisibility(gain>0?View.VISIBLE:View.GONE);
         walletTime.setText((updating?"ממתין לעדכון יתרה\n":"")+(walletAt>0?"עדכון אחרון · "+stamp(walletAt):"טרם התקבלה יתרה מהאתר"));
         int balance=p.getInt("balance",-1),streak=p.getInt("streak",-1);
         metrics[0].setText(balance>=0?String.valueOf(balance)+(updating?"\nיתרה אחרונה":""):"—");
@@ -1079,7 +1074,9 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         int details=caption.length();
         if(today && confirmed>0)caption.append("\nאושר ב־").append(android.text.format.DateFormat.getTimeFormat(this).format(new java.util.Date(confirmed)));
         if(caption.length()>details)caption.setSpan(new android.text.style.RelativeSizeSpan(.82f),details,caption.length(),android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        caption.append("\n").append(display.action());
+        caption.append("\n").append(today && !busy && !display.needsAccount()?"נסה לאסוף בונוסים":display.action());
+        if(today && !busy && DailyTime.confirmedToday(p.getLong("bonusFailedAt",0),System.currentTimeMillis()))
+            caption.append("\nניסיון בונוס קודם לא הצליח");
         collect.setText(caption);collect.setEnabled(true);collect.setOnClickListener(v->manualAction("כפתור האיסוף"));
         String state=p.getString("account","unknown");
         accountChip.setText(display.mode==CollectionState.Mode.OFFLINE?"ממתין לרשת":
@@ -1218,7 +1215,6 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     }
 
     void openLogin() {
-        closeLedger();
         if(login!=null)return;
         keyTimer.removeCallbacks(checkAfterSite);
         enter(Screen.SITE);
