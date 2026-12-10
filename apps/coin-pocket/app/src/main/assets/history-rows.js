@@ -38,15 +38,21 @@
     while(scroller && !(scroller.scrollHeight>scroller.clientHeight+4 && /auto|scroll/.test(doc.defaultView.getComputedStyle(scroller).overflowY)))scroller=scroller.parentElement;
     scroller=scroller || doc.scrollingElement;
     const bottom=!!scroller && scroller.scrollTop+scroller.clientHeight>=scroller.scrollHeight-4;
-    const bounds=scroller && scroller.getBoundingClientRect();
-    const footer=nodes.find(el=>el.childElementCount===0 && visible(el) &&
-      /only shows records from the past year|רשומות מהשנה האחרונה/i.test(el.innerText||''));
-    const end=!!footer && bottom && footer.getBoundingClientRect().top<
-      (scroller===doc.scrollingElement?doc.defaultView.innerHeight:bounds.bottom);
-    if(scroller && !end)scroller.scrollTop+=Math.max(120,Math.round(scroller.clientHeight*0.72));
+    const scrollHeight=scroller?scroller.scrollHeight:0;
+    let retried=false;
+    if(scroller){
+      if(bottom && scrollHeight>scroller.clientHeight+4){
+        // Move away from the edge and back to retrigger lazy loading.
+        scroller.scrollTop-=Math.max(48,Math.round(scroller.clientHeight*0.2));
+        doc.defaultView.requestAnimationFrame(()=>{scroller.scrollTop=scroller.scrollHeight;});
+        retried=true;
+      }else{
+        scroller.scrollTop+=Math.max(120,Math.round(scroller.clientHeight*0.72));
+      }
+    }
     const body=doc.body.innerText||'';
     return {rows, empty:/no (?:records|transactions|coin records)|אין (?:רשומות|תנועות)/i.test(body),
-      end,bottom};
+      bottom,scrollHeight,retried};
   }
   return null;
 })
