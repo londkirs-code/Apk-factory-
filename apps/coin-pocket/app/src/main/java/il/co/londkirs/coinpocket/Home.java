@@ -473,9 +473,27 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         historyTab(sources,"היסטוריית אפליקציה",0,selected==0);
         historyTab(sources,"היסטוריית אתר",1,selected!=0);
         if(selected==0)return;
-        for(int start=1;start<=3;start+=2){
-            LinearLayout row=new LinearLayout(this);parent.addView(row);
-            for(int i=start;i<start+2;i++)historyTab(row,historyNames[i],i,i==selected);
+        LinearLayout filters=new LinearLayout(this);
+        filters.setPadding(0,dp(6),0,0);
+        parent.addView(filters);
+        for(int i=1;i<=4;i++){
+            int section=i;
+            boolean active=i==selected;
+            LinearLayout item=new LinearLayout(this);
+            item.setOrientation(LinearLayout.VERTICAL);
+            filters.addView(item,new LinearLayout.LayoutParams(0,-2,1));
+            Button tab=new Button(this);
+            tab.setText(historyNames[i]);tab.setTextSize(13);tab.setAllCaps(false);
+            tab.setMinHeight(dp(48));tab.setMinimumHeight(dp(48));tab.setMinWidth(0);tab.setMinimumWidth(0);
+            tab.setPadding(dp(2),0,dp(2),0);tab.setStateListAnimator(null);
+            tab.setTypeface(design.font,active?Typeface.BOLD:Typeface.NORMAL);
+            tab.setTextColor(active?accent:ink);tab.setTag(historyNames[i]);tab.setSelected(active);
+            tab.setBackgroundTintList(null);
+            tab.setBackground(design.selectable(active?design.color(R.attr.coinRaised):surface,dp(8)));
+            item.addView(tab,new LinearLayout.LayoutParams(-1,-2));
+            View line=new View(this);line.setBackgroundColor(active?accent:edge);
+            item.addView(line,new LinearLayout.LayoutParams(-1,dp(active?3:1)));
+            tab.setOnClickListener(v->selectHistory(section));
         }
     }
     void historyTab(LinearLayout row,String title,int section,boolean selected){
@@ -551,14 +569,27 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
                         previousDay=day;
                     }
                     String order=row.optString("order");
-                    action(box,transactionTitle(row.optString("title","תנועת מטבעות")),"",false,
-                        ()->detailDialog("פרטי תנועה",LocalDates.siteDate(date)+(order.isEmpty()?"":"\nהזמנה "+order),null,null,null,null));
-
+                    String title=transactionTitle(row.optString("title","תנועת מטבעות"));
                     String amount=row.optString("amount");
-                    TextView value=label(box,amount,22,amount.startsWith("+")?design.color(R.attr.coinSuccess):amount.startsWith("-")?design.color(R.attr.coinAccent):ink,true);
+                    LinearLayout entry=new LinearLayout(this);
+                    entry.setGravity(Gravity.CENTER_VERTICAL);
+                    entry.setMinimumHeight(dp(56));
+                    entry.setPadding(dp(8),dp(8),dp(8),dp(8));
+                    box.addView(entry,new LinearLayout.LayoutParams(-1,-2));
+                    entry.setBackground(design.selectable(surface,dp(12)));
+                    entry.setFocusable(true);
+                    LinearLayout text=new LinearLayout(this);text.setOrientation(LinearLayout.VERTICAL);
+                    entry.addView(text,new LinearLayout.LayoutParams(0,-2,1));
+                    label(text,title,16,ink,true);
+                    if(!date.isEmpty())label(text,LocalDates.siteDate(date),12,muted,false);
+                    TextView value=label(entry,amount,19,amount.startsWith("+")?design.color(R.attr.coinSuccess):
+                        amount.startsWith("-") || amount.startsWith("−")?accent:ink,true);
                     value.setTextDirection(View.TEXT_DIRECTION_LTR);
+                    value.setPaddingRelative(dp(8),0,0,0);
                     value.setContentDescription(amount+" מטבעות");
-                    if(!date.isEmpty())label(box,LocalDates.siteDate(date),13,muted,false);
+                    entry.setOnClickListener(v->detailDialog(title,amount+" מטבעות\n"+LocalDates.siteDate(date)
+                        +(order.isEmpty()?"":"\nהזמנה "+order),null,null,null,null));
+                    if(i+1<rows.length())divider(box,edge);
                 }
             }catch(org.json.JSONException e){label(column,"קריאת הנתונים השמורים נכשלה",14,muted,false);}
             return;
