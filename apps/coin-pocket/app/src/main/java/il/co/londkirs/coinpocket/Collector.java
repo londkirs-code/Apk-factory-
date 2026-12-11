@@ -475,7 +475,8 @@ public final class Collector {
                         handler.post(this::check);return;
                     }
                     if(observation.length==3)result=observation[0]+":"+observation[1];
-                    String state=result.equals("check-in:no-row")?"השורה טרם זוהתה":
+                    String state=result.equals("check-in:opening-rewards")?"נפתח חלון הבונוסים · ממתין לכרטיס הצ׳ק־אין":
+                            result.equals("check-in:no-row")?"השורה טרם זוהתה":
                             result.equals("check-in:no-control")?"השורה זוהתה, הכפתור טרם זוהה":
                             result.equals("check-in:disabled")?"הכפתור חסום":
                             result.equals("check-in:available")?"הכפתור עדיין מוצג לאחר הלחיצה":"עמוד המטבעות עוד לא זמין";
