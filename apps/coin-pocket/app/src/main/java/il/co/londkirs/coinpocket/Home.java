@@ -127,6 +127,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     SharedPreferences prefs(){return Collector.prefs(this);}
     Button auto, collect;
     ProgressBar collectSpinner;
+    ImageView collectionPullArrow;
     Button stopCollection,stopHistory;
     ImageView pendingWarning;
     int squareColor;
@@ -302,14 +303,18 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         void setPull(float distance){
             pull=distance;
             if(getChildCount()>0)getChildAt(0).setTranslationY(pull);
+            if(screen==Screen.HOME && collectionPullArrow!=null && collectionPullArrow.isAttachedToWindow()){
+                collectionPullArrow.setVisibility(pull>0 && Collector.current==null?View.VISIBLE:View.GONE);
+                collectionPullArrow.setRotation(pull/dp(40)*285);
+                collectionPullArrow.setAlpha(pull>=dp(40)?1f:0.65f);
+            }
             invalidate();
         }
 
         @Override protected void dispatchDraw(android.graphics.Canvas canvas){
             super.dispatchDraw(canvas);
-            boolean busy=screen==Screen.HOME && Collector.current!=null
-                && "רענון הארנק והתחזית".equals(Collector.current.source)
-                || screen==Screen.HISTORY && LedgerService.active!=null && LedgerService.active.running && LedgerService.active.section==historySection-1;
+            if(screen==Screen.HOME)return;
+            boolean busy=screen==Screen.HISTORY && LedgerService.active!=null && LedgerService.active.running && LedgerService.active.section==historySection-1;
             if(pull<=0 && (!busy || getScrollY()>0))return;
             float x=getWidth()/2f;
             float y=getScrollY()+(busy?dp(31):pull-dp(18));
@@ -426,8 +431,33 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         tileBox.addView(collect,face);
         collectSpinner=new ProgressBar(this);
         collectSpinner.setIndeterminateTintList(ColorStateList.valueOf(0xffffdf9f));
-        FrameLayout.LayoutParams spinnerParams=new FrameLayout.LayoutParams(dp(18),dp(18),Gravity.BOTTOM|Gravity.END);
-        spinnerParams.setMargins(dp(6),0,dp(10),dp(10));tileBox.addView(collectSpinner,spinnerParams);
+        collectSpinner.setContentDescription("בדיקה מתבצעת");
+        FrameLayout.LayoutParams spinnerParams=new FrameLayout.LayoutParams(dp(24),dp(24),Gravity.BOTTOM|Gravity.LEFT);
+        spinnerParams.setMargins(dp(13),0,0,dp(13));
+        tileBox.addView(collectSpinner,spinnerParams);
+        collectSpinner.setTranslationZ(dp(8));
+        collectionPullArrow=new ImageView(this);
+        collectionPullArrow.setImageDrawable(icon(R.drawable.browser_refresh,0xffffdf9f,24));
+        collectionPullArrow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        collectionPullArrow.setVisibility(View.GONE);
+        collectionPullArrow.setTranslationZ(dp(8));
+        tileBox.addView(collectionPullArrow,new FrameLayout.LayoutParams(spinnerParams));
+        stopCollection=new Button(this);
+        stopCollection.setText("⏹️");
+        stopCollection.setTextSize(19);
+        stopCollection.setContentDescription("עצור בדיקה");
+        stopCollection.setGravity(Gravity.CENTER);
+        stopCollection.setPadding(0,0,0,0);
+        stopCollection.setMinimumWidth(0);stopCollection.setMinWidth(0);
+        stopCollection.setMinimumHeight(0);stopCollection.setMinHeight(0);
+        stopCollection.setStateListAnimator(null);
+        stopCollection.setBackgroundTintList(null);
+        stopCollection.setBackground(new InsetDrawable(design.selectable(0xffffd580,dp(18)),dp(5)));
+        stopCollection.setTranslationZ(dp(8));
+        stopCollection.setOnClickListener(v->{if(Collector.current!=null)Collector.current.stop();});
+        FrameLayout.LayoutParams stopPosition=new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.BOTTOM|Gravity.RIGHT);
+        stopPosition.setMargins(0,0,dp(5),dp(4));
+        tileBox.addView(stopCollection,stopPosition);
         pendingWarning=new ImageView(this);
         pendingWarning.setImageResource(R.drawable.pending_warning);
         pendingWarning.setContentDescription("איסוף המטבעות להיום טרם אושר");
@@ -435,7 +465,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         FrameLayout.LayoutParams warningParams=new FrameLayout.LayoutParams(dp(44),dp(44),Gravity.TOP|Gravity.START);
         tileBox.addView(pendingWarning,warningParams);
         squareColor=0;
-        collect.setMinimumHeight(dp(176));collect.setPadding(dp(18),dp(20),dp(18),dp(20));collect.setTextSize(16);collect.setGravity(Gravity.CENTER);
+        collect.setMinimumHeight(dp(176));collect.setPadding(dp(18),dp(20),dp(18),dp(40));collect.setTextSize(16);collect.setGravity(Gravity.CENTER);
         android.graphics.drawable.Drawable coins=getDrawable(R.drawable.collect_coins);
         collect.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{collect.getBackground(),coins}));
         collect.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -453,9 +483,6 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         FrameLayout.LayoutParams infoPosition=new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.TOP|Gravity.RIGHT);
         badgeFrame.addView(info,infoPosition);
         info.bringToFront();
-        stopCollection=prefAction(column,"עצור בדיקה",()->{
-            if(Collector.current!=null)Collector.current.stop();
-        });
         LinearLayout wallet=panel("הארנק שלי",false);
         walletGain=label(wallet,"",14,design.color(R.attr.coinSuccess),true);
         walletGain.setGravity(Gravity.CENTER);
@@ -1091,6 +1118,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         boolean busy=Collector.current!=null;
         collectSpinner.setVisibility(busy?View.VISIBLE:View.GONE);
         stopCollection.setVisibility(busy?View.VISIBLE:View.GONE);
+        if(busy)collectionPullArrow.setVisibility(View.GONE);
         long confirmed=p.getLong("confirmedAt",0);
         boolean opened=DailyTime.open(System.currentTimeMillis());
         boolean today=opened && Actions.done(this);
