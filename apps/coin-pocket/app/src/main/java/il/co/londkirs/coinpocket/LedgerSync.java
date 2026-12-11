@@ -41,7 +41,7 @@ final class LedgerSync {
     }
     interface SectionSaved {void update(int index);}
     SectionSaved saved;
-    boolean reading;
+    boolean reading, openedFrame;
     LedgerSync(Context context,int section,Runnable changed){this.context=context;this.section=section;this.changed=changed;}
     String script(String file)throws IOException{
         try(BufferedReader in=new BufferedReader(new InputStreamReader(context.getAssets().open(file),"UTF-8"))){
@@ -109,6 +109,18 @@ final class LedgerSync {
             stalledReads=0;
             if(!reading){
                 if("\"login\"".equals(value)){forget(context);finish(Collector.AUTH);return;}
+                if(!openedFrame && value!=null && value.startsWith("\"history-frame:")){
+                    try{
+                        String route=((String)new JSONTokener(value).nextValue()).substring("history-frame:".length());
+                        if(Collector.allowed(route)){
+                            openedFrame=true;
+                            note("זוהתה כתובת היסטוריה של AliExpress · פותח אותה ישירות");
+                            view.loadUrl(route);
+                            later();
+                            return;
+                        }
+                    }catch(JSONException ignored){}
+                }
                 switch(value==null?"null":value){
                 case "\"selected\"":reading=true;checks=0;note("נמצאו ארבע הלשוניות · נשלחה בחירה ב״"+names[section]+"״");break;
                 case "\"clicked\"":note("נשלחה לחיצה על החץ או על קישור היתרה");break;
