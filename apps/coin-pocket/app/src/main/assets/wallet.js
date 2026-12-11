@@ -9,6 +9,12 @@
   const page=((document.body && document.body.innerText) || '').replace(/[\u200e\u200f\u061c]/g,'');
   const header=page.split(/Coins helped you save|Daily coins|מטבעות יומיים/i)[0];
   const money=header.match(/(?:worth|שווי(?: של)?)\s*((?:[₪$€£¥₹₽₺₩]|[A-Z]{3}\b)\s*\d+(?:[.,]\d+)*|\d+(?:[.,]\d+)*\s*(?:[₪$€£¥₹₽₺₩]|[A-Z]{3}\b))/i);
+  // The compact Coins header places the amount and the currency on one line.
+  const compact=header.match(/(?:\bCoins\b|מטבעות)\s*[\n\s]*([\d,\u00a0\u202f ]{1,16})\s*[≈~≃]\s*([₪$€£¥₹₽₺₩]\s*\d+(?:[.,]\d+)*)/i);
+  if(compact){
+    const count=number(compact[1]);
+    if(count!==null && (count>0 || !/[1-9]/.test(compact[2])))return {balance:count,worth:compact[2]};
+  }
   const worth=money?money[1]:null;
   // Read the visible digit in each clipped column of an animated counter.
   function renderedCount(){

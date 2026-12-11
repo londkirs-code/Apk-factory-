@@ -407,13 +407,19 @@ public final class Collector {
                 pageSeen=true;
                 SharedPreferences p=prefs(app);
                 String localWorth=snapshot.optString("worth","");
-                if(localWorth.isEmpty() || localWorth.equals("null"))return;
+                if(localWorth.equals("null"))localWorth="";
                 boolean waiting=p.getBoolean("walletPending",false);
                 if(waiting && !walletUpdated(p.getInt("pendingBaseline",-1),p.getString("pendingWorth",null),count,localWorth))return;
                 if(!waiting && count==p.getInt("balance",-1) && localWorth.equals(p.getString("worth","")))return;
                 p.edit().putInt("walletGain",p.contains("balance")?Math.max(0,count-p.getInt("balance",count)):0)
                     .putInt("balance",count).putString("worth",localWorth)
                     .putLong("balanceAt",System.currentTimeMillis()).putBoolean("walletPending",false).apply();
+                long noticeAt=p.getLong("collectionNoticeAt",0);
+                if(DailyTime.confirmedToday(noticeAt,System.currentTimeMillis())){
+                    Actions.collectionNotice(app,p.getInt("reward",-1),noticeAt,
+                        "יתרה: "+count+" מטבעות"+(localWorth.isEmpty()?"":" · "+localWorth));
+                    p.edit().remove("collectionNoticeAt").apply();
+                }
                 Actions.refresh(app);
             }catch(org.json.JSONException ignored){}
         });
@@ -587,8 +593,7 @@ public final class Collector {
         handler.postDelayed(this::check,1000);
     }
     static boolean walletUpdated(int before,String previousWorth,int after,String currentWorth){
-        return after>=0 && (before<0 || after>before) && currentWorth!=null
-            && (previousWorth==null || !previousWorth.equals(currentWorth));
+        return after>=0 && (before<0 || after>before);
     }
     void openWallet(){
         if(claimSeen){finishConfirmed();return;}
@@ -724,7 +729,7 @@ public final class Collector {
         }
         if(sponsoredRound>0 || checkInCredited)edit.remove("bonusFailedAt");
         else if(bonusAttempted || checkInPressed)edit.putLong("bonusFailedAt",now);
-        History.add(prefs(app),edit,started,source,report,reward,balance,streak,verified,worth,diagnosis()+(signedOut?"\n"+AUTH:""));
+        History.add(prefs(app),edit,started,source,report,pressed?reward:-1,balance,streak,verified,worth,diagnosis()+(signedOut?"\n"+AUTH:""));
 
         if(verified || connected)edit.putBoolean("walletMissing",balance<0);
         current=null;

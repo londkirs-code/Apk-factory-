@@ -2,6 +2,8 @@
 <uses-permission android:name="android.permission.INTERNET"/><uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/><uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
 <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
 <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
 <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/><uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
 <queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries>
 <application android:label="מטבעות אקספרס" android:icon="@drawable/coin" android:supportsRtl="true" android:allowBackup="false" android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.Light.NoActionBar">
@@ -13,5 +15,6 @@
 <activity android:name=".ShortcutTap" android:theme="@android:style/Theme.NoDisplay" android:exported="true" android:excludeFromRecents="true" android:noHistory="true"/>
 <receiver android:name=".CoinWidget" android:exported="false" android:label="אסוף עכשיו"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/coin_widget"/></receiver>
 <service android:name=".CoinTile" android:label="אסוף עכשיו" android:icon="@drawable/collect_glyph" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" android:exported="true"><intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter></service>
+<service android:name=".LedgerService" android:exported="false" android:foregroundServiceType="dataSync"/>
 <service android:name=".DailyJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true"/>
 </application></manifest>

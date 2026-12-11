@@ -53,6 +53,18 @@
     });
     if(!balance)balance=near.find(el=>/^[\d,\s]+[>›❯]$/.test(text(el)));
   }
+  if(!balance && !worth){
+    const compact=/^[\d,\s]+[≈~≃]\s*[₪$€£¥₹₽₺₩]\s*\d+(?:[.,]\d+)*\s*[>›❯»]?$/;
+    const pill=nodes.find(el=>visible(el) && compact.test(text(el)));
+    if(pill){
+      const action=pill.closest('button,a,[role="button"]') ||
+        [pill,pill.parentElement,pill.parentElement?.parentElement].find(el=>el && compact.test(text(el)) &&
+          (getComputedStyle(el).cursor==='pointer' || el.querySelector('svg,[class*="arrow" i],[class*="chevron" i]')));
+      if(action || pill.parentElement && compact.test(text(pill.parentElement))){
+        (action || pill.parentElement).click();window.coinHistoryOpened=true;return 'clicked';
+      }
+    }
+  }
   if(!arrow && balance){
     const sibling=balance.nextElementSibling;
     if(sibling && visible(sibling) && (/^[>›❯]$/.test(text(sibling)) || /arrow|chevron/i.test(sibling.getAttribute('class')||'')))arrow=sibling;

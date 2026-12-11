@@ -133,7 +133,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     final Runnable liveTick=new Runnable(){public void run(){
         if(isFinishing() || isDestroyed())return;
         if(screen==Screen.HOME && (Collector.current!=null || !DailyTime.open(System.currentTimeMillis())))refresh();
-        if(screen==Screen.HISTORY && sync!=null && sync.running)updateLedgerStatus();
+        if(screen==Screen.HISTORY && LedgerService.active!=null && LedgerService.active.running)updateLedgerStatus();
         keyTimer.postDelayed(this,1000);
     }};
     WebView login,parkedSite;
@@ -195,10 +195,16 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     @Override public void onSaveInstanceState(Bundle state){
         super.onSaveInstanceState(state);state.putInt("slide",guideStep);state.putBoolean("replay",replayGuide);
     }
-    @Override public void onDestroy(){closeLedger();if(accountWindow!=null)accountWindow.dismiss();keyTimer.removeCallbacks(checkAfterSite);parkSite();if(parkedSite!=null)parkedSite.destroy();super.onDestroy();}
-    public void onResume() { super.onResume();keyTimer.removeCallbacks(liveTick);keyTimer.post(liveTick);armRollover(); prefs().registerOnSharedPreferenceChangeListener(this); Schedule.arm(this,false); refresh(); }
+    @Override public void onDestroy(){if(accountWindow!=null)accountWindow.dismiss();keyTimer.removeCallbacks(checkAfterSite);parkSite();if(parkedSite!=null)parkedSite.destroy();super.onDestroy();}
+    public void onResume() { super.onResume();keyTimer.removeCallbacks(liveTick);keyTimer.post(liveTick);armRollover(); prefs().registerOnSharedPreferenceChangeListener(this); Schedule.arm(this,false); if(screen==Screen.HISTORY)renderHistory();else refresh(); }
     public void onPause() { keyTimer.removeCallbacks(liveTick);keyTimer.removeCallbacks(rollover);keyTimer.removeCallbacks(longFive);heldFive=false; Collector.prefs(this).unregisterOnSharedPreferenceChangeListener(this); super.onPause(); }
-    public void onSharedPreferenceChanged(SharedPreferences prefs,String key) { if(screen==Screen.HISTORY && historySection==0 && "history".equals(key))renderHistory();else refresh(); }
+    public void onSharedPreferenceChanged(SharedPreferences prefs,String key) {
+        if(screen==Screen.HISTORY){
+            if(historySection==0 && "history".equals(key) || historySection>0 &&
+                (("ledgerRows"+(historySection-1)).equals(key) || ("ledgerCheckAt"+(historySection-1)).equals(key) || "ledgerRunning".equals(key)))renderHistory();
+        }else refresh();
+    }
+
     GradientDrawable shape(int color,int stroke) {
         return design.shape(color,stroke,design.px(R.dimen.tile_radius));
     }
@@ -303,7 +309,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             super.dispatchDraw(canvas);
             boolean busy=screen==Screen.HOME && Collector.current!=null
                 && "רענון הארנק והתחזית".equals(Collector.current.source)
-                || screen==Screen.HISTORY && sync!=null && sync.running && sync.section==historySection-1;
+                || screen==Screen.HISTORY && LedgerService.active!=null && LedgerService.active.running && LedgerService.active.section==historySection-1;
             if(pull<=0 && (!busy || getScrollY()>0))return;
             float x=getWidth()/2f;
             float y=getScrollY()+(busy?dp(31):pull-dp(18));
@@ -533,24 +539,24 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         Schedule.arm(this,key.equals("auto"));refresh();
     }
     final String[] historyNames={"יומן האפליקציה","הכול","התקבלו","נוצלו","פגו תוקף"};
-    LedgerSync sync;
+
     TextView ledgerStatus,ledgerTime;
     ProgressBar ledgerBusy;
     LinearLayout ledgerPanelBox;
     boolean ledgerLoadingShown;
     void updateLedgerStatus(){
-        if(screen!=Screen.HISTORY || sync==null || sync.section!=historySection-1 || ledgerStatus==null)return;
-        String status=sync.running?"טוען היסטוריה · "+sync.status:sync.status;
+        if(screen!=Screen.HISTORY || LedgerService.active==null || LedgerService.active.section!=historySection-1 || ledgerStatus==null)return;
+        String status=LedgerService.active.running?"טוען היסטוריה · "+LedgerService.active.status:LedgerService.active.status;
         if(!status.contentEquals(ledgerStatus.getText()))ledgerStatus.setText(status);
-        ledgerBusy.setVisibility(sync.running?View.VISIBLE:View.GONE);
-        if(ledgerLoadingShown!=sync.running){
-            ledgerLoadingShown=sync.running;
-            GradientDrawable frame=shape(sync.running?design.color(R.attr.coinRaised):surface,0);
+        ledgerBusy.setVisibility(LedgerService.active.running?View.VISIBLE:View.GONE);
+        if(ledgerLoadingShown!=LedgerService.active.running){
+            ledgerLoadingShown=LedgerService.active.running;
+            GradientDrawable frame=shape(LedgerService.active.running?design.color(R.attr.coinRaised):surface,0);
             frame.setCornerRadius(design.px(R.dimen.card_radius));
-            frame.setStroke(dp(1),sync.running?accent:edge);
+            frame.setStroke(dp(1),LedgerService.active.running?accent:edge);
             ledgerPanelBox.setBackground(frame);
         }
-        ledgerTime.setText("זמן בדיקה · "+sync.elapsedSeconds()+" שנ׳");
+        ledgerTime.setText("זמן בדיקה · "+LedgerService.active.elapsedSeconds()+" שנ׳");
     }
     void ledgerPanel(){
         LinearLayout panel=panel("בדיקת היסטוריה מהאתר",false);
@@ -564,11 +570,11 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         ledgerStatus=label(line,"",15,ink,true);
         ledgerStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         ledgerTime=label(panel,"",13,muted,false);
-        stopHistory=prefAction(panel,"עצור רענון היסטוריה",()->{if(sync!=null)sync.close();});
-        stopHistory.setVisibility(sync!=null && sync.running?View.VISIBLE:View.GONE);
+        stopHistory=prefAction(panel,"עצור רענון היסטוריה",()->{if(LedgerService.active!=null)LedgerService.active.close();});
+        stopHistory.setVisibility(LedgerService.active!=null && LedgerService.active.running?View.VISIBLE:View.GONE);
         updateLedgerStatus();
-        if(sync==null || sync.section!=historySection-1){
-            ledgerStatus.setText(sync!=null && sync.running?"לשונית אחרת מתעדכנת · משכו לרענון לאחר הסיום":"משכו לרענון");
+        if(LedgerService.active==null || LedgerService.active.section!=historySection-1){
+            ledgerStatus.setText(LedgerService.active!=null && LedgerService.active.running?"לשונית אחרת מתעדכנת · משכו לרענון לאחר הסיום":"משכו לרענון");
             ledgerBusy.setVisibility(View.GONE);
         }
         SharedPreferences p=prefs();
@@ -583,9 +589,6 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         }
     }
     int historySection;
-    void closeLedger(){
-        if(sync!=null){sync.close();sync=null;}
-    }
     void historyCards(LinearLayout parent,int selected){
         LinearLayout sources=new LinearLayout(this);parent.addView(sources);
         historyTab(sources,"היסטוריית אפליקציה",0,selected==0);
@@ -633,17 +636,11 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         renderHistory();
     }
     void refreshSiteHistory(){
-        if(sync!=null && sync.running)return;
-        int section=historySection-1;
-        sync=new LedgerSync(this,section,()->{
-            if(sync!=null && !sync.running && screen==Screen.HISTORY && historySection==section+1)renderHistory();
-            else updateLedgerStatus();
-        });
-        sync.saved=index->{
-            if(screen==Screen.HISTORY && historySection==index+1)renderHistory();
-        };
-        renderHistory();
-        sync.start();
+        if(LedgerService.active!=null && LedgerService.active.running)return;
+        android.content.Intent intent=new android.content.Intent(this,LedgerService.class)
+            .putExtra("section",historySection-1);
+        if(android.os.Build.VERSION.SDK_INT>=26)startForegroundService(intent);
+        else startService(intent);
     }
     String transactionTitle(String title){
         if(title.equalsIgnoreCase("App daily check-in"))return "איסוף יומי";
@@ -738,13 +735,13 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             entry.addView(text,new LinearLayout.LayoutParams(0,-2,1));
             label(text,title,16,ink,true);
             label(text,status+" · "+stamp(at),12,muted,false);
-            if(row.optInt("reward")>0)
+            if(row.optInt("reward")>0 && !status.startsWith("המטבעות כבר נאספו"))
                 label(entry,"+"+row.optInt("reward"),19,design.color(R.attr.coinSuccess),true)
                     .setTextDirection(View.TEXT_DIRECTION_LTR);
             StringBuilder detail=new StringBuilder(status);
             String[] keys={"reward","balance","worth","streak"};
             String[] names={"נאספו","יתרה","שווי מקומי","ימים ברצף"};
-            for(int k=0;k<keys.length;k++)if(row.has(keys[k]))
+            for(int k=0;k<keys.length;k++)if(row.has(keys[k]) && (k!=0 || !status.startsWith("המטבעות כבר נאספו")))
                 detail.append('\n').append(names[k]).append(" · ").append(row.optString(keys[k]));
             String trace=row.optString("details").trim();
             if(!trace.isEmpty())detail.append("\n\n").append(trace);
