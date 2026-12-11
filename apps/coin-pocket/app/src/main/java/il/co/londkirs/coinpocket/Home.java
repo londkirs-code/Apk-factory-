@@ -1218,6 +1218,8 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
                 task.phase()+"\n"+task.diagnosis();
         long confirmed=prefs().getLong("confirmedAt",0);
         if(Actions.done(this) && confirmed>0)details="אישור איסוף · "+stamp(confirmed)+"\n"+details;
+        long checked=task==null?prefs().getLong("checkedAt",0):task.started;
+        if(checked>0)details=(task==null?"הבדיקה הסתיימה":"הבדיקה התחילה")+" · "+stamp(checked)+"\n"+details;
         detailDialog("פרטי בדיקה",details,null,null,null,null);
     }
     void detailDialog(String title,String details,String primary,Runnable click,String secondary,Runnable second){
