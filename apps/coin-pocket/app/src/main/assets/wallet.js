@@ -7,51 +7,28 @@
     return Number(text.replace(/[,\u00a0\u202f ]/g,''));
   }
   const page=((document.body && document.body.innerText) || '').replace(/[\u200e\u200f\u061c]/g,'');
-  const header=page.split(/Coins helped you save|Daily coins|מטבעות יומיים/i)[0];
-  const money=header.match(/(?:worth|שווי(?: של)?)\s*((?:[₪$€£¥₹₽₺₩]|[A-Z]{3}\b)\s*\d+(?:[.,]\d+)*|\d+(?:[.,]\d+)*\s*(?:[₪$€£¥₹₽₺₩]|[A-Z]{3}\b))/i);
-  const worth=money?money[1]:null;
-  // Read the visible digit in each clipped column of an animated counter.
-  function renderedCount(){
-    const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
-    const digits=[];
-    const range=document.createRange();
-    for(let node=walker.nextNode();node;node=walker.nextNode()){
-      if(/worth|שווי/i.test(node.data))break;
-      if(!/^\s*[\d,\s]+\s*$/.test(node.data))continue;
-      for(let i=0;i<node.length;i++){
-        if(!/\d/.test(node.data[i]))continue;
-        range.setStart(node,i);range.setEnd(node,i+1);
-        const rect=range.getBoundingClientRect();
-        if(!rect.width || !rect.height)continue;
-        const x=rect.left+rect.width/2,y=rect.top+rect.height/2;
-        let shown=true;
-        for(let el=node.parentElement;el;el=el.parentElement){
-          const style=getComputedStyle(el), box=el.getBoundingClientRect();
-          if(style.visibility==='hidden' || Number(style.opacity)===0 ||
-            (style.overflowY!=='visible' && (y<box.top || y>=box.bottom)) ||
-            (style.overflowX!=='visible' && (x<box.left || x>=box.right))){shown=false;break;}
-        }
-        if(shown)digits.push({x,y,height:rect.height,digit:node.data[i]});
-        if(digits.length>20)return null;
-      }
-    }
-    if(!digits.length)return null;
-    const last=digits[digits.length-1];
-    const line=digits.filter(d=>Math.abs(d.y-last.y)<last.height/3).sort((a,b)=>a.x-b.x);
-    return number(line.map(d=>d.digit).join(''));
-  }
-  const result=count=>{
+  const header=page.split(/Coins helped you save|Daily coins|מטבעות יומיים|\bday streak\b|\bTomorrow\b|מחר|\bEarn more coins\b/i)[0];
+  const countPattern='(\\d{1,3}(?:[,\\u00a0\\u202f ]\\d{3})+|\\d{1,9})';
+  const currency='((?:[₪$€£¥₹₽₺₩]|[A-Z]{3}\\b)\\s*\\d+(?:[.,]\\d+)*|\\d+(?:[.,]\\d+)*\\s*(?:[₪$€£¥₹₽₺₩]|[A-Z]{3}\\b))';
+  const balanceLabel='(?:\\bCoins\\b|מטבעות)';
+  const compact=new RegExp(balanceLabel+'\\s*'+countPattern+'\\s*[≈~≃]\\s*'+currency,'i');
+  const classic=new RegExp(balanceLabel+'\\s*'+countPattern+'\\s*[>›❯]?\\s*(?:worth|שווי(?: של)?)\\s*'+currency,'i');
+  const pill=new RegExp('^'+countPattern+'\\s*[≈~≃]\\s*'+currency+'\\s*[>›❯»]?$','i');
+  const result=(count,worth=null)=>{
     if(count==null || (count===0 && worth && /[1-9]/.test(worth)))return null;
     return {balance:count,worth};
   };
-  if(money){
-    const before=header.slice(0,money.index).replace(/^[\s\S]*(?:\bCoins\b|מטבעות)/i,'').trim();
-    const plain=before.match(/^(\d{1,9}|\d{1,3}(?:,\d{3})+)\s*[>›❯]?$/);
-    if(plain && result(number(plain[1])))return result(number(plain[1]));
-    const wire=number(window.coinMetrics && window.coinMetrics.balance);
-    if(result(wire))return result(wire);
-    const visible=renderedCount();
-    if(result(visible))return result(visible);
+  const explicit=header.match(compact) || header.match(classic);
+  if(explicit){
+    const pair=result(number(explicit[1]),explicit[2]);if(pair)return pair;
+  }
+  // Only accept an unlabeled compact pair from a visible control that contains the whole count and value.
+  for(const node of document.querySelectorAll('a,button,[role="button"],[data-testid="coin-balance"],[class*="coinBalance" i]')){
+    if(!node.getBoundingClientRect().width || getComputedStyle(node).visibility==='hidden')continue;
+    const pair=(node.innerText||'').trim().replace(/[\u200e\u200f\u061c]/g,'').match(pill);
+    if(pair){
+      const parsed=result(number(pair[1]),pair[2]);if(parsed)return parsed;
+    }
   }
   const wire=number(window.coinMetrics && window.coinMetrics.balance);
   if(result(wire))return result(wire);

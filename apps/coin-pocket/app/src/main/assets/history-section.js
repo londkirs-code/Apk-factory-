@@ -25,7 +25,17 @@
   if (!document.body) return 'loading';
   if (/^(?:AliExpress\s*)?(?:log in|sign in)$/i.test(document.body.innerText.trim()) ||
       location.hostname === 'login.aliexpress.com') return 'login';
-  if (window.coinHistoryOpened || !/^\/p\/coin-index\//.test(location.pathname))
+  if(window.coinHistoryOpened){
+    for(const frame of document.querySelectorAll('iframe[src]')){
+      if(!visible(frame) || frame.contentDocument)continue;
+      const url=new URL(frame.src,location.href);
+      const hint=[url.pathname,frame.title,frame.id].join(' ');
+      if(url.protocol==='https:' && /(^|\.)aliexpress\.com$/i.test(url.hostname) &&
+          /coin/i.test(hint) && /history|recap|transaction|ledger|detail|record/i.test(hint))
+        return 'history-frame:'+url.href;
+    }
+  }
+  if (window.coinHistoryOpened || !/^\/p\/coin-(?:pc-)?index(?:\/|$)/.test(location.pathname))
     return /Coins savings recap/i.test(document.body.innerText)?'recap':inaccessibleFrame?'frame':'waiting_recap';
   const nodes=Array.from(document.querySelectorAll('div,span,a,button,svg,img,i'));
   const worth=nodes.find(el=>el.childElementCount<2 && visible(el) && /^(?:worth|שווי)\s*[₪$€£\d]/i.test(text(el)));
@@ -52,6 +62,18 @@
       });
     });
     if(!balance)balance=near.find(el=>/^[\d,\s]+[>›❯]$/.test(text(el)));
+  }
+  if(!balance && !worth){
+    const compact=/^[\d,\s]+[≈~≃]\s*[₪$€£¥₹₽₺₩]\s*\d+(?:[.,]\d+)*\s*[>›❯»]?$/;
+    const pill=nodes.find(el=>visible(el) && compact.test(text(el)));
+    if(pill){
+      const action=pill.closest('button,a,[role="button"]') ||
+        [pill,pill.parentElement,pill.parentElement?.parentElement].find(el=>el && compact.test(text(el)) &&
+          (getComputedStyle(el).cursor==='pointer' || el.querySelector('svg,[class*="arrow" i],[class*="chevron" i]')));
+      if(action || pill.parentElement && compact.test(text(pill.parentElement))){
+        (action || pill.parentElement).click();window.coinHistoryOpened=true;return 'clicked';
+      }
+    }
   }
   if(!arrow && balance){
     const sibling=balance.nextElementSibling;

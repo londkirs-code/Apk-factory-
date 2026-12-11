@@ -55,7 +55,7 @@
     const taskName=/^(?:Daily check[-‑– ]in|צ['׳’]?ק[ -]?אין יומי|כניסה יומית)$/i;
     const reward=/^\+\s*[1-9]\d{0,3}(?:\s*(?:coins?|מטבעות))?$/i;
     const completed=/^(?:claimed|completed|checked in|done|נאסף|הושלם|בוצע|[✓✔✅])$/i;
-    const labels=Array.from(document.querySelectorAll('span,div,p,strong')).filter(el=>
+    const labels=Array.from(document.querySelectorAll('span,div,p,strong,h2,h3,h4')).filter(el=>
       visible(el) && taskName.test(normalize(el.innerText)) &&
       !Array.from(el.children).some(child=>taskName.test(normalize(child.innerText))));
     let result=labels.length?'check-in:no-control':'check-in:no-row';
@@ -65,19 +65,37 @@
         if(!rowText.startsWith(normalize(label.innerText)))continue;
         const remainder=rowText.slice(normalize(label.innerText).length).trim();
         if(completed.test(remainder))return 'check-in:completed';
-        if(!reward.test(remainder))continue;
+        const lines=(row.innerText||'').split(/\n/).map(normalize).filter(Boolean);
+        const rewards=lines.filter(line=>reward.test(line));
+        const legacy=reward.test(remainder);
+        if(!legacy && rewards.length!==1)continue;
+        const amount=legacy?remainder:rewards[0];
         const candidates=Array.from(row.querySelectorAll('button,[role="button"],a,[class*="button" i],[class*="reward" i],span,div'));
-        const target=candidates.find(el=>visible(el) && reward.test(normalize(el.innerText || el.getAttribute('aria-label'))) &&
+        const disabled=el=>Boolean(el.closest('[disabled],[aria-disabled="true"],[inert],[data-disabled="true"]')) ||
+          /disabled|claimed|completed/i.test(String(el.className)) ||
+          ['none','not-allowed'].includes(getComputedStyle(el).pointerEvents) || getComputedStyle(el).cursor==='not-allowed';
+        const target=candidates.find(el=>visible(el) && (legacy?reward:/^(?:go|התחל|קדימה)$/i).test(normalize(el.innerText || el.getAttribute('aria-label'))) &&
           (el.matches('button,[role="button"],a,[class*="button" i],[class*="reward" i]') ||
-            typeof el.onclick==='function' || getComputedStyle(el).cursor==='pointer'));
+            typeof el.onclick==='function' || getComputedStyle(el).cursor==='pointer' || disabled(el)));
         if(!target)continue;
-        if(target.closest('[disabled],[aria-disabled="true"]') || /disabled|claimed|completed/i.test(String(target.className)) ||
-          getComputedStyle(target).pointerEvents==='none'){result='check-in:disabled';continue;}
+        if(disabled(target)){result='check-in:disabled';break;}
         if(checkInMode===2)return 'check-in:available';
         const wallet=readWallet();
         const before=wallet && Number.isInteger(wallet.balance)?wallet.balance:-1;
         target.click();
-        return 'check-in:pressed:'+remainder.replace(/[^0-9]/g,'')+':'+before;
+        return 'check-in:pressed:'+amount.replace(/[^0-9]/g,'')+':'+before;
+      }
+    }
+    if(checkInMode===1 && !labels.length && !window.coinPocketOpenedRewards){
+      const openLabel=/^(?:Earn more coins|הרוויחו עוד מטבעות|קבלו עוד מטבעות)$/i;
+      const control=Array.from(document.querySelectorAll('button,[role="button"],a,div,span')).find(el=>
+        visible(el) && openLabel.test(normalize(el.innerText || el.getAttribute('aria-label'))) &&
+        !el.closest('[disabled],[aria-disabled="true"]') &&
+        (el.matches('button,[role="button"],a') || typeof el.onclick==='function' || getComputedStyle(el).cursor==='pointer'));
+      if(control){
+        window.coinPocketOpenedRewards=true;
+        control.click();
+        return 'check-in:opening-rewards';
       }
     }
     if(checkInMode===2){
