@@ -174,3 +174,27 @@ assert.equal(inspectPage().blank,true);
 page.innerText=headerText('₪21.51');
 assert.equal(inspectPage().blank,false);
 console.log('PASS: rolling placeholders do not start bonus timer');
+
+// Reproduce the actual three-slide header, including the transient +1 animation.
+context.window={};
+context.document.querySelectorAll=()=>[];
+const combined='(function(){const read='+inspect+'if(!read.privatePage){try{read.wallet='+walletCode+'}catch(e){read.walletError=true;}}return read;})()';
+const sample=()=>vm.runInNewContext(combined,context);
+const carousel=(ils,usd)=>[roll,roll,roll,'≈ ₪'+ils,'≈ US $'+usd,'≈ ₪'+ils,'12','day streak','Get 50 check-in coins tomorrow!','Worth ₪1.70','Earn more coins','Free shipping over ₪42.00','$51.39'].join('\n');
+page.innerText=carousel('21.51','6.31');
+assert.equal(sample().wallet.balance,631);
+assert.equal(sample().wallet.worth,'₪21.51');
+context.checkInMode=1;
+card.innerText="Daily check-in Finish today's check-in +1 GO";
+context.document.querySelectorAll=s=>s.startsWith('span,div,p,')?[task]:[];
+assert.equal(poll(),'check-in:pressed:1:631');
+page.innerText='+1\n'+carousel('21.54','6.32');
+const latest=sample();
+assert.equal(latest.wallet.balance,632);
+assert.equal(latest.wallet.worth,'₪21.54');
+context.checkInMode=2;
+assert.equal(poll(),'check-in:available:632');
+page.innerText=roll+'\n12 day streak\nWorth ₪1.70\n≈ US $51.39';
+context.window={};
+assert.equal(sample().wallet,null);
+console.log('PASS: simultaneous ILS/USD/ILS, live +1 from 631 to 632, ignores products');

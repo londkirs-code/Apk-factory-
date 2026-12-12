@@ -6,7 +6,7 @@
     if(!/^(?:\d{1,9}|\d{1,3}(?:[,\u00a0\u202f ]\d{3}){1,2})$/.test(text))return null;
     return Number(text.replace(/[,\u00a0\u202f ]/g,''));
   }
-  const page=((document.body && document.body.innerText) || '').replace(/[\u200e\u200f\u061c]/g,'');
+  const page=((document.body && document.body.innerText) || '').replace(/[\u200b-\u200f\u061c\ufeff]/g,'');
   const header=page.replace(/\bUS\s*(?=\$)/gi,'').split(/Coins helped you save|Daily coins|מטבעות יומיים|\bday streak\b|\bTomorrow\b|מחר|\bEarn more coins\b/i)[0];
   const countPattern='(\\d{1,3}(?:[,\\u00a0\\u202f ]\\d{3})+|\\d{1,9})';
   const currency='((?:[₪$€£¥₹₽₺₩]|[A-Z]{3}\\b)\\s*\\d+(?:[.,]\\d+)*|\\d+(?:[.,]\\d+)*\\s*(?:[₪$€£¥₹₽₺₩]|[A-Z]{3}\\b))';
@@ -22,22 +22,23 @@
   const wire=number(window.coinMetrics && window.coinMetrics.balance);
   const wheels=/0\s*1\s*2\s*3\s*4\s*5\s*6\s*7\s*8\s*9/g;
   const runs=header.match(wheels);
-  if(runs){
-    const value=header.match(/[≈~≃]\s*([₪$])\s*(\d{1,7}[.,]\d{2})(?!\d)/);
-    const local=value && value[1]==='₪'?'₪'+value[2]:null;
-    // A dollar value in this specific balance pill is denominated in cents.
-    if(value && value[1]==='$'){
-      const cents=Number(value[2].replace(/[.,]/,''));
-      if(cents>0 || wire===0){
-        window.coinPocketDollarCount={count:cents,time:Date.now(),wire};
-        return result(cents);
-      }
+  // The carousel contains both ILS and USD at once, often with a duplicate ILS slide.
+  const usd=header.match(/[≈~≃]\s*\$\s*(\d{1,7}[.,]\d{2})(?!\d)/);
+  const ils=header.match(/[≈~≃]\s*₪\s*(\d{1,7}[.,]\d{2})(?!\d)/);
+  const local=ils?'₪'+ils[1]:null;
+  if(usd && (runs || (ils && /\bUS\s*\$/i.test(page)))){
+    const cents=Number(usd[1].replace(/[.,]/,''));
+    if(cents>0 || wire===0){
+      window.coinPocketDollarCount={count:cents,time:Date.now(),wire};
+      return result(cents,local);
     }
+  }
+  if(runs){
     const last=window.coinPocketDollarCount;
     if(last && Date.now()-last.time<12000 && String(last.count).length===runs.length &&
        (wire===null || last.wire===wire))return result(last.count,local);
     if(wire!==null)return result(wire,local);
-    if(!value)return null;
+    if(!ils && !usd)return null;
     // Resolve one glyph per clipped column. Reject partially transitioned digits.
     const digits=[];
     for(const el of document.querySelectorAll('span,div,i,b,strong')){
@@ -67,7 +68,7 @@
   // Only accept an unlabeled compact pair from a visible control that contains the whole count and value.
   for(const node of document.querySelectorAll('a,button,[role="button"],[data-testid="coin-balance"],[class*="coinBalance" i]')){
     if(!node.getBoundingClientRect().width || getComputedStyle(node).visibility==='hidden')continue;
-    const pair=(node.innerText||'').replace(/\bUS\s*(?=\$)/gi,'').trim().replace(/[\u200e\u200f\u061c]/g,'').match(pill);
+    const pair=(node.innerText||'').replace(/\bUS\s*(?=\$)/gi,'').trim().replace(/[\u200b-\u200f\u061c\ufeff]/g,'').match(pill);
     if(pair){
       const parsed=result(number(pair[1]),pair[2].includes('$')?null:pair[2]);if(parsed)return parsed;
     }

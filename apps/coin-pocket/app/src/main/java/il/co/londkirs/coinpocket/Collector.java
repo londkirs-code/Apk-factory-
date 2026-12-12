@@ -87,7 +87,7 @@ public final class Collector {
     String sponsoredKey;
     boolean bonusAttempted, checkInCredited;
     final org.json.JSONArray skippedRewards=new org.json.JSONArray();
-    long checkInDeadline, nextWalletSnapshot, disabledSince;
+    long checkInDeadline, disabledSince;
     private static String bonusDay(long time){
         return new java.text.SimpleDateFormat("yyyy-MM-dd",java.util.Locale.US).format(new java.util.Date(time));
     }
@@ -212,7 +212,8 @@ public final class Collector {
             try(BufferedReader inPage=new BufferedReader(new InputStreamReader(app.getAssets().open("inspect-page.js"),"UTF-8"))){
                 StringBuilder contents=new StringBuilder();String part;
                 while((part=inPage.readLine())!=null)contents.append(part).append('\n');
-                inspectScript=contents.toString();
+                inspectScript="(function(){const read="+contents+
+                    "if(!read.privatePage){try{read.wallet="+walletScript+"}catch(e){read.walletError=true;}}return read;})()";
             }
             String observer;
             try(BufferedReader reader=new BufferedReader(new InputStreamReader(app.getAssets().open("metrics.js"),"UTF-8"))){
@@ -529,21 +530,22 @@ public final class Collector {
         handler.postDelayed(this::check,1500);
     }
 
-    private void publishWalletSnapshot(){
-        long elapsed=SystemClock.elapsedRealtime();
-        if(walletScript==null || elapsed<nextWalletSnapshot)return;
-        nextWalletSnapshot=elapsed+2500;
-        WebView page=web;
-        page.evaluateJavascript(walletScript,value->{
-            if(current!=this || web!=page || !allowed(page.getUrl()) || value==null || !value.startsWith("{"))return;
-            try{
-                org.json.JSONObject snapshot=new org.json.JSONObject(value);
-                int count=snapshot.optInt("balance",-1);
-                if(count<0)return;
-                pageSeen=true;
-                liveCount=count;saveSnapshot(app,snapshot,count);
-            }catch(org.json.JSONException ignored){}
-        });
+    private void publishWalletSnapshot(org.json.JSONObject snapshot){
+        if(snapshot==null)return;
+        int count=snapshot.optInt("balance",-1);
+        if(count<0)return;
+        if(liveCount!=count)trace("יתרה מהאתר · "+count+" מטבעות"+
+            (snapshot.isNull("worth")?"":" · "+snapshot.optString("worth")));
+        liveCount=count;
+        saveSnapshot(app,snapshot,count);
+        if(checkInPressed && !checkInFinished && checkInBaseline>=0 &&
+                count-checkInBaseline==checkInExpected)
+            confirmCheckIn("בונוס +"+checkInExpected+" אושר · יתרה "+checkInBaseline+" ← "+count);
+        if(pendingWallet && walletUpdated(firstConfirmedBalance,baselineWorth,count,null)){
+            pendingWallet=false;
+            balance=count;
+            worth=prefs(app).getString("worth",null);
+        }
     }
 
     static void saveSnapshot(Context app,org.json.JSONObject snapshot,int count){
@@ -554,14 +556,14 @@ public final class Collector {
         int previous=p.getInt("balance",-1);
         if(localWorth.isEmpty() && count==previous)localWorth=p.getString("worth","");
         boolean waiting=p.getBoolean("walletPending",false);
-        if(waiting && !walletUpdated(p.getInt("pendingBaseline",-1),p.getString("pendingWorth",null),count,localWorth))return;
-        if(!waiting && count==p.getInt("balance",-1) && localWorth.equals(p.getString("worth","")))return;
+        boolean stillWaiting=waiting && !walletUpdated(p.getInt("pendingBaseline",-1),p.getString("pendingWorth",null),count,localWorth);
+        if(waiting==stillWaiting && count==p.getInt("balance",-1) && localWorth.equals(p.getString("worth","")))return;
         SharedPreferences.Editor saved=p.edit();
         if(previous!=count)saved.putInt("walletGain",previous<0?0:Math.max(0,count-previous));
         if(localWorth.isEmpty())saved.remove("worth");else saved.putString("worth",localWorth);
-        saved.putInt("balance",count).putLong("balanceAt",System.currentTimeMillis()).putBoolean("walletPending",false).apply();
+        saved.putInt("balance",count).putLong("balanceAt",System.currentTimeMillis()).putBoolean("walletPending",stillWaiting).apply();
         long noticeAt=p.getLong("collectionNoticeAt",0);
-        if(DailyTime.confirmedToday(noticeAt,System.currentTimeMillis())){
+        if(!stillWaiting && DailyTime.confirmedToday(noticeAt,System.currentTimeMillis())){
             Actions.collectionNotice(app,p.getInt("reward",-1),noticeAt,
                 "יתרה: "+count+" מטבעות"+(localWorth.isEmpty()?"":" · "+localWorth));
             p.edit().remove("collectionNoticeAt").apply();
@@ -603,11 +605,12 @@ public final class Collector {
                 String lines=read.optString("lines","");
                 if(!lines.equals(pageLines) && !lines.isEmpty())trace("נקרא מהאתר · "+lines.substring(0,Math.min(380,lines.length())));
                 pageLines=lines;
+                publishWalletSnapshot(read.optJSONObject("wallet"));
+                if(read.optBoolean("walletError"))trace("שגיאה בפענוח שורת הארנק");
                 if(previewAllowed)pageSeen=!blank;
             }catch(org.json.JSONException badRead){blank=true;scanInfo="העמוד לא החזיר נתונים";pageLines="";}
             if(blank && !claimSeen && !checkInPressed && sponsoredDeadline==0){
                 areaSeen=false;checkInDeadline=0;
-                publishWalletSnapshot();
                 long now=SystemClock.elapsedRealtime();
                 if(stalledSince==0)stalledSince=now;
                 long left=PageRecovery.LOAD_GRACE_MS-(now-stalledSince);
@@ -622,7 +625,6 @@ public final class Collector {
     }
 
     void checkLoaded(String url){
-        publishWalletSnapshot();
         if(probe || claimSeen)scanResult(stage());
         String checkScript=(claimSeen || pressed)?readOnlyScript:script;
         if(!checkInFinished && bonusDay(started).equals(prefs(app).getString("checkInConfirmedDay","")))
@@ -815,6 +817,17 @@ public final class Collector {
         SharedPreferences.Editor saved=prefs(app).edit();
         if(!Actions.done(app))saved.putLong("confirmedAt",System.currentTimeMillis()).putInt("reward",reward);
         else if(reward>=0)saved.putInt("reward",reward);
+        if(balance<0 && liveCount>=0){
+            balance=liveCount;
+            worth=prefs(app).getString("worth",null);
+        }
+        if(!pressed && Actions.done(app) && checkInFinished && sponsoredFinished && balance<0){
+            saved.apply();
+            pendingWallet=true;
+            trace("אין יתרה בתום המשימות · מסיים בלי להפעיל סבב המתנה נוסף");
+            finishConfirmed();
+            return;
+        }
         if(!pressed && Actions.done(app) && !prefs(app).getBoolean("walletPending",false) && balance>=0 && checkInFinished){
             pendingWallet=false;
             saved.apply();
@@ -834,7 +847,7 @@ public final class Collector {
             if(pendingWallet)prefs(app).edit().putLong("collectionNoticeAt",at).apply();
             Actions.collectionNotice(app,reward,at,collectionDetails());
         }
-        allowTime(300000);
+        allowTime(sponsoredFinished?60000:300000);
         forecastDeadline=SystemClock.elapsedRealtime()+12000;
         handler.postDelayed(this::check,1000);
     }
