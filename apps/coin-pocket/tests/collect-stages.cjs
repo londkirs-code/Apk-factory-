@@ -4,7 +4,7 @@ const vm = require('node:vm');
 const code = readFileSync(__dirname+'/../app/src/main/assets/collect.js','utf8');
 const collector = readFileSync(__dirname+'/../app/src/main/java/il/co/londkirs/coinpocket/Collector.java','utf8');
 const assertTiming = pattern => assert.match(collector, pattern);
-assertTiming(/allowTime\(probe\?150000:300000\)/);
+assertTiming(/allowTime\(probe\?330000:540000\)/);
 assertTiming(/firstConfirmedBalance=result[\s\S]*?allowTime\(300000\)/);
 const button = (label) => ({
   textContent:label, innerText:label, clicks:0, children:[],closest(){return null},matches(){return false},
@@ -198,3 +198,14 @@ page.innerText=roll+'\n12 day streak\nWorth ₪1.70\n≈ US $51.39';
 context.window={};
 assert.equal(sample().wallet,null);
 console.log('PASS: simultaneous ILS/USD/ILS, live +1 from 631 to 632, ignores products');
+
+context.location=new URL('https://www.aliexpress.com/p/coin-pc-index/index.html');
+page.innerText=carousel('21.54','6.32');
+assert.equal(sample().wallet.balance,632);
+context.document.querySelector=()=>({});
+assert.equal(sample().privatePage,true);
+assert.equal(sample().wallet,undefined);
+context.document.querySelector=()=>null;
+context.location=new URL('https://www.aliexpress.com/p/account/');
+assert.equal(sample().wallet,undefined);
+console.log('PASS: desktop wallet, no wallet or preview on protected pages');

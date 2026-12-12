@@ -1,6 +1,6 @@
 (function(){
   if(location.protocol!=='https:' || !/(^|\.)aliexpress\.com$/i.test(location.hostname) ||
-     !/^\/p\/coin-index\//.test(location.pathname))return {privatePage:true};
+     !/^\/p\/coin-(?:pc-)?index\//.test(location.pathname))return {privatePage:true};
   const body=document.body;
   const text=(body && body.innerText || '').replace(/[\u200b-\u200f\ufeff\u061c]/g,'').trim();
   const protectedPage=document.querySelector('input[type=password],iframe[src*="captcha"],#nocaptcha,#nc_1_wrapper') ||

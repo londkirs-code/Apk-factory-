@@ -245,7 +245,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         }
         b.setTag(title);return b;
     }
-    static final String NEWS="מצב חשבון, רשת ואיסוף משותף למסך ולווידג׳ט. שעת האישור נשמרת גם בזמן עדכון הארנק. מתגים פעילים מסומנים בירוק.";
+    static final String NEWS="המתנה לפי התקדמות טעינת האתר, צילומים לפני רענון בפרטי הבדיקה ועדכון יתרה גם מלשונית האתר.";
     final class RefreshScroll extends ScrollView {
         float anchorY,anchorX,pull;
         android.animation.ValueAnimator settle;
@@ -1261,6 +1261,9 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         picture.setScaleType(ImageView.ScaleType.FIT_CENTER);
         content.addView(picture,new LinearLayout.LayoutParams(-1,dp(230)));
         picture.setVisibility(View.GONE);
+        LinearLayout gallery=new LinearLayout(this);
+        gallery.setOrientation(LinearLayout.VERTICAL);
+        content.addView(gallery);
         TextView trace=label(content,"",14,ink,false);
         trace.setLineSpacing(dp(4),1f);trace.setTextIsSelectable(true);
         LinearLayout buttons=new LinearLayout(this);
@@ -1281,6 +1284,18 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             int length=-1;
             public void run(){
                 if(!dialog.isShowing() || isDestroyed())return;
+                if(!Collector.shots.equals(gallery.getTag())){
+                    gallery.removeAllViews();
+                    for(java.util.Map.Entry<String,android.graphics.Bitmap> entry:Collector.shots.entrySet()){
+                        label(gallery,entry.getKey(),14,accent,true);
+                        ImageView shot=new ImageView(Home.this);
+                        shot.setContentDescription(entry.getKey());
+                        shot.setImageBitmap(entry.getValue());
+                        shot.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                        gallery.addView(shot,new LinearLayout.LayoutParams(-1,dp(260)));
+                    }
+                    gallery.setTag(new java.util.LinkedHashMap<>(Collector.shots));
+                }
                 boolean active=task!=null && Collector.current==task;
                 if(!active){
                     picture.setImageDrawable(null);picture.setVisibility(View.GONE);
@@ -1372,30 +1387,50 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
 
     int siteReloads, sitePoll;
     String siteWallet;
+    final PageRecovery siteLoading=new PageRecovery();
+    int lastSiteCount=-1;
+    long siteOpened;
     void watchCoins(WebView page,int token,long blankSince){
-        if(login!=page || token!=sitePoll || !Collector.allowed(page.getUrl()) ||
-            !page.getUrl().contains("/p/coin-index/"))return;
+        if(login!=page || token!=sitePoll || !Collector.coinPage(page.getUrl()))return;
         if(siteWallet==null){
             try(java.io.BufferedReader in=new java.io.BufferedReader(new java.io.InputStreamReader(getAssets().open("wallet.js"),"UTF-8"))){
                 StringBuilder js=new StringBuilder(); String line;
                 while((line=in.readLine())!=null)js.append(line).append('\n');
-                siteWallet=js.toString();
+                siteWallet=Collector.inspection(this,js.toString());
             }catch(java.io.IOException ignored){return;}
         }
-        page.evaluateJavascript(Collector.STALLED,value->{
-            if(login!=page || token!=sitePoll)return;
+        String url=page.getUrl();
+        page.evaluateJavascript(siteWallet,json->{
+            if(login!=page || token!=sitePoll || !url.equals(page.getUrl()))return;
             long now=android.os.SystemClock.elapsedRealtime();
-            boolean blank="true".equals(value);
-            long since=blank?(blankSince==0?now:blankSince):0;
-            if(blank && now-since>=PageRecovery.LOAD_GRACE_MS && siteReloads<5){siteReloads++;page.reload();return;}
-            if(!blank && Collector.current==null)page.evaluateJavascript(siteWallet,json->{
-                if(login!=page || token!=sitePoll || Collector.current!=null || json==null || !json.startsWith("{"))return;
-                try{
-                    org.json.JSONObject data=new org.json.JSONObject(json);
-                    Collector.saveSnapshot(getApplicationContext(),data,data.optInt("balance",-1));
-                }catch(org.json.JSONException ignored){}
-            });
-            page.postDelayed(()->watchCoins(page,token,since),2000);
+            long since=0;
+            try{
+                org.json.JSONObject read=new org.json.JSONObject(json==null?"":json);
+                siteLoading.observe(now,page.getProgress(),read.optInt("frames",-1));
+                if(read.optBoolean("blank")){
+                    since=blankSince==0?now:blankSince;
+                    if(now-since>=PageRecovery.LOAD_GRACE_MS && siteLoading.remaining(now)==0 && siteReloads<5){
+                        siteReloads++;
+                        Collector.capture(page,"לשונית האתר · לפני רענון "+siteReloads);
+                        page.reload();return;
+                    }
+                }
+                org.json.JSONObject data=read.optJSONObject("wallet");
+                int count=data==null?-1:data.optInt("balance",-1);
+                if(count>=0){
+                    // A parked tab may still show the balance from before a background credit.
+                    boolean fresh=siteOpened>=prefs().getLong("balanceAt",0) ||
+                        (lastSiteCount>=0 && count!=lastSiteCount) || count==prefs().getInt("balance",-1);
+                    lastSiteCount=count;
+                    if(fresh){
+                        Collector running=Collector.current;
+                        if(running!=null)running.fromSite(data);
+                        else Collector.saveSnapshot(getApplicationContext(),data,count);
+                    }
+                }
+            }catch(org.json.JSONException ignored){}
+            long next=since;
+            page.postDelayed(()->watchCoins(page,token,next),2000);
         });
     }
 
@@ -1414,6 +1449,9 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             }
             @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap icon){failed=false;
                 if(view==login){
+                    siteOpened=System.currentTimeMillis();
+                    lastSiteCount=-1;
+                    siteLoading.loading(android.os.SystemClock.elapsedRealtime());
                     int token=++sitePoll;
                     view.postDelayed(()->watchCoins(view,token,0),2000);
                 }
