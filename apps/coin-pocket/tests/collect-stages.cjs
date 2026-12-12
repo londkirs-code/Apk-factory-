@@ -169,3 +169,8 @@ context.checkInMode=1;
 assert.equal(poll(),'check-in:no-control');
 assert.equal(go.clicks,1);
 console.log('PASS: scoped GO in inline daily bonus, post-click wallet, no adjacent task');
+page.innerText=roll.repeat(3);
+assert.equal(inspectPage().blank,true);
+page.innerText=headerText('₪21.51');
+assert.equal(inspectPage().blank,false);
+console.log('PASS: rolling placeholders do not start bonus timer');

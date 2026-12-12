@@ -22,7 +22,10 @@ public final class Collector {
     long started,startedElapsed;
     final int[] forecast={-1,-1,-1,-1};
     int reward=-1,balance=-1,streak=-1;
-    int loadRetries, dailyClicks, stalledReloads;
+    int loadRetries, dailyClicks, stalledReloads, recoveries;
+    final PageRecovery recoverySteps=new PageRecovery();
+    String observerScript;
+    boolean walletFallback;
     long retryAt, stalledSince, blockedSince, waitForCredit;
     static final String STALLED="(function(){if(!/^\\/p\\/coin-index\\//.test(location.pathname)||document.querySelector('input[type=password],iframe[src*=captcha],#nocaptcha,#nc_1_wrapper'))return false;"
         +"const t=(document.body&&document.body.innerText||'').trim();return !/[a-z0-9א-ת一-鿿]/i.test(t) || /^(?:loading[.… ]*|טוען[.… ]*)$/i.test(t)})()";
@@ -130,8 +133,9 @@ public final class Collector {
         return (scans>0?"#"+scans+" · ":"")+stage();
     }
     String stage(){
-        if(lastScan.startsWith("אין טקסט"))return lastScan;
+        if(lastScan.startsWith("אין טקסט") || lastScan.startsWith("אין תגובה"))return lastScan;
         if(!lastScan.isEmpty() && !claimSeen && !probe)return lastScan;
+        if(readingWallet)return "קורא את הארנק בעמוד החלופי";
         if(sponsoredBaseline>=0)return sponsoredReturning?"בודק יתרה אחרי משימת בונוס":"משימת בונוס בתהליך";
         if(claimSeen && pendingWallet && SystemClock.elapsedRealtime()<waitForCredit)return "האיסוף אושר · ממתין לעדכון הארנק";
         if(checkInFinished && !sponsoredFinished && sponsoredDeadline>0)return "מחפש משימת בונוס";
@@ -144,7 +148,7 @@ public final class Collector {
     String diagnosis(){
         return "זמן בדיקה "+elapsedText()+" · "+scans+" ניסיונות · "+stalledReloads+" רענונים\nעמוד המטבעות: "+(pageSeen?"נטען":"טרם זוהה")+" · אזור האיסוף: "+(areaSeen?"זוהה":"טרם זוהה")
             +"\nכפתור: "+(buttonLabel.isEmpty()?"לא זוהה":buttonLabel)+" · לחיצה: "+(pressed?"בוצעה":"לא בוצעה")
-            +" · אישור: "+(claimSeen?"התקבל":"לא התקבל")+"\n"+scanInfo+(liveCount>=0?" · יתרה "+liveCount:"");
+            +" · אישור: "+(claimSeen?"התקבל":probe?"לא נדרש ברענון":"לא התקבל")+"\n"+scanInfo+(liveCount>=0?" · יתרה "+liveCount:"");
     }
     long stableSince,forecastDeadline;
     int firstConfirmedBalance=-1;
@@ -210,19 +214,29 @@ public final class Collector {
                 while((part=inPage.readLine())!=null)contents.append(part).append('\n');
                 inspectScript=contents.toString();
             }
-            web = new WebView(app);
-            configure(web);
-            web.getSettings().setCacheMode(WebSettings.LOAD_NO_CACHE);
             String observer;
             try(BufferedReader reader=new BufferedReader(new InputStreamReader(app.getAssets().open("metrics.js"),"UTF-8"))){
                 StringBuilder js=new StringBuilder();String row;
                 while((row=reader.readLine())!=null)js.append(row).append('\n');
                 observer=js.toString();
             }
+            observerScript=observer;
+            createPage();
+            allowTime(probe?150000:300000);
+            recoverySteps.loading(SystemClock.elapsedRealtime());
+            web.loadUrl(PAGE);
+            handler.postDelayed(this::check, 1200);
+
+        } catch (Exception e) { finish("מנוע הדפדפן אינו זמין", false); }
+    }
+    private void createPage(){
+            web=new WebView(app);
+            configure(web);
+            web.getSettings().setCacheMode(recoveries==0?WebSettings.LOAD_NO_CACHE:WebSettings.LOAD_DEFAULT);
             boolean early=androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.DOCUMENT_START_SCRIPT);
             injectLate=!early;
             if(early){
-                try{observerHandle=androidx.webkit.WebViewCompat.addDocumentStartJavaScript(web,observer,Collections.singleton("https://*.aliexpress.com"));}
+                try{observerHandle=androidx.webkit.WebViewCompat.addDocumentStartJavaScript(web,observerScript,Collections.singleton("https://*.aliexpress.com"));}
                 catch(RuntimeException ignored){injectLate=true;}
             }
             int width = app.getResources().getDisplayMetrics().widthPixels;
@@ -230,8 +244,9 @@ public final class Collector {
             web.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
             web.layout(0, 0, width, height);
             web.setWebViewClient(new Guard() {
-                public void onPageStarted(WebView v,String url,android.graphics.Bitmap icon){previewAllowed=false;pageLines="";liveCount=-1;if(injectLate && allowed(url))v.evaluateJavascript(observer,null);}
+                public void onPageStarted(WebView v,String url,android.graphics.Bitmap icon){if(v!=web)return;previewAllowed=false;pageLines="";liveCount=-1;if(injectLate && allowed(url))v.evaluateJavascript(observerScript,null);}
                 public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
+                    if(v!=web || current!=Collector.this)return;
                     if(req.isForMainFrame() && claimSeen)refreshFailure="טעינת עמוד הרענון נכשלה";
                     if(req.isForMainFrame() && readingWallet){handler.post(Collector.this::endWallet);return;}
                     boolean temporaryNetworkError = err.getErrorCode()==ERROR_HOST_LOOKUP || err.getErrorCode()==ERROR_CONNECT || err.getErrorCode()==ERROR_TIMEOUT || err.getErrorCode()==ERROR_IO;
@@ -239,20 +254,101 @@ public final class Collector {
                         SystemClock.elapsedRealtime()+5000<deadline &&
                         temporaryNetworkError){
                         loadRetries++;
-                        handler.postDelayed(()->{if(web!=null && !pressed && !claimSeen && !readingWallet)web.loadUrl(PAGE);},1500L*loadRetries);
+                        trace("שגיאת רשת זמנית · ממתין להשלמת חלון הטעינה");
+                        // The existing polling loop owns the retry to avoid duplicate reloads.
                         return;
                     }
                     if (req.isForMainFrame()) handler.post(() -> {
+                        if(web!=v)return;
                         retryableConnectionFailure = temporaryNetworkError && !pressed && !claimSeen;
                         finish("טעינת העמוד נכשלה ("+err.getErrorCode()+")", false);
                     });
                 }
             });
-            allowTime(probe?150000:300000);
-            web.loadUrl(PAGE);
-            handler.postDelayed(this::check, 1200);
+    }
 
-        } catch (Exception e) { finish("מנוע הדפדפן אינו זמין", false); }
+    private boolean replacePage(){
+        WebView old=web;
+        web=null;
+        previewAllowed=false;pageLines="";liveCount=-1;
+        try{
+            if(observerHandle!=null){observerHandle.remove();observerHandle=null;}
+            if(old!=null){old.stopLoading();old.destroy();}
+            createPage();
+            return true;
+        }catch(RuntimeException e){
+            finish("לא ניתן להפעיל מחדש את הדפדפן",false);
+            return false;
+        }
+    }
+
+    private void reloadCoins(){
+        recoverySteps.loading(SystemClock.elapsedRealtime());
+        web.reload();
+    }
+
+    private void recoverPage(boolean noReply){
+        if(web==null || current!=this)return;
+        long left=recoverySteps.remaining(SystemClock.elapsedRealtime());
+        if(left>0){
+            scanResult("ממתין לטעינה · עוד "+((left+999)/1000)+" שנ׳ לפני רענון");
+            handler.postDelayed(this::check,Math.min(left,1200));return;
+        }
+        stalledSince=blockedSince=0;
+        if(pressed || claimSeen || checkInPressed || sponsoredDeadline!=0){
+            finish("הדפדפן הפסיק להגיב במהלך אימות הפעולה",false);
+            return;
+        }
+        if(PageRecovery.exhausted(recoveries,probe) || deadline-SystemClock.elapsedRealtime()<PageRecovery.LOAD_GRACE_MS){
+            if(probe && !diagnostic){
+                walletFallback=true;
+                if(liveCount>=0){
+                    balance=liveCount;
+                    worth=prefs(app).getInt("balance",-1)==balance?prefs(app).getString("worth",null):null;
+                    if(worth!=null){connected=true;finish("היתרה עודכנה · הבונוסים לא נבדקו",false);return;}
+                }
+                trace("עמוד המטבעות לא זמין · מנסה לקרוא את הארנק בעמוד החלופי");
+                if(replacePage())openWallet();
+            }else{
+                retryableConnectionFailure=!pageSeen;
+                finish("עמוד המטבעות לא הגיב לאחר ניסיונות הטעינה",false);
+            }
+            return;
+        }
+        recoveries++;stalledReloads++;
+        boolean fresh=noReply || recoveries==2;
+        scanResult((noReply?"אין תגובה מהדפדפן":"אין טקסט בעמוד")+" · "+
+            (fresh?"פותח דפדפן חדש":"מרענן")+" · ניסיון התאוששות "+recoveries);
+        if(fresh){
+            if(!replacePage())return;
+            recoverySteps.loading(SystemClock.elapsedRealtime());
+            web.loadUrl(PAGE);
+        }else reloadCoins();
+        handler.postDelayed(this::check,1200);
+    }
+
+    // Use a native timer. A stalled renderer cannot run its own JavaScript timeout.
+    private void evaluateStep(WebView page,String script,boolean inspection,ValueCallback<String> callback){
+        int request=recoverySteps.begin();
+        Runnable timeout=()->{
+            if(current!=this || web==null || !recoverySteps.take(request))return;
+            trace("לא התקבלה תשובה מהדפדפן במשך 10 שניות");
+            if(inspection)recoverPage(true);
+            else finish("הדפדפן לא החזיר תשובה לפעולה · נדרשת בדיקה חוזרת",false);
+        };
+        handler.postDelayed(timeout,10000);
+        try{
+            page.evaluateJavascript(script,value->{
+                if(current!=this || web==null || !recoverySteps.take(request))return;
+                handler.removeCallbacks(timeout);
+                callback.onReceiveValue(value);
+            });
+        }catch(RuntimeException error){
+            handler.removeCallbacks(timeout);
+            if(!recoverySteps.take(request))return;
+            if(inspection)recoverPage(true);
+            else finish("הדפדפן לא הצליח לבצע את הפעולה",false);
+        }
     }
     void timedOut() {
         if(!checkInFinished)logCheckIn("זמן הבדיקה הכולל הסתיים");
@@ -302,7 +398,7 @@ public final class Collector {
             if(now<sponsoredDeadline){
                 if(surpriseScript!=null && !surpriseRoundComplete && checkSurpriseItems(checkScript))return;
                 if(sponsoredWindow!=null){
-                    web.evaluateJavascript(checkScript+"4)",value->{
+                    evaluateStep(web,checkScript+"4)",false,value->{
                         if(web==null)return;
                         String result=value==null?"":value.replace("\"","");
                         if(result.startsWith("sponsored:balance:")){
@@ -318,6 +414,7 @@ public final class Collector {
             sponsoredDeadline=now+SPONSORED_SETTLE_MS;
             closeSponsoredWindow();
             logCheckIn("חוזר לעמוד המטבעות ומרענן את היתרה");
+            recoverySteps.loading(SystemClock.elapsedRealtime());
             web.loadUrl(PAGE);
             handler.postDelayed(this::check,1500);
             return;
@@ -330,7 +427,7 @@ public final class Collector {
             handler.post(this::check);return;
         }
         openingSponsored=!sponsoredReturning;
-        web.evaluateJavascript(checkScript+(sponsoredReturning?4:3)+","+skippedRewards+")",value->{
+        evaluateStep(web,checkScript+(sponsoredReturning?4:3)+","+skippedRewards+")",false,value->{
             openingSponsored=false;
             if(web==null)return;
             String result=value==null?"":value.replace("\"","");
@@ -372,7 +469,7 @@ public final class Collector {
         long now=SystemClock.elapsedRealtime();
         if(nextSurpriseTap>now){handler.postDelayed(this::check,nextSurpriseTap-now);return true;}
         String code=surpriseScript.replace("$SEEN",surpriseItems.toString()).replace("$TAP",String.valueOf(surpriseItems.length()<3));
-        taskView.evaluateJavascript(code,value->{
+        evaluateStep(taskView,code,false,value->{
             if(web==null || (taskView!=web && taskView!=sponsoredWindow))return;
             try{
                 org.json.JSONObject result=new org.json.JSONObject(value);
@@ -395,7 +492,7 @@ public final class Collector {
                 }
             }catch(org.json.JSONException | NullPointerException ignored){}
             if(sponsoredWindow!=null && surpriseItems.length()==0){
-                web.evaluateJavascript(checkScript+"4)",balanceResult->{
+                evaluateStep(web,checkScript+"4)",false,balanceResult->{
                     if(web==null)return;
                     String result=balanceResult==null?"":balanceResult.replace("\"","");
                     if(result.matches("sponsored:balance:[0-9]{1,9}"))
@@ -427,6 +524,7 @@ public final class Collector {
     private void advanceRewardQueue(){
         closeSponsoredWindow();
         markRewardAttempted();
+        recoverySteps.loading(SystemClock.elapsedRealtime());
         web.loadUrl(PAGE);
         handler.postDelayed(this::check,1500);
     }
@@ -480,13 +578,21 @@ public final class Collector {
         if (SystemClock.elapsedRealtime() >= deadline) { timedOut(); return; }
         scans++;
         if(!allowed(url)){
+            if(url==null || "about:blank".equals(url)){
+                long now=SystemClock.elapsedRealtime();
+                if(stalledSince==0)stalledSince=now;
+                if(now-stalledSince>=PageRecovery.LOAD_GRACE_MS){recoverPage(true);return;}
+            }
             scanInfo="";scanResult("ממתין לפתיחת האתר");
             handler.postDelayed(this::check,1000);return;
         }
         WebView page=web;
-        page.evaluateJavascript(inspectScript,value->{
+        evaluateStep(page,inspectScript,true,value->{
             if(web!=page || current!=this)return;
-            if(!url.equals(page.getUrl())){handler.postDelayed(this::check,500);return;}
+            if(!url.equals(page.getUrl())){
+                scanResult("העמוד התחלף · מתחיל קריאה חוזרת");
+                handler.postDelayed(this::check,500);return;
+            }
             boolean blank=false;
             previewAllowed=false;
             try{
@@ -500,22 +606,17 @@ public final class Collector {
                 if(previewAllowed)pageSeen=!blank;
             }catch(org.json.JSONException badRead){blank=true;scanInfo="העמוד לא החזיר נתונים";pageLines="";}
             if(blank && !claimSeen && !checkInPressed && sponsoredDeadline==0){
-                liveCount=-1;areaSeen=false;
+                areaSeen=false;checkInDeadline=0;
+                publishWalletSnapshot();
                 long now=SystemClock.elapsedRealtime();
                 if(stalledSince==0)stalledSince=now;
-                if(now-stalledSince>=15000 && stalledReloads>=5){
-                    scanResult("אין טקסט גם לאחר הרענונים");
-                    finish("עמוד המטבעות נשאר ריק לאחר הרענונים",false);return;
-                }
-                if(now-stalledSince>=8000 && stalledReloads<5){
-                    stalledSince=blockedSince=0;
-                    scanResult("אין טקסט · מרענן את העמוד "+(++stalledReloads)+"/5");
-                    page.reload();
-                }else scanResult("אין טקסט בעמוד · ממתין לטעינה");
+                long left=PageRecovery.LOAD_GRACE_MS-(now-stalledSince);
+                if(left<=0){recoverPage(false);return;}
+                scanResult("אין טקסט בעמוד · רענון אפשרי בעוד "+((left+999)/1000)+" שנ׳");
                 handler.postDelayed(this::check,1200);return;
             }
             stalledSince=0;
-            if(lastScan.startsWith("אין טקסט"))lastScan="";
+            if(lastScan.startsWith("אין טקסט") || lastScan.startsWith("אין תגובה"))lastScan="";
             checkLoaded(url);
         });
     }
@@ -541,11 +642,13 @@ public final class Collector {
             checkSponsored(checkScript,url);return;
         }
         if(!checkInFinished && (probe || claimSeen)){
-            if(checkInDeadline==0){
+            if(checkInDeadline==0 && previewAllowed){
+                if(deadline-SystemClock.elapsedRealtime()<CHECK_IN_SEARCH_MS+10000)
+                    allowTime(CHECK_IN_SEARCH_MS+10000);
                 checkInDeadline=SystemClock.elapsedRealtime()+CHECK_IN_SEARCH_MS;
                 logCheckIn("מחפש את שורת הבונוס");
             }
-            web.evaluateJavascript(checkScript+(checkInPressed?2:1)+")",value->{
+            evaluateStep(web,checkScript+(checkInPressed?2:1)+")",false,value->{
                 if(web==null)return;
                 if("\"auth\"".equals(value) || "\"verify\"".equals(value)){
                     boolean verify="\"verify\"".equals(value);
@@ -555,6 +658,9 @@ public final class Collector {
                 }
                 String result=value==null?"":value.replace("\"","");
                 long now=SystemClock.elapsedRealtime();
+                if(checkInDeadline==0 && !previewAllowed && !result.startsWith("check-in:")){
+                    handler.postDelayed(this::check,1200);return;
+                }
                 if(result.startsWith("check-in:pressed:")){
                     checkInPressed=true;
                     checkInDeadline=now+CHECK_IN_CONFIRMATION_MS;
@@ -586,7 +692,7 @@ public final class Collector {
                             checkInFinished=true;
                         }
                     }else disabledSince=0;
-                    if(!checkInFinished && now>=checkInDeadline){
+                    if(!checkInFinished && checkInDeadline>0 && now>=checkInDeadline){
                         logCheckIn(checkInPressed?"הסתיימה ההמתנה ללא אישור מפורש מהאתר":"הסתיימה ההמתנה ללא כפתור זמין");
                         checkInFinished=true;
                     }
@@ -598,16 +704,16 @@ public final class Collector {
         boolean retry=pressed && !claimSeen && !probe;
         boolean ready=dailyClicks<4 && SystemClock.elapsedRealtime()>=retryAt;
         String call=retry?script+"5,{before:"+firstConfirmedBalance+",amount:"+expected+",ready:"+ready+"})":checkScript+"0)";
-        web.evaluateJavascript(call, value -> {
+        evaluateStep(web,call,false, value -> {
             if(web!=null && !probe && !claimSeen && (value==null || !value.startsWith("{"))){
                 boolean missing=value==null || "null".equals(value);
                 scanResult(missing?"שגיאת קריאה":"ממתין לתשובת האתר");
                 if(!pressed && missing && stalledReloads<5){
                     long now=SystemClock.elapsedRealtime();
                     if(blockedSince==0)blockedSince=now;
-                    if(now-blockedSince>=12000){
+                    if(now-blockedSince>=PageRecovery.LOAD_GRACE_MS){
                         trace("קריאת העמוד נכשלה · רענון "+(++stalledReloads));
-                        blockedSince=0;web.reload();handler.postDelayed(this::check,2000);return;
+                        blockedSince=0;reloadCoins();handler.postDelayed(this::check,2000);return;
                     }
                 }
             }
@@ -637,10 +743,10 @@ public final class Collector {
                     if(state.equals("waiting") && !probe && !claimSeen && stalledReloads<5){
                         long now=SystemClock.elapsedRealtime();
                         if(blockedSince==0)blockedSince=now;
-                        if(now-blockedSince>=25000){
+                        if(now-blockedSince>=PageRecovery.LOAD_GRACE_MS){
                             logCheckIn("האיסוף עדיין לא זמין · רענון "+(++stalledReloads));
                             blockedSince=0;stalledSince=0;
-                            web.reload();
+                            reloadCoins();
                             handler.postDelayed(this::check,2000);return;
                         }
                     }else blockedSince=0;
@@ -739,19 +845,22 @@ public final class Collector {
         if(claimSeen){finishConfirmed();return;}
         if(readingWallet || web==null)return;
         readingWallet=true;
+        scanInfo="עמוד ארנק חלופי";previewAllowed=false;pageLines="";
         handler.removeCallbacksAndMessages(null);
-        walletDeadline=SystemClock.elapsedRealtime()+18000;
+        walletDeadline=SystemClock.elapsedRealtime()+PageRecovery.LOAD_GRACE_MS;
         prefs(app).edit().putLong("walletAttempt",System.currentTimeMillis()).apply();
         web.getSettings().setUseWideViewPort(true);
         web.getSettings().setLoadWithOverviewMode(true);
         web.layout(0,0,1080,1200);
         web.loadUrl("https://www.aliexpress.com/p/coin-pc-index/index.html");
         handler.postDelayed(this::checkWallet,650);
-        handler.postDelayed(this::endWallet,18000);
+        handler.postDelayed(this::endWallet,PageRecovery.LOAD_GRACE_MS);
     }
     void checkWallet(){
         if(web==null || !readingWallet)return;
         if(SystemClock.elapsedRealtime()>=walletDeadline){endWallet();return;}
+        scans++;
+        trace("ניסיון "+scans+" · קורא יתרה בעמוד החלופי");
         web.evaluateJavascript(walletScript,value->{
             if(web==null || !readingWallet)return;
             if(value!=null && value.startsWith("{")){
@@ -759,6 +868,8 @@ public final class Collector {
                     org.json.JSONObject result=new org.json.JSONObject(value);
                     int count=result.optInt("balance",-1);
                     if(count>=0){
+                        liveCount=count;connected=true;pageSeen=true;
+                        saveSnapshot(app,result,count);
                         balance=count;
                         worth=result.isNull("worth")?null:result.optString("worth");
                         if(worth!=null){endWallet();return;}
@@ -770,7 +881,12 @@ public final class Collector {
     }
     void endWallet(){
         if(web==null || !readingWallet)return;
-        if(claimSeen)finishConfirmed();else finish("החשבון מחובר",false);
+        if(walletFallback){
+            if(balance>=0 && worth==null && balance==prefs(app).getInt("balance",-1))
+                worth=prefs(app).getString("worth",null);
+            if(balance>=0)connected=true;
+            finish(balance>=0?"היתרה עודכנה · הבונוסים לא נבדקו":"לא התקבלה יתרה משני העמודים",false);
+        }else if(claimSeen)finishConfirmed();else finish("החשבון מחובר",false);
     }
     void finishConfirmed(){
         finish(pressed?(reward>=0?"נאספו "+reward+" מטבעות":"האיסוף היומי אושר"):"המטבעות כבר נאספו היום",true);
@@ -835,12 +951,12 @@ public final class Collector {
             if(Schedule.BOOT_SOURCE.equals(source) || source.equals("תזמון ברקע") || source.equals("השלמת תזמון שפוספס") || source.equals("ניסיון חוזר לאחר חוסר רשת"))edit.putString("scheduledResult",report);
         }
         String connection=account.equals("in")?"החיבור אומת":account.equals("out")?"נדרשת התחברות":account.equals("verify")?"נדרש אימות":"לא התקבל אישור חיבור";
-        String collection=verified?status:probe?"רענון נתונים בלבד":pressed?"נשלחה בקשת איסוף, טרם התקבל אישור":"האיסוף לא אושר";
+        String collection=verified?status:probe && Actions.done(app)?"רענון בלבד · האיסוף היומי כבר אושר":probe?"רענון נתונים בלבד":pressed?"נשלחה בקשת איסוף, טרם התקבל אישור":"האיסוף לא אושר";
         String funds=balance>=0?balance+" מטבעות · "+String.format(java.util.Locale.US,"$%d.%02d",balance/100,balance%100)
             +(worth!=null?" · "+worth:" · השווי המקומי לא התקבל"):"טרם התקבלה יתרה עדכנית";
         edit.putString("checkDetails",diagnosis()+"\nחיבור: "+connection+"\nאיסוף: "+collection+"\nארנק: "+funds
             +checkInLog+(refreshFailure!=null?"\nרענון: "+refreshFailure:!verified && !status.equals("החשבון מחובר")?"\nתוצאה: "+status:""));
-        boolean error=!verified && !status.equals("החשבון מחובר") && !VERIFY.equals(status) && !AUTH.equals(status);
+        boolean error=!verified && !(walletFallback && balance>=0) && !status.equals("החשבון מחובר") && !VERIFY.equals(status) && !AUTH.equals(status);
         boolean continueClaim=resumeAfterLogin && account.equals("in") && !error && !verified && DailyTime.open(now)
             && !Actions.done(app) && DailyTime.confirmedToday(prefs(app).getLong("resumeClaimAt",0),now);
         if(!probe && signedOut && !verified)edit.putLong("resumeClaimAt",started);

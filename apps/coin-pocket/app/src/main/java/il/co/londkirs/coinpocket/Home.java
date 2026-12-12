@@ -1387,7 +1387,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             long now=android.os.SystemClock.elapsedRealtime();
             boolean blank="true".equals(value);
             long since=blank?(blankSince==0?now:blankSince):0;
-            if(blank && now-since>=8000 && siteReloads<5){siteReloads++;page.reload();return;}
+            if(blank && now-since>=PageRecovery.LOAD_GRACE_MS && siteReloads<5){siteReloads++;page.reload();return;}
             if(!blank && Collector.current==null)page.evaluateJavascript(siteWallet,json->{
                 if(login!=page || token!=sitePoll || Collector.current!=null || json==null || !json.startsWith("{"))return;
                 try{
