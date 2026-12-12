@@ -209,3 +209,46 @@ context.document.querySelector=()=>null;
 context.location=new URL('https://www.aliexpress.com/p/account/');
 assert.equal(sample().wallet,undefined);
 console.log('PASS: desktop wallet, no wallet or preview on protected pages');
+
+context.location=new URL('https://m.aliexpress.com/p/coin-index/index.html');
+context.window={coinMetrics:{balance:632}};
+context.checkInMode=1;
+context.skippedRewards=[];
+const place=(el,left,width)=>Object.assign(el,{getBoundingClientRect:()=>({left,width,top:10,bottom:40,height:30})});
+place(card,0,360);
+const calendar=place(button('✓'),20,40);
+const done=place(button(''),280,70);
+done.getAttribute=k=>k==='class'?'icon-checked':null;
+context.getComputedStyle=el=>({visibility:'visible',backgroundColor:el.tint});
+context.document.querySelectorAll=s=>s.startsWith('span,div,p,')?[task]:[];
+card.innerText="Daily check-in Finish today's check-in +1";
+card.children=[calendar,task,done];
+assert.equal(poll(),'check-in:checked');
+done.getAttribute=()=>null;
+assert.equal(poll(),'check-in:no-control');
+done.tint='rgb(235, 249, 245)';
+done.querySelector=()=>({});
+assert.equal(poll(),'check-in:checked');
+card.children=[calendar,task,go];
+assert.equal(poll(),'check-in:pressed:1:632');
+context.checkInMode=3;
+const offers=['Explore sponsored items','Browse surprise items','View "Coins Savings Recap"','View Super discounts','Browse recently viewed items'];
+const controls=offers.map(title=>{
+  const target=button('GO');
+  target.parentElement=button(title+' Browse this page for 15s +5 0/2 GO');
+  target.parentElement.parentElement=page;
+  return target;
+});
+context.document.querySelectorAll=s=>s.endsWith('div,span')?controls:[];
+for(let i=0;i<offers.length;i++){
+  const res=poll().split(':');
+  assert.deepEqual(res.slice(0,4),['sponsored','pressed','632','5']);
+  assert.equal(res[5],offers[i]);
+  context.skippedRewards.push(res[4]);
+}
+assert.equal(poll(),'sponsored:unavailable');
+assert.deepEqual(controls.map(c=>c.clicks),[1,1,1,1,1]);
+context.skippedRewards=[];
+controls[0].parentElement.innerText='Explore sponsored items +5 2/2 GO';
+assert.equal(poll().split(':')[5],offers[1]);
+console.log('PASS: right checkmark, mint icon, calendar excluded, GO queue advances and skips finished rounds');

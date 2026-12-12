@@ -22,6 +22,41 @@
   const live=retry?readWallet():null;
   const gain=live && prior.before>=0 && prior.amount>0 && live.balance-prior.before===prior.amount;
   const isConfirmed=data.claimed===true || (!offerToday && (visible(confirmed) || tomorrowOnly)) || gain;
+  const nextTitle=/^(Explore sponsored items|Browse surprise items|Browse recently viewed items|View (?:["“])?Coins Savings Recap["”]?|View Super discounts)(?=\s|\+|$)/i;
+  const openRewards=()=>{
+    if(window.coinPocketOpenedRewards)return false;
+    const control=Array.from(document.querySelectorAll('button,[role="button"],a,div,span')).find(el=>
+      visible(el) && /^(Earn more coins|הרוויחו עוד מטבעות|קבלו עוד מטבעות)$/i.test(normalize(el.innerText || el.getAttribute('aria-label'))) &&
+      !el.closest('[disabled],[aria-disabled="true"]') &&
+      (el.matches('button,[role="button"],a') || typeof el.onclick==='function' || getComputedStyle(el).cursor==='pointer'));
+    if(!control)return false;
+    window.coinPocketOpenedRewards=true;
+    control.click();
+    return true;
+  };
+  // Only the action area can indicate completion. The calendar artwork also has a tick.
+  const checkedAction=row=>{
+    const box=row.getBoundingClientRect();
+    const controls=row.querySelectorAll('button,[role="button"],a,span,div,i,img,svg,path,use,em');
+    for(const el of controls){
+      if(!visible(el))continue;
+      const r=el.getBoundingClientRect(), style=getComputedStyle(el);
+      if(!(r.left+r.width/2>box.left+box.width*.67 && r.width<box.width*.42 && r.height>0) ||
+         r.top<box.top-2 || r.bottom>box.bottom+2 || style.opacity==='0')continue;
+      const label=normalize(el.innerText || el.textContent);
+      if(/^(?:go|claim|collect)$/i.test(label))continue;
+      const attrs=['aria-label','alt','title','data-status','data-state','class','src','href']
+        .map(key=>el.getAttribute(key)||'').join(' ')+' '+(style.backgroundImage||'');
+      if(/^(?:[✓✔✅☑]️?|done|completed|claimed|נאסף|הושלם)$/i.test(label) ||
+         /(?:^|[ _./#-])(?:claimed|checked|done|completed|success|checkmark|tick)(?:$|[ _./?#-])/i.test(attrs))return true;
+      // An unlabelled icon on the mint action pill used by the mobile layout.
+      const rgb=(style.backgroundColor||'').match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([.\d]+))?\)/);
+      if(!label && rgb && Number(rgb[4]||1)>0 && +rgb[2]>+rgb[1]+6 && +rgb[3]>+rgb[1]+4 &&
+         +rgb[2]>=+rgb[3] && r.width>=box.width*.14 && r.width>r.height*1.3 &&
+         (el.querySelector('svg,img,i,[class*="icon" i]') || (style.backgroundImage && style.backgroundImage!=='none')))return true;
+    }
+    return false;
+  };
   if(checkInMode===3 || checkInMode===4){
     const wallet=readWallet();
     const balance=wallet && Number.isInteger(wallet.balance)?wallet.balance:-1;
@@ -53,6 +88,30 @@
         return 'sponsored:pressed:'+balance+':'+offer[1]+':'+key+':'+title;
       }
     }
+    // New layout separates the reward label from the GO control and progress badge.
+    for(const target of candidates){
+      if(!visible(target) || !/^(?:\d+\s*\/\s*\d+\s*)?GO(?:\s*\d+\s*\/\s*\d+)?$/i.test(textOf(target)))continue;
+      if(target.closest('header,nav,footer,[disabled],[inert],[aria-disabled="true"],[data-disabled="true"]') ||
+         /disabled|claimed|completed/i.test(String(target.className)) || getComputedStyle(target).pointerEvents==='none')continue;
+      const link=target.closest('a[href]');
+      if(link && !/^https:\/\/([^.\/]+\.)*aliexpress\.com\//i.test(link.href))continue;
+      for(let row=target.parentElement,depth=0;row && row!==document.body && depth<7;row=row.parentElement,depth++){
+        const text=normalize(row.innerText);
+        if(text.length>300 || /daily check[-‑– ]in|buy now|purchase|checkout|payment|subscribe/i.test(text))break;
+        const name=text.match(nextTitle), rewards=text.match(/\+\s*[1-9]\d{0,3}/g)||[];
+        if(!name || !rewards.length)continue;
+        if(rewards.length!==1 || (text.match(/\bGO\b/gi)||[]).length!==1)break;
+        rowFound=true;
+        const progress=text.match(/(\d+)\s*\/\s*(\d+)/);
+        const counts=progress?[+progress[1],+progress[2]]:[0,1];
+        const key=encodeURIComponent(name[1].toLowerCase())+'@'+counts.join('/');
+        if(counts[0]>=counts[1] || (skippedRewards||[]).includes(key))break;
+        if(target.scrollIntoView)target.scrollIntoView({block:'center'});
+        target.click();
+        return 'sponsored:pressed:'+balance+':'+rewards[0].replace(/\D/g,'')+':'+key+':'+name[1];
+      }
+    }
+    if(!rowFound && !/daily check[-‑– ]in|explore sponsored items|browse surprise items/i.test(gateText) && openRewards())return 'sponsored:opening';
     if(rowFound)return 'sponsored:unavailable';
     return 'sponsored:waiting';
   }
@@ -71,7 +130,7 @@
         if(!rowText.startsWith(normalize(label.innerText)))continue;
         const remainder=rowText.slice(normalize(label.innerText).length).trim();
         if(completed.test(remainder))return 'check-in:completed';
-        if(rowText.length>320 || /explore sponsored|recently viewed|tap \d+ items/i.test(remainder))break;
+        if(rowText.length>320 || /explore sponsored|recently viewed|browse surprise|coins savings recap|view super discounts|tap \d+ items/i.test(remainder))break;
         const rewards=remainder.match(/\+\s*[1-9]\d{0,3}(?!\d)/g)||[];
         if(rewards.length!==1)continue;
         const amount=rewards[0];
@@ -83,8 +142,11 @@
         const target=candidates.find(el=>visible(el) && (legacy?reward:/^(?:go|claim|collect|התחל|קדימה|אסוף)$/i).test(normalize(el.innerText || el.getAttribute('aria-label'))) &&
           (!legacy || el.matches('button,[role="button"],a,[class*="button" i],[class*="reward" i]') ||
             typeof el.onclick==='function' || getComputedStyle(el).cursor==='pointer' || disabled(el)));
-        if(!target)continue;
-        if(disabled(target)){result='check-in:disabled';break;}
+        if(!target){
+          if(checkedAction(row))return 'check-in:checked';
+          continue;
+        }
+        if(disabled(target)){if(checkedAction(row))return 'check-in:checked';result='check-in:disabled';break;}
         if(checkInMode===2){result='check-in:available';break;}
         if(target.scrollIntoView)target.scrollIntoView({block:'center'});
         const wallet=readWallet();
@@ -93,18 +155,8 @@
         return 'check-in:pressed:'+amount.replace(/[^0-9]/g,'')+':'+before;
       }
     }
-    if(checkInMode===1 && !labels.length && !window.coinPocketOpenedRewards){
-      const openLabel=/^(?:Earn more coins|הרוויחו עוד מטבעות|קבלו עוד מטבעות)$/i;
-      const control=Array.from(document.querySelectorAll('button,[role="button"],a,div,span')).find(el=>
-        visible(el) && openLabel.test(normalize(el.innerText || el.getAttribute('aria-label'))) &&
-        !el.closest('[disabled],[aria-disabled="true"]') &&
-        (el.matches('button,[role="button"],a') || typeof el.onclick==='function' || getComputedStyle(el).cursor==='pointer'));
-      if(control){
-        window.coinPocketOpenedRewards=true;
-        control.click();
-        return 'check-in:opening-rewards';
-      }
-    }
+    if(checkInMode===1 && !labels.length && openRewards())return 'check-in:opening-rewards';
+    if(!labels.length && /explore sponsored items|browse surprise items|coins savings recap|view super discounts|browse recently viewed items/i.test(gateText))result='check-in:other-tasks';
     if(checkInMode===2){
       const wallet=readWallet();
       if(wallet && Number.isInteger(wallet.balance))return result+":"+wallet.balance;

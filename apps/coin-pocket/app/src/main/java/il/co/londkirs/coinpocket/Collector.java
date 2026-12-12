@@ -117,11 +117,11 @@ public final class Collector {
     private static final long SPONSORED_SETTLE_MS=25000;
     int checkInExpected=-1, checkInBaseline=-1, sponsoredRound, sponsoredBaseline=-1, sponsoredExpected;
     boolean sponsoredFinished, sponsoredReturning;
-    long sponsoredDeadline;
+    long sponsoredDeadline, unavailableSince;
     String sponsoredKey;
     boolean bonusAttempted, checkInCredited;
     final org.json.JSONArray skippedRewards=new org.json.JSONArray();
-    long checkInDeadline, disabledSince;
+    long checkInDeadline, unresolvedSince;
     private static String bonusDay(long time){
         return new java.text.SimpleDateFormat("yyyy-MM-dd",java.util.Locale.US).format(new java.util.Date(time));
     }
@@ -436,6 +436,7 @@ public final class Collector {
     private void checkSponsored(String checkScript,String url){
         long now=SystemClock.elapsedRealtime();
         if(sponsoredDeadline==0){
+            unavailableSince=0;
             sponsoredDeadline=now+SPONSORED_WAIT_MS;
             handler.removeCallbacks(watchdog);
             deadline=Long.MAX_VALUE;
@@ -466,6 +467,10 @@ public final class Collector {
             handler.postDelayed(this::check,1500);
             return;
         }
+        if(sponsoredReturning && liveCount<0 && now>=sponsoredDeadline && recoverySteps.remaining(now)>0){
+            handler.postDelayed(this::check,1000);
+            return;
+        }
         if(now>=sponsoredDeadline){
             logCheckIn(sponsoredBaseline<0?"לא הופיע כפתור זמין לסבב הבא":"היתרה לא עלתה לאחר ההמתנה · הסבב לא אושר");
             if(sponsoredKey!=null){advanceRewardQueue();return;}
@@ -477,12 +482,13 @@ public final class Collector {
         evaluateStep(web,checkScript+(sponsoredReturning?4:3)+","+skippedRewards+")",false,value->{
             openingSponsored=false;
             if(web==null)return;
-            String result=value==null?"":value.replace("\"","");
+            String result=value==null?"":value.replace("\\\"","").replace("\"","");
             if(result.equals("auth") || result.equals("verify")){
                 logCheckIn("בדיקת המשימה נעצרה · נדרשת כניסה או אימות");
                 if(result.equals("verify"))recovery=url;
                 finish(result.equals("verify")?VERIFY:AUTH,false);return;
             }
+            if(!result.equals("sponsored:unavailable"))unavailableSince=0;
             if(result.startsWith("sponsored:pressed:")){
                 String[] amounts=result.substring("sponsored:pressed:".length()).split(":",4);
                 if(amounts.length!=4 || !amounts[0].matches("[0-9]{1,9}") || !amounts[1].matches("[1-9][0-9]{0,3}")){
@@ -495,17 +501,28 @@ public final class Collector {
                 sponsoredExpected=Integer.parseInt(amounts[1]);
                 sponsoredKey=amounts[2];
                 bonusAttempted=true;
-                sponsoredDeadline=SystemClock.elapsedRealtime()+(amounts[3].toLowerCase(java.util.Locale.ROOT).contains("browse surprise items")?SPONSORED_WAIT_MS:REWARD_VISIT_MS);
+                String name=amounts[3].toLowerCase(java.util.Locale.ROOT);
+                long visit=name.contains("browse surprise items")?SPONSORED_WAIT_MS:
+                    (name.contains("coins savings recap") || name.contains("view super discounts"))?20000:REWARD_VISIT_MS;
+                sponsoredDeadline=SystemClock.elapsedRealtime()+visit;
                 surpriseRoundComplete=false;surpriseProgress=-1;nextSurpriseTap=0;
                 while(surpriseItems.length()>0)surpriseItems.remove(surpriseItems.length()-1);
                 logCheckIn("נלחץ כפתור סבב "+(sponsoredRound+1)+" · יתרה לפני "+sponsoredBaseline+" · תגמול צפוי "+sponsoredExpected+" · "+amounts[3]+" · ממתין לאישור");
             }else if(result.startsWith("sponsored:balance:")){
                 int after=Integer.parseInt(result.substring("sponsored:balance:".length()));
                 confirmSponsoredBalance(after);
+            }else if(result.equals("sponsored:opening")){
+                logCheckIn("פותח את חלון המשימות לחיפוש הבונוס הבא");
             }else if(result.equals("sponsored:no-balance")){
                 logCheckIn("ממתין ליתרה לפני ניסיון תגמול");
             }else if(result.equals("sponsored:unavailable")){
+                if(unavailableSince==0)unavailableSince=SystemClock.elapsedRealtime();
                 logCheckIn("זוהו שורות תגמול · ממתין לכפתור זמין");
+                if(SystemClock.elapsedRealtime()-unavailableSince>=6000){
+                    sponsoredFinished=true;
+                    logCheckIn("לא נשארו משימות זמינות בסבב הזה");
+                    allowTime(60000);
+                }
             }
             handler.postDelayed(this::check,sponsoredFinished?0:1000);
         });
@@ -571,6 +588,10 @@ public final class Collector {
     private void advanceRewardQueue(){
         closeSponsoredWindow();
         markRewardAttempted();
+        if(coinPage(web.getUrl()) && liveCount>=0){
+            handler.post(this::check);
+            return;
+        }
         recoverySteps.loading(SystemClock.elapsedRealtime());
         web.loadUrl(PAGE);
         handler.postDelayed(this::check,1500);
@@ -727,12 +748,15 @@ public final class Collector {
                 }
                 if(result.startsWith("check-in:pressed:")){
                     checkInPressed=true;
+                    unresolvedSince=0;
                     checkInDeadline=now+CHECK_IN_CONFIRMATION_MS;
                     String[] parts=result.split(":");
                     checkInExpected=Integer.parseInt(parts[2]);
                     checkInBaseline=Integer.parseInt(parts[3]);
                     logCheckIn("נלחץ כפתור בונוס +"+parts[2]);
 
+                }else if(result.equals("check-in:checked")){
+                    confirmCheckIn("Daily check-in · זוהה ✓ במקום כפתור הפעולה · כבר נאסף · ממשיך לבונוס הבא");
                 }else if(result.equals("check-in:completed")){
                     confirmCheckIn("האתר מציג שהמשימה הושלמה");
                 }else {
@@ -745,17 +769,19 @@ public final class Collector {
                     if(observation.length==3)result=observation[0]+":"+observation[1];
                     String state=result.equals("check-in:opening-rewards")?"נפתח חלון הבונוסים · ממתין לכרטיס הצ׳ק־אין":
                             result.equals("check-in:no-row")?"השורה טרם זוהתה":
+                            result.equals("check-in:other-tasks")?"נמצאו בונוסים אחרים · בודק אם הצ׳ק־אין זמין":
                             result.equals("check-in:no-control")?"השורה זוהתה, הכפתור טרם זוהה":
                             result.equals("check-in:disabled")?"הכפתור חסום":
                             result.equals("check-in:available")?"הכפתור עדיין מוצג לאחר הלחיצה":"עמוד המטבעות עוד לא זמין";
                     trace(state);
-                    if(checkInPressed && result.equals("check-in:disabled")){
-                        if(disabledSince==0)disabledSince=now;
-                        if(now-disabledSince>=4500){
-                            logCheckIn("הכפתור ננעל אחרי הלחיצה · טרם התקבל זיכוי");
-                            checkInFinished=true;
-                        }
-                    }else disabledSince=0;
+                    if(result.equals("check-in:no-control") || result.equals("check-in:disabled") ||
+                            result.equals("check-in:other-tasks") || (checkInPressed && result.equals("check-in:available"))){
+                        if(unresolvedSince==0)unresolvedSince=now;
+                    }
+                    if(unresolvedSince>0 && now-unresolvedSince>=(checkInPressed?15000:6000)){
+                        logCheckIn("Daily check-in · אין אישור ברור · מדלג לבדיקה הבאה בלי לסמן כנאסף");
+                        checkInFinished=true;
+                    }
                     if(!checkInFinished && checkInDeadline>0 && now>=checkInDeadline){
                         logCheckIn(checkInPressed?"הסתיימה ההמתנה ללא אישור מפורש מהאתר":"הסתיימה ההמתנה ללא כפתור זמין");
                         checkInFinished=true;
