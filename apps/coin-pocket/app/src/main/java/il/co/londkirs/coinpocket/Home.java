@@ -1209,7 +1209,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         if(today && confirmed>0)caption.append("\nאושר ב־").append(android.text.format.DateFormat.getTimeFormat(this).format(new java.util.Date(confirmed)));
         if(caption.length()>details)caption.setSpan(new android.text.style.RelativeSizeSpan(.82f),details,caption.length(),android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         caption.append("\n").append(today && !busy && !display.needsAccount()?"נסה לאסוף בונוסים":display.action());
-        if(today && !busy && DailyTime.confirmedToday(p.getLong("bonusFailedAt",0),System.currentTimeMillis()))
+        if(today && !busy && BonusJournal.day(p.getLong("bonusFailedAt",0)).equals(BonusJournal.day(System.currentTimeMillis())))
             caption.append("\nניסיון בונוס קודם לא הצליח");
         collect.setText(caption);collect.setEnabled(true);collect.setOnClickListener(v->manualAction("כפתור האיסוף"));
         String state=p.getString("account","unknown");
@@ -1240,6 +1240,26 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
                 account.equals("verify")?"השלמת אימות":"פתח חשבון",this::openLogin,
                 state.mode==CollectionState.Mode.RUNNING?"פרטי בדיקה":"בדוק חשבון",()->run(true));
     }
+    private String exportText;
+    private void exportLog(String text){
+        exportText=text;
+        Intent create=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("text/plain").putExtra(Intent.EXTRA_TITLE,"coin-pocket-"+System.currentTimeMillis()+".txt");
+        try{startActivityForResult(create,569);}
+        catch(ActivityNotFoundException e){exportText=null;Toast.makeText(this,"אין יישום לשמירת קובץ",Toast.LENGTH_SHORT).show();}
+    }
+    @Override protected void onActivityResult(int request,int result,Intent data){
+        super.onActivityResult(request,result,data);
+        if(request!=569)return;
+        String value=exportText;exportText=null;
+        if(result!=RESULT_OK || data==null || data.getData()==null)return;
+        if(value==null){Toast.makeText(this,"יש לבחור שוב בייצוא",Toast.LENGTH_SHORT).show();return;}
+        try(java.io.OutputStream out=getContentResolver().openOutputStream(data.getData(),"wt")){
+            if(out==null)throw new java.io.IOException();
+            out.write(value.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            Toast.makeText(this,"היומן נשמר",Toast.LENGTH_SHORT).show();
+        }catch(Exception e){Toast.makeText(this,"שמירת היומן נכשלה",Toast.LENGTH_SHORT).show();}
+    }
     void showCheckDetails(){
         Collector task=Collector.current;
         Dialog dialog=new Dialog(this);
@@ -1256,15 +1276,38 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         TextView summary=label(content,"",14,ink,false);
         TextView read=label(content,"",14,muted,false);
         read.setTextIsSelectable(true);
+        boolean[] mainOnly={false},full={false};
+        TextView caption=label(content,"",14,accent,true);
+        Button windowButton=prefAction(content,"הצגת החלון הראשי",()->{mainOnly[0]=!mainOnly[0];});
+        windowButton.setVisibility(View.GONE);
         ImageView picture=new ImageView(this);
         picture.setContentDescription("צילום חי של עמוד המטבעות");
         picture.setScaleType(ImageView.ScaleType.FIT_CENTER);
         content.addView(picture,new LinearLayout.LayoutParams(-1,dp(230)));
         picture.setVisibility(View.GONE);
+        // Attach the active task to the dialog without changing its viewport. The preview is read-only.
+        FrameLayout live=new FrameLayout(this){
+            @Override public boolean onInterceptTouchEvent(MotionEvent event){return true;}
+        };
+        live.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        live.setVisibility(View.GONE);content.addView(live,new LinearLayout.LayoutParams(-1,dp(230)));
+        LinearLayout options=new LinearLayout(this);
+        content.addView(options);
+        TextView trace=new TextView(this);
+        Button mode=prefAction(options,"יומן טכני",()->{
+            full[0]=!full[0];
+            ((Button)options.getChildAt(0)).setText(full[0]?"יומן מקוצר":"יומן טכני");
+            boolean active=task!=null && Collector.current==task;
+            trace.setText(active?(full[0]?task.technical():task.brief()):
+                prefs().getString(full[0]?"checkDetails":"briefDetails",prefs().getString("checkDetails","")));
+        });
+        Button export=prefAction(options,"ייצוא מלא",()->exportLog(timer.getText()+"\n"+status.getText()+"\n"+
+            (task!=null && Collector.current==task?task.technical():prefs().getString("checkDetails",""))));
+        for(Button b:new Button[]{mode,export})b.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
+        trace.setTextColor(ink);trace.setTextSize(14);trace.setGravity(Gravity.START);content.addView(trace);
         LinearLayout gallery=new LinearLayout(this);
         gallery.setOrientation(LinearLayout.VERTICAL);
         content.addView(gallery);
-        TextView trace=label(content,"",14,ink,false);
         trace.setLineSpacing(dp(4),1f);trace.setTextIsSelectable(true);
         LinearLayout buttons=new LinearLayout(this);
         box.addView(buttons);
@@ -1281,6 +1324,8 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             (int)(getResources().getDisplayMetrics().heightPixels*0.82f));
         Runnable update=new Runnable(){
             long nextPicture;
+            boolean lastMain;
+            WebView lastWindow;
             int length=-1;
             public void run(){
                 if(!dialog.isShowing() || isDestroyed())return;
@@ -1298,37 +1343,64 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
                 }
                 boolean active=task!=null && Collector.current==task;
                 if(!active){
+                    live.removeAllViews();live.setVisibility(View.GONE);
                     picture.setImageDrawable(null);picture.setVisibility(View.GONE);
                     long checked=prefs().getLong("checkedAt",0),confirmed=prefs().getLong("confirmedAt",0);
                     timer.setText(checked>0?"סיום · "+stamp(checked):"");
                     status.setText(prefs().getString("checkResult",""));
                     summary.setText(Actions.done(Home.this) && confirmed>0?"אישור איסוף · "+stamp(confirmed):"");
                     read.setText("");
-                    trace.setText(prefs().getString("checkDetails","טרם בוצעה בדיקה"));
+                    caption.setText(Collector.shots.isEmpty()?"":"צילומי הבדיקה מופיעים מתחת ליומן");
+                    windowButton.setVisibility(View.GONE);
+                    trace.setText(prefs().getString(full[0]?"checkDetails":"briefDetails",prefs().getString("checkDetails","טרם בוצעה בדיקה")));
                     return;
                 }
                 timer.setText("זמן בדיקה "+task.elapsedText()+" · ניסיון "+task.scans);
                 status.setText(task.stage());
-                summary.setText("התחלה · "+stamp(task.started)+"\n"+task.scanInfo+" · רענונים "+task.stalledReloads+
+                summary.setText("התחלה · "+stamp(task.started)+"\n"+task.windows()+"\nרענוני התאוששות "+task.stalledReloads+" · טעינות למשימות "+task.journal.reloads+
                     "\nיתרה כרגע · "+(task.liveCount<0?"טרם זוהתה":task.liveCount+" מטבעות"));
                 read.setText(task.pageLines.isEmpty()?"אין כרגע טקסט מטבעות להצגה":"נקרא מהאתר\n"+task.pageLines);
                 long now=android.os.SystemClock.elapsedRealtime();
-                if(!task.previewAllowed || now>=nextPicture){
+                boolean child=task.sponsoredWindow!=null;
+                if(lastWindow!=task.sponsoredWindow)mainOnly[0]=false;
+                boolean main=mainOnly[0] || !child;
+                windowButton.setVisibility(child?View.VISIBLE:View.GONE);
+                windowButton.setText(main?"הצגת חלון המשימה":"הצגת החלון הראשי");
+                caption.setText(main?"חלון ראשי":task.safeTask()?"חלון משימה · "+task.bonusTitle:"ממתין לתצוגת משימה מזוהה");
+                if(!main)read.setText(task.taskInfo);
+                if(lastWindow!=task.sponsoredWindow || main!=lastMain || now>=nextPicture ||
+                        (!main && !task.safeTask()) || (main && !task.previewAllowed)){
+                    lastMain=main;lastWindow=task.sponsoredWindow;
                     nextPicture=now+3500;
                     android.graphics.Bitmap shot=null;
-                    try{shot=task.preview();}catch(RuntimeException ignored){}
+                    try{shot=task.preview(main);}catch(RuntimeException ignored){}
                     picture.setImageBitmap(shot);picture.setVisibility(shot==null?View.GONE:View.VISIBLE);
+                }
+                WebView popup=task.sponsoredWindow;
+                boolean attach=!main && task.safeTask() && popup.getWidth()>0 && popup.getHeight()>0;
+                if(attach && popup.getParent()==null){
+                    popup.setFocusable(false);
+                    popup.setPivotX(0);popup.setPivotY(0);
+                    live.addView(popup,new FrameLayout.LayoutParams(popup.getWidth(),popup.getHeight(),Gravity.LEFT|Gravity.TOP));
+                }
+                if(attach && popup.getParent()==live){
+                    live.setVisibility(View.VISIBLE);picture.setVisibility(View.GONE);
+                    float scale=Math.min((float)Math.max(1,content.getWidth())/popup.getWidth(),(float)dp(230)/popup.getHeight());
+                    popup.setScaleX(scale);popup.setScaleY(scale);
+                    popup.setTranslationX((content.getWidth()-scale*popup.getWidth())/2f);
+                }else{
+                    live.removeAllViews();live.setVisibility(View.GONE);
                 }
                 if(length!=task.checkInLog.length()){
                     length=task.checkInLog.length();
                     boolean follow=scroll.getScrollY()>0 && !scroll.canScrollVertically(1);
-                    trace.setText("יומן ניסיונות"+task.checkInLog);
+                    trace.setText(full[0]?task.technical():task.brief());
                     if(follow)scroll.post(()->scroll.scrollTo(0,content.getHeight()));
                 }
                 timer.postDelayed(this,1000);
             }
         };
-        dialog.setOnDismissListener(d->{timer.removeCallbacks(update);picture.setImageDrawable(null);});
+        dialog.setOnDismissListener(d->{timer.removeCallbacks(update);live.removeAllViews();picture.setImageDrawable(null);});
         update.run();
     }
     void detailDialog(String title,String details,String primary,Runnable click,String secondary,Runnable second){

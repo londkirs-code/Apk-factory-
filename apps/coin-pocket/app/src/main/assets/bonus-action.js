@@ -11,13 +11,6 @@
       /earn more coins/i.test(body)))return 'wait';
   if(kind==='visit')return 'ready';
   const buttons=Array.from(document.querySelectorAll('button,[role=button],[class*="button" i],[class*="btn" i]')).filter(visible);
-  if(kind==='water'){
-    if(!/prize[ -]?land/i.test(location.pathname+' '+body))return 'wait';
-    const water=buttons.find(el=>/^(?:water|water once|add water|water x1|השקה)$/i.test(text(el)) &&
-      !/buy|purchase|payment|order now|[$₪€]/i.test(text(el.parentElement)));
-    if(!water)return 'wait';
-    water.click();return 'watered';
-  }
   if(kind!=='search')return 'wait';
   const search=Array.from(document.querySelectorAll('input[type=search],input[placeholder*="search" i],input[name="SearchText"]')).find(visible);
   if(!search || search.readOnly || /\/p\/coin-index\//.test(location.pathname))return 'wait';

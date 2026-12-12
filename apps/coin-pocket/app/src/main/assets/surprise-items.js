@@ -1,4 +1,4 @@
-(function(seen,previous,waiting,recover){
+(function(seen,previous,waiting,recover,plan){
   if(location.protocol!=="https:" || !/(^|\.)aliexpress\.com$/i.test(location.hostname))return null;
   if(/\/(?:item|i)\//i.test(location.pathname))return {state:"product"};
   const text=el=>(el.innerText||"").replace(/\s+/g," ").trim();
@@ -9,6 +9,7 @@
   function scan(doc){
     if(!doc.body || doc.querySelector('input[type=password],iframe[src*=captcha]'))return {state:"protected"};
     let pending;
+    const memory=doc.__coinScroll || (doc.__coinScroll={last:null,stalls:0});
     for(const frame of doc.querySelectorAll("iframe")){
       if(!visible(frame) || !frame.contentDocument)continue;
       const found=scan(frame.contentDocument);
@@ -28,7 +29,7 @@
         if(progress<previous || (waiting && progress===previous) || seen.length>=6)
           return {state:"progress",progress};
         const fallback=recover && progress===previous;
-        const stats={images:0,small:0,unsafe:0,unknown:0,duplicate:0,covered:0,products:0};
+        const stats={images:0,small:0,unsafe:0,unknown:0,duplicate:0,covered:0,offscreen:0,overlay:0,empty:0,products:0,visible:0};
         const result=state=>({state,progress,stats});
         let scroll,lastCard;
         const candidates=[];
@@ -67,6 +68,18 @@
           if(!key || (visual && !(fallback && grid))){stats.unknown++;continue;}
           candidates.push({photo,r,key,grid,visual,card:meta?card:photo});
         }
+        // Inspect all ancestors before moving the list. A header alone can have ten decorative images.
+        if(!candidates.length){
+          if(!pending || pending.stats.images<stats.images)pending=result("noCard");
+          continue;
+        }
+        const signature=candidates.map(c=>c.key+"@"+Math.round(c.r.top)).join("|");
+        if(memory.last!=null){
+          memory.stalls=signature===memory.last?memory.stalls+1:0;
+          stats.changed=signature!==memory.last;
+          memory.last=null;
+        }
+        stats.stalls=memory.stalls;
         for(const {photo,r,key,grid,visual,card} of candidates){
           if(visual && !candidates.some(c=>c.grid && c.key!==key && Math.abs(c.r.left-r.left)>view.innerWidth*.3)){
             stats.unknown++;continue;
@@ -74,40 +87,64 @@
           stats.products++;
           lastCard=photo;
           if(seen.includes(key)){stats.duplicate++;continue;}
-          const x=r.left+r.width/2,y=r.top+r.height/2;
-          const hit=doc.elementFromPoint(x,y);
-          if(!hit || !(photo.contains(hit) || (fallback && card.contains(hit) && !hit.closest(blocked+',a[href]') &&
-              !/buy|cart|checkout|payment/i.test(text(hit))))){
+          let point=null, inBounds=false, occupied=false;
+          for(const [fx,fy] of [[.5,.5],[.25,.35],[.75,.35],[.5,.75],[.5,.15]]){
+            const x=r.left+r.width*fx,y=r.top+r.height*fy;
+            if(x<=0 || y<=0 || x>=view.innerWidth || y>=view.innerHeight)continue;
+            inBounds=true;
+            const hit=doc.elementFromPoint(x,y);
+            if(!hit)continue;
+            occupied=true;
+            if(hit.closest(blocked) || /buy now|add to cart|checkout|payment/i.test(text(hit)))continue;
+            const link=hit.closest('a[href]');
+            if(link && link!==photo.closest('a[href]'))continue;
+            const direct=photo.contains(hit);
+            const wrapper=direct || card.contains(hit) || (hit.contains(photo) && hit.getBoundingClientRect().width<=r.width*1.2);
+            if(direct || wrapper){point={x,y,direct};break;}
+          }
+          if(!point){
             stats.covered++;
-            if(!scroll)scroll=photo;
+            if(!inBounds)stats.offscreen++;else if(!occupied)stats.empty++;else stats.overlay++;
+            if(!scroll || !inBounds && scroll.getBoundingClientRect().top<0)scroll=photo;
             continue;
           }
-          if(fallback && doc===document && x>0 && y>0 && x<view.innerWidth && y<view.innerHeight &&
-             !hit.closest(blocked) && !/buy|cart|checkout|payment/i.test(text(hit))){
-            return {...result("touch"),key,x:x/view.innerWidth,y:y/view.innerHeight};
+          stats.visible++;
+          memory.stalls=0;
+          if(plan!=null && plan!==key)return {...result("plan"),key};
+          if((fallback || !point.direct) && doc===document){
+            return {...result("touch"),key,x:point.x/view.innerWidth,y:point.y/view.innerHeight};
           }
           photo.click();
           return {...result("opened"),key};
         }
         pending=result("noCard");
-        if(scroll){
-          scroll.scrollIntoView({block:"center",behavior:"instant"});
-          return result("scrolling");
-        }
-        if(lastCard || (fallback && stats.images)){
-          for(let box=lastCard?lastCard.parentElement:root;box;box=box.parentElement){
-            if(box.scrollHeight>box.clientHeight+box.scrollTop+2 && (box===doc.scrollingElement || /auto|scroll/.test(view.getComputedStyle(box).overflowY))){
-              box.scrollTop+=Math.max(120,box.clientHeight*0.6);
-              return result("scrolling");
-            }
-          }
-        }
-        if(root===doc.body)break;
+        if(memory.stalls>=3)return result("stuck");
+        let box=(scroll||lastCard)?.parentElement;
+        while(box && !(box.scrollHeight>box.clientHeight+2 && (box===doc.scrollingElement || /auto|scroll/.test(view.getComputedStyle(box).overflowY))))box=box.parentElement;
+        if(!scroll && !box)continue;
+        const before=box?box.scrollTop:0;
+        if(scroll && memory.stalls===0)scroll.scrollIntoView({block:"center",behavior:"instant"});
+        else if(box){
+          const dy=Math.max(100,box.clientHeight*.55);
+          box.scrollTop=memory.stalls>=2 || before+box.clientHeight>=box.scrollHeight-2?0:before+dy;
+        }else scroll.scrollIntoView({block:memory.stalls===1?"end":"start",behavior:"instant"});
+        memory.last=signature;
+        stats.before=Math.round(before);
+        stats.after=box?Math.round(box.scrollTop):-1;
+        stats.height=box?box.scrollHeight:0;
+        stats.viewport=box?box.clientHeight:view.innerHeight;
+        return result("scrolling");
+
       }
     }
     const body=text(doc.body);
     if(previous>=2 && /\bnext round\b/i.test(body) && !menu.test(body))return {state:"transition"};
     return pending || {state:menu.test(body)?"menu":"loading"};
   }
-  try{return scan(document);}catch(e){return {state:"error",reason:e.name};}
-})($SEEN,$PREVIOUS,$WAITING,$RECOVER)
+  try{
+    const answer=scan(document);
+    answer.chars=(document.body?.innerText||"").length;
+    answer.frames=document.querySelectorAll("iframe").length;
+    return answer;
+  }catch(e){return {state:"error",reason:e.name};}
+})($SEEN,$PREVIOUS,$WAITING,$RECOVER,$PLAN)

@@ -51,7 +51,7 @@ final class LedgerSync {
         }
     }
     static void forget(Context context){
-        SharedPreferences.Editor e=Collector.prefs(context).edit();
+        SharedPreferences.Editor e=Collector.prefs(context).edit().remove(BonusJournal.STORE).remove("checkInConfirmedDay");
         for(int i=0;i<4;i++){e.remove("ledgerRows"+i);e.remove("ledgerAt"+i);}
         e.apply();
     }

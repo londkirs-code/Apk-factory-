@@ -244,7 +244,7 @@ const controls=offers.map(title=>{
 context.document.querySelectorAll=s=>s.endsWith('div,span')?controls:[];
 let now=1000;
 context.Date={now:()=>now};
-for(const i of [0,2,3,4,5,6,7,8,1]){
+for(const i of [0,2,3,4,5,6,8,1]){
   if(i===1){
     assert.equal(poll(),'sponsored:deferred');
     assert.equal(controls[1].clicks,0);
@@ -256,7 +256,7 @@ for(const i of [0,2,3,4,5,6,7,8,1]){
   context.skippedRewards.push(res[4]);
 }
 assert.equal(poll(),'sponsored:unavailable');
-assert.deepEqual(controls.map(c=>c.clicks),offers.map(()=>1));
+assert.deepEqual(controls.map(c=>c.clicks),offers.map((_,i)=>i===7?0:1));
 context.skippedRewards=[];
 controls[0].parentElement.innerText='Explore sponsored items +5 2/2 GO';
 assert.equal(poll().split(':')[5],offers[2]);
@@ -283,10 +283,10 @@ water.parentElement=button('Add water x1');
 water.getClientRects=()=>[{}];
 page.innerText='Prize Land';
 context.document.querySelectorAll=()=>[water];
-assert.equal(action('water'),'watered');
+assert.equal(action('water'),'wait');
 water.parentElement.innerText='Buy water $1';
 assert.equal(action('water'),'wait');
-assert.equal(water.clicks,1);
+assert.equal(water.clicks,0);
 context.location=new URL('https://m.aliexpress.com/search');
 class Field { set value(v){this.query=v;} }
 const field=new Field();
@@ -298,4 +298,4 @@ context.document.querySelectorAll=s=>s.startsWith('input')?[field]:[water];
 assert.equal(action('search'),'searched');
 assert.equal(field.query,'phone case');
 assert.equal(action('visit'),'ready');
-console.log('PASS: task-specific keyword, timed visit and single water control, no paid water');
+console.log('PASS: task-specific keyword, timed visit and watering and $0.1 excluded');

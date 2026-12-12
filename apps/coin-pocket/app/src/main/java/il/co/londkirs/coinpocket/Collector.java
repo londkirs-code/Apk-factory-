@@ -37,18 +37,46 @@ public final class Collector {
         long sec=Math.max(0,SystemClock.elapsedRealtime()-startedElapsed)/1000;
         return String.format(Locale.US,"%02d:%02d",sec/60,sec%60);
     }
+    final BonusJournal journal=new BonusJournal();
+    String taskInfo="",safeUrl="",lastEvent="";
+    boolean refreshed,taskSafe;
+    long taskStarted;
+    int taskProgress;
+    String planned="",lastProductState="";
+    String windows(){
+        return "ראשי · "+scanInfo+(sponsoredWindow==null?"":"\nחלון משימה · "+sponsoredWindow.getProgress()+"% · "+taskInfo);
+    }
+    String technical(){return diagnosis()+"\n"+journal.summary()+checkInLog+journal.errors();}
+    String brief(){return diagnosis()+"\n"+journal.summary()+"\nאירועים"+journal.events;}
     void trace(String message){
+        if(!message.startsWith("ניסיון ") && !message.startsWith("נקרא מהאתר") && !message.startsWith("סריק") &&
+            !message.equals(lastEvent)){
+            journal.events.append("\n").append(elapsedText()).append(" · ").append(message);
+            lastEvent=message;
+        }
         checkInLog.append("\n").append(elapsedText()).append(" · ").append(message);
     }
     void scanResult(String message){
         lastScan=message;
-        trace("ניסיון "+scans+" · "+message+" · "+scanInfo+
+        trace("ניסיון "+scans+" · "+message+" · "+windows()+
             (liveCount>=0?" · יתרה "+liveCount:" · אין קריאת יתרה"));
     }
-    android.graphics.Bitmap preview(){
+    boolean safeTask(){
+        return sponsoredWindow!=null && taskSafe && allowed(sponsoredWindow.getUrl()) && safeUrl.equals(sponsoredWindow.getUrl());
+    }
+    android.graphics.Bitmap preview(boolean main){
+        if(!main && sponsoredWindow!=null)return safeTask()?render(sponsoredWindow):null;
         if(!previewAllowed || web==null || !allowed(web.getUrl()) ||
             !String.valueOf(Uri.parse(web.getUrl()).getPath()).startsWith("/p/coin-index/") || web.getWidth()<1 || web.getHeight()<1)return null;
         return render(web);
+    }
+    void shot(String label){
+        try{
+            android.graphics.Bitmap b=preview(false);
+            if(b==null)return;
+            if(shots.size()>=12)shots.remove(shots.keySet().iterator().next());
+            shots.put(elapsedText()+" · "+bonusTitle+" · "+label,b);
+        }catch(RuntimeException ignored){}
     }
     static android.graphics.Bitmap render(WebView web){
         float scale=Math.min(1f,640f/Math.max(web.getWidth(),web.getHeight()));
@@ -60,7 +88,6 @@ public final class Collector {
     }
     String worth;
     static final Map<String,android.graphics.Bitmap> shots=new LinkedHashMap<>();
-    int errors;
     static boolean coinPage(String url){
         return allowed(url) && String.valueOf(Uri.parse(url).getPath()).matches("/p/coin-(pc-)?index/.*");
     }
@@ -68,7 +95,7 @@ public final class Collector {
         if(page==null || !coinPage(page.getUrl()) || page.getWidth()<1 || page.getHeight()<1)return;
         try{
             android.graphics.Bitmap image=render(page);
-            if(shots.size()>=5)shots.remove(shots.keySet().iterator().next());
+            if(shots.size()>=12)shots.remove(shots.keySet().iterator().next());
             shots.put(caption,image);
         }catch(RuntimeException ignored){}
     }
@@ -76,10 +103,16 @@ public final class Collector {
         if(previewAllowed)capture(web,elapsedText()+" · לפני טעינה חוזרת "+(shots.size()+1));
     }
     void report(String error){
-        if(errors++<20)trace(error);
-        else if(errors==21)trace("שגיאות נוספות הוסתרו");
+        Integer count=journal.errors.get(error);
+        if(count==null && journal.errors.size()>=32)error="שגיאות נוספות";
+        count=journal.errors.get(error);
+        journal.errors.put(error,count==null?1:count+1);
+        if(count==null)trace(error);
     }
     class Diagnostics extends WebChromeClient{
+        final boolean child;
+        Diagnostics(){this(false);}
+        Diagnostics(boolean popup){child=popup;}
         @Override public void onProgressChanged(WebView v,int percent){
             if(v==web && current==Collector.this)recoverySteps.observe(SystemClock.elapsedRealtime(),percent,-1);
         }
@@ -88,7 +121,8 @@ public final class Collector {
                 String type="שגיאת סקריפט";
                 for(String name:new String[]{"TypeError","SyntaxError","ReferenceError","RangeError","NetworkError","SecurityError"})
                     if(m.message().contains(name)){type=name;break;}
-                report("JavaScript · "+type+" · שורה "+m.lineNumber());
+                report((child?"חלון משימה":"עמוד ראשי")+" · JavaScript · "+
+                    (m.sourceId()!=null && m.sourceId().startsWith("https:")?"אתר":"מקור לא ידוע")+" · "+type+" · שורה "+m.lineNumber());
             }
             return true;
         }
@@ -125,10 +159,11 @@ public final class Collector {
     final org.json.JSONArray skippedRewards=new org.json.JSONArray();
     long checkInDeadline, unresolvedSince;
     private static String bonusDay(long time){
-        return new java.text.SimpleDateFormat("yyyy-MM-dd",java.util.Locale.US).format(new java.util.Date(time));
+        return BonusJournal.day(time);
     }
     private void confirmCheckIn(String reason){
         checkInFinished=true;
+        journal.daily=true;
         checkInCredited=checkInPressed;
         prefs(app).edit().putString("checkInConfirmedDay",bonusDay(started)).apply();
         logCheckIn(reason);
@@ -141,7 +176,7 @@ public final class Collector {
         if(web!=null){web.stopLoading();web.destroy();web=null;}
         SharedPreferences preferences=prefs(app);
         SharedPreferences.Editor edit=preferences.edit().putLong("checkedAt",System.currentTimeMillis())
-            .putString("checkResult","הבדיקה הופסקה").putString("checkDetails","הבדיקה הופסקה\n"+diagnosis()+checkInLog);
+            .putString("briefDetails",brief()).putString("checkResult","הבדיקה הופסקה").putString("checkDetails","הבדיקה הופסקה\n"+diagnosis()+checkInLog);
         History.add(preferences,edit,started,source,"הבדיקה הופסקה",-1,-1,-1,false,null,diagnosis());
         edit.apply();
         Actions.refresh(app);
@@ -173,8 +208,8 @@ public final class Collector {
         if(!lastScan.isEmpty() && !claimSeen && !probe)return lastScan;
         if(readingWallet)return "קורא את הארנק בעמוד החלופי";
         if(sponsoredBaseline>=0 && !sponsoredReturning && bonusKind.equals("surprise") && surpriseProgress>=0)
-            return bonusTitle+" · "+surpriseProgress+"/3";
-        if(sponsoredBaseline>=0)return bonusTitle+(sponsoredReturning?" · בודק יתרה":" · משימה בתהליך");
+            return bonusTitle+BonusJournal.round(sponsoredKey)+" · "+surpriseProgress+"/3";
+        if(sponsoredBaseline>=0)return bonusTitle+BonusJournal.round(sponsoredKey)+(sponsoredReturning?" · בודק יתרה":" · משימה בתהליך");
         if(claimSeen && pendingWallet && SystemClock.elapsedRealtime()<waitForCredit)return "האיסוף אושר · ממתין לעדכון הארנק";
         if(checkInFinished && !sponsoredFinished && sponsoredDeadline>0)return "מחפש משימת בונוס";
         if(!checkInFinished && checkInDeadline>0)return checkInPressed?"ממתין לאישור הצ׳ק־אין היומי":"מחפש את הצ׳ק־אין היומי";
@@ -184,7 +219,7 @@ public final class Collector {
         return areaSeen?"אזור האיסוף נטען · מחפש כפתור":pageSeen?"העמוד נטען · מחפש אזור איסוף":"פותח את עמוד המטבעות";
     }
     String diagnosis(){
-        return "זמן בדיקה "+elapsedText()+" · "+scans+" ניסיונות · "+stalledReloads+" רענונים\nעמוד המטבעות: "+(pageSeen?"נטען":"טרם זוהה")+" · אזור האיסוף: "+(areaSeen?"זוהה":"טרם זוהה")
+        return "זמן בדיקה "+elapsedText()+" · "+scans+" ניסיונות · "+stalledReloads+" רענוני התאוששות · "+journal.reloads+" טעינות חוזרות למשימות\nעמוד המטבעות: "+(pageSeen?"נטען":"טרם זוהה")+" · אזור האיסוף: "+(areaSeen?"זוהה":"טרם זוהה")
             +"\nכפתור: "+(buttonLabel.isEmpty()?"לא זוהה":buttonLabel)+" · לחיצה: "+(pressed?"בוצעה":"לא בוצעה")
             +" · אישור: "+(claimSeen?"התקבל":probe?"לא נדרש ברענון":"לא התקבל")+"\n"+scanInfo+(liveCount>=0?" · יתרה "+liveCount:"");
     }
@@ -194,6 +229,7 @@ public final class Collector {
 
     Collector(Context ctx, Runnable done) { app = ctx.getApplicationContext(); completion = done; }
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("coins", 0); }
+    // Legacy timestamp migration only. Active day boundaries live in DailyTime and BonusJournal.
     static String rewardDay(long timestamp) {
         SimpleDateFormat fmt = new SimpleDateFormat("yyyyMMdd", Locale.US);
         fmt.setTimeZone(TimeZone.getTimeZone("America/Los_Angeles"));
@@ -232,6 +268,7 @@ public final class Collector {
         }
         current = this;
         shots.clear();
+        journal.restore(prefs(app),System.currentTimeMillis(),skippedRewards);
         started=System.currentTimeMillis();
         startedElapsed=SystemClock.elapsedRealtime();
         if(!probe)prefs(app).edit().putLong("dailyAttempt",started).apply();
@@ -294,12 +331,12 @@ public final class Collector {
             web.setWebChromeClient(new Diagnostics());
             web.setWebViewClient(new Guard() {
                 @Override public void onReceivedHttpError(WebView v,WebResourceRequest req,WebResourceResponse response){
-                    if(v==web && current==Collector.this)report("HTTP "+response.getStatusCode()+(req.isForMainFrame()?" · עמוד ראשי":" · משאב"));
+                    if(v==web && current==Collector.this)report("ראשי · HTTP "+response.getStatusCode()+(req.isForMainFrame()?" · עמוד ראשי":" · משאב"));
                 }
                 public void onPageStarted(WebView v,String url,android.graphics.Bitmap icon){if(v!=web)return;previewAllowed=false;pageLines="";liveCount=-1;if(injectLate && allowed(url))v.evaluateJavascript(observerScript,null);}
                 public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
                     if(v!=web || current!=Collector.this)return;
-                    report("שגיאת רשת "+err.getErrorCode()+(req.isForMainFrame()?" · עמוד ראשי":" · משאב"));
+                    report("ראשי · שגיאת רשת "+err.getErrorCode()+(req.isForMainFrame()?" · עמוד ראשי":" · משאב"));
                     if(req.isForMainFrame() && claimSeen)refreshFailure="טעינת עמוד הרענון נכשלה";
                     if(req.isForMainFrame() && readingWallet){handler.post(Collector.this::endWallet);return;}
                     boolean temporaryNetworkError = err.getErrorCode()==ERROR_HOST_LOOKUP || err.getErrorCode()==ERROR_CONNECT || err.getErrorCode()==ERROR_TIMEOUT || err.getErrorCode()==ERROR_IO;
@@ -425,6 +462,10 @@ public final class Collector {
     }
     private void closeSponsoredWindow(){
         if(sponsoredWindow==null)return;
+        if(safeTask() && !surpriseRoundComplete && sponsoredKey!=null)shot("לפני סגירת המשימה");
+        taskSafe=false;safeUrl="";taskInfo="";
+        if(sponsoredWindow.getParent() instanceof android.view.ViewGroup)
+            ((android.view.ViewGroup)sponsoredWindow.getParent()).removeView(sponsoredWindow);
         sponsoredWindow.stopLoading();
         sponsoredWindow.destroy();
         sponsoredWindow=null;
@@ -439,7 +480,31 @@ public final class Collector {
                 if(opener!=web || (!openingSponsored && sponsoredBaseline<0) || sponsoredWindow!=null)return false;
                 sponsoredWindow=new WebView(app);
                 configure(sponsoredWindow);
-                sponsoredWindow.setWebViewClient(new Guard());
+                sponsoredWindow.setWebChromeClient(new Diagnostics(true));
+                sponsoredWindow.setWebViewClient(new Guard(){
+                    public void onPageStarted(WebView v,String url,android.graphics.Bitmap icon){
+                        if(v==sponsoredWindow){taskSafe=false;safeUrl="";taskInfo="טוען חלון משימה";}
+                    }
+                    public void onPageFinished(WebView v,String url){
+                        if(v!=sponsoredWindow || !allowed(url) || url.matches("(?i).*(login|captcha|challenge|checkout|payment|/item/|/account/).*"))return;
+                        v.evaluateJavascript("(function(){if(!document.body||document.querySelector('input[type=password],iframe[src*=captcha]'))return null;"+
+                            "const t=document.body.innerText;return {chars:t.length,frames:document.querySelectorAll('iframe').length,"+
+                            "task:/browse surprise items|super discounts|coins savings recap|explore sponsored items|coupons & shopping credits/i.test(t)};})()",raw->{
+                            if(v!=sponsoredWindow || !url.equals(v.getUrl()) || current!=Collector.this)return;
+                            try{
+                                org.json.JSONObject data=new org.json.JSONObject(raw);
+                                taskInfo=data.optInt("chars")+" תווים · "+data.optInt("frames")+" מסגרות";
+                                if(data.optBoolean("task") && !taskSafe){taskSafe=true;safeUrl=url;shot("טעינת חלון המשימה");}
+                            }catch(Exception ignored){taskSafe=false;}
+                        });
+                    }
+                    public void onReceivedError(WebView v,WebResourceRequest req,WebResourceError err){
+                        if(v==sponsoredWindow)report("חלון משימה · רשת "+err.getErrorCode()+(req.isForMainFrame()?" · עמוד":" · משאב"));
+                    }
+                    public void onReceivedHttpError(WebView v,WebResourceRequest req,WebResourceResponse response){
+                        if(v==sponsoredWindow)report("חלון משימה · HTTP "+response.getStatusCode());
+                    }
+                });
                 CookieManager.getInstance().setAcceptThirdPartyCookies(sponsoredWindow,true);
                 int width=Math.max(1,opener.getWidth()),height=Math.max(1,opener.getHeight());
                 sponsoredWindow.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),
@@ -456,25 +521,46 @@ public final class Collector {
     private void checkSponsored(String checkScript,String url){
         long now=SystemClock.elapsedRealtime();
         if(sponsoredDeadline==0){
+            if(!journal.day.equals(BonusJournal.day(System.currentTimeMillis()))){
+                sponsoredFinished=true;
+                logCheckIn("יום הבונוסים התחלף · סיום הבדיקה הקודמת");
+                allowTime(60000);handler.post(this::check);return;
+            }
             unavailableSince=0;
             sponsoredDeadline=now+SPONSORED_WAIT_MS;
             handler.removeCallbacks(watchdog);
             deadline=Long.MAX_VALUE;
-            logCheckIn("מחפש שורת תגמול זמינה · סבב "+(sponsoredRound+1));
+            logCheckIn("מחפש את המשימה הזמינה הבאה");
         }
         if(sponsoredBaseline>=0 && !sponsoredReturning){
+            if(sponsoredWindow!=null && liveCount>=sponsoredBaseline+sponsoredExpected){
+                confirmSponsoredBalance(liveCount);handler.post(this::check);return;
+            }
+            if(sponsoredWindow!=null && !destinationReady && !surpriseRoundComplete && !bonusKind.isEmpty()
+                    && surpriseProgress<0 && sponsoredWindow.getProgress()>taskProgress){
+                taskProgress=sponsoredWindow.getProgress();
+                sponsoredDeadline=Math.min(taskStarted+105000,Math.max(sponsoredDeadline,now+30000));
+            }
             if(now<sponsoredDeadline){
                 if(bonusKind.equals("surprise") && !surpriseRoundComplete && checkSurpriseItems(checkScript))return;
                 if(!destinationReady && !bonusKind.isEmpty() && !bonusKind.equals("surprise")){
                     WebView task=sponsoredWindow==null?web:sponsoredWindow;
-                    evaluateStep(task,actionScript.replace("$KIND",org.json.JSONObject.quote(bonusKind)),false,value->{
+                    String action="(function(){const action="+actionScript.replace("$KIND",org.json.JSONObject.quote(bonusKind))+
+                        ";return {action,chars:document.body?document.body.innerText.length:0,frames:document.querySelectorAll('iframe').length};})()";
+                    evaluateStep(task,action,false,raw->{
+                        String value="";
+                        try{
+                            org.json.JSONObject info=new org.json.JSONObject(raw);
+                            value=org.json.JSONObject.quote(info.optString("action"));
+                            taskInfo=info.optInt("chars")+" תווים · "+info.optInt("frames")+" מסגרות";
+                        }catch(Exception ignored){report("חלון משימה · נתוני טעינה חסרים");}
                         if(web==null)return;
-                        if("\"ready\"".equals(value) || "\"searched\"".equals(value) || "\"watered\"".equals(value)){
+                        if("\"ready\"".equals(value) || "\"searched\"".equals(value)){
                             destinationReady=true;
                             long visit=bonusKind.equals("visit")?18000:6000;
                             sponsoredDeadline=SystemClock.elapsedRealtime()+visit;
                             logCheckIn(bonusTitle+" · "+(bonusKind.equals("visit")?"העמוד נטען · ממתין 18 שניות":
-                                bonusKind.equals("search")?"נשלח חיפוש phone case":"נשלחה השקיה אחת"));
+                                "נשלח חיפוש phone case"));
                         }
                         handler.postDelayed(this::check,1000);
                     });
@@ -495,13 +581,15 @@ public final class Collector {
             }
             if(!destinationReady && !bonusKind.isEmpty() && !bonusKind.equals("surprise"))
                 logCheckIn(bonusTitle+" · לא זוהתה פעולה זמינה · בודק את היתרה");
+            if(!surpriseRoundComplete && bonusKind.equals("surprise"))trace("סיום ללא אישור מהמונה");
             sponsoredReturning=true;
-            sponsoredDeadline=now+SPONSORED_SETTLE_MS;
+            boolean keep=coinPage(url);
             closeSponsoredWindow();
-            logCheckIn("חוזר לעמוד המטבעות ומרענן את היתרה");
-            recoverySteps.loading(SystemClock.elapsedRealtime());
-            web.loadUrl(PAGE);
-            handler.postDelayed(this::check,1500);
+            if(keep){
+                sponsoredDeadline=now+8000;
+                logCheckIn("בודק את הארנק בחלון הראשי הקיים");
+            }else reloadForReward(now);
+            handler.postDelayed(this::check,900);
             return;
         }
         // A slow reload can supply its first valid balance after the settle deadline.
@@ -509,6 +597,11 @@ public final class Collector {
             confirmSponsoredBalance(liveCount);
             handler.post(this::check);
             return;
+        }
+        if(sponsoredReturning && !refreshed && now>=sponsoredDeadline){
+            if(!bonusKind.equals("surprise") || surpriseRoundComplete || surpriseItems.length()>0 || liveCount<0){
+                reloadForReward(now);handler.postDelayed(this::check,1200);return;
+            }
         }
         if(sponsoredReturning && liveCount<0 && now>=sponsoredDeadline && recoverySteps.remaining(now)>0){
             handler.postDelayed(this::check,1000);
@@ -550,14 +643,14 @@ public final class Collector {
                 bonusTitle=amounts[3];
                 bonusKind=name.contains("browse surprise items") || name.contains("tap 3 items")?"surprise":
                     name.contains("search for what you love")?"search":
-                    name.startsWith("items at $0.1")?"water":
                     (name.contains("coins savings recap") || name.contains("view super discounts") || name.startsWith("coupons "))?"visit":"";
-                destinationReady=false;
+                taskStarted=SystemClock.elapsedRealtime();taskProgress=0;refreshed=false;
+                destinationReady=false;planned="";lastProductState="";
                 sponsoredDeadline=SystemClock.elapsedRealtime()+(bonusKind.isEmpty()?REWARD_VISIT_MS:SPONSORED_WAIT_MS);
                 surpriseRoundComplete=false;surpriseProgress=-1;nextSurpriseTap=0;
                 surpriseChangedAt=SystemClock.elapsedRealtime();surpriseLogAt=0;
                 while(surpriseItems.length()>0)surpriseItems.remove(surpriseItems.length()-1);
-                logCheckIn("נלחץ כפתור סבב "+(sponsoredRound+1)+" · יתרה לפני "+sponsoredBaseline+" · תגמול צפוי "+sponsoredExpected+" · "+amounts[3]+" · ממתין לאישור");
+                logCheckIn("נפתחה משימה"+BonusJournal.round(sponsoredKey)+" · יתרה לפני "+sponsoredBaseline+" · תגמול צפוי "+sponsoredExpected+" · "+amounts[3]+" · ממתין לאישור");
             }else if(result.startsWith("sponsored:balance:")){
                 int after=Integer.parseInt(result.substring("sponsored:balance:".length()));
                 confirmSponsoredBalance(after);
@@ -599,7 +692,8 @@ public final class Collector {
 
     private void reportProducts(org.json.JSONObject result,String state,boolean fallback){
         long now=SystemClock.elapsedRealtime();
-        if(now<surpriseLogAt)return;
+        if(now<surpriseLogAt && state.equals(lastProductState))return;
+        lastProductState=state;
         surpriseLogAt=now+7000;
         org.json.JSONObject stats=result.optJSONObject("stats");
         String label=fallback?"סריקה חלופית":"סריקת מוצרים";
@@ -610,7 +704,11 @@ public final class Collector {
         trace(label+" · תמונות "+stats.optInt("images")+" · מוצרים "+stats.optInt("products")
             +" · גודל או מיקום "+stats.optInt("small")+" · ללא זיהוי "+stats.optInt("unknown")
             +" · כפולים "+stats.optInt("duplicate")+" · מוסתרים "+stats.optInt("covered")
-            +" · נפסלו "+stats.optInt("unsafe")+(state.equals("scrolling")?" · גולל בחלון":""));
+            +" · מחוץ למסך "+stats.optInt("offscreen")+" · שכבה מעל "+stats.optInt("overlay")
+            +" · ללא רכיב "+stats.optInt("empty")+" · נפסלו "+stats.optInt("unsafe")
+            +(state.equals("scrolling")?" · גלילה "+stats.optInt("before")+" → "+stats.optInt("after")
+              +" · גובה "+stats.optInt("height")+" · תצוגה "+stats.optInt("viewport"):"")
+            +(stats.has("changed")?(stats.optBoolean("changed")?" · המוצרים זזו":" · ללא תזוזה"):""));
     }
 
     private boolean checkSurpriseItems(String checkScript){
@@ -619,7 +717,7 @@ public final class Collector {
         long now=SystemClock.elapsedRealtime();
         String taskUrl=taskView.getUrl();
         boolean fallback=now-surpriseChangedAt>=10000;
-        String code=surpriseScript.replace("$RECOVER",String.valueOf(fallback)).replace("$PREVIOUS",String.valueOf(surpriseProgress))
+        String code=surpriseScript.replace("$PLAN",org.json.JSONObject.quote(planned)).replace("$RECOVER",String.valueOf(fallback)).replace("$PREVIOUS",String.valueOf(surpriseProgress))
                 .replace("$WAITING",String.valueOf(now<nextSurpriseTap)).replace("$SEEN",surpriseItems.toString());
         evaluateStep(taskView,code,false,value->{
             if(web==null || (taskView!=web && taskView!=sponsoredWindow))return;
@@ -627,21 +725,49 @@ public final class Collector {
                 org.json.JSONObject result=new org.json.JSONObject(value);
                 String state=result.optString("state");
                 int progress=result.optInt("progress",-1);
+                if(!taskUrl.equals(taskView.getUrl())){handler.postDelayed(this::check,700);return;}
+                taskInfo=result.optInt("chars")+" תווים · "+result.optInt("frames")+" מסגרות · "+state;
+                if(state.equals("error"))report("סקריפט משימת מוצרים · "+result.optString("reason","שגיאה"));
+                if(taskView==sponsoredWindow){
+                    taskSafe=progress>=0 && !state.equals("protected") && !taskUrl.matches("(?i).*(login|captcha|challenge|checkout|payment).*");
+                    safeUrl=taskSafe?taskUrl:"";
+                }
                 boolean usingFallback=fallback && progress==surpriseProgress;
+                if(state.equals("protected")){
+                    logCheckIn("חלון מוגן · מדלג על הפעולה");
+                    sponsoredDeadline=now;
+                }
                 if(progress>surpriseProgress){
                     surpriseChangedAt=SystemClock.elapsedRealtime();
                     surpriseLogAt=0;
                     nextSurpriseTap=0;
+                    shot(surpriseProgress<0?"פתיחת משימה":"לאחר לחיצה · "+progress+"/3");
                     surpriseProgress=progress;
+                    sponsoredDeadline=surpriseChangedAt+30000;
                     logCheckIn("משימת פריטים · "+progress+"/3");
                 }
                 reportProducts(result,state,usingFallback);
                 if(state.equals("menu"))logCheckIn("עדיין בחלון המשימות · ממתין לעמוד שלושת הפריטים");
+                if(state.equals("plan")){
+                    if(now-surpriseChangedAt>28000){sponsoredDeadline=now;handler.post(this::check);return;}
+                    planned=result.getString("key");
+                    shot("לפני לחיצה · "+progress+"/3");
+                    handler.postDelayed(this::check,250);return;
+                }
+                planned="";
+                if(state.equals("stuck") && usingFallback){
+                    logCheckIn("הגלילה לא שינתה את הרשימה · עובר לאימות יתרה");
+                    sponsoredDeadline=SystemClock.elapsedRealtime();
+                }
                 boolean touch=state.equals("touch");
                 if(touch && (!taskUrl.equals(taskView.getUrl()) || !tapProduct(taskView,result))){
                     logCheckIn("המגע לא התקבל בחלון המשימה");
+                    surpriseItems.put(result.getString("key"));
                 }else if(state.equals("opened") || touch){
                     surpriseItems.put(result.getString("key"));
+                    handler.postDelayed(()->{
+                        if(current==this && taskView==sponsoredWindow && safeTask())shot("אחרי שליחת לחיצה");
+                    },600);
                     nextSurpriseTap=SystemClock.elapsedRealtime()+(touch?5500:10000);
                     sponsoredDeadline=Math.max(sponsoredDeadline,nextSurpriseTap+12000);
                     logCheckIn((touch?"נשלח מגע למוצר":"נשלחה לחיצה למוצר")+" · ממתין לעדכון המונה באתר · "+progress+"/3");
@@ -666,10 +792,19 @@ public final class Collector {
         return true;
     }
 
+    private void reloadForReward(long now){
+        refreshed=true;journal.reloads++;sponsoredDeadline=now+SPONSORED_SETTLE_MS;
+        logCheckIn("אין עדכון מאומת · טוען את הארנק מחדש");
+        recoverySteps.loading(now);web.loadUrl(PAGE);
+    }
+
     private void confirmSponsoredBalance(int after){
         if(sponsoredBaseline<0 || sponsoredExpected<=0 || after-sponsoredBaseline<sponsoredExpected)return;
         sponsoredRound++;
-        logCheckIn(bonusTitle+" · סבב "+sponsoredRound+" אושר · יתרה "+sponsoredBaseline+" ← "+after
+        journal.wallet(after);
+        if(after>liveCount){liveCount=after;balance=after;worth=null;}
+        journal.record(prefs(app),sponsoredKey,bonusTitle,true,sponsoredExpected,"אושר · +"+sponsoredExpected);
+        logCheckIn(bonusTitle+BonusJournal.round(sponsoredKey)+" אושר · יתרה "+sponsoredBaseline+" ← "+after
             +" · תגמול צפוי "+sponsoredExpected);
         closeSponsoredWindow();
         markRewardAttempted();
@@ -684,13 +819,15 @@ public final class Collector {
     }
 
     private void advanceRewardQueue(){
+        String why=bonusKind.equals("surprise") && surpriseProgress>=0?"מונה "+surpriseProgress+"/3 · "+lastProductState+" · ":"";
+        journal.record(prefs(app),sponsoredKey,bonusTitle,false,0,why+"ללא זיכוי מאומת");
         closeSponsoredWindow();
         markRewardAttempted();
         if(coinPage(web.getUrl()) && liveCount>=0){
             handler.post(this::check);
             return;
         }
-        recoverySteps.loading(SystemClock.elapsedRealtime());
+        journal.reloads++;recoverySteps.loading(SystemClock.elapsedRealtime());
         web.loadUrl(PAGE);
         handler.postDelayed(this::check,1500);
     }
@@ -715,6 +852,7 @@ public final class Collector {
         if(count<0)return;
         if(liveCount!=count)trace("יתרה מהאתר · "+count+" מטבעות"+
             (snapshot.isNull("worth")?"":" · "+snapshot.optString("worth")));
+        journal.wallet(count);
         liveCount=count;
         saveSnapshot(app,snapshot,count);
         if(checkInPressed && !checkInFinished && checkInBaseline>=0 &&
@@ -809,7 +947,7 @@ public final class Collector {
         if(probe || claimSeen)scanResult(stage());
         String checkScript=(claimSeen || pressed)?readOnlyScript:script;
         if(!checkInFinished && bonusDay(started).equals(prefs(app).getString("checkInConfirmedDay","")))
-            checkInFinished=true;
+            checkInFinished=journal.daily=true;
         if(!checkInFinished && LedgerSync.hasCheckInCredit(app,started))
             confirmCheckIn("זיכוי Daily check-in נמצא בהיסטוריית האתר");
         if(claimSeen && pendingWallet && SystemClock.elapsedRealtime()<waitForCredit){
@@ -825,6 +963,7 @@ public final class Collector {
             checkSponsored(checkScript,url);return;
         }
         if(!checkInFinished && (probe || claimSeen)){
+            journal.checked=true;
             if(checkInDeadline==0 && previewAllowed){
                 if(deadline-SystemClock.elapsedRealtime()<CHECK_IN_SEARCH_MS+10000)
                     allowTime(CHECK_IN_SEARCH_MS+10000);
@@ -1159,6 +1298,8 @@ public final class Collector {
         SharedPreferences.Editor edit=prefs(app).edit();
         if(verified && (!pendingWallet || prefs(app).getBoolean("walletPending",false)))edit.putBoolean("walletPending",pendingWallet);
         if(walletOnlyUpdate)edit.putBoolean("walletPending",false);
+        if(verified && (journal.failed>0 || journal.delayed>0 || (journal.checked && !journal.daily)))
+            status+=" · חלק מהבונוסים לא אומתו";
         if(verified || connected || AUTH.equals(status) || VERIFY.equals(status))edit.remove("loadFailureAt");
         else if(offline==null && !pageSeen)edit.putLong("loadFailureAt",now);
         if(verified || (probe && connected))edit.remove("unconfirmedAt");
@@ -1169,6 +1310,11 @@ public final class Collector {
         String account=VERIFY.equals(status)||VERIFY.equals(refreshFailure)?"verify":AUTH.equals(status)||AUTH.equals(refreshFailure)?"out":verified||connected?"in":"unknown";
         boolean signedOut=account.equals("out");
         String report=signedOut && verified?status+" · "+AUTH:status;
+        if(!verified && connected && status.equals("החשבון מחובר") &&
+                (journal.failed>0 || journal.delayed>0 || journal.checked && !journal.daily)){
+            report+=" · חלק מהבונוסים לא אומתו";
+            edit.putString("checkResult",report);
+        }
         if(signedOut){
             LedgerSync.forget(app);
             edit.putString("checkResult",report);
@@ -1178,7 +1324,7 @@ public final class Collector {
         String collection=verified?status:probe && Actions.done(app)?"רענון בלבד · האיסוף היומי כבר אושר":probe?"רענון נתונים בלבד":pressed?"נשלחה בקשת איסוף, טרם התקבל אישור":"האיסוף לא אושר";
         String funds=balance>=0?balance+" מטבעות · "+String.format(java.util.Locale.US,"$%d.%02d",balance/100,balance%100)
             +(worth!=null?" · "+worth:" · השווי המקומי לא התקבל"):"טרם התקבלה יתרה עדכנית";
-        edit.putString("checkDetails",diagnosis()+"\nחיבור: "+connection+"\nאיסוף: "+collection+"\nארנק: "+funds
+        edit.putString("briefDetails",brief()).putString("checkDetails",diagnosis()+"\n"+journal.summary()+journal.errors()+"\nחיבור: "+connection+"\nאיסוף: "+collection+"\nארנק: "+funds
             +checkInLog+(refreshFailure!=null?"\nרענון: "+refreshFailure:!verified && !status.equals("החשבון מחובר")?"\nתוצאה: "+status:""));
         boolean error=!verified && !(walletFallback && balance>=0) && !status.equals("החשבון מחובר") && !VERIFY.equals(status) && !AUTH.equals(status);
         boolean continueClaim=resumeAfterLogin && account.equals("in") && !error && !verified && DailyTime.open(now)
@@ -1207,9 +1353,9 @@ public final class Collector {
             if(i<3)edit.putInt("forecastDate"+(date%3),date).putInt("forecastCoins"+(date%3),forecast[i]);
             else edit.putInt("extraForecastDate",date).putInt("extraForecastCoins",forecast[i]);
         }
-        if(sponsoredRound>0 || checkInCredited)edit.remove("bonusFailedAt");
+        if(journal.failed==0 && journal.delayed==0 && (sponsoredRound>0 || checkInCredited))edit.remove("bonusFailedAt");
         else if(bonusAttempted || checkInPressed)edit.putLong("bonusFailedAt",now);
-        History.add(prefs(app),edit,started,source,report,pressed?reward:-1,balance,streak,verified,worth,diagnosis()+(signedOut?"\n"+AUTH:""));
+        History.add(prefs(app),edit,started,source,report,pressed?reward:-1,balance,streak,verified,worth,diagnosis()+"\n"+journal.summary()+(signedOut?"\n"+AUTH:""));
 
         if(verified || connected)edit.putBoolean("walletMissing",balance<0);
         current=null;

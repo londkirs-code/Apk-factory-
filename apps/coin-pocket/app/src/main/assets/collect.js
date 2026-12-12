@@ -22,7 +22,8 @@
   const live=retry?readWallet():null;
   const gain=live && prior.before>=0 && prior.amount>0 && live.balance-prior.before===prior.amount;
   const isConfirmed=data.claimed===true || (!offerToday && (visible(confirmed) || tomorrowOnly)) || gain;
-  const nextTitle=/^(Explore sponsored items|Browse surprise items|Browse recently viewed items|View (?:your )?["“]?Coins Savings Recap["”]?|View Super discounts|Search for what you love|Coupons (?:&|and) shopping credits for you!?|Items at \$0\.10? to get)(?=\s|\+|$)/i;
+  const excluded=/(?:items?\s+at\s+)?(?:US\s*)?\$\s*0[.,]10?\b|prize\s*land|\b(?:water|watering)\b|השקיה/i;
+  const nextTitle=/^(Explore sponsored items|Browse surprise items|Browse recently viewed items|View (?:your )?["“]?Coins Savings Recap["”]?|View Super discounts|Search for what you love|Coupons (?:&|and) shopping credits for you!?)(?=\s|\+|$)/i;
   const openRewards=()=>{
     if(window.coinPocketOpenedRewards)return false;
     const control=Array.from(document.querySelectorAll('button,[role="button"],a,div,span')).find(el=>
@@ -50,10 +51,21 @@
       if(/^(?:[✓✔✅☑]️?|done|completed|claimed|נאסף|הושלם)$/i.test(label) ||
          /(?:^|[ _./#-])(?:claimed|checked|done|completed|success|checkmark|tick)(?:$|[ _./?#-])/i.test(attrs))return true;
       // An unlabelled icon on the mint action pill used by the mobile layout.
+      const icon=el.querySelector?.('svg,img,i,[class*="icon" i]');
+      if(!label && r.width>=box.width*.14 && r.width>r.height*1.3 &&
+         (icon || style.backgroundImage && style.backgroundImage!=='none')){
+        const mark=icon && getComputedStyle(icon);
+        const paints=[style.color,style.fill,style.stroke,mark&&mark.fill,mark&&mark.stroke,mark&&mark.color];
+        const green=paints.some(v=>{
+          const m=(v||'').match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+          return m && +m[2]>+m[1]+24 && +m[2]>=+m[3] && +m[2]>100;
+        });
+        if(green && (icon || el.closest('[disabled],[aria-disabled="true"]')))return true;
+      }
       const rgb=(style.backgroundColor||'').match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([.\d]+))?\)/);
-      if(!label && rgb && Number(rgb[4]||1)>0 && +rgb[2]>+rgb[1]+6 && +rgb[3]>+rgb[1]+4 &&
+      if((!label || /^[✓✔]$/.test(label)) && rgb && Number(rgb[4]||1)>0 && +rgb[2]>+rgb[1]+6 && +rgb[3]>+rgb[1]+4 &&
          +rgb[2]>=+rgb[3] && r.width>=box.width*.14 && r.width>r.height*1.3 &&
-         (el.querySelector('svg,img,i,[class*="icon" i]') || (style.backgroundImage && style.backgroundImage!=='none')))return true;
+         (icon || el.closest('[aria-disabled="true"],[disabled]') || (style.backgroundImage && style.backgroundImage!=='none')))return true;
     }
     return false;
   };
@@ -92,6 +104,9 @@
         const parts=normalize(row.innerText).match(/^(.{3,100}?)\s*(?:(\d{1,2}\s*\/\s*\d{1,2})\s*)?\+\s*([1-9]\d{0,3})(?:\s*(\d{1,2}\s*\/\s*\d{1,2}))?(?:\s*([✓✔✅]))?$/);
         if(!parts || parts[3]!==offer[1])continue;
         const title=parts[1].trim();
+        if(excluded.test(title)){observeRow(row);break;}
+        if( (row.parentElement && normalize(row.parentElement.innerText).length<260 &&
+           excluded.test(normalize(row.parentElement.innerText))))break;
         // A reward caption nested in a modern GO card is not itself a second task.
         if(nextTitle.test(title) && row.parentElement && /\bGO\b/i.test(normalize(row.parentElement.innerText)))continue;
         const progress=parts[2] || parts[4] || offer[2];
@@ -114,6 +129,7 @@
       if(link && !/^https:\/\/([^.\/]+\.)*aliexpress\.com\//i.test(link.href))continue;
       for(let row=target.parentElement,depth=0;row && row!==document.body && depth<7;row=row.parentElement,depth++){
         const text=normalize(row.innerText);
+        if(excluded.test(text)){if(text.length<=300)observeRow(row);break;}
         if(text.length>300 || /daily check[-‑– ]in|buy now|purchase|checkout|payment|subscribe/i.test(text))break;
         const name=text.match(nextTitle), rewards=text.match(/\+\s*[1-9]\d{0,3}/g)||[];
         if(!name || !rewards.length)continue;
@@ -123,7 +139,6 @@
         const counts=progress?[+progress[1],+progress[2]]:[0,1];
         const key=encodeURIComponent(name[1].toLowerCase())+'@'+counts.join('/');
         if(counts[0]>=counts[1] || (skippedRewards||[]).includes(key))break;
-        if(/^Items at/i.test(name[1]) && !/add water\s*x\s*1 on prize land/i.test(text))break;
         const job={target,key,title:name[1],amount:rewards[0].replace(/\D/g,'')};
         if(isSurprise(text)){surprise=job;break;}
         return press(job);
@@ -158,7 +173,7 @@
       !Array.from(el.children).some(child=>taskName.test(normalize(child.innerText))));
     let result=labels.length?'check-in:no-control':'check-in:no-row';
     for(const label of labels){
-      for(let row=label.parentElement, depth=0;row && row!==document.body && depth<5;row=row.parentElement,depth++){
+      for(let row=label.parentElement, depth=0;row && row!==document.body && depth<9;row=row.parentElement,depth++){
         const rowText=normalize(row.innerText);
         if(!rowText.startsWith(normalize(label.innerText)))continue;
         const remainder=rowText.slice(normalize(label.innerText).length).trim();
@@ -175,6 +190,7 @@
         const target=candidates.find(el=>visible(el) && (legacy?reward:/^(?:go|claim|collect|התחל|קדימה|אסוף)$/i).test(normalize(el.innerText || el.getAttribute('aria-label'))) &&
           (!legacy || el.matches('button,[role="button"],a,[class*="button" i],[class*="reward" i]') ||
             typeof el.onclick==='function' || getComputedStyle(el).cursor==='pointer' || disabled(el)));
+        if(legacy && target && !disabled(target) && !target.matches('button,[role="button"],a') && checkedAction(row))return 'check-in:checked';
         if(!target){
           if(checkedAction(row))return 'check-in:checked';
           continue;
