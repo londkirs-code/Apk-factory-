@@ -78,7 +78,7 @@ public final class Collector {
     private static final long SPONSORED_WAIT_MS=60000;
     private static final long REWARD_VISIT_MS=3000;
     private static final long SPONSORED_SETTLE_MS=25000;
-    int checkInBaseline=-1, sponsoredRound, sponsoredBaseline=-1, sponsoredExpected;
+    int checkInExpected=-1, checkInBaseline=-1, sponsoredRound, sponsoredBaseline=-1, sponsoredExpected;
     boolean sponsoredFinished, sponsoredReturning;
     long sponsoredDeadline;
     String sponsoredKey;
@@ -559,6 +559,7 @@ public final class Collector {
                     checkInPressed=true;
                     checkInDeadline=now+CHECK_IN_CONFIRMATION_MS;
                     String[] parts=result.split(":");
+                    checkInExpected=Integer.parseInt(parts[2]);
                     checkInBaseline=Integer.parseInt(parts[3]);
                     logCheckIn("נלחץ כפתור בונוס +"+parts[2]);
 
@@ -567,7 +568,7 @@ public final class Collector {
                 }else {
                     String[] observation=result.split(":");
                     if(checkInPressed && checkInBaseline>=0 && observation.length==3
-                            && Integer.parseInt(observation[2])>checkInBaseline){
+                            && Integer.parseInt(observation[2])-checkInBaseline==checkInExpected){
                         confirmCheckIn("הבונוס אושר לפי העלייה ביתרה");
                         handler.post(this::check);return;
                     }
@@ -577,7 +578,7 @@ public final class Collector {
                             result.equals("check-in:no-control")?"השורה זוהתה, הכפתור טרם זוהה":
                             result.equals("check-in:disabled")?"הכפתור חסום":
                             result.equals("check-in:available")?"הכפתור עדיין מוצג לאחר הלחיצה":"עמוד המטבעות עוד לא זמין";
-                    logCheckIn(state);
+                    trace(state);
                     if(checkInPressed && result.equals("check-in:disabled")){
                         if(disabledSince==0)disabledSince=now;
                         if(now-disabledSince>=4500){

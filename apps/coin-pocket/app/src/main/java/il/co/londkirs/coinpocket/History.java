@@ -4,6 +4,13 @@ import org.json.*;
 
 final class History {
     static void restoreConfirmation(SharedPreferences p){
+        // Older builds sometimes saved the last glyph of a rolling counter.
+        if(!p.getBoolean("rollingBalanceV1",false)){
+            SharedPreferences.Editor migration=p.edit().putBoolean("rollingBalanceV1",true);
+            if(p.getInt("balance",-1)==9 && p.getString("worth","").matches("₪\\s*[1-9][0-9]*([.,][0-9]+)?"))
+                migration.remove("balance").remove("balanceAt").remove("walletGain").remove("worth");
+            migration.apply();
+        }
         if(p.getInt("balance",-1)==0 && p.getString("worth","").matches(".*[1-9].*")){
             p.edit().remove("balance").remove("balanceAt").remove("worth").apply();
         }

@@ -18,6 +18,47 @@
     if(count==null || (count===0 && worth && /[1-9]/.test(worth)))return null;
     return {balance:count,worth};
   };
+  // A rolling digit exposes all ten glyphs in innerText, including the final 9.
+  const wire=number(window.coinMetrics && window.coinMetrics.balance);
+  const wheels=/0\s*1\s*2\s*3\s*4\s*5\s*6\s*7\s*8\s*9/g;
+  const runs=header.match(wheels);
+  if(runs){
+    const value=header.match(/[≈~≃]\s*([₪$])\s*(\d{1,7}[.,]\d{2})(?!\d)/);
+    const local=value && value[1]==='₪'?'₪'+value[2]:null;
+    // A dollar value in this specific balance pill is denominated in cents.
+    if(value && value[1]==='$'){
+      const cents=Number(value[2].replace(/[.,]/,''));
+      if(cents>0 || wire===0){
+        window.coinPocketDollarCount={count:cents,time:Date.now(),wire};
+        return result(cents);
+      }
+    }
+    const last=window.coinPocketDollarCount;
+    if(last && Date.now()-last.time<12000 && String(last.count).length===runs.length &&
+       (wire===null || last.wire===wire))return result(last.count,local);
+    if(wire!==null)return result(wire,local);
+    if(!value)return null;
+    // Resolve one glyph per clipped column. Reject partially transitioned digits.
+    const digits=[];
+    for(const el of document.querySelectorAll('span,div,i,b,strong')){
+      if(el.childElementCount || !/^\d$/.test((el.textContent||'').trim()))continue;
+      const r=el.getBoundingClientRect();
+      if(!r.width || !r.height || r.top<0 || r.top>window.innerHeight*0.45)continue;
+      for(let box=el.parentElement;box && box!==document.body;box=box.parentElement){
+        if(!/hidden|clip|scroll|auto/.test(getComputedStyle(box).overflowY))continue;
+        const bounds=box.getBoundingClientRect();
+        if(bounds.height>r.height*2 || !/^0123456789$/.test((box.textContent||'').replace(/\s/g,'')))continue;
+        if(Math.abs(r.top+r.height/2-bounds.top-bounds.height/2)<r.height*0.22)
+          digits.push({x:r.left,d:el.textContent.trim()});
+        break;
+      }
+    }
+    if(digits.length===runs.length && digits.length<=9){
+      const count=number(digits.sort((a,b)=>a.x-b.x).map(v=>v.d).join(''));
+      if(count!==null && count>0)return result(count,local);
+    }
+    return null;
+  }
   const explicit=header.match(compact) || header.match(classic) ||
     (/day streak|check in today for/i.test(page) && header.trim().match(/(?:^|[^\d.,])(\d{1,9})\s*[≈~≃]\s*([₪$]\s*\d+(?:[.,]\d+)?)/));
   if(explicit){
@@ -31,7 +72,6 @@
       const parsed=result(number(pair[1]),pair[2].includes('$')?null:pair[2]);if(parsed)return parsed;
     }
   }
-  const wire=number(window.coinMetrics && window.coinMetrics.balance);
   if(result(wire))return result(wire);
   for(const node of document.querySelectorAll('.mycoin-content-right-money,[data-testid="coin-balance"],[class*="aecoin-coinBalance-"]')){
     if(!node.getBoundingClientRect().width || getComputedStyle(node).visibility==='hidden')continue;

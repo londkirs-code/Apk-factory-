@@ -71,21 +71,22 @@
         if(!rowText.startsWith(normalize(label.innerText)))continue;
         const remainder=rowText.slice(normalize(label.innerText).length).trim();
         if(completed.test(remainder))return 'check-in:completed';
-        const lines=(row.innerText||'').split(/\n/).map(normalize).filter(Boolean);
-        const rewards=lines.filter(line=>reward.test(line));
+        if(rowText.length>320 || /explore sponsored|recently viewed|tap \d+ items/i.test(remainder))break;
+        const rewards=remainder.match(/\+\s*[1-9]\d{0,3}(?!\d)/g)||[];
+        if(rewards.length!==1)continue;
+        const amount=rewards[0];
         const legacy=reward.test(remainder);
-        if(!legacy && rewards.length!==1)continue;
-        const amount=legacy?remainder:rewards[0];
         const candidates=Array.from(row.querySelectorAll('button,[role="button"],a,[class*="button" i],[class*="reward" i],span,div'));
         const disabled=el=>Boolean(el.closest('[disabled],[aria-disabled="true"],[inert],[data-disabled="true"]')) ||
           /disabled|claimed|completed/i.test(String(el.className)) ||
           ['none','not-allowed'].includes(getComputedStyle(el).pointerEvents) || getComputedStyle(el).cursor==='not-allowed';
-        const target=candidates.find(el=>visible(el) && (legacy?reward:/^(?:go|התחל|קדימה)$/i).test(normalize(el.innerText || el.getAttribute('aria-label'))) &&
-          (el.matches('button,[role="button"],a,[class*="button" i],[class*="reward" i]') ||
+        const target=candidates.find(el=>visible(el) && (legacy?reward:/^(?:go|claim|collect|התחל|קדימה|אסוף)$/i).test(normalize(el.innerText || el.getAttribute('aria-label'))) &&
+          (!legacy || el.matches('button,[role="button"],a,[class*="button" i],[class*="reward" i]') ||
             typeof el.onclick==='function' || getComputedStyle(el).cursor==='pointer' || disabled(el)));
         if(!target)continue;
         if(disabled(target)){result='check-in:disabled';break;}
-        if(checkInMode===2)return 'check-in:available';
+        if(checkInMode===2){result='check-in:available';break;}
+        if(target.scrollIntoView)target.scrollIntoView({block:'center'});
         const wallet=readWallet();
         const before=wallet && Number.isInteger(wallet.balance)?wallet.balance:-1;
         target.click();
