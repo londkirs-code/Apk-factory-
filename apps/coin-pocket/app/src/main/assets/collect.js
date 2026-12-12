@@ -111,7 +111,7 @@
     return result;
   }
 
-  if (isConfirmed || accountOnly || (retry && (!prior.ready || !live || live.balance!==prior.before))) {
+  if (isConfirmed || accountOnly || (retry && (!prior.ready || (prior.before>=0 && (!live || live.balance!==prior.before)) || (prior.before<0 && !offerToday)))) {
     // Capture the basic state before touching optional page fields.
     const linked=isConfirmed || !!firstVisible('[class*="aecoin-today-unchecked-"]');
     try {
@@ -167,29 +167,32 @@
   const dedicated = '#signButton,[class*="aecoin-signButton-"],[class*="aecoin-checkInButton-"],[class*="aecoin-CheckInButton-"]';
   const labelOf=el=>normalize(el.innerText || el.textContent || el.getAttribute('aria-label'));
   const collectLabel=/^(?:collect(?: now)?|check[ -]?in|claim(?: now)?|אסוף(?: עכשיו)?|איסוף(?: יומי| מטבעות)?|לאסוף|לאיסוף|אספו)(?:\s*\+?\d+)?(?:\s*(?:coins?|מטבעות))?$/i;
-  let target=firstVisible(dedicated);
+  let target=Array.from(document.querySelectorAll(dedicated)).find(el=>visible(el) && !/earn more|tomorrow/i.test(labelOf(el)));
   if(target && /earn more|tomorrow/i.test(labelOf(target)))target=null;
   if(!target && daily)target=[daily,...daily.querySelectorAll('button,[role="button"]')].find(el=>visible(el)&&collectLabel.test(labelOf(el)));
-  if(!target && offerToday){
+  if(!target && (offerToday || daily)){
     target=Array.from(document.querySelectorAll('button,[role="button"],div,span,a')).find(el=>{
       if(!visible(el) || !collectLabel.test(labelOf(el)))return false;
       for(let n=el.parentElement;n && n!==document.body;n=n.parentElement){
         const text=normalize(n.innerText);
         if(text.length>600 || /sponsored items|daily check-in/i.test(text))break;
-        if(text.includes(offerToday[0]))return true;
+        if(n===daily || (offerToday && text.includes(offerToday[0])))return true;
       }
       return false;
     });
   }
+  let reason='לא נמצא כפתור איסוף';
   function usable(el){
+    reason='הכפתור מושבת';
     if(!visible(el) || el.disabled || el.closest('[disabled],[aria-disabled="true"],[inert],[data-disabled="true"]'))return false;
     for(let n=el;n && n!==document.body;n=n.parentElement){
       const style=getComputedStyle(n);
-      if(/disabled|loading|inactive/i.test(String(n.className)) || style.pointerEvents==='none' ||
+      reason='הכפתור עדיין חסום';
+      if((n===el && /disabled|loading|inactive/i.test(String(n.className))) || (n===el && style.pointerEvents==='none') ||
          style.cursor==='not-allowed' || Number(style.opacity)<0.55)return false;
       const rgb=(style.backgroundColor||'').match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)/);
       if(rgb && (n===el || n.matches('button,[role="button"],#signButton')) && style.backgroundImage==='none' &&
-         +rgb[1]>=120 && +rgb[1]<250 && Math.abs(rgb[1]-rgb[2])<10 && Math.abs(rgb[2]-rgb[3])<10)return false;
+         +rgb[1]>=120 && +rgb[1]<250 && Math.abs(rgb[1]-rgb[2])<10 && Math.abs(rgb[2]-rgb[3])<10){reason='הכפתור אפור';return false;}
       if(n===daily)break;
     }
     return true;
@@ -199,11 +202,17 @@
     const amount=offerToday || label.match(/\+(\d{1,7})/);
     if(amount)window.coinPocketExpectedReward=Number(amount[1]);
     const wallet=live || readWallet();
-    if(!wallet || !Number.isInteger(wallet.balance))return {state:'waiting',daily:true};
+    const known=wallet && Number.isInteger(wallet.balance);
+    if(!known){
+      if(!window.coinMissingSince)window.coinMissingSince=Date.now();
+      if(!offerToday || Date.now()-window.coinMissingSince<8000)
+        return {state:'waiting',daily:true,reason:'נמצא כפתור פעיל · ממתין ליתרה'};
+    }
     if(retry && !offerToday && !daily)return {state:'waiting',daily:true};
+    if(target.scrollIntoView)target.scrollIntoView({block:'center',behavior:'instant'});
     target.click();
     window.coinPocketPressed=true;
-    return {state:'pressed',label,baseline:wallet.balance,baselineWorth:wallet.worth,expected:window.coinPocketExpectedReward};
+    return {state:'pressed',label,baseline:known?wallet.balance:-1,baselineWorth:known?wallet.worth:null,expected:window.coinPocketExpectedReward};
   }
-  return {state:'waiting',daily:!!daily || !!offerToday || !!target,blocked:!!target};
+  return {state:'waiting',daily:!!daily || !!offerToday || !!target,blocked:!!target,reason};
 })();

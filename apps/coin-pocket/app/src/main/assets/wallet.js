@@ -19,7 +19,7 @@
     return {balance:count,worth};
   };
   const explicit=header.match(compact) || header.match(classic) ||
-    (/day streak|check in today for/i.test(page) && header.trim().match(/^(\d{1,9})\s*[≈~≃]\s*([₪$]\s*\d+(?:[.,]\d+)?)/));
+    (/day streak|check in today for/i.test(page) && header.trim().match(/(?:^|[^\d.,])(\d{1,9})\s*[≈~≃]\s*([₪$]\s*\d+(?:[.,]\d+)?)/));
   if(explicit){
     const pair=result(number(explicit[1]),explicit[2].includes('$')?null:explicit[2]);if(pair)return pair;
   }

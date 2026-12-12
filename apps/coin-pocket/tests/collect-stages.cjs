@@ -96,3 +96,32 @@ assert.equal(collect.clicks,2);
 page.innerText=offer;
 assert.equal(context.readWallet(),null);
 console.log('PASS: gray to orange, US and ILS, missed click, retry, credit, no reward as wallet');
+
+const inspect=readFileSync(__dirname+'/../app/src/main/assets/inspect-page.js','utf8');
+const inspectPage=()=>vm.runInNewContext(inspect,context);
+context.document.querySelectorAll=()=>[];
+for(const value of ['', '  \u200b\n', 'Loading…','...']){
+  page.innerText=value;
+  assert.equal(inspectPage().blank,true);
+}
+context.document.querySelector=()=>({});
+assert.equal(inspectPage().privatePage,true);
+context.document.querySelector=()=>null;
+page.innerText='Header\n581 ≈ US $5.81\n'+offer;
+assert.equal(context.readWallet().balance,581);
+assert.equal(inspectPage().blank,false);
+assert.match(inspectPage().lines,/581/);
+context.checkInMode=0;
+context.window={};
+context.document.querySelectorAll=selector=>selector.startsWith('#signButton')?[collect]:[];
+page.innerText=offer;
+assert.match(poll().reason,/ממתין ליתרה/);
+context.window.coinMissingSince-=9000;
+assert.equal(poll().baseline,-1);
+context.checkInMode=5;
+context.skippedRewards={before:-1,amount:50,ready:false};
+page.innerText='Coins 581 ≈ US $5.81\n'+offer;
+assert.equal(poll().state,'connected');
+page.innerText='Coins 631 ≈ US $6.31\nGet 50 check-in coins tomorrow!\nEarn more coins';
+assert.equal(poll().state,'confirmed');
+console.log('PASS: blank screens, protected pages, live text, absent baseline, site confirmation');

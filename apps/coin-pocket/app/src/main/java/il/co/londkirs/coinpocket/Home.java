@@ -1242,13 +1242,79 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     }
     void showCheckDetails(){
         Collector task=Collector.current;
-        String details=task==null?prefs().getString("checkDetails","טרם בוצעה בדיקה"):
-                task.phase()+"\n"+task.diagnosis();
-        long confirmed=prefs().getLong("confirmedAt",0);
-        if(Actions.done(this) && confirmed>0)details="אישור איסוף · "+stamp(confirmed)+"\n"+details;
-        long checked=task==null?prefs().getLong("checkedAt",0):task.started;
-        if(checked>0)details=(task==null?"הבדיקה הסתיימה":"הבדיקה התחילה")+" · "+stamp(checked)+"\n"+details;
-        detailDialog("פרטי בדיקה",details,null,null,null,null);
+        Dialog dialog=new Dialog(this);
+        LinearLayout box=new LinearLayout(this);frame(box);
+        box.setPadding(dp(16),dp(14),dp(16),dp(10));
+        box.setBackground(design.shape(surface,0,dp(24)));
+        label(box,"פרטי בדיקה",22,accent,true);
+        TextView timer=label(box,"",16,ink,true);
+        TextView status=label(box,"",14,accent,true);
+        ScrollView scroll=new ScrollView(this);
+        box.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        LinearLayout content=new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);scroll.addView(content);
+        TextView summary=label(content,"",14,ink,false);
+        TextView read=label(content,"",14,muted,false);
+        read.setTextIsSelectable(true);
+        ImageView picture=new ImageView(this);
+        picture.setContentDescription("צילום חי של עמוד המטבעות");
+        picture.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        content.addView(picture,new LinearLayout.LayoutParams(-1,dp(230)));
+        picture.setVisibility(View.GONE);
+        TextView trace=label(content,"",14,ink,false);
+        trace.setLineSpacing(dp(4),1f);trace.setTextIsSelectable(true);
+        LinearLayout buttons=new LinearLayout(this);
+        box.addView(buttons);
+        Button copy=prefAction(buttons,"העתקת יומן",()->{
+            String text=timer.getText()+"\n"+status.getText()+"\n"+summary.getText()+"\n"+read.getText()+"\n"+trace.getText();
+            getSystemService(android.content.ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("פרטי בדיקה",text));
+            Toast.makeText(this,"היומן הועתק",Toast.LENGTH_SHORT).show();
+        });
+        Button close=prefAction(buttons,"סגירה",dialog::dismiss);
+        for(Button b:new Button[]{copy,close})b.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
+        dialog.setContentView(box);dialog.show();
+        dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        dialog.getWindow().setLayout(Math.min(dp(460),getResources().getDisplayMetrics().widthPixels-dp(24)),
+            (int)(getResources().getDisplayMetrics().heightPixels*0.82f));
+        Runnable update=new Runnable(){
+            long nextPicture;
+            int length=-1;
+            public void run(){
+                if(!dialog.isShowing() || isDestroyed())return;
+                boolean active=task!=null && Collector.current==task;
+                if(!active){
+                    picture.setImageDrawable(null);picture.setVisibility(View.GONE);
+                    long checked=prefs().getLong("checkedAt",0),confirmed=prefs().getLong("confirmedAt",0);
+                    timer.setText(checked>0?"סיום · "+stamp(checked):"");
+                    status.setText(prefs().getString("checkResult",""));
+                    summary.setText(Actions.done(Home.this) && confirmed>0?"אישור איסוף · "+stamp(confirmed):"");
+                    read.setText("");
+                    trace.setText(prefs().getString("checkDetails","טרם בוצעה בדיקה"));
+                    return;
+                }
+                timer.setText("זמן בדיקה "+task.elapsedText()+" · ניסיון "+task.scans);
+                status.setText(task.stage());
+                summary.setText("התחלה · "+stamp(task.started)+"\n"+task.scanInfo+" · רענונים "+task.stalledReloads+
+                    "\nיתרה כרגע · "+(task.liveCount<0?"טרם זוהתה":task.liveCount+" מטבעות"));
+                read.setText(task.pageLines.isEmpty()?"אין כרגע טקסט מטבעות להצגה":"נקרא מהאתר\n"+task.pageLines);
+                long now=android.os.SystemClock.elapsedRealtime();
+                if(!task.previewAllowed || now>=nextPicture){
+                    nextPicture=now+3500;
+                    android.graphics.Bitmap shot=null;
+                    try{shot=task.preview();}catch(RuntimeException ignored){}
+                    picture.setImageBitmap(shot);picture.setVisibility(shot==null?View.GONE:View.VISIBLE);
+                }
+                if(length!=task.checkInLog.length()){
+                    length=task.checkInLog.length();
+                    boolean follow=scroll.getScrollY()>0 && !scroll.canScrollVertically(1);
+                    trace.setText("יומן ניסיונות"+task.checkInLog);
+                    if(follow)scroll.post(()->scroll.scrollTo(0,content.getHeight()));
+                }
+                timer.postDelayed(this,1000);
+            }
+        };
+        dialog.setOnDismissListener(d->{timer.removeCallbacks(update);picture.setImageDrawable(null);});
+        update.run();
     }
     void detailDialog(String title,String details,String primary,Runnable click,String secondary,Runnable second){
         Dialog dialog=new Dialog(this);
@@ -1321,7 +1387,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             long now=android.os.SystemClock.elapsedRealtime();
             boolean blank="true".equals(value);
             long since=blank?(blankSince==0?now:blankSince):0;
-            if(blank && now-since>=15000 && siteReloads<3){siteReloads++;page.reload();return;}
+            if(blank && now-since>=8000 && siteReloads<5){siteReloads++;page.reload();return;}
             if(!blank && Collector.current==null)page.evaluateJavascript(siteWallet,json->{
                 if(login!=page || token!=sitePoll || Collector.current!=null || json==null || !json.startsWith("{"))return;
                 try{

@@ -1,0 +1,14 @@
+(function(){
+  if(location.protocol!=='https:' || !/(^|\.)aliexpress\.com$/i.test(location.hostname) ||
+     !/^\/p\/coin-index\//.test(location.pathname))return {privatePage:true};
+  const body=document.body;
+  const text=(body && body.innerText || '').replace(/[\u200b-\u200f\ufeff\u061c]/g,'').trim();
+  const protectedPage=document.querySelector('input[type=password],iframe[src*="captcha"],#nocaptcha,#nc_1_wrapper') ||
+    /(?:log in|sign in|verification code|התחברות|קוד אימות)/i.test(text.slice(0,180));
+  if(protectedPage)return {privatePage:true};
+  const blank=!/[a-z0-9א-ת\u3400-\u9fff]/i.test(text) || /^(?:loading|טוען)[.… ]*$/i.test(text);
+  const lines=text.split(/\n+/).map(t=>t.trim()).filter(t=>t && t.length<120 &&
+    /coins?|check[ -]?in|collect|streak|today|tomorrow|worth|מטבעות|איסוף|אסוף|≈|₪|\$|^\+?\d{1,7}$|^go$/i.test(t) &&
+    !/@|\d{8}|https?:/i.test(t)).slice(0,24);
+  return {blank,chars:text.length,lines:lines.join(' · '),frames:document.querySelectorAll('iframe').length};
+})();
