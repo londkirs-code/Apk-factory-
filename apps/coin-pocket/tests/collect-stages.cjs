@@ -4,10 +4,10 @@ const vm = require('node:vm');
 const code = readFileSync(__dirname+'/../app/src/main/assets/collect.js','utf8');
 const collector = readFileSync(__dirname+'/../app/src/main/java/il/co/londkirs/coinpocket/Collector.java','utf8');
 const assertTiming = pattern => assert.match(collector, pattern);
-assertTiming(/allowTime\(probe\?60000:200000\)/);
-assertTiming(/firstConfirmedBalance=result[\s\S]*?allowTime\(200000\)/);
+assertTiming(/allowTime\(probe\?150000:300000\)/);
+assertTiming(/firstConfirmedBalance=result[\s\S]*?allowTime\(300000\)/);
 const button = (label) => ({
-  textContent:label, innerText:label, clicks:0, children:[],
+  textContent:label, innerText:label, clicks:0, children:[],closest(){return null},matches(){return false},
   getBoundingClientRect(){return {width:20}}, getAttribute(){return null},
   querySelectorAll(){return this.children}, click(){this.clicks++}
 });
@@ -15,7 +15,7 @@ const daily=button('Daily coins'), sponsored=button('Collect now +1'), claim=but
 let checked=false, balance=107, worth='₪3.56';
 const context = {
   location:new URL('https://m.aliexpress.com/p/coin-index/index.html'),
-  getComputedStyle:()=>({visibility:'visible'}), window:{}, accountOnly:false,
+  getComputedStyle:()=>({visibility:'visible'}), window:{}, checkInMode:0, accountOnly:false,
   readWallet:()=>({balance,worth}),document:{
     body:{innerText:'Daily coins Today +50 Tomorrow 60 Day 7 70'},
     querySelector:()=>null,
@@ -57,5 +57,42 @@ login.closest=()=>header?{}:null;
 context.document.querySelectorAll=selector=>selector.includes('input[type="submit"]')?[login]:[];
 assert.equal(poll(),'auth');
 header=true;
+context.accountOnly=false;
 assert.equal(poll().state,'waiting');
 console.log('PASS: guest gate, manual and automated checks, optional navigation login');
+
+const walletCode=readFileSync(__dirname+'/../app/src/main/assets/wallet.js','utf8');
+context.readWallet=()=>vm.runInNewContext(walletCode,context);
+context.window={};
+const collect=button('Collect');
+const page=context.document.body;
+context.document.querySelectorAll=selector=>selector.startsWith('#signButton')?[collect]:[];
+let grey=true;
+context.getComputedStyle=()=>({visibility:'visible',backgroundColor:grey?'rgb(238, 238, 238)':'rgb(250, 119, 15)',backgroundImage:'none',opacity:'1'});
+const offer='11 day streak\nCheck in today for: 50 coins\nToday 50\nWorth ₪1.70\nCollect';
+page.innerText='581 ≈ ₪19.80\npoke...\n'+offer;
+assert.equal(poll().state,'waiting');
+assert.equal(collect.clicks,0);
+assert.equal(context.readWallet().worth,'₪19.80');
+grey=false;
+page.innerText='Coins\n581 ≈ US $5.81\n'+offer;
+const first=poll();
+assert.equal(first.baseline,581);
+assert.equal(first.expected,50);
+assert.equal(first.baselineWorth,null);
+context.checkInMode=5;
+context.skippedRewards={ready:false,before:581,amount:50};
+assert.equal(poll().state,'connected');
+assert.equal(collect.clicks,1);
+context.skippedRewards.ready=true;
+grey=true;
+assert.equal(poll().state,'waiting');
+grey=false;
+assert.equal(poll().state,'pressed');
+page.innerText='Coins 631 ≈ ₪21.50\n'+offer;
+assert.equal(poll().state,'confirmed');
+assert.equal(poll().balance,631);
+assert.equal(collect.clicks,2);
+page.innerText=offer;
+assert.equal(context.readWallet(),null);
+console.log('PASS: gray to orange, US and ILS, missed click, retry, credit, no reward as wallet');

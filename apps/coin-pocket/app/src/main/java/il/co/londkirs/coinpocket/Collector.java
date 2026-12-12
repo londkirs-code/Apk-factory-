@@ -22,7 +22,10 @@ public final class Collector {
     long started,startedElapsed;
     final int[] forecast={-1,-1,-1,-1};
     int reward=-1,balance=-1,streak=-1;
-    int loadRetries;
+    int loadRetries, dailyClicks, stalledReloads;
+    long retryAt, stalledSince, blockedSince, waitForCredit;
+    static final String STALLED="(function(){if(!/^\\/p\\/coin-index\\//.test(location.pathname)||document.querySelector('input[type=password],iframe[src*=captcha],#nocaptcha,#nc_1_wrapper'))return false;"
+        +"const t=(document.body&&document.body.innerText||'').trim();return !t || /^(?:loading[.… ]*|טוען[.… ]*)$/i.test(t)})()";
     boolean retryableConnectionFailure;
     boolean areaSeen, pageSeen, claimSeen, readingWallet;
     String walletScript;
@@ -101,6 +104,7 @@ public final class Collector {
     }
     String phase(){
         if(sponsoredBaseline>=0)return sponsoredReturning?"בודק יתרה אחרי משימת בונוס":"משימת בונוס בתהליך";
+        if(claimSeen && pendingWallet && SystemClock.elapsedRealtime()<waitForCredit)return "האיסוף אושר · ממתין לעדכון הארנק";
         if(checkInFinished && !sponsoredFinished && sponsoredDeadline>0)return "מחפש משימת בונוס";
         if(!checkInFinished && checkInDeadline>0)return checkInPressed?"ממתין לאישור הצ׳ק־אין היומי":"מחפש את הצ׳ק־אין היומי";
         if(claimSeen)return "האיסוף אושר · ממתין לעדכון הארנק";
@@ -395,9 +399,22 @@ public final class Collector {
 
     private void publishWalletSnapshot(){
         long elapsed=SystemClock.elapsedRealtime();
-        if(walletScript==null || elapsed<nextWalletSnapshot || diagnostic)return;
+        if(walletScript==null || elapsed<nextWalletSnapshot)return;
         nextWalletSnapshot=elapsed+2500;
         WebView page=web;
+        if(!claimSeen && !checkInPressed && sponsoredDeadline==0 && stalledReloads<3){
+            page.evaluateJavascript(STALLED,result->{
+                if(web!=page || !allowed(page.getUrl()) || claimSeen || checkInPressed)return;
+                long now=SystemClock.elapsedRealtime();
+                if(!"true".equals(result)){stalledSince=0;return;}
+                if(stalledSince==0)stalledSince=now;
+                if(now-stalledSince>=15000){
+                    stalledSince=0;
+                    logCheckIn("מסך הטעינה לא התקדם · רענון "+(++stalledReloads));
+                    page.reload();
+                }
+            });
+        }
         page.evaluateJavascript(walletScript,value->{
             if(current!=this || web!=page || !allowed(page.getUrl()) || value==null || !value.startsWith("{"))return;
             try{
@@ -405,24 +422,32 @@ public final class Collector {
                 int count=snapshot.optInt("balance",-1);
                 if(count<0)return;
                 pageSeen=true;
-                SharedPreferences p=prefs(app);
-                String localWorth=snapshot.optString("worth","");
-                if(localWorth.equals("null"))localWorth="";
-                boolean waiting=p.getBoolean("walletPending",false);
-                if(waiting && !walletUpdated(p.getInt("pendingBaseline",-1),p.getString("pendingWorth",null),count,localWorth))return;
-                if(!waiting && count==p.getInt("balance",-1) && localWorth.equals(p.getString("worth","")))return;
-                p.edit().putInt("walletGain",p.contains("balance")?Math.max(0,count-p.getInt("balance",count)):0)
-                    .putInt("balance",count).putString("worth",localWorth)
-                    .putLong("balanceAt",System.currentTimeMillis()).putBoolean("walletPending",false).apply();
-                long noticeAt=p.getLong("collectionNoticeAt",0);
-                if(DailyTime.confirmedToday(noticeAt,System.currentTimeMillis())){
-                    Actions.collectionNotice(app,p.getInt("reward",-1),noticeAt,
-                        "יתרה: "+count+" מטבעות"+(localWorth.isEmpty()?"":" · "+localWorth));
-                    p.edit().remove("collectionNoticeAt").apply();
-                }
-                Actions.refresh(app);
+                saveSnapshot(app,snapshot,count);
             }catch(org.json.JSONException ignored){}
         });
+    }
+
+    static void saveSnapshot(Context app,org.json.JSONObject snapshot,int count){
+        if(count<0)return;
+        SharedPreferences p=prefs(app);
+        String localWorth=snapshot.optString("worth","");
+        if(localWorth.equals("null"))localWorth="";
+        int previous=p.getInt("balance",-1);
+        if(localWorth.isEmpty() && count==previous)localWorth=p.getString("worth","");
+        boolean waiting=p.getBoolean("walletPending",false);
+        if(waiting && !walletUpdated(p.getInt("pendingBaseline",-1),p.getString("pendingWorth",null),count,localWorth))return;
+        if(!waiting && count==p.getInt("balance",-1) && localWorth.equals(p.getString("worth","")))return;
+        SharedPreferences.Editor saved=p.edit();
+        if(previous!=count)saved.putInt("walletGain",previous<0?0:Math.max(0,count-previous));
+        if(localWorth.isEmpty())saved.remove("worth");else saved.putString("worth",localWorth);
+        saved.putInt("balance",count).putLong("balanceAt",System.currentTimeMillis()).putBoolean("walletPending",false).apply();
+        long noticeAt=p.getLong("collectionNoticeAt",0);
+        if(DailyTime.confirmedToday(noticeAt,System.currentTimeMillis())){
+            Actions.collectionNotice(app,p.getInt("reward",-1),noticeAt,
+                "יתרה: "+count+" מטבעות"+(localWorth.isEmpty()?"":" · "+localWorth));
+            p.edit().remove("collectionNoticeAt").apply();
+        }
+        Actions.refresh(app);
     }
 
     void check() {
@@ -433,17 +458,25 @@ public final class Collector {
 
         if (SystemClock.elapsedRealtime() >= deadline) { timedOut(); return; }
         if (!allowed(url)) { handler.postDelayed(this::check, 1000); return; }
-        if(probe || claimSeen || Actions.done(app))publishWalletSnapshot();
+        publishWalletSnapshot();
         String checkScript=(claimSeen || pressed)?readOnlyScript:script;
         if(!checkInFinished && bonusDay(started).equals(prefs(app).getString("checkInConfirmedDay","")))
             checkInFinished=true;
         if(!checkInFinished && LedgerSync.hasCheckInCredit(app,started))
             confirmCheckIn("זיכוי Daily check-in נמצא בהיסטוריית האתר");
+        if(claimSeen && pendingWallet && SystemClock.elapsedRealtime()<waitForCredit){
+            if(prefs(app).getBoolean("walletPending",false)){
+                handler.postDelayed(this::check,1000);return;
+            }
+            pendingWallet=false;
+            balance=prefs(app).getInt("balance",-1);
+            worth=prefs(app).getString("worth",null);
+        }
         if(checkInFinished && !sponsoredFinished && (probe || claimSeen || Actions.done(app))){
             configureSponsoredNavigation();
             checkSponsored(checkScript,url);return;
         }
-        if(!checkInFinished && (probe || claimSeen || !pressed)){
+        if(!checkInFinished && (probe || claimSeen)){
             if(checkInDeadline==0){
                 checkInDeadline=SystemClock.elapsedRealtime()+CHECK_IN_SEARCH_MS;
                 logCheckIn("מחפש את שורת הבונוס");
@@ -497,7 +530,10 @@ public final class Collector {
             });
             return;
         }
-        web.evaluateJavascript(checkScript+"0)", value -> {
+        boolean retry=pressed && !claimSeen && !probe;
+        boolean ready=dailyClicks<4 && SystemClock.elapsedRealtime()>=retryAt;
+        String call=retry?script+"5,{before:"+firstConfirmedBalance+",amount:"+expected+",ready:"+ready+"})":checkScript+"0)";
+        web.evaluateJavascript(call, value -> {
             if (web == null) return;
 
             if ("\"verify\"".equals(value)) { recovery=url; finish(VERIFY,false); return; }
@@ -513,6 +549,20 @@ public final class Collector {
                     pageSeen=true;
                     String state=result.optString("state");
                     areaSeen |= result.optBoolean("daily") || state.equals("pressed") || state.equals("confirmed");
+                    if(state.equals("waiting") && !probe && !claimSeen && stalledReloads<3){
+                        long now=SystemClock.elapsedRealtime();
+                        if(blockedSince==0)blockedSince=now;
+                        if(now-blockedSince>=35000){
+                            logCheckIn("האיסוף עדיין לא זמין · רענון "+(++stalledReloads));
+                            blockedSince=0;stalledSince=0;
+                            web.reload();
+                            handler.postDelayed(this::check,2000);return;
+                        }
+                    }else blockedSince=0;
+                    if(state.equals("pressed")){
+                        retryAt=SystemClock.elapsedRealtime()+20000;
+                        logCheckIn("נשלחה לחיצת איסוף "+(++dailyClicks)+" · יתרה לפני הלחיצה "+result.optInt("baseline",-1));
+                    }
                     if(state.equals("pressed") && !pressed){
                         pressed=true;connected=true;
                         buttonLabel=result.optString("label");expected=result.optInt("expected",-1);
@@ -534,12 +584,15 @@ public final class Collector {
                         int count=result.optInt("balance",-1);
                         String localWorth=result.isNull("worth")?null:result.optString("worth");
                         long now=SystemClock.elapsedRealtime();
-                        if(count!=balance || !java.util.Objects.equals(worth,localWorth))stableSince=now;
+                        if(count!=balance)stableSince=now;
+                        else if(localWorth==null)localWorth=worth;
+                        if(localWorth==null && count==prefs(app).getInt("balance",-1))localWorth=prefs(app).getString("worth",null);
                         balance=count;worth=localWorth;
                         connected=true;
                         if(forecastDeadline==0)forecastDeadline=now+12000;
                         boolean waitingForForecast=(forecast[1]<0 || forecast[2]<0 || (!DailyTime.open(started) && forecast[3]<0)) && now<forecastDeadline;
                         if(claimed || claimSeen){
+                            if(reward<0 && pressed && expected>0)reward=expected;
                             if(!claimSeen && probe && Actions.done(app) && !prefs(app).getBoolean("walletPending",false) && waitingForForecast){
                                 handler.postDelayed(this::check,600);
                                 return;
@@ -564,7 +617,7 @@ public final class Collector {
     }
     void confirmAndRefresh(){
         claimSeen=true;connected=true;
-        if(!checkInPressed && !checkInLast.contains("הושלמה")){
+        if(!checkInFinished && !checkInPressed && !checkInLast.contains("הושלמה")){
             checkInFinished=false;
             checkInDeadline=0;
         }
@@ -581,12 +634,13 @@ public final class Collector {
             firstConfirmedBalance=prefs(app).getInt("pendingBaseline",-1);
             baselineWorth=prefs(app).getString("pendingWorth",null);
         }
-        pendingWallet=true;
-        saved.putBoolean("walletPending",true).putInt("pendingBaseline",firstConfirmedBalance).putString("pendingWorth",baselineWorth).apply();
+        pendingWallet=!walletUpdated(firstConfirmedBalance,baselineWorth,balance,worth);
+        waitForCredit=SystemClock.elapsedRealtime()+30000;
+        saved.putBoolean("walletPending",pendingWallet).putInt("pendingBaseline",firstConfirmedBalance).putString("pendingWorth",baselineWorth).apply();
         Actions.refresh(app);
         if(pressed){
             long at=prefs(app).getLong("confirmedAt",System.currentTimeMillis());
-            prefs(app).edit().putLong("collectionNoticeAt",at).apply();
+            if(pendingWallet)prefs(app).edit().putLong("collectionNoticeAt",at).apply();
             Actions.collectionNotice(app,reward,at,collectionDetails());
         }
         allowTime(300000);
@@ -686,14 +740,14 @@ public final class Collector {
         else if(!probe && pageSeen && offline==null && !AUTH.equals(status) && !VERIFY.equals(status))
             edit.putLong("unconfirmedAt",now);
         edit.putLong("checkedAt",now).putString("checkResult",status);
-        if("תזמון ברקע".equals(source) || "השלמת תזמון שפוספס".equals(source) || "ניסיון חוזר לאחר חוסר רשת".equals(source))edit.putLong("scheduledAt",now).putString("scheduledResult",status);
+        if(Schedule.BOOT_SOURCE.equals(source) || "תזמון ברקע".equals(source) || "השלמת תזמון שפוספס".equals(source) || "ניסיון חוזר לאחר חוסר רשת".equals(source))edit.putLong("scheduledAt",now).putString("scheduledResult",status);
         String account=VERIFY.equals(status)||VERIFY.equals(refreshFailure)?"verify":AUTH.equals(status)||AUTH.equals(refreshFailure)?"out":verified||connected?"in":"unknown";
         boolean signedOut=account.equals("out");
         String report=signedOut && verified?status+" · "+AUTH:status;
         if(signedOut){
             LedgerSync.forget(app);
             edit.putString("checkResult",report);
-            if(source.equals("תזמון ברקע") || source.equals("השלמת תזמון שפוספס") || source.equals("ניסיון חוזר לאחר חוסר רשת"))edit.putString("scheduledResult",report);
+            if(Schedule.BOOT_SOURCE.equals(source) || source.equals("תזמון ברקע") || source.equals("השלמת תזמון שפוספס") || source.equals("ניסיון חוזר לאחר חוסר רשת"))edit.putString("scheduledResult",report);
         }
         String connection=account.equals("in")?"החיבור אומת":account.equals("out")?"נדרשת התחברות":account.equals("verify")?"נדרש אימות":"לא התקבל אישור חיבור";
         String collection=verified?status:probe?"רענון נתונים בלבד":pressed?"נשלחה בקשת איסוף, טרם התקבל אישור":"האיסוף לא אושר";

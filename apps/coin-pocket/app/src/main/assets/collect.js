@@ -15,7 +15,13 @@
     visible(el) && !el.closest('header,nav,footer,[role="navigation"]') &&
     [el.innerText,el.value,el.getAttribute('aria-label')].some(label=>loginLabel.test(normalize(label))));
   if(shortGate || (loginControl && !confirmed && !firstVisible('#signButton,[class*="aecoin-today-unchecked-"],[class*="aecoin-signButton-"]')))return 'auth';
-  const isConfirmed=data.claimed===true || visible(confirmed);
+  const offerToday=gateText.match(/check[ -]?in today for\s*:?\s*(\d{1,5})\s*coins?/i);
+  const tomorrowOnly=/get\s+\d+\s+check[ -]?in coins tomorrow/i.test(gateText) && /earn more coins/i.test(gateText);
+  const retry=checkInMode===5;
+  const prior=retry?skippedRewards:null;
+  const live=retry?readWallet():null;
+  const gain=live && prior.before>=0 && prior.amount>0 && live.balance-prior.before===prior.amount;
+  const isConfirmed=data.claimed===true || (!offerToday && (visible(confirmed) || tomorrowOnly)) || gain;
   if(checkInMode===3 || checkInMode===4){
     const wallet=readWallet();
     const balance=wallet && Number.isInteger(wallet.balance)?wallet.balance:-1;
@@ -51,7 +57,7 @@
     return 'sponsored:waiting';
   }
 
-  if(checkInMode){
+  if(checkInMode && !retry){
     const taskName=/^(?:Daily check[-‑– ]in|צ['׳’]?ק[ -]?אין יומי|כניסה יומית)$/i;
     const reward=/^\+\s*[1-9]\d{0,3}(?:\s*(?:coins?|מטבעות))?$/i;
     const completed=/^(?:claimed|completed|checked in|done|נאסף|הושלם|בוצע|[✓✔✅])$/i;
@@ -105,7 +111,7 @@
     return result;
   }
 
-  if (isConfirmed || accountOnly) {
+  if (isConfirmed || accountOnly || (retry && (!prior.ready || !live || live.balance!==prior.before))) {
     // Capture the basic state before touching optional page fields.
     const linked=isConfirmed || !!firstVisible('[class*="aecoin-today-unchecked-"]');
     try {
@@ -147,7 +153,7 @@
       }
     }
     if(!linked && balance==null)return 'wait';
-    const amount=today?number(today[1].replace(/\s/g,'')):checkedText?number(checkedText[1]):null;
+    const amount=gain?prior.amount:today?number(today[1].replace(/\s/g,'')):checkedText?number(checkedText[1]):null;
     return {state:isConfirmed?'confirmed':'connected', forecast:forecast,reward:isConfirmed?(amount!=null?amount:data.reward!=null?data.reward:window.coinPocketExpectedReward):null,balance:balance,worth:wallet?wallet.worth:null,streak:streak};
     } catch (e) { return isConfirmed?'confirmed':linked?'connected':'wait'; }
   }
@@ -159,21 +165,45 @@
     if (daily===document.body) daily=null;
   }
   const dedicated = '#signButton,[class*="aecoin-signButton-"],[class*="aecoin-checkInButton-"],[class*="aecoin-CheckInButton-"]';
-  const usable = el => visible(el) && !el.disabled && el.getAttribute('aria-disabled') !== 'true';
-  let target = Array.from(document.querySelectorAll(dedicated)).find(usable);
-  if (!target && daily) {
-    const buttons = [daily, ...daily.querySelectorAll('button,[role="button"]')];
-    target = buttons.find(el => usable(el) && /^(?:collect(?: now)?|check[ -]?in|claim(?: now)?|אסוף(?: עכשיו)?|איסוף(?: יומי| מטבעות)?|לאסוף|לאיסוף|אספו)(?:\s*\+?\d+)?(?:\s*(?:coins?|מטבעות))?$/i.test(el.textContent.trim()));
+  const labelOf=el=>normalize(el.innerText || el.textContent || el.getAttribute('aria-label'));
+  const collectLabel=/^(?:collect(?: now)?|check[ -]?in|claim(?: now)?|אסוף(?: עכשיו)?|איסוף(?: יומי| מטבעות)?|לאסוף|לאיסוף|אספו)(?:\s*\+?\d+)?(?:\s*(?:coins?|מטבעות))?$/i;
+  let target=firstVisible(dedicated);
+  if(target && /earn more|tomorrow/i.test(labelOf(target)))target=null;
+  if(!target && daily)target=[daily,...daily.querySelectorAll('button,[role="button"]')].find(el=>visible(el)&&collectLabel.test(labelOf(el)));
+  if(!target && offerToday){
+    target=Array.from(document.querySelectorAll('button,[role="button"],div,span,a')).find(el=>{
+      if(!visible(el) || !collectLabel.test(labelOf(el)))return false;
+      for(let n=el.parentElement;n && n!==document.body;n=n.parentElement){
+        const text=normalize(n.innerText);
+        if(text.length>600 || /sponsored items|daily check-in/i.test(text))break;
+        if(text.includes(offerToday[0]))return true;
+      }
+      return false;
+    });
   }
-  if (target && !window.coinPocketPressed) {
-    const label = (target.textContent.trim() || target.getAttribute('aria-label') || 'כפתור האיסוף היומי').slice(0,80);
-    const amount=label.match(/\+(\d{1,7})/);
+  function usable(el){
+    if(!visible(el) || el.disabled || el.closest('[disabled],[aria-disabled="true"],[inert],[data-disabled="true"]'))return false;
+    for(let n=el;n && n!==document.body;n=n.parentElement){
+      const style=getComputedStyle(n);
+      if(/disabled|loading|inactive/i.test(String(n.className)) || style.pointerEvents==='none' ||
+         style.cursor==='not-allowed' || Number(style.opacity)<0.55)return false;
+      const rgb=(style.backgroundColor||'').match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+      if(rgb && (n===el || n.matches('button,[role="button"],#signButton')) && style.backgroundImage==='none' &&
+         +rgb[1]>=120 && +rgb[1]<250 && Math.abs(rgb[1]-rgb[2])<10 && Math.abs(rgb[2]-rgb[3])<10)return false;
+      if(n===daily)break;
+    }
+    return true;
+  }
+  if(target && usable(target) && (!window.coinPocketPressed || retry)){
+    const label=(labelOf(target)||'כפתור האיסוף היומי').slice(0,80);
+    const amount=offerToday || label.match(/\+(\d{1,7})/);
     if(amount)window.coinPocketExpectedReward=Number(amount[1]);
-    let wallet;
-    try { wallet=readWallet(); } catch (_) {}
-    window.coinPocketPressed=true;
+    const wallet=live || readWallet();
+    if(!wallet || !Number.isInteger(wallet.balance))return {state:'waiting',daily:true};
+    if(retry && !offerToday && !daily)return {state:'waiting',daily:true};
     target.click();
-    return {state:'pressed',label,baseline:wallet && wallet.balance,baselineWorth:wallet && wallet.worth,expected:window.coinPocketExpectedReward};
+    window.coinPocketPressed=true;
+    return {state:'pressed',label,baseline:wallet.balance,baselineWorth:wallet.worth,expected:window.coinPocketExpectedReward};
   }
-  return {state:'waiting',daily:!!daily || /Daily coins|מטבעות יומיים/i.test(document.body && document.body.innerText || '')};
+  return {state:'waiting',daily:!!daily || !!offerToday || !!target,blocked:!!target};
 })();

@@ -7,7 +7,7 @@
     return Number(text.replace(/[,\u00a0\u202f ]/g,''));
   }
   const page=((document.body && document.body.innerText) || '').replace(/[\u200e\u200f\u061c]/g,'');
-  const header=page.split(/Coins helped you save|Daily coins|מטבעות יומיים|\bday streak\b|\bTomorrow\b|מחר|\bEarn more coins\b/i)[0];
+  const header=page.replace(/\bUS\s*(?=\$)/gi,'').split(/Coins helped you save|Daily coins|מטבעות יומיים|\bday streak\b|\bTomorrow\b|מחר|\bEarn more coins\b/i)[0];
   const countPattern='(\\d{1,3}(?:[,\\u00a0\\u202f ]\\d{3})+|\\d{1,9})';
   const currency='((?:[₪$€£¥₹₽₺₩]|[A-Z]{3}\\b)\\s*\\d+(?:[.,]\\d+)*|\\d+(?:[.,]\\d+)*\\s*(?:[₪$€£¥₹₽₺₩]|[A-Z]{3}\\b))';
   const balanceLabel='(?:\\bCoins\\b|מטבעות)';
@@ -18,16 +18,17 @@
     if(count==null || (count===0 && worth && /[1-9]/.test(worth)))return null;
     return {balance:count,worth};
   };
-  const explicit=header.match(compact) || header.match(classic);
+  const explicit=header.match(compact) || header.match(classic) ||
+    (/day streak|check in today for/i.test(page) && header.trim().match(/^(\d{1,9})\s*[≈~≃]\s*([₪$]\s*\d+(?:[.,]\d+)?)/));
   if(explicit){
-    const pair=result(number(explicit[1]),explicit[2]);if(pair)return pair;
+    const pair=result(number(explicit[1]),explicit[2].includes('$')?null:explicit[2]);if(pair)return pair;
   }
   // Only accept an unlabeled compact pair from a visible control that contains the whole count and value.
   for(const node of document.querySelectorAll('a,button,[role="button"],[data-testid="coin-balance"],[class*="coinBalance" i]')){
     if(!node.getBoundingClientRect().width || getComputedStyle(node).visibility==='hidden')continue;
-    const pair=(node.innerText||'').trim().replace(/[\u200e\u200f\u061c]/g,'').match(pill);
+    const pair=(node.innerText||'').replace(/\bUS\s*(?=\$)/gi,'').trim().replace(/[\u200e\u200f\u061c]/g,'').match(pill);
     if(pair){
-      const parsed=result(number(pair[1]),pair[2]);if(parsed)return parsed;
+      const parsed=result(number(pair[1]),pair[2].includes('$')?null:pair[2]);if(parsed)return parsed;
     }
   }
   const wire=number(window.coinMetrics && window.coinMetrics.balance);

@@ -1304,6 +1304,35 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         });
     }
 
+    int siteReloads, sitePoll;
+    String siteWallet;
+    void watchCoins(WebView page,int token,long blankSince){
+        if(login!=page || token!=sitePoll || !Collector.allowed(page.getUrl()) ||
+            !page.getUrl().contains("/p/coin-index/"))return;
+        if(siteWallet==null){
+            try(java.io.BufferedReader in=new java.io.BufferedReader(new java.io.InputStreamReader(getAssets().open("wallet.js"),"UTF-8"))){
+                StringBuilder js=new StringBuilder(); String line;
+                while((line=in.readLine())!=null)js.append(line).append('\n');
+                siteWallet=js.toString();
+            }catch(java.io.IOException ignored){return;}
+        }
+        page.evaluateJavascript(Collector.STALLED,value->{
+            if(login!=page || token!=sitePoll)return;
+            long now=android.os.SystemClock.elapsedRealtime();
+            boolean blank="true".equals(value);
+            long since=blank?(blankSince==0?now:blankSince):0;
+            if(blank && now-since>=15000 && siteReloads<3){siteReloads++;page.reload();return;}
+            if(!blank && Collector.current==null)page.evaluateJavascript(siteWallet,json->{
+                if(login!=page || token!=sitePoll || Collector.current!=null || json==null || !json.startsWith("{"))return;
+                try{
+                    org.json.JSONObject data=new org.json.JSONObject(json);
+                    Collector.saveSnapshot(getApplicationContext(),data,data.optInt("balance",-1));
+                }catch(org.json.JSONException ignored){}
+            });
+            page.postDelayed(()->watchCoins(page,token,since),2000);
+        });
+    }
+
     WebViewClient accountClient(){
         return new Collector.Guard(){
             boolean failed;
@@ -1317,7 +1346,12 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest request){
                 return request.isForMainFrame() && blocked(request.getUrl().toString());
             }
-            @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap icon){failed=false;}
+            @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap icon){failed=false;
+                if(view==login){
+                    int token=++sitePoll;
+                    view.postDelayed(()->watchCoins(view,token,0),2000);
+                }
+            }
             @Override public void onReceivedError(WebView view,android.webkit.WebResourceRequest req,android.webkit.WebResourceError error){
                 if(req.isForMainFrame())recordFailure();
             }
@@ -1368,12 +1402,12 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         if(parkedSite!=null){
             login=parkedSite;parkedSite=null;box.addView(login,new LinearLayout.LayoutParams(-1,0,1));
             login.onResume();browserButtons();
-            WebView restored=login;
+            WebView restored=login;watchCoins(login,++sitePoll,0);
             int x=siteX,y=siteY;
             restored.post(()->{if(login==restored)restored.scrollTo(x,y);});
             return;
         }
-        login=new WebView(this);configureAccountWindow(login);login.setWebViewClient(accountClient());
+        siteReloads=0;login=new WebView(this);configureAccountWindow(login);login.setWebViewClient(accountClient());
         box.addView(login,new LinearLayout.LayoutParams(-1,0,1));String state=prefs().getString("account","unknown");
         String url=state.equals("verify") && Collector.allowed(Collector.recovery)?Collector.recovery:Collector.PAGE;
         // Start on Coins so the site creates its own sign-in session and return URL.
