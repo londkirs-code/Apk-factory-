@@ -103,7 +103,9 @@ public final class Collector {
     final Context app;
     final Runnable completion;
     WebView web, sponsoredWindow;
-    String surpriseScript;
+    String surpriseScript, actionScript;
+    String bonusKind="", bonusTitle="";
+    boolean destinationReady;
     final org.json.JSONArray surpriseItems=new org.json.JSONArray();
     int surpriseProgress=-1;
     long nextSurpriseTap;
@@ -170,7 +172,7 @@ public final class Collector {
         if(lastScan.startsWith("אין טקסט") || lastScan.startsWith("אין תגובה"))return lastScan;
         if(!lastScan.isEmpty() && !claimSeen && !probe)return lastScan;
         if(readingWallet)return "קורא את הארנק בעמוד החלופי";
-        if(sponsoredBaseline>=0)return sponsoredReturning?"בודק יתרה אחרי משימת בונוס":"משימת בונוס בתהליך";
+        if(sponsoredBaseline>=0)return bonusTitle+(sponsoredReturning?" · בודק יתרה":" · משימה בתהליך");
         if(claimSeen && pendingWallet && SystemClock.elapsedRealtime()<waitForCredit)return "האיסוף אושר · ממתין לעדכון הארנק";
         if(checkInFinished && !sponsoredFinished && sponsoredDeadline>0)return "מחפש משימת בונוס";
         if(!checkInFinished && checkInDeadline>0)return checkInPressed?"ממתין לאישור הצ׳ק־אין היומי":"מחפש את הצ׳ק־אין היומי";
@@ -251,6 +253,11 @@ public final class Collector {
                     while((line2=reader2.readLine())!=null)source.append(line2).append('\n');
                     surpriseScript=source.toString();
                 }
+            }
+            try(BufferedReader input=new BufferedReader(new InputStreamReader(app.getAssets().open("bonus-action.js"),"UTF-8"))){
+                StringBuilder code=new StringBuilder();String part;
+                while((part=input.readLine())!=null)code.append(part).append('\n');
+                actionScript=code.toString();
             }
             inspectScript=inspection(app,walletScript);
             String observer;
@@ -374,12 +381,22 @@ public final class Collector {
         handler.postDelayed(this::check,1200);
     }
 
+    private boolean resumeBonusCheck(){
+        if(sponsoredBaseline<0 || sponsoredReturning)return false;
+        // A task page stopped responding. Do not repeat a possibly submitted action.
+        trace(bonusTitle+" · הפעולה לא השיבה · חוזר לאימות היתרה");
+        sponsoredDeadline=SystemClock.elapsedRealtime();
+        checkSponsored(readOnlyScript,web.getUrl());
+        return true;
+    }
+
     // Use a native timer. A stalled renderer cannot run its own JavaScript timeout.
     private void evaluateStep(WebView page,String script,boolean inspection,ValueCallback<String> callback){
         int request=recoverySteps.begin();
         Runnable timeout=()->{
             if(current!=this || web==null || !recoverySteps.take(request))return;
             trace("לא התקבלה תשובה מהדפדפן במשך 10 שניות");
+            if(resumeBonusCheck())return;
             if(inspection)recoverPage(true);
             else finish("הדפדפן לא החזיר תשובה לפעולה · נדרשת בדיקה חוזרת",false);
         };
@@ -393,6 +410,7 @@ public final class Collector {
         }catch(RuntimeException error){
             handler.removeCallbacks(timeout);
             if(!recoverySteps.take(request))return;
+            if(resumeBonusCheck())return;
             if(inspection)recoverPage(true);
             else finish("הדפדפן לא הצליח לבצע את הפעולה",false);
         }
@@ -444,7 +462,22 @@ public final class Collector {
         }
         if(sponsoredBaseline>=0 && !sponsoredReturning){
             if(now<sponsoredDeadline){
-                if(surpriseScript!=null && !surpriseRoundComplete && checkSurpriseItems(checkScript))return;
+                if(bonusKind.equals("surprise") && !surpriseRoundComplete && checkSurpriseItems(checkScript))return;
+                if(!destinationReady && !bonusKind.isEmpty() && !bonusKind.equals("surprise")){
+                    WebView task=sponsoredWindow==null?web:sponsoredWindow;
+                    evaluateStep(task,actionScript.replace("$KIND",org.json.JSONObject.quote(bonusKind)),false,value->{
+                        if(web==null)return;
+                        if("\"ready\"".equals(value) || "\"searched\"".equals(value) || "\"watered\"".equals(value)){
+                            destinationReady=true;
+                            long visit=bonusKind.equals("visit")?18000:6000;
+                            sponsoredDeadline=SystemClock.elapsedRealtime()+visit;
+                            logCheckIn(bonusTitle+" · "+(bonusKind.equals("visit")?"העמוד נטען · ממתין 18 שניות":
+                                bonusKind.equals("search")?"נשלח חיפוש phone case":"נשלחה השקיה אחת"));
+                        }
+                        handler.postDelayed(this::check,1000);
+                    });
+                    return;
+                }
                 if(sponsoredWindow!=null){
                     evaluateStep(web,checkScript+"4)",false,value->{
                         if(web==null)return;
@@ -458,6 +491,8 @@ public final class Collector {
                 }else handler.postDelayed(this::check,1000);
                 return;
             }
+            if(!destinationReady && !bonusKind.isEmpty() && !bonusKind.equals("surprise"))
+                logCheckIn(bonusTitle+" · לא זוהתה פעולה זמינה · בודק את היתרה");
             sponsoredReturning=true;
             sponsoredDeadline=now+SPONSORED_SETTLE_MS;
             closeSponsoredWindow();
@@ -467,12 +502,18 @@ public final class Collector {
             handler.postDelayed(this::check,1500);
             return;
         }
+        // A slow reload can supply its first valid balance after the settle deadline.
+        if(sponsoredReturning && liveCount>=0 && liveCount-sponsoredBaseline>=sponsoredExpected){
+            confirmSponsoredBalance(liveCount);
+            handler.post(this::check);
+            return;
+        }
         if(sponsoredReturning && liveCount<0 && now>=sponsoredDeadline && recoverySteps.remaining(now)>0){
             handler.postDelayed(this::check,1000);
             return;
         }
         if(now>=sponsoredDeadline){
-            logCheckIn(sponsoredBaseline<0?"לא הופיע כפתור זמין לסבב הבא":"היתרה לא עלתה לאחר ההמתנה · הסבב לא אושר");
+            logCheckIn(sponsoredBaseline<0?"לא הופיע כפתור זמין לסבב הבא":bonusTitle+(liveCount<0?" · לא התקבלה יתרה לאימות":" · לא זוהתה עלייה בסכום הצפוי"));
             if(sponsoredKey!=null){advanceRewardQueue();return;}
             sponsoredFinished=true;
             allowTime(60000);
@@ -502,15 +543,23 @@ public final class Collector {
                 sponsoredKey=amounts[2];
                 bonusAttempted=true;
                 String name=amounts[3].toLowerCase(java.util.Locale.ROOT);
-                long visit=name.contains("browse surprise items")?SPONSORED_WAIT_MS:
-                    (name.contains("coins savings recap") || name.contains("view super discounts"))?20000:REWARD_VISIT_MS;
-                sponsoredDeadline=SystemClock.elapsedRealtime()+visit;
+                bonusTitle=amounts[3];
+                bonusKind=name.contains("browse surprise items") || name.contains("tap 3 items")?"surprise":
+                    name.contains("search for what you love")?"search":
+                    name.startsWith("items at $0.1")?"water":
+                    (name.contains("coins savings recap") || name.contains("view super discounts") || name.startsWith("coupons "))?"visit":"";
+                destinationReady=false;
+                sponsoredDeadline=SystemClock.elapsedRealtime()+(bonusKind.isEmpty()?REWARD_VISIT_MS:SPONSORED_WAIT_MS);
                 surpriseRoundComplete=false;surpriseProgress=-1;nextSurpriseTap=0;
                 while(surpriseItems.length()>0)surpriseItems.remove(surpriseItems.length()-1);
                 logCheckIn("נלחץ כפתור סבב "+(sponsoredRound+1)+" · יתרה לפני "+sponsoredBaseline+" · תגמול צפוי "+sponsoredExpected+" · "+amounts[3]+" · ממתין לאישור");
             }else if(result.startsWith("sponsored:balance:")){
                 int after=Integer.parseInt(result.substring("sponsored:balance:".length()));
                 confirmSponsoredBalance(after);
+            }else if(result.equals("sponsored:scroll")){
+                logCheckIn("גולל לחיפוש משימות נוספות לפני משימת ההפתעה");
+            }else if(result.equals("sponsored:deferred")){
+                logCheckIn("Browse surprise items נשמרה לסוף · ממתין לטעינת יתר המשימות");
             }else if(result.equals("sponsored:opening")){
                 logCheckIn("פותח את חלון המשימות לחיפוש הבונוס הבא");
             }else if(result.equals("sponsored:no-balance")){
@@ -543,6 +592,7 @@ public final class Collector {
                     surpriseProgress=progress;
                     logCheckIn("משימת פריטים · "+progress+"/3");
                 }
+                if(state.equals("menu"))logCheckIn("עדיין בחלון המשימות · ממתין לעמוד שלושת הפריטים");
                 if(state.equals("opened")){
                     surpriseItems.put(result.getString("key"));
                     nextSurpriseTap=SystemClock.elapsedRealtime()+REWARD_VISIT_MS;
@@ -571,7 +621,7 @@ public final class Collector {
     private void confirmSponsoredBalance(int after){
         if(sponsoredBaseline<0 || sponsoredExpected<=0 || after-sponsoredBaseline<sponsoredExpected)return;
         sponsoredRound++;
-        logCheckIn("סבב "+sponsoredRound+" אושר · יתרה "+sponsoredBaseline+" ← "+after
+        logCheckIn(bonusTitle+" · סבב "+sponsoredRound+" אושר · יתרה "+sponsoredBaseline+" ← "+after
             +" · תגמול צפוי "+sponsoredExpected);
         closeSponsoredWindow();
         markRewardAttempted();
@@ -579,7 +629,7 @@ public final class Collector {
 
     private void markRewardAttempted(){
         if(sponsoredKey!=null)skippedRewards.put(sponsoredKey);
-        sponsoredKey=null;
+        sponsoredKey=null;bonusKind="";bonusTitle="";
         sponsoredBaseline=-1;
         sponsoredReturning=false;
         sponsoredDeadline=0;

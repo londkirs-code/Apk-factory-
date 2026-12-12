@@ -232,23 +232,70 @@ assert.equal(poll(),'check-in:checked');
 card.children=[calendar,task,go];
 assert.equal(poll(),'check-in:pressed:1:632');
 context.checkInMode=3;
-const offers=['Explore sponsored items','Browse surprise items','View "Coins Savings Recap"','View Super discounts','Browse recently viewed items'];
+const offers=['Explore sponsored items','Browse surprise items','View "Coins Savings Recap"','View Super discounts','Browse recently viewed items',
+ 'Search for what you love','Coupons & shopping credits for you!', 'Items at $0.1 to get',
+ 'View your "Coins Savings Recap"'];
 const controls=offers.map(title=>{
   const target=button('GO');
-  target.parentElement=button(title+' Browse this page for 15s +5 0/2 GO');
+  target.parentElement=button(title+(title.startsWith('Items at')?' Add water x1 on Prize Land':' Browse this page for 15s')+' +5 0/2 GO');
   target.parentElement.parentElement=page;
   return target;
 });
 context.document.querySelectorAll=s=>s.endsWith('div,span')?controls:[];
-for(let i=0;i<offers.length;i++){
+let now=1000;
+context.Date={now:()=>now};
+for(const i of [0,2,3,4,5,6,7,8,1]){
+  if(i===1){
+    assert.equal(poll(),'sponsored:deferred');
+    assert.equal(controls[1].clicks,0);
+    now+=4500;
+  }
   const res=poll().split(':');
   assert.deepEqual(res.slice(0,4),['sponsored','pressed','632','5']);
   assert.equal(res[5],offers[i]);
   context.skippedRewards.push(res[4]);
 }
 assert.equal(poll(),'sponsored:unavailable');
-assert.deepEqual(controls.map(c=>c.clicks),[1,1,1,1,1]);
+assert.deepEqual(controls.map(c=>c.clicks),offers.map(()=>1));
 context.skippedRewards=[];
 controls[0].parentElement.innerText='Explore sponsored items +5 2/2 GO';
-assert.equal(poll().split(':')[5],offers[1]);
+assert.equal(poll().split(':')[5],offers[2]);
 console.log('PASS: right checkmark, mint icon, calendar excluded, GO queue advances and skips finished rounds');
+const panel={scrollTop:0,clientHeight:100,scrollHeight:160,parentElement:page};
+controls[1].parentElement.parentElement=panel;
+context.getComputedStyle=el=>({overflowY:el===panel?'auto':'visible',visibility:'visible'});
+let shown=[controls[1]];
+context.document.querySelectorAll=s=>s.endsWith('div,span')?shown:[];
+assert.equal(poll(),'sponsored:scroll');
+shown.push(controls[6]);
+assert.equal(poll().split(':')[5],offers[6]);
+controls[7].parentElement.innerText='Items at $0.1 to get Buy now +5 GO';
+shown=[controls[7]];
+assert.doesNotMatch(poll(),/pressed/);
+assert.ok(collector.indexOf('if(sponsoredReturning && liveCount>=0')>0 &&
+  collector.indexOf('if(sponsoredReturning && liveCount>=0')<collector.indexOf('if(now>=sponsoredDeadline)'));
+console.log('PASS: lazy coupons before surprise, purchase excluded, verify late balance before timeout');
+const actionSource=readFileSync(__dirname+'/../app/src/main/assets/bonus-action.js','utf8');
+const action=kind=>vm.runInNewContext(actionSource.replace('$KIND',JSON.stringify(kind)),context);
+context.location=new URL('https://m.aliexpress.com/prize-land');
+const water=button('Water');
+water.parentElement=button('Add water x1');
+water.getClientRects=()=>[{}];
+page.innerText='Prize Land';
+context.document.querySelectorAll=()=>[water];
+assert.equal(action('water'),'watered');
+water.parentElement.innerText='Buy water $1';
+assert.equal(action('water'),'wait');
+assert.equal(water.clicks,1);
+context.location=new URL('https://m.aliexpress.com/search');
+class Field { set value(v){this.query=v;} }
+const field=new Field();
+Object.assign(field,button(''),{parentElement:{contains:el=>el===water},getClientRects:()=>[{}],dispatchEvent(){}});
+water.innerText='Search';
+context.HTMLInputElement=Field;
+context.Event=class {};
+context.document.querySelectorAll=s=>s.startsWith('input')?[field]:[water];
+assert.equal(action('search'),'searched');
+assert.equal(field.query,'phone case');
+assert.equal(action('visit'),'ready');
+console.log('PASS: task-specific keyword, timed visit and single water control, no paid water');

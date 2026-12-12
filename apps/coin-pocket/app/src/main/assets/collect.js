@@ -22,7 +22,7 @@
   const live=retry?readWallet():null;
   const gain=live && prior.before>=0 && prior.amount>0 && live.balance-prior.before===prior.amount;
   const isConfirmed=data.claimed===true || (!offerToday && (visible(confirmed) || tomorrowOnly)) || gain;
-  const nextTitle=/^(Explore sponsored items|Browse surprise items|Browse recently viewed items|View (?:["“])?Coins Savings Recap["”]?|View Super discounts)(?=\s|\+|$)/i;
+  const nextTitle=/^(Explore sponsored items|Browse surprise items|Browse recently viewed items|View (?:your )?["“]?Coins Savings Recap["”]?|View Super discounts|Search for what you love|Coupons (?:&|and) shopping credits for you!?|Items at \$0\.10? to get)(?=\s|\+|$)/i;
   const openRewards=()=>{
     if(window.coinPocketOpenedRewards)return false;
     const control=Array.from(document.querySelectorAll('button,[role="button"],a,div,span')).find(el=>
@@ -65,7 +65,21 @@
     const textOf=el=>normalize(el.innerText || el.getAttribute('aria-label'));
     const targetSelector='button,[role="button"],a,[class*="button" i],[class*="reward" i],div,span';
     const candidates=Array.from(document.querySelectorAll(targetSelector));
-    let rowFound=false;
+    let rowFound=false, panel=null, surprise=null;
+    const press=({target,key,title,amount})=>{
+      if(target.scrollIntoView)target.scrollIntoView({block:'center'});
+      target.click();
+      return 'sponsored:pressed:'+balance+':'+amount+':'+key+':'+title;
+    };
+    const observeRow=row=>{
+      rowFound=true;
+      for(let parent=row.parentElement;parent && parent!==document.body;parent=parent.parentElement){
+        if(parent.scrollHeight>parent.clientHeight+4 && /auto|scroll/.test(getComputedStyle(parent).overflowY)){
+          panel=parent;break;
+        }
+      }
+    };
+    const isSurprise=title=>/browse surpri?se items|tap 3 items on this page/i.test(title);
     for(const target of candidates){
       if(!visible(target) || target.closest('header,nav,footer,[disabled],[aria-disabled="true"]'))continue;
       if(/disabled|claimed|completed/i.test(String(target.className)) || getComputedStyle(target).pointerEvents==='none')continue;
@@ -78,14 +92,17 @@
         const parts=normalize(row.innerText).match(/^(.{3,100}?)\s*(?:(\d{1,2}\s*\/\s*\d{1,2})\s*)?\+\s*([1-9]\d{0,3})(?:\s*(\d{1,2}\s*\/\s*\d{1,2}))?(?:\s*([✓✔✅]))?$/);
         if(!parts || parts[3]!==offer[1])continue;
         const title=parts[1].trim();
+        // A reward caption nested in a modern GO card is not itself a second task.
+        if(nextTitle.test(title) && row.parentElement && /\bGO\b/i.test(normalize(row.parentElement.innerText)))continue;
         const progress=parts[2] || parts[4] || offer[2];
         if(!/\p{L}/u.test(title) || /\+\s*\d|\d+\s*\/\s*\d|daily check[-‑– ]in/i.test(title))continue;
-        rowFound=true;
+        observeRow(row);
         const counts=progress?progress.split('/').map(Number):[0,1];
         const key=encodeURIComponent(title.toLowerCase())+'@'+counts.join('/');
         if((skippedRewards||[]).includes(key) || counts[0]>=counts[1] || parts[5] || /buy|purchase|checkout|payment|subscribe|הזמן|רכיש|תשלום|קנה/i.test(title))break;
-        target.click();
-        return 'sponsored:pressed:'+balance+':'+offer[1]+':'+key+':'+title;
+        const job={target,key,title,amount:offer[1]};
+        if(isSurprise(title)){surprise=job;break;}
+        return press(job);
       }
     }
     // New layout separates the reward label from the GO control and progress badge.
@@ -101,15 +118,31 @@
         const name=text.match(nextTitle), rewards=text.match(/\+\s*[1-9]\d{0,3}/g)||[];
         if(!name || !rewards.length)continue;
         if(rewards.length!==1 || (text.match(/\bGO\b/gi)||[]).length!==1)break;
-        rowFound=true;
+        observeRow(row);
         const progress=text.match(/(\d+)\s*\/\s*(\d+)/);
         const counts=progress?[+progress[1],+progress[2]]:[0,1];
         const key=encodeURIComponent(name[1].toLowerCase())+'@'+counts.join('/');
         if(counts[0]>=counts[1] || (skippedRewards||[]).includes(key))break;
-        if(target.scrollIntoView)target.scrollIntoView({block:'center'});
-        target.click();
-        return 'sponsored:pressed:'+balance+':'+rewards[0].replace(/\D/g,'')+':'+key+':'+name[1];
+        if(/^Items at/i.test(name[1]) && !/add water\s*x\s*1 on prize land/i.test(text))break;
+        const job={target,key,title:name[1],amount:rewards[0].replace(/\D/g,'')};
+        if(isSurprise(text)){surprise=job;break;}
+        return press(job);
       }
+    }
+    // Give lazy-loaded rows below the fold a chance before running the three-item task.
+    if(panel && panel.scrollTop+panel.clientHeight<panel.scrollHeight-3){
+      const before=panel.scrollTop;
+      panel.scrollTop+=Math.max(1,Math.floor(panel.clientHeight*.75));
+      if(panel.scrollTop>before){
+        window.coinLastScan=null;
+        return 'sponsored:scroll';
+      }
+    }
+    if(surprise){
+      const signature=surprise.key+'|'+(panel?panel.scrollHeight:0)+'|'+(skippedRewards||[]).length;
+      if(window.coinLastScan?.signature!==signature)window.coinLastScan={signature,since:Date.now()};
+      if(Date.now()-window.coinLastScan.since<4000)return 'sponsored:deferred';
+      return press(surprise);
     }
     if(!rowFound && !/daily check[-‑– ]in|explore sponsored items|browse surprise items/i.test(gateText) && openRewards())return 'sponsored:opening';
     if(rowFound)return 'sponsored:unavailable';
