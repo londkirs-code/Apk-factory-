@@ -108,7 +108,7 @@ public final class Collector {
     boolean destinationReady;
     final org.json.JSONArray surpriseItems=new org.json.JSONArray();
     int surpriseProgress=-1;
-    long nextSurpriseTap;
+    long nextSurpriseTap, surpriseChangedAt, surpriseLogAt;
     boolean surpriseRoundComplete;
     boolean openingSponsored, sponsoredNavigationConfigured;
     boolean pressed, checkInPressed, checkInFinished;
@@ -555,6 +555,7 @@ public final class Collector {
                 destinationReady=false;
                 sponsoredDeadline=SystemClock.elapsedRealtime()+(bonusKind.isEmpty()?REWARD_VISIT_MS:SPONSORED_WAIT_MS);
                 surpriseRoundComplete=false;surpriseProgress=-1;nextSurpriseTap=0;
+                surpriseChangedAt=SystemClock.elapsedRealtime();surpriseLogAt=0;
                 while(surpriseItems.length()>0)surpriseItems.remove(surpriseItems.length()-1);
                 logCheckIn("נלחץ כפתור סבב "+(sponsoredRound+1)+" · יתרה לפני "+sponsoredBaseline+" · תגמול צפוי "+sponsoredExpected+" · "+amounts[3]+" · ממתין לאישור");
             }else if(result.startsWith("sponsored:balance:")){
@@ -580,11 +581,45 @@ public final class Collector {
             handler.postDelayed(this::check,sponsoredFinished?0:1000);
         });
     }
+    // Coordinates are relative to the checked WebView viewport, never the device screen.
+    private boolean tapProduct(WebView page,org.json.JSONObject result){
+        double x=result.optDouble("x"),y=result.optDouble("y");
+        if(!(x>0 && x<1 && y>0 && y<1) || page.getWidth()<2 || page.getHeight()<2)return false;
+        long start=SystemClock.uptimeMillis();
+        android.view.MotionEvent event=android.view.MotionEvent.obtain(start,start,
+                android.view.MotionEvent.ACTION_DOWN,(float)(x*page.getWidth()),(float)(y*page.getHeight()),0);
+        try{
+            event.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+            if(!page.dispatchTouchEvent(event))return false;
+            event.setAction(android.view.MotionEvent.ACTION_UP);
+            return page.dispatchTouchEvent(event);
+        }catch(RuntimeException ignored){return false;}
+        finally{event.recycle();}
+    }
+
+    private void reportProducts(org.json.JSONObject result,String state,boolean fallback){
+        long now=SystemClock.elapsedRealtime();
+        if(now<surpriseLogAt)return;
+        surpriseLogAt=now+7000;
+        org.json.JSONObject stats=result.optJSONObject("stats");
+        String label=fallback?"סריקה חלופית":"סריקת מוצרים";
+        if(stats==null){
+            trace(label+" · "+state+" · "+(sponsoredWindow==null?"עמוד ראשי":"חלון משימה"));
+            return;
+        }
+        trace(label+" · תמונות "+stats.optInt("images")+" · מוצרים "+stats.optInt("products")
+            +" · גודל או מיקום "+stats.optInt("small")+" · ללא זיהוי "+stats.optInt("unknown")
+            +" · כפולים "+stats.optInt("duplicate")+" · מוסתרים "+stats.optInt("covered")
+            +" · נפסלו "+stats.optInt("unsafe")+(state.equals("scrolling")?" · גולל בחלון":""));
+    }
+
     private boolean checkSurpriseItems(String checkScript){
         WebView taskView=sponsoredWindow==null?web:sponsoredWindow;
         if(taskView==null || !allowed(taskView.getUrl()))return false;
         long now=SystemClock.elapsedRealtime();
-        String code=surpriseScript.replace("$PREVIOUS",String.valueOf(surpriseProgress))
+        String taskUrl=taskView.getUrl();
+        boolean fallback=now-surpriseChangedAt>=10000;
+        String code=surpriseScript.replace("$RECOVER",String.valueOf(fallback)).replace("$PREVIOUS",String.valueOf(surpriseProgress))
                 .replace("$WAITING",String.valueOf(now<nextSurpriseTap)).replace("$SEEN",surpriseItems.toString());
         evaluateStep(taskView,code,false,value->{
             if(web==null || (taskView!=web && taskView!=sponsoredWindow))return;
@@ -592,17 +627,24 @@ public final class Collector {
                 org.json.JSONObject result=new org.json.JSONObject(value);
                 String state=result.optString("state");
                 int progress=result.optInt("progress",-1);
+                boolean usingFallback=fallback && progress==surpriseProgress;
                 if(progress>surpriseProgress){
+                    surpriseChangedAt=SystemClock.elapsedRealtime();
+                    surpriseLogAt=0;
                     nextSurpriseTap=0;
                     surpriseProgress=progress;
                     logCheckIn("משימת פריטים · "+progress+"/3");
                 }
+                reportProducts(result,state,usingFallback);
                 if(state.equals("menu"))logCheckIn("עדיין בחלון המשימות · ממתין לעמוד שלושת הפריטים");
-                if(state.equals("opened")){
+                boolean touch=state.equals("touch");
+                if(touch && (!taskUrl.equals(taskView.getUrl()) || !tapProduct(taskView,result))){
+                    logCheckIn("המגע לא התקבל בחלון המשימה");
+                }else if(state.equals("opened") || touch){
                     surpriseItems.put(result.getString("key"));
-                    nextSurpriseTap=SystemClock.elapsedRealtime()+5500;
+                    nextSurpriseTap=SystemClock.elapsedRealtime()+(touch?5500:10000);
                     sponsoredDeadline=Math.max(sponsoredDeadline,nextSurpriseTap+12000);
-                    logCheckIn("נלחץ מוצר שונה · ממתין לעדכון המונה באתר · "+progress+"/3");
+                    logCheckIn((touch?"נשלח מגע למוצר":"נשלחה לחיצה למוצר")+" · ממתין לעדכון המונה באתר · "+progress+"/3");
                 }else if(state.equals("product") && surpriseItems.length()>0){
                     if(SystemClock.elapsedRealtime()>=nextSurpriseTap-2500 && taskView.canGoBack())taskView.goBack();
                 }else if(state.equals("complete") || state.equals("transition")){
@@ -610,7 +652,7 @@ public final class Collector {
                     sponsoredDeadline=SystemClock.elapsedRealtime()+1500;
                     logCheckIn("האתר הציג סיום סבב פריטים או מעבר לסבב הבא");
                 }
-            }catch(org.json.JSONException | NullPointerException ignored){}
+            }catch(org.json.JSONException | NullPointerException ignored){logCheckIn("חלון המשימה לא החזיר נתוני מוצרים");}
             if(sponsoredWindow!=null){
                 evaluateStep(web,checkScript+"4)",false,balanceResult->{
                     if(web==null)return;

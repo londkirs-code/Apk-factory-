@@ -1,10 +1,10 @@
 const assert=require('node:assert/strict');
 const source=require('node:fs').readFileSync(require('node:path').join(__dirname,'../app/src/main/assets/surprise-items.js'),'utf8');
-const run=new Function('document','location','$SEEN','$PREVIOUS','$WAITING','return '+source);
+const run=new Function('document','location','$SEEN','$PREVIOUS','$WAITING','$RECOVER','return '+source);
 const seen=[], taps=[];
-const view={innerWidth:360,getComputedStyle:()=>({visibility:'visible'})};
+const view={innerWidth:360,innerHeight:300,getComputedStyle:()=>({visibility:'visible'})};
 let offset=0;
-const doc={defaultView:view,querySelectorAll:s=>s==='iframe'?[]:[badge,meter],
+const doc={defaultView:view,querySelector:()=>null,querySelectorAll:s=>s==='iframe'?[]:[badge,meter],
   elementFromPoint:(x,y)=>y>=0 && y<300?cards.find((c,i)=>c.getBoundingClientRect().top+70===y && (i%2)*160+70===x):null};
 function node(innerText,parentElement,top=0){
   return {innerText,parentElement,ownerDocument:doc,getClientRects:()=>[1],
@@ -39,3 +39,30 @@ seen.length=0;offset=0;meter.innerText='2/3';assert.equal(step(),'opened');
 assert.equal(step(2,true),'progress');assert.equal(step(2,false),'opened');
 assert.deepEqual(taps,['a','b','c','a','b']);
 console.log('PASS: menu behind popup, distinct products, scroll, delayed meter, reset, partial round and retry');
+// Resume a partially completed task when the grid uses CSS images without prices.
+const inspect=(keys=[],fallback=true)=>run(doc,new URL('https://m.aliexpress.com/'),keys,1,false,fallback);
+offset=0;meter.innerText='1 / 3';
+for(const c of cards){
+  c.parentElement.innerText='';
+  c.getAttribute=()=>null;
+  c.bg='url("'+c.src+'")';delete c.src;
+}
+view.getComputedStyle=el=>({visibility:'visible',backgroundImage:el.bg||'none'});
+const normal=inspect([],false);
+assert.equal(normal.state,'noCard');assert.equal(normal.stats.unknown,5);
+const first=inspect();
+assert.equal(first.state,'touch');assert.equal(first.x,70/360);assert.equal(first.y,220/300);
+const second=inspect([first.key]);
+assert.equal(second.state,'touch');assert.notEqual(first.key,second.key);
+assert.equal(inspect([first.key,second.key]).state,'scrolling');
+const third=inspect([first.key,second.key]);
+assert.equal(third.state,'touch');assert.equal(third.key,'img:/c.jpg');
+assert.equal(taps.length,5);
+offset=0;panel.querySelectorAll=()=>cards.slice(0,1);
+assert.equal(inspect().state,'noCard');
+panel.querySelectorAll=()=>cards;
+cards[0].closest=s=>s.includes('button')?{}:null;
+assert.equal(inspect().stats.unsafe,1);
+doc.querySelector=()=>({});
+assert.equal(inspect().state,'protected');
+console.log('PASS: partial round, CSS grid, viewport touch targets, no double dispatch, isolated image and protected controls excluded');
