@@ -172,6 +172,8 @@ public final class Collector {
         if(lastScan.startsWith("אין טקסט") || lastScan.startsWith("אין תגובה"))return lastScan;
         if(!lastScan.isEmpty() && !claimSeen && !probe)return lastScan;
         if(readingWallet)return "קורא את הארנק בעמוד החלופי";
+        if(sponsoredBaseline>=0 && !sponsoredReturning && bonusKind.equals("surprise") && surpriseProgress>=0)
+            return bonusTitle+" · "+surpriseProgress+"/3";
         if(sponsoredBaseline>=0)return bonusTitle+(sponsoredReturning?" · בודק יתרה":" · משימה בתהליך");
         if(claimSeen && pendingWallet && SystemClock.elapsedRealtime()<waitForCredit)return "האיסוף אושר · ממתין לעדכון הארנק";
         if(checkInFinished && !sponsoredFinished && sponsoredDeadline>0)return "מחפש משימת בונוס";
@@ -520,9 +522,11 @@ public final class Collector {
             handler.post(this::check);return;
         }
         openingSponsored=!sponsoredReturning;
+        web.getSettings().setJavaScriptCanOpenWindowsAutomatically(openingSponsored);
         evaluateStep(web,checkScript+(sponsoredReturning?4:3)+","+skippedRewards+")",false,value->{
             openingSponsored=false;
             if(web==null)return;
+            web.getSettings().setJavaScriptCanOpenWindowsAutomatically(false);
             String result=value==null?"":value.replace("\\\"","").replace("\"","");
             if(result.equals("auth") || result.equals("verify")){
                 logCheckIn("בדיקת המשימה נעצרה · נדרשת כניסה או אימות");
@@ -580,32 +584,34 @@ public final class Collector {
         WebView taskView=sponsoredWindow==null?web:sponsoredWindow;
         if(taskView==null || !allowed(taskView.getUrl()))return false;
         long now=SystemClock.elapsedRealtime();
-        if(nextSurpriseTap>now){handler.postDelayed(this::check,nextSurpriseTap-now);return true;}
-        String code=surpriseScript.replace("$SEEN",surpriseItems.toString()).replace("$TAP",String.valueOf(surpriseItems.length()<3));
+        String code=surpriseScript.replace("$PREVIOUS",String.valueOf(surpriseProgress))
+                .replace("$WAITING",String.valueOf(now<nextSurpriseTap)).replace("$SEEN",surpriseItems.toString());
         evaluateStep(taskView,code,false,value->{
             if(web==null || (taskView!=web && taskView!=sponsoredWindow))return;
             try{
                 org.json.JSONObject result=new org.json.JSONObject(value);
                 String state=result.optString("state");
                 int progress=result.optInt("progress",-1);
-                if(progress>=0 && progress!=surpriseProgress){
+                if(progress>surpriseProgress){
+                    nextSurpriseTap=0;
                     surpriseProgress=progress;
                     logCheckIn("משימת פריטים · "+progress+"/3");
                 }
                 if(state.equals("menu"))logCheckIn("עדיין בחלון המשימות · ממתין לעמוד שלושת הפריטים");
                 if(state.equals("opened")){
                     surpriseItems.put(result.getString("key"));
-                    nextSurpriseTap=SystemClock.elapsedRealtime()+REWARD_VISIT_MS;
+                    nextSurpriseTap=SystemClock.elapsedRealtime()+5500;
                     sponsoredDeadline=Math.max(sponsoredDeadline,nextSurpriseTap+12000);
-                    logCheckIn("נפתח פריט "+surpriseItems.length()+" מתוך 3 · ממתין לטעינה");
+                    logCheckIn("נלחץ מוצר שונה · ממתין לעדכון המונה באתר · "+progress+"/3");
                 }else if(state.equals("product") && surpriseItems.length()>0){
-                    if(taskView.canGoBack())taskView.goBack();
-                }else if(state.equals("complete") || state.equals("transition") || (progress==0 && surpriseItems.length()>=3)){
+                    if(SystemClock.elapsedRealtime()>=nextSurpriseTap-2500 && taskView.canGoBack())taskView.goBack();
+                }else if(state.equals("complete") || state.equals("transition")){
                     surpriseRoundComplete=true;
+                    sponsoredDeadline=SystemClock.elapsedRealtime()+1500;
                     logCheckIn("האתר הציג סיום סבב פריטים או מעבר לסבב הבא");
                 }
             }catch(org.json.JSONException | NullPointerException ignored){}
-            if(sponsoredWindow!=null && surpriseItems.length()==0){
+            if(sponsoredWindow!=null){
                 evaluateStep(web,checkScript+"4)",false,balanceResult->{
                     if(web==null)return;
                     String result=balanceResult==null?"":balanceResult.replace("\"","");
