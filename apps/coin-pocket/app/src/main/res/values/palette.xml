@@ -1,1 +1,46 @@
-<resources><style name="CoinDay" parent="@android:style/Theme.Material.Light.NoActionBar"><item name="android:colorAccent">#A71730</item><item name="android:windowBackground">#FFF9F9</item></style><style name="CoinNight" parent="@android:style/Theme.Material.NoActionBar"><item name="android:colorAccent">#FF98A5</item><item name="android:windowBackground">#171719</item></style></resources>
+<resources>
+    <attr name="coinInk" format="color"/>
+    <attr name="coinPaper" format="color"/>
+    <attr name="coinSurface" format="color"/>
+    <attr name="coinRaised" format="color"/>
+    <attr name="coinMuted" format="color"/>
+    <attr name="coinEdge" format="color"/>
+    <attr name="coinAccent" format="color"/>
+    <attr name="coinSecondary" format="color"/>
+    <attr name="coinGold" format="color"/>
+    <attr name="coinSuccess" format="color"/>
+    <attr name="coinWarning" format="color"/>
+    <attr name="coinError" format="color"/>
+    <style name="CoinDay" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="coinInk">#301A22</item>
+        <item name="coinPaper">#FFF8F0</item>
+        <item name="coinSurface">#FFFDFA</item>
+        <item name="coinRaised">#FFF1E7</item>
+        <item name="coinMuted">#684C54</item>
+        <item name="coinEdge">#D9BDC1</item>
+        <item name="coinAccent">#9C2A46</item>
+        <item name="coinSecondary">#74213C</item>
+        <item name="coinGold">#B17A23</item>
+        <item name="coinSuccess">#246849</item>
+        <item name="coinWarning">#8A510F</item>
+        <item name="coinError">#A01C38</item>
+        <item name="android:colorAccent">?attr/coinAccent</item>
+        <item name="android:windowBackground">?attr/coinPaper</item>
+    </style>
+    <style name="CoinNight" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="coinInk">#FFF3DF</item>
+        <item name="coinPaper">#171214</item>
+        <item name="coinSurface">#1F191B</item>
+        <item name="coinRaised">#30272A</item>
+        <item name="coinMuted">#DCC8CA</item>
+        <item name="coinEdge">#836C73</item>
+        <item name="coinAccent">#FF9AB2</item>
+        <item name="coinSecondary">#613449</item>
+        <item name="coinGold">#F4CA75</item>
+        <item name="coinSuccess">#98DFB6</item>
+        <item name="coinWarning">#FFC977</item>
+        <item name="coinError">#FFA6B4</item>
+        <item name="android:colorAccent">?attr/coinAccent</item>
+        <item name="android:windowBackground">?attr/coinPaper</item>
+    </style>
+</resources>
