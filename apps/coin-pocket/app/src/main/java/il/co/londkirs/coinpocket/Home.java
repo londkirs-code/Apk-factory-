@@ -102,12 +102,14 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         check.source="בדיקת חשבון לאחר התחברות";check.start();
         refresh();
     }
+    static final int INTRO=0,PERMISSIONS=1,SHORTCUTS=2,TIMING=3,SIGN_IN=4;
+    static final int[] GUIDE_ART={2,3,4,1,0};
     static final String[][] GUIDE={
-        {"מתחברים לחשבון","בלשונית האתר מתחברים ל־AliExpress ומשלימים אימות אם התבקשתם. לחיצה על סימן האישור בסרגל תחזיר אתכם למדריך."},
-        {"איסוף יומי","בכל יום מ־10:00 אפשר לאסוף מטבעות. בחרו שעה לאיסוף אוטומטי או לחצו על כפתור האיסוף במסך הראשי."},
-        {"מה נוסף לארנק?","אחרי האיסוף היומי האפליקציה בודקת בונוסים. לחצו על ״בונוסים״ כדי לראות כמה מומשו. התגים בארנק מציגים את השינוי מאז 10:00. בהיסטוריה אפשר לעיין בתנועות ולמשוך מטה לרענון."},
+        {"איסוף, ארנק ובונוסים","במסך האיסוף אפשר לאסוף מטבעות בכל יום. אחרי האיסוף נבדקים גם הבונוסים. לחצו על ״בונוסים״ כדי לראות כמה מומשו. בארנק תראו את השינוי מאז 10:00 ובהיסטוריה את פירוט התנועות."},
         {"הרשאות ובדיקות רקע","אפשר לאסוף ידנית גם בלי לתת את כל ההרשאות. לחצו על הרשאה כדי לאשר אותה באנדרואיד, ואז חזרו לכאן."},
-        {"גישה מהירה","בחרו וידג׳ט, קיצור דרך או אריח להפעלת האיסוף. במכשיר עם מקשים, 2 ו־8 מזיזים את הסימון ו־5 בוחר. במסך האיסוף לחיצה ארוכה על 5 מפעילה איסוף."}
+        {"גישה מהירה","בחרו וידג׳ט, קיצור דרך או אריח להפעלת האיסוף. במכשיר עם מקשים, 2 ו־8 מזיזים את הסימון ו־5 בוחר. במסך האיסוף לחיצה ארוכה על 5 מפעילה איסוף."},
+        {"מתי לאסוף?","ב־10:00 בבוקר מתחיל יום איסוף חדש באתר. הפעילו איסוף אוטומטי ולחצו על השעה כדי לבחור מתי לאסוף, מ־10:00 ואילך."},
+        {"התחברות ל־AliExpress","זה השלב האחרון. פתחו את האתר, התחברו לחשבון והשלימו אימות אם נדרש. לחצו על ✓ בסרגל האתר כדי לסיים את המדריך."}
     };
     boolean guideLogin;
     void showGallery(){new ShortcutGallery(this).show();}
@@ -313,7 +315,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             manager.requestPinAppWidget(new ComponentName(this,type),null,null))return;
         Toast.makeText(this,"במסך הבית פתחו את רשימת הווידג׳טים ובחרו מטבעות אקספרס",Toast.LENGTH_LONG).show();
     }
-    static final String NEWS="מדריך חדש עם איורים, החלקה והרשאות מתוך המדריך. בגלריית הקיצורים אפשר לראות את כל מצבי הווידג׳טים. מצב לילה זמין מהכותרת והמתגים מרוכזים יחד.";
+    static final String NEWS="בגלריית הקיצורים אפשר לעבור בין מצבי הווידג׳טים בלשוניות. במדריך מגדירים את שעת האיסוף לפני ההתחברות ל־AliExpress. מצב החשבון מופיע במרכז הכותרת.";
     final class RefreshScroll extends ScrollView {
         float anchorY,anchorX,pull;
         android.animation.ValueAnimator settle;
@@ -434,9 +436,14 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         if(showAccount){
             accountChip=new Button(this);stylePreference(accountChip);
             accountChip.setMinimumHeight(dp(48));accountChip.setMinHeight(dp(48));accountChip.setTextSize(13);
+            accountChip.setMaxWidth(dp(getResources().getConfiguration().screenWidthDp*2/5));
+            accountChip.setGravity(Gravity.CENTER);
             accountChip.setOnClickListener(v->accountDetails());row.addView(accountChip);
-        }
-        themeButton(row,false);
+            // Equal-width sides keep the account status centered as its text changes.
+            LinearLayout left=new LinearLayout(this);left.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);
+            row.addView(left,new LinearLayout.LayoutParams(0,-2,1));
+            themeButton(left,false);
+        }else themeButton(row,false);
         if(screen==Screen.GUIDE){
             Button x=quiet(row,"×",0,this::exitGuide);x.setTextSize(23);
             x.setContentDescription("סגירת המדריך");x.setLayoutParams(new LinearLayout.LayoutParams(dp(44),dp(44)));
@@ -675,7 +682,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         b.setTextSize(14);b.setTextColor(accent);b.setGravity(Gravity.CENTER);
         b.setBackground(design.selectable(0,dp(14)));
         b.setPadding(dp(4),0,dp(4),0);
-        if(symbol!=0)b.setCompoundDrawablesRelative(icon(symbol,accent,17),null,null,null);
+        b.setCompoundDrawablesRelative(symbol==0?null:icon(symbol,accent,17),null,null,null);
         b.setCompoundDrawablePadding(dp(5));return b;
     }
     void disclosure(View trigger,View body,String title){
@@ -1385,7 +1392,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         "מאפשרת להציג חלון מעל יישומים אחרים. ההרשאה לבחירתכם."
     };
     void updateGuidePermissions(){
-        if(screen!=Screen.GUIDE || guideStep!=3 || grants[3]==null)return;
+        if(screen!=Screen.GUIDE || guideStep!=PERMISSIONS || grants[3]==null)return;
         boolean[] ok={android.os.Build.VERSION.SDK_INT<24 || getSystemService(NotificationManager.class).areNotificationsEnabled(),
             Schedule.permitted(this),exempt(),android.provider.Settings.canDrawOverlays(this)};
         for(int i=0;i<4;i++){
@@ -1486,15 +1493,18 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             int size=guideAtlas.getWidth()/3;
             ImageView art=new ImageView(this);
             art.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            art.setImageBitmap(android.graphics.Bitmap.createBitmap(guideAtlas,(step%3)*size,(step/3)*size,size,size));
+            art.setImageBitmap(android.graphics.Bitmap.createBitmap(guideAtlas,(GUIDE_ART[step]%3)*size,(GUIDE_ART[step]/3)*size,size,size));
             int height=getResources().getConfiguration().screenHeightDp;
-            column.addView(art,new LinearLayout.LayoutParams(-1,dp(Math.max(90,Math.min(step==3?135:250,height*(step==3?19:33)/100)))));
+            column.addView(art,new LinearLayout.LayoutParams(-1,dp(Math.max(90,Math.min(step==PERMISSIONS?135:250,height*(step==PERMISSIONS?19:33)/100)))));
         }
         guideText(GUIDE[step][0],24,ink,true);
         guideText(GUIDE[step][1],16,ink,false).setLineSpacing(dp(2),1f);
-        if(step==0){
-            collect=action(column,"פתיחת אתר AliExpress","",true,()->{guideLogin=true;openLogin();});
-        }else if(step==1){
+        if(step==SIGN_IN){
+            collect=action(column,"התחברות ל־AliExpress","",true,()->{
+                prefs().edit().putBoolean("guideSeen",true).apply();
+                guideLogin=true;openLogin();
+            });
+        }else if(step==TIMING){
             LinearLayout controls=strip(column);controls.setBackground(rowBackground(surface));
             Switch enabled=collectionSwitch("איסוף אוטומטי","auto",false,ink);
             controls.addView(enabled);stretch(enabled);collect=enabled;
@@ -1511,9 +1521,9 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
                     time.setText(clock(chosen));time.setContentDescription("שעת האיסוף "+clock(chosen));
                 },old/60,old%60,true).show();
             });
-        }else if(step==2){
+        }else if(step==INTRO){
             guideText("סימן קריאה בקיצור הדרך מזכיר שהאיסוף עדיין לא אושר.",14,muted,false);
-        }else if(step==3){
+        }else if(step==PERMISSIONS){
             for(int i=0;i<grants.length;i++){
                 final int index=i;
                 grants[i]=prefAction(column,"",()->grantFromGuide(index));
@@ -1525,7 +1535,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         TextView hint=guideText(step==GUIDE.length-1?"נגיעה לסיום  ·  החליקו שמאלה לחזרה":"נגיעה להמשך  ·  החליקו ימינה או שמאלה",13,muted,false);
         hint.setPadding(0,dp(16),0,dp(8));
         hint.setOnClickListener(v->moveGuide(1));
-        if(step==2)collect=null;
+        if(step==INTRO)collect=null;
         if(!column.isInTouchMode())(collect!=null?collect:hint).requestFocus();
     }
     void exitGuide(){
@@ -2169,10 +2179,14 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     void closeLogin() {
         CookieManager.getInstance().flush();
 
-        if(guideLogin){guide(1,replayGuide);return;}
+        if(guideLogin){
+            exitGuide();
+            if(Collector.current==null)checkAfterSite.run();
+            return;
+        }
         dashboard();checkAfterSite.run();
     }
-    public void onBackPressed(){if(screen==Screen.HISTORY && historySection!=0){selectHistory(0);return;}if(login!=null){if(expandedSite)expandSite(false);else if(login.canGoBack())login.goBack();else if(guideLogin)guide(0,replayGuide);else dashboard();return;}if(guideStep>=0){if(guideStep>0)guide(guideStep-1,replayGuide);else exitGuide();return;}if(screen==Screen.SETTINGS || screen==Screen.HISTORY){dashboard();return;}super.onBackPressed();}
+    public void onBackPressed(){if(screen==Screen.HISTORY && historySection!=0){selectHistory(0);return;}if(login!=null){if(expandedSite)expandSite(false);else if(login.canGoBack())login.goBack();else if(guideLogin)guide(SIGN_IN,replayGuide);else dashboard();return;}if(guideStep>=0){if(guideStep>0)guide(guideStep-1,replayGuide);else exitGuide();return;}if(screen==Screen.SETTINGS || screen==Screen.HISTORY){dashboard();return;}super.onBackPressed();}
     public boolean dispatchKeyEvent(KeyEvent e) {
         if(accountWindow!=null)return super.dispatchKeyEvent(e);
         if(screen==Screen.GUIDE && (e.getKeyCode()==KeyEvent.KEYCODE_DPAD_LEFT || e.getKeyCode()==KeyEvent.KEYCODE_DPAD_RIGHT)){
