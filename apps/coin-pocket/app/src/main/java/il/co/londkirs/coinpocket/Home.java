@@ -257,7 +257,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             manager.requestPinAppWidget(new ComponentName(this,type),null,null))return;
         Toast.makeText(this,"במסך הבית פתחו את רשימת הווידג׳טים ובחרו מטבעות אקספרס",Toast.LENGTH_LONG).show();
     }
-    static final String NEWS="נוספו אנימציות למטבעות ולסכום האיסוף ופירוט בונוסים בשתי שורות. בהגדרות אפשר לבחור אם לבדוק איסוף עם הדלקת הטלפון, בנפרד משעת האיסוף היומית.";
+    static final String NEWS="המתגים קיבלו עיצוב מעוגל בצבע בורדו. בזמן בדיקה מוצגת התראה שקטה שנעלמת בסיום. שינוי ביתרה או בעיית התחברות יוצגו בנפרד.";
     final class RefreshScroll extends ScrollView {
         float anchorY,anchorX,pull;
         android.animation.ValueAnimator settle;
@@ -841,7 +841,10 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             for(android.app.job.JobInfo job:js.getAllPendingJobs()) if(job.getId()==DailyJob.ID){DailyJob.enqueue(this);break;}
         }
         if((key.equals("notify") || key.equals("offlineAlert")) && prefs().getBoolean(key,false))requestNotice();
-        if(key.equals("notify"))Actions.refresh(this);
+        if(key.equals("notify")){
+            Actions.refresh(this);
+            if(Collector.current!=null)Collector.current.showProgress();
+        }
         Schedule.arm(this,key.equals("auto"));refresh();
     }
     final String[] historyNames={"יומן האפליקציה","הכול","התקבלו","נוצלו","פגו תוקף"};

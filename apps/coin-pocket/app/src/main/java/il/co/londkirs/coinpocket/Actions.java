@@ -133,6 +133,42 @@ final class Actions {
         manager.notify(PENDING_ID,b.build());
         return true;
     }
+    static final int CHECK_ID=4730, CONNECTION_ID=4720;
+    static boolean allowed(Context c){
+        return Collector.prefs(c).getBoolean("notify",true) &&
+            (Build.VERSION.SDK_INT<33 || c.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED);
+    }
+    static void clearProgress(Context c){c.getSystemService(NotificationManager.class).cancel(CHECK_ID);}
+    static void progress(Context c,String title,String detail,long started){
+        if(!allowed(c)){clearProgress(c);return;}
+        NotificationManager manager=c.getSystemService(NotificationManager.class);
+        Notification.Builder b;
+        if(Build.VERSION.SDK_INT>=26){
+            NotificationChannel channel=new NotificationChannel("coin_checks","בדיקה בתהליך",NotificationManager.IMPORTANCE_LOW);
+            channel.setSound(null,null);channel.enableVibration(false);channel.setShowBadge(false);
+            manager.createNotificationChannel(channel);
+            b=new Notification.Builder(c,"coin_checks").setTimeoutAfter(180000L);
+        }else b=new Notification.Builder(c);
+        Intent open=new Intent(c,Home.class).setAction("coins.ATTEMPT")
+            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        b.setSmallIcon(R.drawable.collect_glyph).setContentTitle(title).setContentText(detail)
+            .setOngoing(true).setOnlyAlertOnce(true).setWhen(started).setUsesChronometer(true)
+            .setProgress(0,0,true).setPriority(Notification.PRIORITY_LOW).setDefaults(0).setSound(null).setVibrate(null)
+            .setContentIntent(PendingIntent.getActivity(c,CHECK_ID,open,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT));
+        manager.notify(CHECK_ID,b.build());
+    }
+    static void connection(Context c,boolean connected,String issue,boolean login){
+        if(issue!=null)notify(c,issue,login);
+        else if(connected)c.getSystemService(NotificationManager.class).cancel(CONNECTION_ID);
+    }
+    static void changed(Context c,int before,int after,String worth){
+        if(!WalletChange.showBadge(after,before))return;
+        String delta=WalletChange.delta(0,after,before);
+        String detail="יתרה: "+after+" מטבעות"+(worth==null || worth.isEmpty()?"":" · "+worth)+" · "+WalletChange.value(2,after);
+        if(after>before && done(c)){
+            walletNotice(c,after,worth,delta);
+        }else notify(c,"שינוי ביתרה · ‎"+delta+" מטבעות",false,detail+"\nיתרה קודמת: "+before,System.currentTimeMillis());
+    }
     static void notify(Context c,String text,boolean recover){notify(c,text,recover,null,System.currentTimeMillis());}
     static void collectionNotice(Context c,int reward,long at,String details){
         long now=System.currentTimeMillis();
@@ -146,12 +182,14 @@ final class Actions {
         String label=android.text.format.DateFormat.getTimeFormat(c).format(new Date(at));
         notify(c,title,false,details+(split.isEmpty()?"":"\n"+split)+"\nאיסוף יומי ב־"+label,now);
     }
-    static void walletNotice(Context c,int count,String worth){
+    static void walletNotice(Context c,int count,String worth){walletNotice(c,count,worth,"");}
+    static void walletNotice(Context c,int count,String worth,String delta){
         SharedPreferences p=Collector.prefs(c);
         long at=p.getLong("confirmedAt",0);
         if(!DailyTime.confirmedToday(at,System.currentTimeMillis()))return;
         String details=count<0?"ממתין לעדכון היתרה":"יתרה: "+count+" מטבעות"+
             (worth==null || worth.isEmpty()?"":" · "+worth)+" · "+WalletChange.value(2,count);
+        if(!delta.isEmpty())details+=" · שינוי ‎"+delta;
         int streak=p.getInt("streak",-1);
         if(streak>=0)details+="\nרצף איסוף: "+streak+" ימים";
         int tomorrow=DailyTime.dayNumber(at)+1,slot=tomorrow%3;
@@ -160,8 +198,7 @@ final class Actions {
         collectionNotice(c,p.getInt("reward",-1),at,details);
     }
     static void notify(Context c,String text,boolean recover,String details,long now){
-        if(!Collector.prefs(c).getBoolean("notify",true))return;
-        if(Build.VERSION.SDK_INT>=33 && c.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)return;
+        if(!allowed(c))return;
         NotificationManager manager=c.getSystemService(NotificationManager.class);
         Notification.Builder builder;
         if(Build.VERSION.SDK_INT>=26){
@@ -181,6 +218,6 @@ final class Actions {
             builder.setContentTitle(text).setContentText(details.split("\n",2)[0]);
             builder.setStyle(new Notification.BigTextStyle().bigText(details));
         }
-        manager.notify(details==null?4720:4724,builder.build());
+        manager.notify(details==null?CONNECTION_ID:4724,builder.build());
     }
 }

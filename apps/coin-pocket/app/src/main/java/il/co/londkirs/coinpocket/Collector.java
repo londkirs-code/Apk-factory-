@@ -215,6 +215,7 @@ public final class Collector {
     }
     void stop(){
         if(current!=this)return;
+        endProgress();
         current=null;
         handler.removeCallbacksAndMessages(null);
         closeSponsoredWindow();
@@ -314,6 +315,21 @@ public final class Collector {
         public boolean shouldOverrideUrlLoading(WebView v, String url) { return !allowed(url); }
         public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) { return req.isForMainFrame() && !allowed(req.getUrl().toString()); }
     }
+    // Page transitions clear the WebView handler. Keep the notification lease independent.
+    final Handler noticeTimer=new Handler(Looper.getMainLooper());
+    final Runnable renewNotice=this::showProgress;
+    void showProgress(){
+        noticeTimer.removeCallbacks(renewNotice);
+        if(current!=this)return;
+        String title=diagnostic?"בדיקת רקע מתבצעת":accountCheck?"בודק את החיבור לחשבון":
+            !probe && !claimSeen?"בודק את האיסוף היומי":"בודק יתרה ובונוסים";
+        Actions.progress(app,title,source,started);
+        if(android.os.Build.VERSION.SDK_INT>=26 && Actions.allowed(app))noticeTimer.postDelayed(renewNotice,60000L);
+    }
+    void endProgress(){
+        noticeTimer.removeCallbacks(renewNotice);
+        Actions.clearProgress(app);
+    }
     void start() {
         if (current != null) { completion.run(); return; }
         started=System.currentTimeMillis();
@@ -325,6 +341,7 @@ public final class Collector {
             completion.run();return;
         }
         current = this;
+        showProgress();
         shots.clear();
         journal.restore(prefs(app),System.currentTimeMillis(),bonusQueue);
         startedElapsed=SystemClock.elapsedRealtime();
@@ -946,9 +963,9 @@ public final class Collector {
         saved.putInt("balance",count).putLong("balanceAt",System.currentTimeMillis()).putBoolean("walletPending",stillWaiting).apply();
         long noticeAt=p.getLong("collectionNoticeAt",0);
         boolean delayed=DailyTime.confirmedToday(noticeAt,System.currentTimeMillis());
-        if(!stillWaiting && (delayed || (previous>=0 && count>previous))){
-            Actions.walletNotice(app,count,localWorth);
-            if(delayed)p.edit().remove("collectionNoticeAt").apply();
+        if(!stillWaiting || count<previous){
+            Actions.changed(app,previous,count,localWorth);
+            if(delayed && !stillWaiting)p.edit().remove("collectionNoticeAt").apply();
         }
         Actions.refresh(app);
     }
@@ -1292,7 +1309,7 @@ public final class Collector {
         if(!DailyTime.confirmedToday(started,System.currentTimeMillis())){
             finish("יום האיסוף התחלף במהלך הבדיקה",false);return;
         }
-        claimSeen=true;connected=true;
+        claimSeen=true;connected=true;showProgress();
         if(!checkInFinished && !checkInPressed && !checkInLast.contains("הושלמה")){
             checkInFinished=false;
             checkInDeadline=0;
@@ -1328,7 +1345,8 @@ public final class Collector {
         if(pressed){
             long at=prefs(app).getLong("confirmedAt",System.currentTimeMillis());
             if(pendingWallet)prefs(app).edit().putLong("collectionNoticeAt",at).apply();
-            Actions.collectionNotice(app,reward,at,collectionDetails());
+            if(!pendingWallet && reward>0 && firstConfirmedBalance>=0 && balance>firstConfirmedBalance)
+                Actions.collectionNotice(app,reward,at,collectionDetails());
         }
         allowTime(sponsoredFinished?60000:300000);
         forecastDeadline=SystemClock.elapsedRealtime()+12000;
@@ -1431,7 +1449,11 @@ public final class Collector {
             SharedPreferences.Editor e=p.edit();
             String plan=LocalDates.stamp(testDue);
             History.add(p,e,started,source,status,-1,-1,-1,false,null,"תוכנן ל־"+plan+"\n"+diagnosis());
-            e.apply();current=null;
+            e.apply();endProgress();current=null;
+            boolean login=AUTH.equals(status) || VERIFY.equals(status);
+            String problem=login?status:retryableConnectionFailure?"החיבור לאתר נכשל":null;
+            if(problem==null && !connected && p.getBoolean("offlineAlert",true))problem=OfflineRetry.reason(app);
+            Actions.connection(app,connected,problem,login);
             handler.removeCallbacksAndMessages(null);
             if(web!=null){web.stopLoading();web.destroy();web=null;}
             Actions.refresh(app);completion.run();return;
@@ -1516,20 +1538,20 @@ public final class Collector {
         History.add(prefs(app),edit,started,source,report,pressed?reward:-1,balance,streak,verified,worth,diagnosis()+"\n"+journal.summary()+(signedOut?"\n"+AUTH:""));
 
         if(verified || connected)edit.putBoolean("walletMissing",balance<0);
+        endProgress();
         current=null;
         edit.apply();
         handler.removeCallbacksAndMessages(null);
         if (web != null) { web.stopLoading(); web.destroy(); web = null; }
         current = null;
         long noticeAt=prefs(app).getLong("collectionNoticeAt",0);
-        if((verified || walletOnlyUpdate) && !pendingWallet && DailyTime.confirmedToday(noticeAt,now)){
-            Actions.collectionNotice(app,reward>=0?reward:prefs(app).getInt("reward",-1),noticeAt,collectionDetails());
+        if((verified || walletOnlyUpdate) && !pendingWallet && DailyTime.confirmedToday(noticeAt,now))
             prefs(app).edit().remove("collectionNoticeAt").apply();
-        }else if(!pendingWallet && previousWallet>=0 && balance>previousWallet && !signedOut){
-            Actions.walletNotice(app,balance,worth);
-        }
-        if(signedOut || account.equals("verify"))Actions.notify(app,CollectionState.read(app).title,true);
-        else if(offline==null && !probe && !verified)Actions.notify(app,CollectionState.read(app).title,false);
+        if(!pendingWallet && !signedOut && !account.equals("verify"))
+            Actions.changed(app,previousWallet,balance,worth);
+        boolean loginIssue=signedOut || account.equals("verify");
+        String issue=loginIssue?(signedOut?AUTH:VERIFY):retryableConnectionFailure?"החיבור לאתר נכשל":null;
+        if(offline==null)Actions.connection(app,account.equals("in"),issue,loginIssue);
         Actions.refresh(app);
         if(continueClaim){
             Collector claim=new Collector(app,completion);

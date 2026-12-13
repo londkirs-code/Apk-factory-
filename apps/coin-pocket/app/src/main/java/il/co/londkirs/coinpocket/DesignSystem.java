@@ -66,20 +66,31 @@ final class DesignSystem {
         control.setPadding(horizontal, vertical, horizontal, vertical);
         control.setSwitchPadding(px(R.dimen.space_8));
         control.setShowText(false);
-        int unit = px(R.dimen.space_4);
-        int[][] states = { { android.R.attr.state_checked }, {} };
-        GradientDrawable track = shape(0xffffffff, 0, unit * 4);
-        track.setStroke(Math.max(1,unit/4),0xff41434a);
-        track.setSize(unit * 10, unit * 5);
+        float density=context.getResources().getDisplayMetrics().density;
+        int height=Math.round(24*density),width=Math.round(46*density);
+        boolean dark=android.graphics.Color.red(color(R.attr.coinSurface))<128;
+        int[][] states={{android.R.attr.state_checked},{}};
+        GradientDrawable track=shape(0xffffffff,0,height);
+        track.setSize(width,height);
+        control.setTrackTintList(null);
+        control.setThumbTintList(null);
         control.setTrackDrawable(track);
-        track.setColor(new ColorStateList(states, new int[]{0xff00864e, 0xff585960}));
-        GradientDrawable thumb = shape(0xffffffff, 0, unit * 3);
-        thumb.setStroke(Math.max(1,unit/4),0xff41434a);
-        thumb.setSize(unit * 4, unit * 4);
+        control.setTrackTintList(new ColorStateList(states,new int[]{
+            dark?0xffb72d51:color(R.attr.coinAccent),dark?0xff67636b:0xffbdbbc2}));
+        // Switch stretches its thumb bounds to track height. Draw a centered disc
+        // inside a square so both endpoints keep the same inset, including RTL.
+        GradientDrawable thumb=new GradientDrawable(){
+            final android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            @Override public void draw(android.graphics.Canvas canvas){
+                android.graphics.Rect b=getBounds();
+                paint.setColor(0xffffffff);
+                canvas.drawCircle(b.exactCenterX(),b.exactCenterY(),Math.min(b.width(),b.height())*.39f,paint);
+            }
+        };
+        thumb.setSize(height,height);
         control.setThumbDrawable(thumb);
-        thumb.setColor(new ColorStateList(states, new int[]{0xffffffff, 0xffb6b7bd}));
         control.setSplitTrack(false);
-        control.setSwitchMinWidth(unit * 10);
+        control.setSwitchMinWidth(width);
         control.setChecked(enabled);
         control.setText(title);
         control.setOnCheckedChangeListener((button, checked) -> change.apply(checked));

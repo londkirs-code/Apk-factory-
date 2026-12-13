@@ -23,6 +23,12 @@ public class Schedule extends BroadcastReceiver {
     }
     static void dispatch(Context c,String source){
         if(Actions.done(c) || !DailyTime.open(System.currentTimeMillis()))return;
+        boolean checking=Collector.current==null;
+        if(checking)Actions.progress(c,"בודק את מצב האיסוף",source,System.currentTimeMillis());
+        try{dispatchReady(c,source);}
+        finally{if(checking && Collector.current==null)Actions.clearProgress(c);}
+    }
+    private static void dispatchReady(Context c,String source){
         SharedPreferences p=Collector.prefs(c);
         String offline=OfflineRetry.reason(c);
         long now=System.currentTimeMillis();
@@ -80,10 +86,16 @@ public class Schedule extends BroadcastReceiver {
         SharedPreferences p=Collector.prefs(c);
         if(OfflineRetry.ACTION.equals(i.getAction())){OfflineRetry.fire(c);return;}
         if(Intent.ACTION_BOOT_COMPLETED.equals(i.getAction())){
-            arm(c,true);Actions.refresh(c);
-            if(p.getBoolean("auto",false))OfflineRetry.restore(c);
-            if(bootEnabled(p) && DailyTime.collectionDue(System.currentTimeMillis(),p.getLong("confirmedAt",0)))
-                DailyJob.schedule(c,DailyJob.BOOT,BOOT_SOURCE,false);
+            boolean checking=Collector.current==null && p.getBoolean("onBoot",p.getBoolean("auto",true));
+            if(checking)Actions.progress(c,"בודק אם נדרש איסוף","הפעלת הטלפון",System.currentTimeMillis());
+            try{
+                arm(c,true);Actions.refresh(c);
+                if(p.getBoolean("auto",false))OfflineRetry.restore(c);
+                if(bootEnabled(p) && DailyTime.collectionDue(System.currentTimeMillis(),p.getLong("confirmedAt",0)))
+                    DailyJob.schedule(c,DailyJob.BOOT,BOOT_SOURCE,false);
+            }finally{
+                if(checking && Collector.current==null)Actions.clearProgress(c);
+            }
             return;
         }
         if(TICK.equals(i.getAction())) {
