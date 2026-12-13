@@ -44,7 +44,7 @@
       if(bottom && scrollHeight>scroller.clientHeight+4){
         // Move away from the edge and back to retrigger lazy loading.
         scroller.scrollTop-=Math.max(48,Math.round(scroller.clientHeight*0.2));
-        doc.defaultView.requestAnimationFrame(()=>{scroller.scrollTop=scroller.scrollHeight;});
+        doc.defaultView.setTimeout(()=>{scroller.scrollTop=scroller.scrollHeight;},50);
         retried=true;
       }else{
         scroller.scrollTop+=Math.max(120,Math.round(scroller.clientHeight*0.72));

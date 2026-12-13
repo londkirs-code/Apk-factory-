@@ -25,7 +25,7 @@ final class LedgerSync {
     final String[] names={"הכול","התקבלו","נוצלו","פגו תוקף"};
     boolean running=true;
     final int section;
-    int checks,stable,readGeneration,stalledReads;
+    int stable,readGeneration,stalledReads;
     private static final long END_QUIET_MS=60000;
     private static final int END_SCROLL_RETRIES=6;
     long bottomSince;
@@ -41,7 +41,7 @@ final class LedgerSync {
     }
     interface SectionSaved {void update(int index);}
     SectionSaved saved;
-    boolean reading;
+    boolean reading, openedFrame;
     LedgerSync(Context context,int section,Runnable changed){this.context=context;this.section=section;this.changed=changed;}
     String script(String file)throws IOException{
         try(BufferedReader in=new BufferedReader(new InputStreamReader(context.getAssets().open(file),"UTF-8"))){
@@ -51,7 +51,8 @@ final class LedgerSync {
         }
     }
     static void forget(Context context){
-        SharedPreferences.Editor e=Collector.prefs(context).edit();
+        SharedPreferences.Editor e=Collector.prefs(context).edit().remove(BonusJournal.STORE).remove(BonusJournal.SCAN).remove("offersDay").remove("offersAt").remove("offersComplete").remove("checkInConfirmedDay");
+        WalletDays.forget(e);
         for(int i=0;i<4;i++){e.remove("ledgerRows"+i);e.remove("ledgerAt"+i);}
         e.apply();
     }
@@ -90,9 +91,26 @@ final class LedgerSync {
         view.loadUrl(Collector.PAGE);later();
     }
     void later(){handler.postDelayed(this::poll,900);}
+    // Coordinates are relative to the current visible CSS viewport, never the phone screen.
+    private void tapBalance(String value){
+        try{
+            String[] xy=((String)new JSONTokener(value).nextValue()).split(":");
+            float x=Float.parseFloat(xy[1]),y=Float.parseFloat(xy[2]);
+            if(!(x>0 && x<1 && y>0 && y<=.45f) || !Collector.coinPage(view.getUrl()))return;
+            WebView page=view;
+            long t=android.os.SystemClock.uptimeMillis();
+            for(int action:new int[]{android.view.MotionEvent.ACTION_DOWN,android.view.MotionEvent.ACTION_UP}){
+                android.view.MotionEvent event=android.view.MotionEvent.obtain(t,android.os.SystemClock.uptimeMillis(),
+                    action,x*page.getWidth(),y*page.getHeight(),0);
+                event.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+                try{page.dispatchTouchEvent(event);}finally{event.recycle();}
+            }
+            note("הלשוניות טרם הופיעו · נשלחה נגיעה במרכז מלבן היתרה");
+        }catch(JSONException | RuntimeException e){note("לא ניתן היה לשלוח נגיעה במרכז היתרה");}
+    }
     void poll(){
         if(view==null)return;
-        if(!reading && ++checks>90){if(!reading){finish("לא ניתן לפתוח את היסטוריית המטבעות");return;}complete(false);return;}
+        if(!reading && elapsedSeconds()>=165){finish("לא ניתן לפתוח את היסטוריית המטבעות · הלשוניות לא זוהו");return;}
         if(!Collector.allowed(view.getUrl())){note("ממתין לעמוד AliExpress");later();return;}
         int generation=++readGeneration;
         Runnable stalled=()->{
@@ -109,8 +127,28 @@ final class LedgerSync {
             stalledReads=0;
             if(!reading){
                 if("\"login\"".equals(value)){forget(context);finish(Collector.AUTH);return;}
+                if(!openedFrame && value!=null && value.startsWith("\"history-frame:")){
+                    try{
+                        String route=((String)new JSONTokener(value).nextValue()).substring("history-frame:".length());
+                        if(Collector.allowed(route)){
+                            openedFrame=true;
+                            note("זוהתה כתובת היסטוריה של AliExpress · פותח אותה ישירות");
+                            view.loadUrl(route);
+                            later();
+                            return;
+                        }
+                    }catch(JSONException ignored){}
+                }
+                if(value!=null && value.startsWith("\"tap:")){
+                    tapBalance(value);
+                    if(view!=null && generation==readGeneration)later();
+                    return;
+                }
                 switch(value==null?"null":value){
-                case "\"selected\"":reading=true;checks=0;note("נמצאו ארבע הלשוניות · נשלחה בחירה ב״"+names[section]+"״");break;
+                case "\"selected\"":reading=true;note("נמצאו ארבע הלשוניות · נשלחה בחירה ב״"+names[section]+"״");break;
+                case "\"pill\"":note("נשלחה לחיצה על מלבן היתרה המלא · מחפש לשוניות");break;
+                case "\"pill-arrow\"":note("ניסיון נוסף · לחיצה בקצה הימני של מלבן היתרה");break;
+                case "\"covered\"":note("מלבן היתרה מוסתר · ממתין לחשיפה");break;
                 case "\"clicked\"":note("נשלחה לחיצה על החץ או על קישור היתרה");break;
                 case "\"waiting_recap\"":note("ממתין לפתיחת סיכום המטבעות ולזיהוי הלשוניות");break;
                 case "\"frame\"":note("אחרי הלחיצה זוהתה מסגרת שאינה נגישה לקריאה · מחפש לשוניות");break;
@@ -132,6 +170,7 @@ final class LedgerSync {
                         occurrences.put(key,count);rows.put(key+count,row);
                     }
                     boolean unchanged=previous==rows.size();
+                    if(!unchanged)publishRows(false);
                     stable=unchanged?stable+1:0;
                     long now=android.os.SystemClock.elapsedRealtime();
                     boolean bottom=data.optBoolean("bottom");
@@ -158,18 +197,55 @@ final class LedgerSync {
             else later();
         });
     }
+    private void publishRows(boolean finishedReading){
+        SharedPreferences prefs=Collector.prefs(context);
+        JSONArray result=new JSONArray();
+        for(JSONObject row:rows.values())result.put(row);
+        if(!finishedReading){
+            try{
+                JSONArray cached=new JSONArray(prefs.getString("ledgerRows"+section,"[]"));
+                Map<String,Integer> occurrences=new HashMap<>();
+                for(int i=0;i<cached.length();i++){
+                    JSONObject row=cached.getJSONObject(i);
+                    String key=new JSONArray().put(row.getString("date")).put(row.getString("title"))
+                        .put(row.getString("amount")).put(row.optString("order")).toString();
+                    int count=occurrences.containsKey(key)?occurrences.get(key)+1:1;
+                    occurrences.put(key,count);
+                    if(!rows.containsKey(key+count))result.put(row);
+                }
+            }catch(JSONException ignored){}
+        }
+        SharedPreferences.Editor changes=prefs.edit().putString("ledgerRows"+section,result.toString());
+        if(finishedReading)changes.putLong("ledgerAt"+section,System.currentTimeMillis());
+        changes.apply();
+        if(saved!=null)saved.update(section);
+    }
+
     void complete(boolean success){
         if(success){
-            JSONArray result=new JSONArray();for(JSONObject row:rows.values())result.put(row);
-            SharedPreferences.Editor edit=Collector.prefs(context).edit();
-            edit.putString("ledgerRows"+section,result.toString()).putLong("ledgerAt"+section,System.currentTimeMillis()).apply();
-            if(saved!=null)saved.update(section);
+            publishRows(true);
             note(names[section]+" · נשמרו "+rows.size()+" תנועות");
             finish("עדכון הכרטיס הושלם · "+names[section]);
         }else finish("הזמן הסתיים לפני השלמת הקריאה · "+names[section]);
     }
     long elapsedSeconds(){
         return ((finished==0?android.os.SystemClock.elapsedRealtime():finished)-started)/1000;
+    }
+    static boolean hasCheckInCredit(Context context,long time){
+        SharedPreferences prefs=Collector.prefs(context);
+        for(int section=0;section<2;section++){
+            JSONArray cached;
+            try{cached=new JSONArray(prefs.getString("ledgerRows"+section,"[]"));}
+            catch(JSONException ignored){continue;}
+            for(int i=0;i<cached.length();i++){
+                JSONObject row=cached.optJSONObject(i);
+                if(row==null || !row.optString("amount").trim().matches("\\+\\s*[1-9]\\d*"))continue;
+                String title=row.optString("title").trim();
+                if(!title.matches("(?i)(?:Daily check[-‑– ]in|Daily check[-‑– ]in bonus|בונוס צ׳ק־אין יומי)"))continue;
+                if(LocalDates.sameSiteDay(row.optString("date"),time))return true;
+            }
+        }
+        return false;
     }
     void finish(String message){
         if(!running)return;

@@ -69,7 +69,7 @@ final class DesignSystem {
         int unit = px(R.dimen.space_4);
         int[][] states = { { android.R.attr.state_checked }, {} };
         GradientDrawable track = shape(0xffffffff, 0, unit * 4);
-        track.setStroke(Math.max(1,unit/4),0xff33353a);
+        track.setStroke(Math.max(1,unit/4),0xff41434a);
         track.setSize(unit * 10, unit * 5);
         control.setTrackDrawable(track);
         track.setColor(new ColorStateList(states, new int[]{0xff00864e, 0xff585960}));

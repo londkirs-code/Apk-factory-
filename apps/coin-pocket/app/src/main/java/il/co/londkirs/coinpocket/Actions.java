@@ -5,7 +5,10 @@ import android.app.job.*;
 import android.appwidget.*;
 import android.content.*;
 import android.content.pm.*;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.drawable.Icon;
+import android.graphics.drawable.LayerDrawable;
 import android.os.Build;
 import android.widget.*;
 import java.util.*;
@@ -34,10 +37,27 @@ final class Actions {
         SharedPreferences prefs=Collector.prefs(c);SharedPreferences.Editor edit=prefs.edit();
         History.add(prefs,edit,System.currentTimeMillis(),source,status,-1,-1);edit.apply();notify(c,status,false);
     }
-    static ShortcutInfo shortcut(Context c){
-        return new ShortcutInfo.Builder(c,SHORTCUT).setShortLabel(label(c))
-            .setLongLabel("מטבעות אקספרס · "+label(c))
-            .setIcon(Icon.createWithResource(c,done(c)?R.drawable.collect_done:R.drawable.collect_ready))
+    // Pinned shortcuts use an adaptive image so launchers can apply their own
+    // mask without adding a white backing plate to the widget artwork.
+    @android.annotation.TargetApi(26)
+    static Icon shortcutIcon(Context c,int resource){
+        int side=324; // 108dp at 3x
+        Bitmap image=Bitmap.createBitmap(side,side,Bitmap.Config.ARGB_8888);
+        Canvas canvas=new Canvas(image);
+        canvas.drawColor(c.getColor(R.color.launcher_crimson));
+        LayerDrawable layers=(LayerDrawable)c.getDrawable(resource).mutate();
+        // Preserve the 15% inset used by the main app icon. Keep the status
+        // badge within the central 66dp safe circle even on circular launchers.
+        layers.getDrawable(0).setBounds(49,49,275,275);
+        layers.getDrawable(0).draw(canvas);
+        layers.getDrawable(1).setBounds(57,57,237,237);
+        layers.getDrawable(1).draw(canvas);
+        return Icon.createWithAdaptiveBitmap(image);
+    }
+    static ShortcutInfo shortcut(Context c,WidgetDisplay display){
+        return new ShortcutInfo.Builder(c,SHORTCUT).setShortLabel("איסוף")
+            .setLongLabel("איסוף")
+            .setIcon(shortcutIcon(c,display.icon))
             .setIntent(new Intent(c,ShortcutTap.class).setAction(TAP)).build();
     }
     static void pinShortcut(Activity a){
@@ -45,52 +65,42 @@ final class Actions {
             ShortcutManager m=a.getSystemService(ShortcutManager.class);
             if(m.isRequestPinShortcutSupported()){
                 PendingIntent confirmed=PendingIntent.getBroadcast(a,8,new Intent(a,CoinWidget.class).setAction(MIDNIGHT),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
-                if(m.requestPinShortcut(shortcut(a),confirmed.getIntentSender())) return;
+                if(m.requestPinShortcut(shortcut(a,new WidgetDisplay(a)),confirmed.getIntentSender())) return;
             }
         }
-        Toast.makeText(a,"אפשר להוסיף את הווידג׳ט ״אסוף עכשיו״ מתפריט הווידג׳טים במסך הבית",Toast.LENGTH_LONG).show();
+        Toast.makeText(a,"אפשר להוסיף את הווידג׳ט ״איסוף קטן״ מתפריט הווידג׳טים במסך הבית",Toast.LENGTH_LONG).show();
     }
     static void refresh(Context c){
-        ComponentName widget=new ComponentName(c,CoinWidget.class);
-        AppWidgetManager manager=AppWidgetManager.getInstance(c);
-        int[] ids=manager.getAppWidgetIds(widget);
-        RemoteViews views=new RemoteViews(c.getPackageName(),R.layout.collect_widget);
-        boolean dark=Collector.prefs(c).getBoolean("nightMode",(c.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)==android.content.res.Configuration.UI_MODE_NIGHT_YES);
-        views.setInt(R.id.panel,"setBackgroundResource",dark?R.drawable.widget_dark:R.drawable.widget_bg);
-        int color=dark?0xfff6e5e7:0xff86182d;
-        for(int view:new int[]{R.id.caption,R.id.next_time,R.id.countdown})views.setTextColor(view,color);
-        views.setImageViewResource(R.id.symbol,done(c)?R.drawable.collect_done:R.drawable.collect_ready);
-        CollectionState state=CollectionState.read(c);
-        views.setTextViewText(R.id.caption,state.title+(state.mode==CollectionState.Mode.PENDING_WALLET?" · "+state.detail:""));
-        long due=Collector.prefs(c).getLong("next",0);
-        boolean scheduled=Collector.prefs(c).getBoolean("auto",false) && due>0;
-        String next=scheduled?LocalDates.stamp(due):"תזמון כבוי";
-        if(state.retryAt>0){
-            due=state.retryAt;scheduled=true;
-            next="ניסיון חוזר · "+LocalDates.stamp(due);
-        }
-        views.setTextViewText(R.id.next_time,next);
-        boolean ticking=scheduled && Build.VERSION.SDK_INT>=24 && due>System.currentTimeMillis();
-        views.setViewVisibility(R.id.countdown,ticking?android.view.View.VISIBLE:android.view.View.GONE);
-        if(ticking){views.setChronometerCountDown(R.id.countdown,true);
-            views.setChronometer(R.id.countdown,android.os.SystemClock.elapsedRealtime()+due-System.currentTimeMillis(),"%s",true);}
-        views.setOnClickPendingIntent(R.id.panel,CollectionState.read(c).needsAccount()?loginIntent(c):PendingIntent.getBroadcast(c,6,new Intent(c,CoinWidget.class).setAction(TAP),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT));
-        manager.updateAppWidget(ids,views);
-        boolean pinned=false;
-        if(Build.VERSION.SDK_INT>=26){
+        WidgetDisplay display=new WidgetDisplay(c);
+        boolean widgets=display.publish(),pinned=false;
+        if(Build.VERSION.SDK_INT>=26 && c.getSystemService(android.os.UserManager.class).isUserUnlocked()){
             ShortcutManager m=c.getSystemService(ShortcutManager.class);
-            if(c.getSystemService(android.os.UserManager.class).isUserUnlocked()){
-                for(ShortcutInfo info:m.getPinnedShortcuts()) if(SHORTCUT.equals(info.getId())){
+            try{
+                for(ShortcutInfo info:m.getPinnedShortcuts())if(SHORTCUT.equals(info.getId())){
                     pinned=true;
-                    if(!label(c).contentEquals(info.getShortLabel()) || !Collector.prefs(c).getBoolean("redShortcut",false))
-                        if(m.updateShortcuts(Collections.singletonList(shortcut(c))))Collector.prefs(c).edit().putBoolean("redShortcut",true).apply();
+                    String status="573-"+display.status.name();
+                    if(!"איסוף".contentEquals(info.getShortLabel()) ||
+                            !status.equals(Collector.prefs(c).getString("shortcutState",""))){
+                        if(m.updateShortcuts(Collections.singletonList(shortcut(c,display))))
+                            Collector.prefs(c).edit().putString("shortcutState",status).apply();
+                    }
                     break;
                 }
-            }
+            }catch(IllegalStateException unavailable){pinned=true;}
         }
-        if(ids.length>0 || pinned){
+        if(widgets || pinned){
             PendingIntent tick=PendingIntent.getBroadcast(c,7,new Intent(c,CoinWidget.class).setAction(MIDNIGHT),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
-            c.getSystemService(AlarmManager.class).set(AlarmManager.RTC,DailyTime.nextBoundary(System.currentTimeMillis()),tick);
+            long now=System.currentTimeMillis();
+            Calendar midnight=Calendar.getInstance();
+            midnight.add(Calendar.DATE,1);midnight.set(Calendar.HOUR_OF_DAY,0);midnight.set(Calendar.MINUTE,0);
+            midnight.set(Calendar.SECOND,0);midnight.set(Calendar.MILLISECOND,0);
+            long due=Math.min(midnight.getTimeInMillis(),DailyTime.nextBoundary(now));
+            AlarmManager am=c.getSystemService(AlarmManager.class);
+            if(Collector.prefs(c).getBoolean("exact",true) && Schedule.permitted(c)){
+                try{am.setExactAndAllowWhileIdle(AlarmManager.RTC,due,tick);return;}
+                catch(SecurityException ignored){}
+            }
+            am.setAndAllowWhileIdle(AlarmManager.RTC,due,tick);
         }
     }
     static void notify(Context c,String text,boolean recover){notify(c,text,recover,null,System.currentTimeMillis());}

@@ -7,6 +7,7 @@ import android.os.Build;
 import java.util.Calendar;
 
 public class Schedule extends BroadcastReceiver {
+    static final String BOOT_SOURCE="איסוף לאחר הפעלת הטלפון";
     static final String TICK = "il.co.londkirs.coinpocket.TICK";
     static long next(Context c,long now) {
         SharedPreferences p=Collector.prefs(c);
@@ -76,12 +77,20 @@ public class Schedule extends BroadcastReceiver {
     public void onReceive(Context c,Intent i) {
         SharedPreferences p=Collector.prefs(c);
         if(OfflineRetry.ACTION.equals(i.getAction())){OfflineRetry.fire(c);return;}
+        if(Intent.ACTION_BOOT_COMPLETED.equals(i.getAction())){
+            arm(c,true);Actions.refresh(c);
+            if(!p.getBoolean("auto",false))return;
+            OfflineRetry.restore(c);
+            dispatch(c,BOOT_SOURCE);
+            return;
+        }
         if(TICK.equals(i.getAction())) {
             if(!p.getBoolean("auto",false) || i.getLongExtra("due",-1)!=p.getLong("next",0)) return;
             boolean done=Actions.done(c);
             p.edit().putLong("scheduledAt",System.currentTimeMillis()).putString("scheduledResult",done?"דולג · האיסוף כבר אושר":"ממתין להרצת אנדרואיד ולרשת").apply();
             arm(c,true);
             if(!done)dispatch(c,"תזמון ברקע");
-        } else { OfflineRetry.restore(c); catchUp(c); Actions.refresh(c); arm(c,Intent.ACTION_TIME_CHANGED.equals(i.getAction()) || Intent.ACTION_TIMEZONE_CHANGED.equals(i.getAction())); }
+            Actions.refresh(c);
+        } else { OfflineRetry.restore(c); catchUp(c); Actions.refresh(c); arm(c,Intent.ACTION_MY_PACKAGE_REPLACED.equals(i.getAction()) || Intent.ACTION_TIME_CHANGED.equals(i.getAction()) || Intent.ACTION_TIMEZONE_CHANGED.equals(i.getAction())); }
     }
 }

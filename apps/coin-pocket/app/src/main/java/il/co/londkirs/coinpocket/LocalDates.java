@@ -22,6 +22,18 @@ final class LocalDates {
         return new SimpleDateFormat("dd/MM",Locale.ROOT).format(new Date(time))+"\n"+hebrew(time,false);
     }
 
+    static boolean sameSiteDay(String value,long time){
+        for(String pattern:new String[]{"yyyy-MM-dd","yyyy/MM/dd","MMM d, yyyy","d MMM yyyy","dd.MM.yyyy","dd/MM/yyyy"}){
+            SimpleDateFormat format=new SimpleDateFormat(pattern,Locale.US);
+            format.setLenient(false);
+            ParsePosition position=new ParsePosition(0);
+            Date date=format.parse(value,position);
+            if(date!=null && (position.getIndex()==value.length() || " T,".indexOf(value.charAt(position.getIndex()))>=0))
+                return format.format(date).equals(format.format(new Date(time)));
+        }
+        return false;
+    }
+
     static String siteDate(String value) {
         for(String pattern:new String[]{"yyyy-MM-dd","yyyy/MM/dd","MMM d, yyyy","d MMM yyyy","dd.MM.yyyy","dd/MM/yyyy"}){
             SimpleDateFormat format=new SimpleDateFormat(pattern,Locale.US);

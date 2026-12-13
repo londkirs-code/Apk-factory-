@@ -25,9 +25,66 @@
   if (!document.body) return 'loading';
   if (/^(?:AliExpress\s*)?(?:log in|sign in)$/i.test(document.body.innerText.trim()) ||
       location.hostname === 'login.aliexpress.com') return 'login';
-  if (window.coinHistoryOpened || !/^\/p\/coin-index\//.test(location.pathname))
-    return /Coins savings recap/i.test(document.body.innerText)?'recap':inaccessibleFrame?'frame':'waiting_recap';
+  if(window.coinHistoryOpened){
+    for(const frame of document.querySelectorAll('iframe[src]')){
+      if(!visible(frame) || frame.contentDocument)continue;
+      const url=new URL(frame.src,location.href);
+      const hint=[url.pathname,frame.title,frame.id].join(' ');
+      if(url.protocol==='https:' && /(^|\.)aliexpress\.com$/i.test(url.hostname) &&
+          /coin/i.test(hint) && /history|recap|transaction|ledger|detail|record/i.test(hint))
+        return 'history-frame:'+url.href;
+    }
+  }
+  const waitState=()=>/Coins savings recap/i.test(document.body.innerText)?'recap':inaccessibleFrame?'frame':'waiting_recap';
+  const now=Date.now(), attempts=window.coinHistoryAttempts||0;
+  if(!/^\/p\/coin-(?:pc-)?index(?:\/|$)/.test(location.pathname) ||
+     (attempts && (attempts>=3 || now-window.coinHistoryLast<12000)))return waitState();
+  const clicked=()=>{
+    window.coinHistoryOpened=true;
+    window.coinHistoryAttempts=attempts+1;
+    window.coinHistoryLast=now;
+  };
   const nodes=Array.from(document.querySelectorAll('div,span,a,button,svg,img,i'));
+  // Match the whole header including hidden currency slides and animated digit columns.
+  // A separate "Worth" under tomorrow's reward must not suppress this layout.
+  const compact=el=>text(el).replace(/[\u200b-\u200f\u061c\ufeff\s]/g,'');
+  const pair=/^(?:[\d,]+(?:\+\d+)?|\+\d+)?(?:[≈~≃](?:US)?[₪$€£¥₹₽₺₩]\d+(?:[.,]\d+)*){1,5}[>›❯»]?$/i;
+  const width=document.defaultView.innerWidth||360;
+  const height=document.defaultView.innerHeight||640;
+  const pills=[];
+  for(const el of nodes){
+    if(!el.getBoundingClientRect || !visible(el))continue;
+    const r=el.getBoundingClientRect();
+    if(r.top<0 || r.bottom>height*.45 || r.width<width*.18 || r.width>width*.8 ||
+       r.height<12 || r.height>height*.2 || r.width<r.height*1.6 || !pair.test(compact(el)))continue;
+    if(el.closest('input,form,[role="search"],[disabled],[aria-disabled="true"]') ||
+       el.querySelector('input,[role="search"],textarea'))continue;
+    const style=document.defaultView.getComputedStyle(el);
+    if(style.pointerEvents==='none' || style.opacity==='0')continue;
+    const explicit=el.closest('button,a,[role="button"]')===el || typeof el.onclick==='function' || style.cursor==='pointer';
+    const arrow=el.querySelector('[class*="arrow" i],[class*="chevron" i],svg');
+    const amount=/^\d/.test(compact(el));
+    if(!amount && !explicit && !arrow)continue;
+    pills.push({el,r,score:(amount?8:0)+(explicit?4:0)+(arrow?2:0)+r.width/width});
+  }
+  pills.sort((a,b)=>b.score-a.score);
+  for(const {el,r} of pills){
+    const x=r.left+r.width/2,y=r.top+r.height/2;
+    const hit=document.elementFromPoint?document.elementFromPoint(x,y):el;
+    if(!hit || (hit!==el && !el.contains(hit)))continue;
+    if(attempts===1 && document.elementFromPoint){
+      clicked();
+      return 'tap:'+x/width+':'+y/height;
+    }
+    if(attempts===2){
+      const end=document.elementFromPoint && document.elementFromPoint(r.right-r.height*.33,y);
+      if(end && el.contains(end) && typeof end.click==='function'){
+        clicked();end.click();return 'pill-arrow';
+      }
+    }
+    clicked();el.click();return 'pill';
+  }
+  if(pills.length)return 'covered';
   const worth=nodes.find(el=>el.childElementCount<2 && visible(el) && /^(?:worth|שווי)\s*[₪$€£\d]/i.test(text(el)));
   let balance=Array.from(document.querySelectorAll('.mycoin-content-right-money,[data-testid="coin-balance"],[class*="aecoin-coinBalance-"]')).find(visible);
   let arrow;
@@ -53,6 +110,7 @@
     });
     if(!balance)balance=near.find(el=>/^[\d,\s]+[>›❯]$/.test(text(el)));
   }
+  if(attempts && !balance && !arrow)return waitState();
   if(!arrow && balance){
     const sibling=balance.nextElementSibling;
     if(sibling && visible(sibling) && (/^[>›❯]$/.test(text(sibling)) || /arrow|chevron/i.test(sibling.getAttribute('class')||'')))arrow=sibling;
@@ -60,5 +118,5 @@
   const target=arrow || (balance && (balance.closest('a,button,[role="button"]') ||
     (/[>›❯]$/.test(text(balance))?balance:null)));
   if(!target)return balance || worth?'missing_arrow':'missing_balance';
-  target.click(); window.coinHistoryOpened=true;return 'clicked';
+  clicked();target.click();return 'clicked';
 })
