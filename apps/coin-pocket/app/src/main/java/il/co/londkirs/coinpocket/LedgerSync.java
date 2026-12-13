@@ -43,6 +43,7 @@ final class LedgerSync {
     WebView view;
     String select,read,status="בודק עדכונים מהאתר…";
     final long started=android.os.SystemClock.elapsedRealtime();
+    final String cancelAction=CancelOperation.action("history");
     final long startedAt=System.currentTimeMillis();
     long finished;
     final StringBuilder log=new StringBuilder();

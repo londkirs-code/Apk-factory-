@@ -12,6 +12,7 @@ import java.util.*;
 public final class Collector {
     static final String PAGE = "https://m.aliexpress.com/p/coin-index/index.html";
     static Collector current;
+    final String cancelAction=CancelOperation.action("check");
     static final String AUTH = "חשבון AliExpress מנותק · נדרשת התחברות";
     static final String VERIFY = "AliExpress מבקשת אימות";
     static String recovery;
@@ -215,6 +216,7 @@ public final class Collector {
     }
     void stop(){
         if(current!=this)return;
+        retryableConnectionFailure=false;
         endProgress();
         current=null;
         handler.removeCallbacksAndMessages(null);
@@ -318,13 +320,24 @@ public final class Collector {
     // Page transitions clear the WebView handler. Keep the notification lease independent.
     final Handler noticeTimer=new Handler(Looper.getMainLooper());
     final Runnable renewNotice=this::showProgress;
+    String lastNotice="";
+    long lastPublished;
     void showProgress(){
         noticeTimer.removeCallbacks(renewNotice);
         if(current!=this)return;
         String title=diagnostic?"בדיקת רקע מתבצעת":accountCheck?"בודק את החיבור לחשבון":
             !probe && !claimSeen?"בודק את האיסוף היומי":"בודק יתרה ובונוסים";
-        Actions.progress(app,title,source,started);
-        if(android.os.Build.VERSION.SDK_INT>=26 && Actions.allowed(app))noticeTimer.postDelayed(renewNotice,60000L);
+        if(!Actions.allowed(app)){lastNotice="";Actions.clearProgress(app);return;}
+        int coins=liveCount>=0?liveCount:balance;
+        String detail=diagnostic || accountCheck?"בודק את החיבור לאתר":stage();
+        String expanded=detail+"\n"+source+(coins>=0?" · יתרה "+coins+" מטבעות":"");
+        String signature=title+"\n"+expanded;
+        long now=SystemClock.elapsedRealtime();
+        if(!signature.equals(lastNotice) || now-lastPublished>=60000L){
+            Actions.progress(app,title,detail,started,this,expanded);
+            lastNotice=signature;lastPublished=now;
+        }
+        if(current==this)noticeTimer.postDelayed(renewNotice,1000L);
     }
     void endProgress(){
         noticeTimer.removeCallbacks(renewNotice);

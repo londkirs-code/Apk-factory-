@@ -315,7 +315,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             manager.requestPinAppWidget(new ComponentName(this,type),null,null))return;
         Toast.makeText(this,"במסך הבית פתחו את רשימת הווידג׳טים ובחרו מטבעות אקספרס",Toast.LENGTH_LONG).show();
     }
-    static final String NEWS="עדכון ההיסטוריה מהאתר מהיר יותר. בכל לשונית הסריקה נעצרת כשמגיעים לתנועה שכבר נשמרה בבדיקה מלאה. התנועות הישנות נשארות במכשיר.";
+    static final String NEWS="אפשר לבטל בדיקה, איסוף או קריאת היסטוריה ישירות מההתראה. בזמן הבדיקה מוצגים השלב הנוכחי והיתרה כשזו זמינה. הכותרות במסכים קוצרו.";
     final class RefreshScroll extends ScrollView {
         float anchorY,anchorX,pull;
         android.animation.ValueAnimator settle;
@@ -426,7 +426,6 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     }
 
     void pageHeading(LinearLayout parent,String title,boolean showAccount){
-        label(parent,"מטבעות אקספרס",14,accent,true);
         LinearLayout row=new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
         parent.addView(row);
@@ -1451,7 +1450,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         guideButton=prefAction(help,"מדריך שימוש","מציג שוב את ההדרכה מההפעלה הראשונה.",()->guide(0,true));
         String version=installedVersion();
         prefAction(help,"מה חדש · גרסה "+version,"מציג את השינויים בגרסה המותקנת.",()->new AlertDialog.Builder(this)
-            .setTitle("מטבעות אקספרס · "+version).setMessage(NEWS).setPositiveButton("סגור",null).show());
+            .setTitle("מה חדש בגרסה "+version).setMessage(NEWS).setPositiveButton("סגור",null).show());
     }
     LinearLayout settingsSection(String title){
         TextView heading=label(column,title,20,accent,true);

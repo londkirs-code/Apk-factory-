@@ -39,12 +39,11 @@ public final class LedgerService extends Service {
             stopSelf();
         }
     }
-    private static final String STOP="coins.STOP_HISTORY";
 
     @Override public IBinder onBind(Intent intent){return null;}
 
     @Override public int onStartCommand(Intent intent,int flags,int startId){
-        if(intent==null || STOP.equals(intent.getAction())){
+        if(intent==null){
             if(active!=null)active.close();
             stopSelf();
             return START_NOT_STICKY;
@@ -59,8 +58,7 @@ public final class LedgerService extends Service {
             getSystemService(NotificationManager.class).createNotificationChannel(channel);
             notice=new Notification.Builder(this,CHANNEL);
         }else notice=new Notification.Builder(this).setPriority(Notification.PRIORITY_LOW);
-        PendingIntent stop=PendingIntent.getService(this,71,new Intent(this,LedgerService.class).setAction(STOP),
-            PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent stop=CancelOperation.button(this,active.cancelAction);
         Intent target=new Intent(this,Home.class).setAction(OPEN).putExtra("section",section)
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent open=PendingIntent.getActivity(this,ID,target,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
@@ -68,7 +66,7 @@ public final class LedgerService extends Service {
         notice.setSmallIcon(R.drawable.collect_glyph).setOnlyAlertOnce(true).setOngoing(true)
             .setDefaults(0).setSound(null).setVibrate(null).setContentIntent(open)
             .setWhen(active.startedAt).setUsesChronometer(true).setProgress(0,0,true)
-            .addAction(0,"עצור",stop);
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel,"ביטול קריאה",stop);
         startForeground(ID,progress());
         Collector.prefs(this).edit().putInt("ledgerRunning",section).apply();
         active.start();

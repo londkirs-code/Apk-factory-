@@ -140,6 +140,9 @@ final class Actions {
     }
     static void clearProgress(Context c){c.getSystemService(NotificationManager.class).cancel(CHECK_ID);}
     static void progress(Context c,String title,String detail,long started){
+        progress(c,title,detail,started,null,detail);
+    }
+    static void progress(Context c,String title,String detail,long started,Collector task,String expanded){
         if(!allowed(c)){clearProgress(c);return;}
         NotificationManager manager=c.getSystemService(NotificationManager.class);
         Notification.Builder b;
@@ -155,6 +158,11 @@ final class Actions {
             .setOngoing(true).setOnlyAlertOnce(true).setWhen(started).setUsesChronometer(true)
             .setProgress(0,0,true).setPriority(Notification.PRIORITY_LOW).setDefaults(0).setSound(null).setVibrate(null)
             .setContentIntent(PendingIntent.getActivity(c,CHECK_ID,open,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT));
+        if(task!=null){
+            String action=task.probe || task.accountCheck || task.diagnostic || task.claimSeen?"ביטול בדיקה":"ביטול איסוף";
+            b.setStyle(new Notification.BigTextStyle().bigText(expanded))
+                .addAction(android.R.drawable.ic_menu_close_clear_cancel,action,CancelOperation.button(c,task.cancelAction));
+        }
         manager.notify(CHECK_ID,b.build());
     }
     static void connection(Context c,boolean connected,String issue,boolean login){
@@ -214,7 +222,7 @@ final class Actions {
         builder.setOnlyAlertOnce(details!=null);
         String time=LocalDates.stamp(now);
         builder.setWhen(now).setShowWhen(true);
-        builder.setSmallIcon(R.drawable.collect_glyph).setContentTitle("מטבעות אקספרס").setContentText(time+" · "+text).setAutoCancel(true)
+        builder.setSmallIcon(R.drawable.collect_glyph).setContentTitle(text).setContentText(time).setAutoCancel(true)
             .setContentIntent(PendingIntent.getActivity(c,recover?12:11,open,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT));
         if(details!=null){
             builder.setContentTitle(text).setContentText(details.split("\n",2)[0]);
