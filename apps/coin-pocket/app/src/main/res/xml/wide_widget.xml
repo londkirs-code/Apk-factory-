@@ -1,0 +1,8 @@
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="250dp" android:minHeight="110dp"
+    android:targetCellWidth="4" android:targetCellHeight="2"
+    android:minResizeWidth="230dp" android:minResizeHeight="48dp"
+    android:resizeMode="horizontal|vertical"
+    android:initialLayout="@layout/wide_widget"
+    android:previewImage="@drawable/coin_wait" android:updatePeriodMillis="1800000"
+    android:widgetCategory="home_screen"/>

@@ -3,7 +3,7 @@ package il.co.londkirs.coinpocket;
 import java.util.Calendar;
 
 final class DailyTime {
-    static final int DEFAULT_MINUTE = 10 * 60 + 15;
+    static final int DEFAULT_MINUTE = 10 * 60;
 
     static int dayNumber(long time) {
         Calendar local=Calendar.getInstance();

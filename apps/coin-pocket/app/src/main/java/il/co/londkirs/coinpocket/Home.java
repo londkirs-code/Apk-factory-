@@ -94,7 +94,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     static final String[][] GUIDE={
         {"כניסה לחשבון","פתחו את אתר AliExpress והתחברו. אם האתר מבקש קוד אימות, השלימו אותו שם. אפשר לפתוח את האתר גם כשבדיקה ברקע כבר פועלת."},
         {"איסוף ורענון","״איסוף עכשיו״ מבקש את המטבעות היומיים. ״רענון נתוני מטבעות״ קורא את היתרה והרצף. בהיסטוריה אפשר לראות מה הפעיל כל איסוף ומתי התקבל האישור."},
-        {"שעון הבדיקות","ברירת המחדל היא 10:15 לפי שעון המכשיר. בהגדרות אפשר לשנות שעה ולבחור מרווח לניסיון חוזר. אחרי אישור איסוף, הבדיקה המתוזמנת הבאה עוברת למחר."},
+        {"שעון הבדיקות","ברירת המחדל היא 10:00 לפי שעון המכשיר. בהגדרות אפשר לשנות שעה ולבחור מרווח לניסיון חוזר. אחרי אישור איסוף, הבדיקה המתוזמנת הבאה עוברת למחר."},
         {"צבעים והרשאות","מתג פעיל מסומן בירוק ובעיגול משמאל. ירוק מציין הרשאה מאושרת, אפור מציין מצב כבוי וכתום מציין הרשאה שחסרה. לחיצה על כפתור הרשאה פותחת את הגדרות המכשיר."},
         {"מקשים וגישה מהירה","2 ו־8 מזיזים את הסימון, ו־5 בוחר. במסך הראשי, לחיצה ארוכה על 5 מפעילה איסוף. בהגדרות אפשר להוסיף קיצור דרך, וידג׳ט או אריח לאיסוף ברקע."}
     };
@@ -108,6 +108,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     void handleEntry(Intent intent){
         String action=intent.getAction();
         processingNotice="coins.ATTEMPT".equals(action)||"coins.RECOVER".equals(action)||"coins.STATUS".equals(action);
+        if("coins.WALLET".equals(action)){processingNotice=true;dashboard();}
         if("coins.RECOVER".equals(action)&&login==null)openLogin();
         if("coins.ATTEMPT".equals(action)){dashboard();if(Collector.current!=null)run(true);}
     }
@@ -249,7 +250,13 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         }
         b.setTag(title);return b;
     }
-    static final String NEWS="הארנק מציג את היתרה בגדול ומתחתיה שלושה כפתורים. התגיות מציגות את השינוי מאז הקריאה האחרונה של אתמול. לחיצה על נתון פותחת את פירוט ההשוואה.";
+    void pinWidget(Class<?> type){
+        android.appwidget.AppWidgetManager manager=android.appwidget.AppWidgetManager.getInstance(this);
+        if(android.os.Build.VERSION.SDK_INT>=26 && manager.isRequestPinAppWidgetSupported() &&
+            manager.requestPinAppWidget(new ComponentName(this,type),null,null))return;
+        Toast.makeText(this,"במסך הבית פתחו את רשימת הווידג׳טים ובחרו מטבעות אקספרס",Toast.LENGTH_LONG).show();
+    }
+    static final String NEWS="ווידג׳טים בשלושה גדלים וקיצור איסוף עם סימן קריאה אדום כשהאיסוף זמין. ברירת המחדל לאיסוף אוטומטי היא 10:00. שעה אישית נשמרת.";
     final class RefreshScroll extends ScrollView {
         float anchorY,anchorX,pull;
         android.animation.ValueAnimator settle;
@@ -1105,13 +1112,10 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         prefAction(accountGroup,"בדיקת חיבור","מוודא שהחשבון עדיין מחובר לאתר",()->{dashboard();run(true);});
         prefAction(accountGroup,"בדיקת איסוף יומי","בודק באתר אם האיסוף היומי זמין ומנסה לאסוף",()->{dashboard();run(!DailyTime.open(System.currentTimeMillis()),"בדיקת איסוף מההגדרות");});
         LinearLayout quick=settingsSection("קיצורי דרך");
-        prefAction(quick,"הוסף קיצור ״אסוף עכשיו״",()->Actions.pinShortcut(this));
-        prefAction(quick,"הוסף וידג׳ט למסך הבית",()->{
-            android.appwidget.AppWidgetManager manager=android.appwidget.AppWidgetManager.getInstance(this);
-            if(android.os.Build.VERSION.SDK_INT>=26 && manager.isRequestPinAppWidgetSupported() &&
-                manager.requestPinAppWidget(new ComponentName(this,CoinWidget.class),null,null))return;
-            Toast.makeText(this,"במסך הבית פתחו וידג׳טים ובחרו ״אסוף עכשיו״",Toast.LENGTH_LONG).show();
-        });
+        prefAction(quick,"הוסף קיצור ״איסוף״",()->Actions.pinShortcut(this));
+        prefAction(quick,"ווידג׳ט קטן · 1×1","מצב האיסוף והפעולה הזמינה",()->pinWidget(CoinWidget.class));
+        prefAction(quick,"ווידג׳ט בינוני · 2×1","איסוף, מטבעות וספירה לאחור",()->pinWidget(MediumWidget.class));
+        prefAction(quick,"ווידג׳ט מלא · 4×2","איסוף, ארנק, רצף, שינויים ובונוסים",()->pinWidget(WideWidget.class));
         if(android.os.Build.VERSION.SDK_INT>=24)prefAction(quick,"הוסף אריח להגדרות המהירות","מוסיף פעולה להפעלת איסוף מלוח ההגדרות המהירות",()->{
             if(android.os.Build.VERSION.SDK_INT>=33){
                 getSystemService(android.app.StatusBarManager.class).requestAddTileService(new ComponentName(this,CoinTile.class),"אסוף עכשיו",
