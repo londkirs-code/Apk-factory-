@@ -489,7 +489,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         unit.setPadding(dp(5),0,0,0);
         unit.setLayoutParams(new LinearLayout.LayoutParams(-2,-2));
         metrics[0]=walletNumber(main,narrow?36:44,16);
-        metrics[0].setMaxWidth(Math.max(dp(64),dp(getResources().getConfiguration().screenWidthDp-166)));
+        metrics[0].setMaxWidth(Math.max(dp(64),dp(getResources().getConfiguration().screenWidthDp-(narrow?148:180))));
         metrics[0].setLayoutParams(new LinearLayout.LayoutParams(-2,-2));
         int icon=dp(narrow?32:40);
         LinearLayout.LayoutParams stack=new LinearLayout.LayoutParams(icon,icon);
