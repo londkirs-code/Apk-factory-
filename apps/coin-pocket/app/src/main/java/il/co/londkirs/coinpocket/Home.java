@@ -315,7 +315,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             manager.requestPinAppWidget(new ComponentName(this,type),null,null))return;
         Toast.makeText(this,"במסך הבית פתחו את רשימת הווידג׳טים ובחרו מטבעות אקספרס",Toast.LENGTH_LONG).show();
     }
-    static final String NEWS="הכרטיס הראשי כולל גם תוספות ידניות שזוהו בארנק מאז 10:00. הארנק קיבל סמלים אחידים ומחוון רענון.";
+    static final String NEWS="כשהאיסוף הושלם ואין בונוסים נוספים, הכרטיס מתקצר. לרענון הנתונים לחצו על סמל הרענון בארנק.";
     final class RefreshScroll extends ScrollView {
         float anchorY,anchorX,pull;
         android.animation.ValueAnimator settle;
@@ -1770,7 +1770,14 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         heroDetail.setText(breakdown);
         heroDetail.setVisibility(breakdown.isEmpty()?View.GONE:View.VISIBLE);
 
-        collect.setText(!opened && !Actions.done(this) && display.mode==CollectionState.Mode.BEFORE_OPEN?"רענן יתרה":display.mode==CollectionState.Mode.DONE && complete && bonuses.rounds==0?"רענן נתונים":display.action());
+        boolean refreshOnly=!busy && (
+            (display.mode==CollectionState.Mode.DONE && complete && bonuses.rounds==0)
+            || (display.mode==CollectionState.Mode.BEFORE_OPEN && !Actions.done(this)));
+        boolean transferFocus=refreshOnly && collect.hasFocus();
+        collect.setVisibility(refreshOnly?View.GONE:View.VISIBLE);
+        hero.setClickable(!refreshOnly);
+        if(transferFocus)walletRefresh.requestFocus();
+        if(!refreshOnly)collect.setText(display.action());
         String state=p.getString("account","unknown");
         accountChip.setText(display.mode==CollectionState.Mode.OFFLINE?"ממתין לרשת":
                 state.equals("out")?"התחברות":state.equals("verify")?"נדרש אימות":state.equals("in")?"מחובר":"חשבון");
@@ -2297,6 +2304,10 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         dashboard();checkAfterSite.run();
     }
     public void onBackPressed(){if(screen==Screen.HISTORY && historySection!=0){selectHistory(0);return;}if(login!=null){if(expandedSite)expandSite(false);else if(login.canGoBack())login.goBack();else if(guideLogin)guide(SIGN_IN,replayGuide);else dashboard();return;}if(guideStep>=0){if(guideStep>0)guide(guideStep-1,replayGuide);else exitGuide();return;}if(screen==Screen.SETTINGS || screen==Screen.HISTORY){dashboard();return;}super.onBackPressed();}
+    void focusPrimary(){
+        if(screen==Screen.HOME && collect!=null && collect.getVisibility()==View.GONE)walletRefresh.requestFocus();
+        else if(collect!=null)collect.requestFocus();
+    }
     public boolean dispatchKeyEvent(KeyEvent e) {
         if(accountWindow!=null)return super.dispatchKeyEvent(e);
         if(screen==Screen.GUIDE && (e.getKeyCode()==KeyEvent.KEYCODE_DPAD_LEFT || e.getKeyCode()==KeyEvent.KEYCODE_DPAD_RIGHT)){
@@ -2312,7 +2323,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
                 heldFive=false;keyTimer.postDelayed(longFive,ViewConfiguration.getLongPressTimeout());
             }else if(e.getAction()==KeyEvent.ACTION_UP){
                 keyTimer.removeCallbacks(longFive);
-                if(!heldFive && !e.isCanceled()){View v=getCurrentFocus();if(v!=null)v.performClick();else collect.requestFocus();}
+                if(!heldFive && !e.isCanceled()){View v=getCurrentFocus();if(v!=null)v.performClick();else focusPrimary();}
                 heldFive=false;
             }
             return true;
@@ -2331,7 +2342,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         if(login==null && (e.getKeyCode()==KeyEvent.KEYCODE_2 || e.getKeyCode()==KeyEvent.KEYCODE_8 || e.getKeyCode()==KeyEvent.KEYCODE_5)){
             if(e.getAction()==KeyEvent.ACTION_DOWN){
                 View v=getCurrentFocus();
-                if(v==null){if(collect!=null)collect.requestFocus();else if(screen==Screen.GUIDE)moveGuide(1);}
+                if(v==null){if(collect!=null)focusPrimary();else if(screen==Screen.GUIDE)moveGuide(1);}
                 else if(e.getKeyCode()==KeyEvent.KEYCODE_5){if(e.getRepeatCount()==0)v.performClick();}
                 else {View next=v.focusSearch(e.getKeyCode()==KeyEvent.KEYCODE_2?View.FOCUS_UP:View.FOCUS_DOWN);if(next!=null)next.requestFocus();}
             }return true;
