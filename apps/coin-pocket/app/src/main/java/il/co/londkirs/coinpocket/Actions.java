@@ -176,9 +176,11 @@ final class Actions {
         SharedPreferences p=Collector.prefs(c);
         int bonus=BonusJournal.roundEarned(p,now);
         int daily=reward>0?reward:p.getInt("reward",-1);
-        String title=daily>0?"נאספו "+(daily+bonus)+" מטבעות בסבב":
-            bonus>0?"האיסוף אושר · בונוסים ‎+"+bonus:"האיסוף היומי אושר";
+        long collected=WalletDays.collected(p,now,daily,bonus);
+        String title=collected>0?"נאספו "+collected+" מטבעות בסבב":"האיסוף היומי אושר";
         String split=bonus>0?(daily>0?"איסוף יומי "+daily+" · ":"")+"בונוסים ‎+"+bonus:"";
+        long extra=collected-Math.max(0,daily)-bonus;
+        if(extra>0 && !split.isEmpty())split+=" · נוספים "+extra;
         String label=android.text.format.DateFormat.getTimeFormat(c).format(new Date(at));
         notify(c,title,false,details+(split.isEmpty()?"":"\n"+split)+"\nאיסוף יומי ב־"+label,now);
     }

@@ -960,6 +960,7 @@ public final class Collector {
         if(WalletChange.day(p.getLong("balanceAt",0))==WalletChange.day(System.currentTimeMillis()) && waiting==stillWaiting && count==p.getInt("balance",-1) && localWorth.equals(p.getString("worth","")))return;
         SharedPreferences.Editor saved=p.edit();
         if(localWorth.isEmpty())saved.remove("worth");else saved.putString("worth",localWorth);
+        WalletDays.settle(p,saved,count,System.currentTimeMillis());
         saved.putInt("balance",count).putLong("balanceAt",System.currentTimeMillis()).putBoolean("walletPending",stillWaiting).apply();
         long noticeAt=p.getLong("collectionNoticeAt",0);
         boolean delayed=DailyTime.confirmedToday(noticeAt,System.currentTimeMillis());
@@ -1520,6 +1521,7 @@ public final class Collector {
             if(worth!=null)edit.putString("worth",worth);
             else if(balance!=previousWallet)edit.remove("worth");
             else if(balance!=prefs(app).getInt("balance",-1))edit.remove("worth");
+            if(!signedOut && DailyTime.confirmedToday(started,now))WalletDays.settle(prefs(app),edit,balance,now);
             edit.putInt("balance",balance).putLong("balanceAt",now);
         }
         if(streak>=0) edit.putInt("streak",streak).putLong("streakAt",now);

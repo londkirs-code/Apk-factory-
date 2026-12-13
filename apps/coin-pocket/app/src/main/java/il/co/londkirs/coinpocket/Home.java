@@ -71,7 +71,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         if(destination!=Screen.SITE)guideLogin=false;
         if(destination!=Screen.GUIDE)java.util.Arrays.fill(grants,null);
     }
-    Button battery,overlay;
+    Button battery;
     final Runnable rollover=new Runnable(){public void run(){
         if(isFinishing() || isDestroyed())return;
         refresh();
@@ -315,7 +315,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             manager.requestPinAppWidget(new ComponentName(this,type),null,null))return;
         Toast.makeText(this,"במסך הבית פתחו את רשימת הווידג׳טים ובחרו מטבעות אקספרס",Toast.LENGTH_LONG).show();
     }
-    static final String NEWS="במדריך אפשר לגלול לבחירת השעה ולהפעיל את האיסוף באותו כרטיס. בהגדרות לחצו על השעה כדי לשנות אותה. בגלריית הקיצורים התצוגות נעות עם האצבע.";
+    static final String NEWS="הכרטיס הראשי כולל גם תוספות ידניות שזוהו בארנק מאז 10:00. הארנק קיבל סמלים אחידים ומחוון רענון.";
     final class RefreshScroll extends ScrollView {
         float anchorY,anchorX,pull;
         android.animation.ValueAnimator settle;
@@ -443,7 +443,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             LinearLayout left=new LinearLayout(this);left.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);
             row.addView(left,new LinearLayout.LayoutParams(0,-2,1));
             themeButton(left,false);
-        }else themeButton(row,false);
+        }else if(screen!=Screen.GUIDE)themeButton(row,false);
         if(screen==Screen.GUIDE){
             Button x=quiet(row,"×",0,this::exitGuide);x.setTextSize(23);
             x.setContentDescription("סגירת המדריך");x.setLayoutParams(new LinearLayout.LayoutParams(dp(44),dp(44)));
@@ -515,6 +515,9 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             8,i==0?13:11,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         return t;
     }
+    ImageButton walletRefresh;
+    ProgressBar walletSpinner;
+    static final String WALLET_REFRESH="רענון הארנק והתחזית";
     void walletPanel(){
         boolean narrow=getResources().getConfiguration().screenWidthDp<340;
         LinearLayout box=panel("הארנק שלי",false);
@@ -533,13 +536,20 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         walletTime.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);
         walletTime.setPadding(0,0,dp(4),0);
         walletTime.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
-        ImageButton refresh=new ImageButton(this);
+        ImageButton refresh=walletRefresh=new ImageButton(this);
         refresh.setImageResource(R.drawable.browser_refresh);
         refresh.setColorFilter(accent);
         refresh.setBackground(design.selectable(surface,dp(24)));
         refresh.setContentDescription("רענון הארנק");
         refresh.setOnClickListener(v->refreshWallet());
-        header.addView(refresh,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        FrameLayout refreshSlot=new FrameLayout(this);
+        header.addView(refreshSlot,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        refreshSlot.addView(refresh,new FrameLayout.LayoutParams(-1,-1));
+        walletSpinner=new ProgressBar(this,null,android.R.attr.progressBarStyleSmall);
+        walletSpinner.setIndeterminateTintList(ColorStateList.valueOf(accent));
+        walletSpinner.setContentDescription("מרענן את הארנק");
+        walletSpinner.setVisibility(View.GONE);
+        refreshSlot.addView(walletSpinner,new FrameLayout.LayoutParams(dp(24),dp(24),Gravity.CENTER));
 
         LinearLayout main=new LinearLayout(this);
         main.setGravity(Gravity.CENTER);
@@ -566,7 +576,19 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         main.addView(new CoinStack(this),stack);
         main.setPadding(0,0,0,dp(6));
 
-        LinearLayout row=new MatchedCards();
+        divider(box,edge);
+        LinearLayout row=new MatchedCards(){
+            final android.graphics.Paint rule=new android.graphics.Paint();
+            @Override protected void dispatchDraw(android.graphics.Canvas canvas){
+                super.dispatchDraw(canvas);
+                rule.setColor(edge);rule.setStrokeWidth(Math.max(1,dp(1)));
+                for(int i=1;i<=2;i++){
+                    float x=getWidth()*i/3f;
+                    canvas.drawLine(x,dp(9),x,getHeight()-dp(3),rule);
+                }
+            }
+        };
+        int[] symbols={0,R.drawable.wallet_ils,R.drawable.wallet_usd,R.drawable.wallet_streak};
         row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         box.addView(row,new LinearLayout.LayoutParams(-1,-2));
         // Reserve half the badge above the surface so the corner stays inside the touch target.
@@ -584,15 +606,17 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             cell.setGravity(Gravity.CENTER);
             cell.setDuplicateParentStateEnabled(true);
             cell.setPadding(dp(2),half+dp(1),dp(2),dp(7));
-            cell.setBackground(design.selectable(design.color(R.attr.coinRaised),dp(13)));
+            cell.setBackground(design.selectable(0,dp(10)));
             FrameLayout.LayoutParams face=new FrameLayout.LayoutParams(-1,-1);
             face.topMargin=half;
             frame.addView(cell,face);
             metrics[i]=walletNumber(cell,narrow?17:21,9);
-            if(i==3){metrics[i].setCompoundDrawablesWithIntrinsicBounds(R.drawable.streak_flame,0,0,0);metrics[i].setCompoundDrawablePadding(dp(2));}
             TextView name=label(cell,walletNames[i],narrow?12:13,muted,true);
             name.setGravity(Gravity.CENTER);
             name.setIncludeFontPadding(false);
+            name.setLayoutParams(new LinearLayout.LayoutParams(-2,-2));
+            name.setCompoundDrawablesRelative(icon(symbols[i],accent,narrow?15:17),null,null,null);
+            name.setCompoundDrawablePadding(dp(4));
             FrameLayout.LayoutParams corner=new FrameLayout.LayoutParams(-2,2*half,Gravity.TOP|Gravity.RIGHT);
             corner.rightMargin=dp(5);
             frame.addView(walletBadge(i),corner);
@@ -882,7 +906,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         if(Collector.current!=null){showCheckDetails();return;}
         CollectionState state=CollectionState.read(this);
         if(state.needsAccount())openLogin();
-        else manualAction("רענון הארנק והתחזית");
+        else manualAction(WALLET_REFRESH);
     }
     void manualAction(String source){
         CollectionState state=CollectionState.read(this);
@@ -1423,7 +1447,6 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             if(!exempt())special(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
             else special(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
         });
-        overlay=prefAction(background,"תצוגה מעל אפליקציות",()->special(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION));
         LinearLayout help=settingsSection("עזרה");
         guideButton=prefAction(help,"מדריך שימוש","מציג שוב את ההדרכה מההפעלה הראשונה.",()->guide(0,true));
         String version=installedVersion();
@@ -1476,19 +1499,18 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         prefs().edit().putInt("retryHours",value).apply();
         Schedule.arm(this,true);refresh();
     }
-    final Button[] grants=new Button[4];
-    final String[] grantTitles={"התראות","תזמון מדויק","פעילות ברקע","תצוגה מעל אפליקציות"};
+    final Button[] grants=new Button[3];
+    final String[] grantTitles={"התראות","תזמון מדויק","פעילות ברקע"};
     final String[] grantHelp={
         "מציגה את מצב הבדיקה, שינויי יתרה ובקשות התחברות.",
         "מאפשר להתחיל את האיסוף בשעה שקבעתם. יש להפעיל גם את מתג התזמון המדויק.",
-        "החרגה מחיסכון בסוללה מצמצמת עיכובים בבדיקות. עשויה להגדיל את צריכת הסוללה.",
-        "מאפשרת להציג חלון מעל יישומים אחרים. ההרשאה לבחירתכם."
+        "החרגה מחיסכון בסוללה מצמצמת עיכובים בבדיקות. עשויה להגדיל את צריכת הסוללה."
     };
     void updateGuidePermissions(){
-        if(screen!=Screen.GUIDE || guideStep!=PERMISSIONS || grants[3]==null)return;
+        if(screen!=Screen.GUIDE || guideStep!=PERMISSIONS || grants[grants.length-1]==null)return;
         boolean[] ok={android.os.Build.VERSION.SDK_INT<24 || getSystemService(NotificationManager.class).areNotificationsEnabled(),
-            Schedule.permitted(this),exempt(),android.provider.Settings.canDrawOverlays(this)};
-        for(int i=0;i<4;i++){
+            Schedule.permitted(this),exempt()};
+        for(int i=0;i<grants.length;i++){
             String title=grantTitles[i]+(ok[i]?" · מאושר":" · לאישור");
             if(!grants[i].getText().toString().startsWith(title))grants[i].setText(settingCaption(title,grantHelp[i]));
             indicator(grants[i],ok[i]?1:2);
@@ -1510,7 +1532,6 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             case 1:special(android.os.Build.VERSION.SDK_INT>=31 && !Schedule.permitted(this)?
                 android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM:details);break;
             case 2:special(exempt()?details:android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);break;
-            case 3:special(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION);break;
         }
     }
     void moveGuide(int delta){
@@ -1636,7 +1657,6 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         SharedPreferences p=prefs();
         if(networkSetting==null || openSwitch==null || notices==null)return;
         if(battery!=null)battery.setText(settingCaption(exempt()?"סוללה · ההחרגה פעילה":"החרגה מחיסכון בסוללה","מקטינה את הסיכוי שאנדרואיד תעכב בדיקות ברקע. עלולה להגדיל את צריכת הסוללה."));
-        if(overlay!=null)overlay.setText(settingCaption(android.provider.Settings.canDrawOverlays(this)?"תצוגה מעל אפליקציות · מאושרת":"תצוגה מעל אפליקציות","מאפשרת להציג חלון מעל אפליקציות אחרות. אפשר לאסוף ידנית גם בלי ההרשאה."));
         openSwitch.setChecked(p.getBoolean("onOpen",true));
         if(bootSwitch!=null)bootSwitch.setChecked(Schedule.bootEnabled(p));
 
@@ -1652,7 +1672,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         exactSetting.setChecked(exact);
         permission.setVisibility(exact&&!Schedule.permitted(this)?View.VISIBLE:View.GONE);
         indicator(permission,2);
-        indicator(battery,exempt()?1:2);indicator(overlay,android.provider.Settings.canDrawOverlays(this)?1:2);
+        indicator(battery,exempt()?1:2);
         networkSetting.setChecked(p.getBoolean("wifi",false));
     }
     void refresh(){
@@ -1662,6 +1682,10 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         SharedPreferences p=prefs();
         if(next==null)return;
         boolean busy=Collector.current!=null;
+        Collector activeWallet=Collector.current;
+        boolean refreshingWallet=activeWallet!=null && WALLET_REFRESH.equals(activeWallet.source);
+        walletSpinner.setVisibility(refreshingWallet?View.VISIBLE:View.GONE);
+        walletRefresh.setVisibility(refreshingWallet?View.INVISIBLE:View.VISIBLE);
         collectSpinner.setVisibility(busy?View.VISIBLE:View.GONE);
         stopCollection.setVisibility(busy?View.VISIBLE:View.GONE);
         if(busy)collectionPullArrow.setVisibility(View.GONE);
@@ -1728,14 +1752,21 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         earnedBadge.setContentDescription(earnedBadge.getText()+" · פירוט בונוסים");
         earnedBadge.setTextColor(earned>0?design.color(R.attr.coinSuccess):accent);
         heroStatus.setText(title);
-        int amount=values[0]<0?-1:values[0]+(today?earned:0);
+        boolean confirmedRound=DailyTime.confirmedToday(confirmed,snapshotTime);
+        int daily=confirmedRound?reward:-1;
+        long collected=WalletDays.collected(p,snapshotTime,daily,earned);
+        boolean showTotal=collected>0 || confirmedRound;
+        long amount=showTotal?(collected>0?collected:-1):values[0];
         String digits=amount<0?"—":String.valueOf(amount);
         float room=getResources().getConfiguration().screenWidthDp;
         heroValue.setTextSize(Math.min(40f,Math.max(16f,(room*.28f)/(Math.max(2,digits.length())*.72f*getResources().getConfiguration().fontScale))));
         heroValue.setText(digits);
-        heroUnit.setText(amount<0?"הכמות טרם התקבלה":today?"מטבעות נאספו היום":"מטבעות צפויים באיסוף הבא");
-        String breakdown=today && amount>=0 && earned>0?values[0]+" באיסוף היומי · "+earned+" בבונוסים":"";
-        if(today && confirmed>0)breakdown+=(breakdown.isEmpty()?"":"\n")+"האיסוף אושר ב־"+clockFormat.format(new java.util.Date(confirmed));
+        heroUnit.setText(amount<0?"הכמות טרם התקבלה":showTotal?"מטבעות נאספו "+WalletChange.since(snapshotTime):"מטבעות צפויים באיסוף הבא");
+        long extra=collected-Math.max(0,daily)-earned;
+        String breakdown=daily>0 && (earned>0 || extra>0)?daily+" באיסוף היומי":"";
+        if(earned>0)breakdown+=(breakdown.isEmpty()?"":" · ")+earned+" בבונוסים";
+        if(extra>0 && !breakdown.isEmpty())breakdown+=" · "+extra+" נוספים";
+        if(confirmedRound)breakdown+=(breakdown.isEmpty()?"":"\n")+"האיסוף אושר ב־"+clockFormat.format(new java.util.Date(confirmed));
         heroDetail.setText(breakdown);
         heroDetail.setVisibility(breakdown.isEmpty()?View.GONE:View.VISIBLE);
 
@@ -2233,9 +2264,9 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         siteHost.setOnClickListener(v->{if(login!=null){login.pageUp(true);login.scrollTo(0,0);}});
         toolbar.addView(siteHost,new LinearLayout.LayoutParams(0,dp(34),1));
         browserAction(toolbar,R.drawable.browser_refresh,"רענון",()->login.reload());
-        themeButton(toolbar,true);
         siteExpand=browserAction(toolbar,R.drawable.browser_expand,"הרחבת האתר",()->expandSite(!expandedSite));
         browserAction(toolbar,R.drawable.browser_done,"סיום ובדיקה",this::closeLogin);
+        themeButton(toolbar,true);
         siteProgress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
         siteProgress.setIndeterminate(false);siteProgress.setMax(100);
         siteProgress.setProgressTintList(ColorStateList.valueOf(accent));

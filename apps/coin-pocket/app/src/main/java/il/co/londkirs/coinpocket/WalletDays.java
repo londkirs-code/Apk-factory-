@@ -12,7 +12,7 @@ final class WalletDays {
         e.putBoolean(READY,true);
         for(int i=0;i<2;i++){
             String k=key(i);
-            e.remove(k).remove(k+"coins").remove(k+"ils").remove(k+"streak");
+            e.remove(k).remove(k+"coins").remove(k+"ils").remove(k+"streak").remove(k+"opening").remove(k+"spent");
         }
     }
     // Rebuild both rounds from timestamped readings on upgrade. Midnight slots have no timestamps.
@@ -62,7 +62,38 @@ final class WalletDays {
         if(ils<0 && coins==last)ils=prior;
         if(streak<0)streak=days;
         if(same && coins==last && streak==days && ils==prior)return;
-        p.edit().putInt(k,d).putInt(k+"coins",coins).putLong(k+"ils",ils).putInt(k+"streak",streak).apply();
+        SharedPreferences.Editor e=p.edit();
+        if(!same)e.remove(k+"opening").remove(k+"spent");
+        if(coins>=0 && (!same || !p.contains(k+"opening"))){
+            int priorDay=(int)read(p,d-1)[0];
+            int opening=priorDay>=0?priorDay:last>=0?last:coins;
+            if(priorDay<0 && last>=0 && !p.getBoolean("walletPending",false)){
+                long at=p.getLong("balanceAt",0),confirmed=p.getLong("confirmedAt",0);
+                if(confirmed>0 && at>=confirmed && WalletChange.day(confirmed)==d)
+                    opening=Math.max(0,last-Math.max(0,p.getInt("reward",0))-BonusJournal.roundEarned(p,at));
+            }
+            e.putInt(k+"opening",opening);
+        }
+        e.putInt(k,d).putInt(k+"coins",coins).putLong(k+"ils",ils).putInt(k+"streak",streak).apply();
+    }
+    // Only committed balance readings establish a debit. Intermediate WebView samples can lag.
+    static void settle(SharedPreferences p,SharedPreferences.Editor e,int coins,long now){
+        int d=WalletChange.day(now);
+        String k=key(d);
+        if(coins<0 || p.getInt(k,-1)!=d)return;
+        int previous=p.getInt("balance",-1);
+        int opening=p.getInt(k+"opening",(int)read(p,d-1)[0]);
+        if(WalletChange.day(p.getLong("balanceAt",0))!=d)previous=opening;
+        if(previous>coins)e.putLong(k+"spent",p.getLong(k+"spent",0L)+previous-coins);
+    }
+    static long collected(SharedPreferences p,long now,int daily,int bonuses){
+        int d=WalletChange.day(now);
+        String k=key(d);
+        long count=read(p,d)[0],opening=p.getInt(k+"opening",(int)read(p,d-1)[0]);
+        long verified=Math.max(0,daily)+(long)Math.max(0,bonuses);
+        if(count<0 || opening<0)return verified;
+        // The balance already includes verified credits. Never add the two totals.
+        return Math.max(verified,count-opening+p.getLong(k+"spent",0L));
     }
     static long[] read(SharedPreferences p,int d){
         String k=key(d);
