@@ -18,21 +18,26 @@ final class WidgetDisplay {
     final int reward;
     final int icon,background;
     final String action,caption;
-    WidgetDisplay(Context c){
+    final boolean preview,simulated;
+    final long collected;
+    WidgetDisplay(Context c){this(c,null,false);}
+    WidgetDisplay(Context c,WidgetStatus sample,boolean preview){
+        this.preview=preview;simulated=sample!=null;
         context=c;
         prefs=Collector.prefs(c);
         state=CollectionState.read(c);
-        busy=state.mode==CollectionState.Mode.RUNNING;
+        busy=sample!=null?sample==WidgetStatus.BUSY:state.mode==CollectionState.Mode.RUNNING;
         boolean open=DailyTime.open(now);
-        pending=DailyTime.collectionDue(now,prefs.getLong("confirmedAt",0));
+        pending=sample!=null?sample==WidgetStatus.READY:DailyTime.collectionDue(now,prefs.getLong("confirmedAt",0));
         boolean uncertain=state.needsAccount() || state.mode==CollectionState.Mode.UNCONFIRMED ||
             state.mode==CollectionState.Mode.LOAD_ERROR || state.mode==CollectionState.Mode.OFFLINE;
-        status=WidgetStatus.of(open,DailyTime.confirmedToday(prefs.getLong("confirmedAt",0),now),busy,uncertain);
+        status=sample!=null?sample:WidgetStatus.of(open,DailyTime.confirmedToday(prefs.getLong("confirmedAt",0),now),busy,uncertain);
         int day=DailyTime.dayNumber(now)+(open?0:1);
         int slot=day%3;
         int expected=prefs.getInt("forecastDate"+slot,-1)==day?prefs.getInt("forecastCoins"+slot,-1):-1;
-        reward=status==WidgetStatus.DONE?prefs.getInt("reward",-1):expected;
-        action=busy?"פרטים":state.needsAccount()?"התחברות":!open && !Actions.done(c)?"רענון":status.action;
+        collected=prefs.getLong("confirmedAt",0);
+        reward=sample!=null?(sample==WidgetStatus.UNKNOWN || sample==WidgetStatus.BUSY?-1:sample==WidgetStatus.DONE?(prefs.getInt("reward",-1)>0?prefs.getInt("reward",50):50):expected>0?expected:50):status==WidgetStatus.DONE?prefs.getInt("reward",-1):expected;
+        action=sample!=null?status.action:busy?"פרטים":state.needsAccount()?"התחברות":!open && !Actions.done(c)?"רענון":status.action;
         caption=status.title;
         if(pending){icon=R.drawable.coin_ready;background=R.drawable.panel_ready;return;}
         switch(status){
@@ -55,16 +60,17 @@ final class WidgetDisplay {
     }
     private String detail(boolean small){
         if(status==WidgetStatus.UNKNOWN){
+            if(simulated)return small?"":"אין אישור";
             if(state.needsAccount())return small?"חשבון":state.title;
             if(state.mode==CollectionState.Mode.OFFLINE)return "אין רשת";
             return small?"":"אין אישור";
         }
         if(status==WidgetStatus.BUSY)return small?"":"בודק באתר";
-        if(reward<0)return status==WidgetStatus.DONE?clock(prefs.getLong("confirmedAt",0)):"";
+        if(reward<0)return status==WidgetStatus.DONE?clock(collected):"";
         return reward+(small?"":" מטבעות");
     }
     private void wallet(RemoteViews v,int size){
-        WalletDays.seed(prefs);
+        if(!preview)WalletDays.seed(prefs);
         int date=WalletChange.day(now);
         long[] today=WalletDays.read(prefs,date),before=WalletDays.read(prefs,date-1);
         long coins=prefs.getInt("balance",-1);
@@ -72,7 +78,7 @@ final class WidgetDisplay {
         int[] values={R.id.val0,R.id.val1,R.id.val2,R.id.val3};
         int[] deltas={R.id.delta0,R.id.delta1,R.id.delta2,R.id.delta3};
         int[] cells={R.id.stat0,R.id.stat1,R.id.stat2,R.id.stat3};
-        PendingIntent home=open("coins.WALLET",39);
+        PendingIntent home=preview?null:open("coins.WALLET",39);
         for(int i=0;i<4;i++){
             long value=today[i];
             if(value<0 && (i!=1 || today[0]<0 || today[0]==coins))value=last[i];
@@ -81,7 +87,7 @@ final class WidgetDisplay {
             v.setTextViewText(deltas[i],change);
             v.setTextColor(deltas[i],change.startsWith("+")?0xffa2ffd7:change.startsWith("−")?0xffffb4b7:0xffe5ded9);
             show(v,deltas[i],size==3 && WalletChange.showBadge(today[i],before[i]));
-            v.setOnClickPendingIntent(cells[i],home);
+            if(!preview)v.setOnClickPendingIntent(cells[i],home);
         }
         boolean scanned=BonusJournal.day(now).equals(prefs.getString("offersDay",""));
         BonusTotals totals=BonusJournal.totals(prefs,now);
@@ -103,7 +109,7 @@ final class WidgetDisplay {
         v.setInt(R.id.panel,"setBackgroundResource",background);
         boolean small=size==0;
         String title=caption;
-        if(status==WidgetStatus.DONE && size>=2)title+=" · "+clock(prefs.getLong("confirmedAt",0));
+        if(status==WidgetStatus.DONE && size>=2)title+=" · "+(simulated?"10:05":clock(collected));
         if(status==WidgetStatus.UNKNOWN && !small)title="מצב לא ידוע";
         if(status==WidgetStatus.WAIT && small)title="ב־10:00";
         if(small && width<62 && status==WidgetStatus.DONE)title="נאסף";
@@ -118,7 +124,7 @@ final class WidgetDisplay {
         show(v,R.id.countdown,timer);
         if(timer){
             v.setChronometerCountDown(R.id.countdown,true);
-            v.setChronometer(R.id.countdown,SystemClock.elapsedRealtime()+DailyTime.nextBoundary(now)-now,"%s",true);
+            v.setChronometer(R.id.countdown,SystemClock.elapsedRealtime()+(simulated?1800000L:DailyTime.nextBoundary(now)-now),"%s",true);
         }else v.setChronometer(R.id.countdown,SystemClock.elapsedRealtime(),null,false);
         v.setTextViewText(R.id.widget_action,small && status==WidgetStatus.DONE && !busy && !state.needsAccount()?"בונוסים":action);
         show(v,R.id.widget_action,!timer || size>=2);
@@ -127,7 +133,7 @@ final class WidgetDisplay {
             show(v,R.id.compact_wallet,height>=76);
             v.setTextViewText(R.id.compact_wallet,"יתרה "+WalletChange.value(0,prefs.getInt("balance",-1))+
                 " · רצף "+WalletChange.value(3,prefs.getInt("streak",-1)));
-            v.setOnClickPendingIntent(R.id.compact_wallet,open("coins.WALLET",39));
+            if(!preview)v.setOnClickPendingIntent(R.id.compact_wallet,open("coins.WALLET",39));
         }
         if(Build.VERSION.SDK_INT<26){
             if(size>=2){
@@ -138,6 +144,7 @@ final class WidgetDisplay {
             for(int id:new int[]{R.id.caption,R.id.points,R.id.widget_action,R.id.countdown})
                 v.setTextViewTextSize(id,android.util.TypedValue.COMPLEX_UNIT_DIP,height<60?9:small?11:12);
         }
+        if(preview)return v;
         PendingIntent click=state.needsAccount()?Actions.loginIntent(context):busy?open("coins.ATTEMPT",38):
             PendingIntent.getBroadcast(context,6,new Intent(context,CoinWidget.class).setAction(Actions.TAP),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
         v.setOnClickPendingIntent(R.id.panel,click);
