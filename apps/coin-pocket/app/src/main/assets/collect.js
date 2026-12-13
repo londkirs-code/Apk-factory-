@@ -69,15 +69,25 @@
     }
     return false;
   };
-  if(checkInMode===3 || checkInMode===4){
+  const inventory=checkInMode===6;
+  if(inventory || checkInMode===3 || checkInMode===4){
     const wallet=readWallet();
     const balance=wallet && Number.isInteger(wallet.balance)?wallet.balance:-1;
     if(checkInMode===4)return 'sponsored:balance:'+balance;
-    if(balance<0)return 'sponsored:no-balance';
+    if(!inventory && balance<0)return 'sponsored:no-balance';
     const textOf=el=>normalize(el.innerText || el.getAttribute('aria-label'));
     const targetSelector='button,[role="button"],a,[class*="button" i],[class*="reward" i],div,span';
     const candidates=Array.from(document.querySelectorAll(targetSelector));
     let rowFound=false, panel=null, surprise=null;
+    const offers=new Map();
+    const remember=({key,amount})=>{
+      const m=key.match(/^(.+)@(\d+)\/(\d+)$/);
+      if(!m || +m[3]>99 || +m[2]>=+m[3])return;
+      for(let i=+m[2];i<+m[3];i++){
+        const id=m[1]+'@'+i+'/'+m[3];
+        if(!(skippedRewards||[]).includes(id))offers.set(id,+amount);
+      }
+    };
     const press=({target,key,title,amount})=>{
       if(target.scrollIntoView)target.scrollIntoView({block:'center'});
       target.click();
@@ -116,6 +126,7 @@
         const key=encodeURIComponent(title.toLowerCase())+'@'+counts.join('/');
         if((skippedRewards||[]).includes(key) || counts[0]>=counts[1] || parts[5] || /buy|purchase|checkout|payment|subscribe|הזמן|רכיש|תשלום|קנה/i.test(title))break;
         const job={target,key,title,amount:offer[1]};
+        if(inventory){remember(job);break;}
         if(isSurprise(title)){surprise=job;break;}
         return press(job);
       }
@@ -140,9 +151,44 @@
         const key=encodeURIComponent(name[1].toLowerCase())+'@'+counts.join('/');
         if(counts[0]>=counts[1] || (skippedRewards||[]).includes(key))break;
         const job={target,key,title:name[1],amount:rewards[0].replace(/\D/g,'')};
+        if(inventory){remember(job);break;}
         if(isSurprise(text)){surprise=job;break;}
         return press(job);
       }
+    }
+    if(inventory){
+      // The +1 action belongs to the bonus list, separate from the main daily reward.
+      for(const el of document.querySelectorAll('span,div,p,strong,h2,h3,h4')){
+        if(!visible(el) || !/^(?:daily check[-‑– ]in|צ['׳’]?ק[ -]?אין יומי|כניסה יומית)$/i.test(textOf(el)))continue;
+        for(let row=el.parentElement;row && row!==document.body;row=row.parentElement){
+          const t=normalize(row.innerText);
+          if(t.length>280 || /explore sponsored|browse surprise|view super discounts|earn more coins/i.test(t))break;
+          const rewards=t.match(/\+\s*\d{1,4}/g)||[];
+          if(rewards.length!==1)continue;
+          observeRow(row);
+          if(checkedAction(row))break;
+          const action=Array.from(row.querySelectorAll(targetSelector)).some(b=>
+            visible(b) && !b.closest('[disabled],[aria-disabled=true],[inert],[data-disabled=true]') &&
+            !/disabled|claimed|completed/i.test(String(b.className)) && getComputedStyle(b).pointerEvents!=='none' &&
+            (/^(go|collect|claim|התחל|קדימה|אסוף)$/i.test(textOf(b)) || (/^\+\s*\d+$/.test(textOf(b)) &&
+             b.matches('button,[role="button"],a'))));
+          if(action){remember({key:'daily@0/1',amount:rewards[0].replace(/\D/g,'')});break;}
+        }
+      }
+      if(!rowFound && !/daily check[-‑– ]in|explore sponsored items|browse surprise items/i.test(gateText)){
+        return openRewards()?'sponsored:opening':'sponsored:waiting';
+      }
+      if(!rowFound)return 'sponsored:waiting';
+      const out={offers:{},height:panel?panel.scrollHeight:0,more:false};
+      offers.forEach((value,key)=>{out.offers[key]=value;});
+      if(panel && panel.scrollTop+panel.clientHeight<panel.scrollHeight-3){
+        const before=panel.scrollTop;
+        panel.scrollTop+=Math.max(1,Math.floor(panel.clientHeight*.75));
+        out.more=panel.scrollTop>before;
+      }
+      // Rewind only when the caller has observed a stable bottom.
+      if(panel && (skippedRewards||[]).includes('#rewind'))panel.scrollTop=0;
+      return out;
     }
     // Give lazy-loaded rows below the fold a chance before running the three-item task.
     if(panel && panel.scrollTop+panel.clientHeight<panel.scrollHeight-3){

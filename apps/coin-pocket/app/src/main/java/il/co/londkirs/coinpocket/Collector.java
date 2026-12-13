@@ -164,6 +164,8 @@ public final class Collector {
     private void confirmCheckIn(String reason){
         checkInFinished=true;
         journal.daily=true;
+        if(!checkInCredited && checkInPressed && checkInExpected>0)
+            journal.record(prefs(app),"daily@0/1","Daily check-in",true,checkInExpected,"אושר · +"+checkInExpected);
         checkInCredited=checkInPressed;
         prefs(app).edit().putString("checkInConfirmedDay",bonusDay(started)).apply();
         logCheckIn(reason);
@@ -203,7 +205,12 @@ public final class Collector {
     String phase(){
         return (scans>0?"#"+scans+" · ":"")+stage();
     }
+    boolean countingOffers,offersFinished,rewindOffers;
+    long offersStarted,stableOffers;
+    int panelHeight=-1;
+    final org.json.JSONObject offers=new org.json.JSONObject();
     String stage(){
+        if(countingOffers)return "סופר בונוסים זמינים";
         if(lastScan.startsWith("אין טקסט") || lastScan.startsWith("אין תגובה"))return lastScan;
         if(!lastScan.isEmpty() && !claimSeen && !probe)return lastScan;
         if(readingWallet)return "קורא את הארנק בעמוד החלופי";
@@ -435,6 +442,7 @@ public final class Collector {
         Runnable timeout=()->{
             if(current!=this || web==null || !recoverySteps.take(request))return;
             trace("לא התקבלה תשובה מהדפדפן במשך 10 שניות");
+            if(countingOffers && !inspection){callback.onReceiveValue(null);return;}
             if(resumeBonusCheck())return;
             if(inspection)recoverPage(true);
             else finish("הדפדפן לא החזיר תשובה לפעולה · נדרשת בדיקה חוזרת",false);
@@ -449,6 +457,7 @@ public final class Collector {
         }catch(RuntimeException error){
             handler.removeCallbacks(timeout);
             if(!recoverySteps.take(request))return;
+            if(countingOffers && !inspection){callback.onReceiveValue(null);return;}
             if(resumeBonusCheck())return;
             if(inspection)recoverPage(true);
             else finish("הדפדפן לא הצליח לבצע את הפעולה",false);
@@ -943,6 +952,56 @@ public final class Collector {
         });
     }
 
+    private void countOffers(String script){
+        long now=SystemClock.elapsedRealtime();
+        if(!countingOffers){
+            countingOffers=true;offersStarted=now;
+            if(deadline-now<35000)allowTime(35000);
+            logCheckIn("סורק את רשימת הבונוסים לפני תחילת המשימות");
+        }
+        boolean expired=now-offersStarted>=22000;
+        boolean rewind=rewindOffers || expired;
+        evaluateStep(web,script+"6,"+(rewind?"[\"#rewind\"]":"[]")+")",false,raw->{
+            if(web==null)return;
+            long tick=SystemClock.elapsedRealtime();
+            boolean end=expired;
+            boolean complete=false;
+            if(raw!=null && raw.startsWith("{")){
+                try{
+                    org.json.JSONObject page=new org.json.JSONObject(raw);
+                    org.json.JSONObject found=page.getJSONObject("offers");
+                    int old=offers.length();
+                    for(Iterator<String> it=found.keys();it.hasNext();){
+                        String key=it.next();int amount=found.optInt(key);
+                        if(amount>0 && amount<=9999)offers.put(key,amount);
+                    }
+                    int height=page.optInt("height");
+                    boolean changed=page.optBoolean("more") || height!=panelHeight || old!=offers.length();
+                    panelHeight=height;
+                    if(changed || stableOffers==0)stableOffers=tick;
+                    if(rewind){end=true;complete=!changed && !expired;}
+                    else if(tick-stableOffers>=2200)rewindOffers=true;
+                }catch(org.json.JSONException e){report("לא ניתן לקרוא את סיכום הבונוסים");}
+            }else if("\"auth\"".equals(raw) || "\"verify\"".equals(raw)){
+                countingOffers=false;if("\"verify\"".equals(raw))recovery=web.getUrl();finish("\"auth\"".equals(raw)?AUTH:VERIFY,false);return;
+            }else if(rewind)end=true;
+            if(end){
+                offersFinished=true;countingOffers=false;
+                long stamp=System.currentTimeMillis();
+                if((complete || offers.length()>0) && journal.day.equals(BonusJournal.day(stamp))){
+                    SharedPreferences p=prefs(app);
+                    p.edit().putString(BonusJournal.SCAN,offers.toString()).putString("offersDay",journal.day)
+                        .putLong("offersAt",stamp).putBoolean("offersComplete",complete).apply();
+                    logCheckIn((complete?"הסריקה הסתיימה":"סריקה חלקית")+" · "+BonusJournal.totals(p,stamp).available());
+                }else{
+                    if(journal.day.equals(BonusJournal.day(stamp)))prefs(app).edit().putBoolean("offersComplete",false).apply();
+                    logCheckIn("רשימת הבונוסים לא אומתה · ממשיך לבדיקה");
+                }
+            }
+            handler.postDelayed(this::check,end?250:750);
+        });
+    }
+
     void checkLoaded(String url){
         if(probe || claimSeen)scanResult(stage());
         String checkScript=(claimSeen || pressed)?readOnlyScript:script;
@@ -957,6 +1016,10 @@ public final class Collector {
             pendingWallet=false;
             balance=prefs(app).getInt("balance",-1);
             worth=prefs(app).getString("worth",null);
+        }
+        if(!offersFinished && !diagnostic && (probe || claimSeen || Actions.done(app)) &&
+                !checkInPressed && sponsoredDeadline==0 && (countingOffers || previewAllowed)){
+            countOffers(checkScript);return;
         }
         if(checkInFinished && !sponsoredFinished && (probe || claimSeen || Actions.done(app))){
             configureSponsoredNavigation();

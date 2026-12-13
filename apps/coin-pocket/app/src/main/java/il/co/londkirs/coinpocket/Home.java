@@ -126,6 +126,8 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     SeekBar offlineHoursBar;
     SharedPreferences prefs(){return Collector.prefs(this);}
     Button auto, collect;
+    LinearLayout hero;
+    TextView heroStatus,heroValue,heroUnit,heroDetail,bonusAvailable,bonusCollected;
     ProgressBar collectSpinner;
     ImageView collectionPullArrow;
     Button stopCollection,stopHistory;
@@ -245,7 +247,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         }
         b.setTag(title);return b;
     }
-    static final String NEWS="המתנה לפי התקדמות טעינת האתר, צילומים לפני רענון בפרטי הבדיקה ועדכון יתרה גם מלשונית האתר.";
+    static final String NEWS="מספר המטבעות הוגדל והוספנו כפתור פעולה בולט. בנתונים היומיים אפשר לראות כמה משימות וסבבים נותרו, כמה מטבעות אפשר לקבל וכמה כבר אושרו.";
     final class RefreshScroll extends ScrollView {
         float anchorY,anchorX,pull;
         android.animation.ValueAnimator settle;
@@ -428,7 +430,23 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         badgeFrame.addView(tileBox,tilePosition);
         tileBox.setClipChildren(false);
         FrameLayout.LayoutParams face=new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER);
-        tileBox.addView(collect,face);
+        hero=new LinearLayout(this);
+        hero.setOrientation(LinearLayout.VERTICAL);
+        hero.setGravity(Gravity.CENTER);
+        hero.setPadding(dp(14),dp(18),dp(14),dp(12));
+        tileBox.addView(hero,face);
+        heroStatus=label(hero,"",17,0xffffffff,true);
+        heroStatus.setPadding(dp(24),0,dp(24),0);
+        heroValue=label(hero,"",72,0xffffdd85,true);
+        heroValue.setIncludeFontPadding(false);
+        heroUnit=label(hero,"",17,0xffffffff,true);
+        heroDetail=label(hero,"",14,0xffffebce,false);
+        for(TextView line:new TextView[]{heroStatus,heroValue,heroUnit,heroDetail})line.setGravity(Gravity.CENTER);
+        hero.setOnClickListener(v->collect.performClick());
+        hero.setFocusable(false);
+        LinearLayout.LayoutParams actionSize=new LinearLayout.LayoutParams(-1,-2);
+        actionSize.topMargin=dp(12);
+        hero.addView(collect,actionSize);
         collectSpinner=new ProgressBar(this);
         collectSpinner.setIndeterminateTintList(ColorStateList.valueOf(0xffffdf9f));
         collectSpinner.setContentDescription("בדיקה מתבצעת");
@@ -465,9 +483,11 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         FrameLayout.LayoutParams warningParams=new FrameLayout.LayoutParams(dp(44),dp(44),Gravity.TOP|Gravity.START);
         tileBox.addView(pendingWarning,warningParams);
         squareColor=0;
-        collect.setMinimumHeight(dp(176));collect.setPadding(dp(18),dp(20),dp(18),dp(40));collect.setTextSize(16);collect.setGravity(Gravity.CENTER);
-        android.graphics.drawable.Drawable coins=getDrawable(R.drawable.collect_coins);
-        collect.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{collect.getBackground(),coins}));
+        collect.setMinHeight(dp(50));collect.setMinimumHeight(dp(50));
+        collect.setPadding(dp(8),dp(8),dp(8),dp(8));collect.setTextSize(17);
+        collect.setTextColor(0xff371723);
+        collect.setBackground(design.selectable(0xffffd580,dp(24)));
+        collect.setElevation(dp(4));
         collect.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         TextView info=new TextView(this);
         info.setText("ⓘ");
@@ -500,7 +520,16 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             if(i==2)label(cell,"סנט למטבע",12,muted,false);
         }
         walletTime=label(wallet,"",12,muted,false);
-        LinearLayout chart=panel("תגמול יומי",false);
+        LinearLayout chart=panel("נתונים יומיים",false);
+        LinearLayout summary=new LinearLayout(this);
+        summary.setOrientation(LinearLayout.VERTICAL);
+        summary.setBackground(shape(design.color(R.attr.coinRaised),0));
+        summary.setPadding(dp(12),dp(10),dp(12),dp(10));
+        chart.addView(summary,new LinearLayout.LayoutParams(-1,-2));
+        label(summary,"בונוסים זמינים",14,muted,true);
+        bonusAvailable=label(summary,"",17,ink,true);
+        bonusCollected=label(summary,"",13,muted,false);
+        label(chart,"תגמול יומי",15,ink,true).setPadding(0,dp(12),0,dp(6));
         LinearLayout days=new MatchedCards();chart.addView(days);
         String[] names={"היום","מחר","מחרתיים"};
         for(int i=0;i<3;i++){
@@ -1191,27 +1220,37 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             StateListDrawable base=new StateListDrawable();
             base.addState(new int[]{android.R.attr.state_focused},shape(fill,0xffffd487));
             base.addState(new int[]{},shape(fill,0));
-            collect.setBackground(new LayerDrawable(new Drawable[]{base,getDrawable(R.drawable.collect_coins)}));
+            hero.setBackground(new LayerDrawable(new Drawable[]{base,getDrawable(R.drawable.collect_coins)}));
             squareColor=fill;
         }
-        android.text.SpannableStringBuilder caption=new android.text.SpannableStringBuilder(title);
-        if(values[0]>=0){
-            caption.append("\n");
-            int start=caption.length();
-            caption.append(String.valueOf(values[0]));
-            int flags=android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE;
-            caption.setSpan(new android.text.style.RelativeSizeSpan(2.05f),start,caption.length(),flags);
-            caption.setSpan(new android.text.style.StyleSpan(Typeface.BOLD),start,caption.length(),flags);
-            caption.setSpan(new android.text.style.ForegroundColorSpan(0xffffdd85),start,caption.length(),flags);
-            caption.append(today?"\nמטבעות באיסוף היומי":"\nמטבעות צפויים");
-        }else if(!today)caption.append("\nהכמות טרם התקבלה");
-        int details=caption.length();
-        if(today && confirmed>0)caption.append("\nאושר ב־").append(android.text.format.DateFormat.getTimeFormat(this).format(new java.util.Date(confirmed)));
-        if(caption.length()>details)caption.setSpan(new android.text.style.RelativeSizeSpan(.82f),details,caption.length(),android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        caption.append("\n").append(today && !busy && !display.needsAccount()?"נסה לאסוף בונוסים":display.action());
-        if(today && !busy && BonusJournal.day(p.getLong("bonusFailedAt",0)).equals(BonusJournal.day(System.currentTimeMillis())))
-            caption.append("\nניסיון בונוס קודם לא הצליח");
-        collect.setText(caption);collect.setEnabled(true);collect.setOnClickListener(v->manualAction("כפתור האיסוף"));
+        long snapshotTime=System.currentTimeMillis();
+        BonusTotals bonuses=BonusJournal.totals(p,snapshotTime);
+        boolean scanned=BonusJournal.day(snapshotTime).equals(p.getString("offersDay",""));
+        boolean complete=scanned && p.getBoolean("offersComplete",false);
+        boolean scanning=busy && Collector.current.countingOffers;
+        java.text.DateFormat clockFormat=android.text.format.DateFormat.getTimeFormat(this);
+        bonusAvailable.setText(scanning?"סורק את רשימת הבונוסים…":!scanned?"טרם בוצעה סריקה היום":
+            complete?bonuses.available():bonuses.rounds>0?"סריקה חלקית · "+bonuses.available():"הסריקה לא הושלמה");
+        bonusCollected.setText((bonuses.completed>0?"אושרו היום "+bonuses.earned+" מטבעות מבונוסים":"טרם אושרו בונוסים היום")+
+            (scanned?"\nסריקה אחרונה ב־"+clockFormat.format(new java.util.Date(p.getLong("offersAt",0))):""));
+        heroStatus.setText(title);
+        int amount=values[0]<0?-1:values[0]+(today?bonuses.earned:0);
+        String digits=amount<0?"—":String.valueOf(amount);
+        float width=getResources().getConfiguration().screenWidthDp-80;
+        heroValue.setTextSize(Math.min(72f,Math.max(30f,width/(Math.max(2,digits.length())*.75f*getResources().getConfiguration().fontScale))));
+        heroValue.setText(digits);
+        heroUnit.setText(amount<0?"הכמות טרם התקבלה":today?"מטבעות נאספו היום":"מטבעות צפויים באיסוף הבא");
+        String breakdown=today && amount>=0 && bonuses.earned>0?values[0]+" באיסוף היומי · "+bonuses.earned+" בבונוסים":"";
+        if(today && confirmed>0)breakdown+=(breakdown.isEmpty()?"":"\n")+"האיסוף אושר ב־"+clockFormat.format(new java.util.Date(confirmed));
+        heroDetail.setText(breakdown);
+        heroDetail.setVisibility(breakdown.isEmpty()?View.GONE:View.VISIBLE);
+        LinearLayout.LayoutParams buttonSize=(LinearLayout.LayoutParams)collect.getLayoutParams();
+        int inset=busy?dp(40):0;
+        if(buttonSize.leftMargin!=inset){
+            buttonSize.leftMargin=buttonSize.rightMargin=inset;
+            collect.setLayoutParams(buttonSize);
+        }
+        collect.setText(display.mode==CollectionState.Mode.DONE && complete && bonuses.rounds==0?"רענן נתונים":display.action());
         String state=p.getString("account","unknown");
         accountChip.setText(display.mode==CollectionState.Mode.OFFLINE?"ממתין לרשת":
                 state.equals("out")?"התחברות":state.equals("verify")?"נדרש אימות":state.equals("in")?"מחובר":"חשבון");

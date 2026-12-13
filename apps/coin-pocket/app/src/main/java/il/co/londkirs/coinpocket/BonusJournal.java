@@ -64,6 +64,29 @@ final class BonusJournal {
             p.edit().putString(STORE,new JSONObject().put("day",day).put("rows",rows).toString()).apply();
         }catch(JSONException ignored){}
     }
+    static final String SCAN="dailyOffersV1";
+    static BonusTotals totals(SharedPreferences prefs,long now){
+        Map<String,Integer> offered=new LinkedHashMap<>(),earned=new LinkedHashMap<>();
+        String today=day(now);
+        try{
+            JSONObject saved=new JSONObject(prefs.getString(STORE,"{}"));
+            if(today.equals(saved.optString("day"))){
+                JSONObject data=saved.getJSONObject("rows");
+                for(Iterator<String> it=data.keys();it.hasNext();){
+                    String key=it.next();JSONObject row=data.getJSONObject(key);
+                    if(row.optBoolean("done") && row.optInt("coins")>0)earned.put(key,row.optInt("coins"));
+                }
+            }
+            if(today.equals(prefs.getString("offersDay",""))){
+                JSONObject data=new JSONObject(prefs.getString(SCAN,"{}"));
+                for(Iterator<String> it=data.keys();it.hasNext();){
+                    String key=it.next();
+                    if(data.optInt(key)>0)offered.put(key,data.optInt(key));
+                }
+            }
+        }catch(JSONException ignored){}
+        return new BonusTotals(offered,earned,today.equals(prefs.getString("checkInConfirmedDay","")));
+    }
     void wallet(int count){if(initial<0)initial=count;latest=count;}
     String summary(){
         StringBuilder b=new StringBuilder();

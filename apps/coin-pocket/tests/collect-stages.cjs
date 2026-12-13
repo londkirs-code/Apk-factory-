@@ -229,7 +229,13 @@ assert.equal(poll(),'check-in:no-control');
 done.tint='rgb(235, 249, 245)';
 done.querySelector=()=>({});
 assert.equal(poll(),'check-in:checked');
+context.checkInMode=6;
+assert.equal(Object.keys(poll().offers).length,0);
 card.children=[calendar,task,go];
+const beforeCount=go.clicks;
+assert.equal(poll().offers['daily@0/1'],1);
+assert.equal(go.clicks,beforeCount);
+context.checkInMode=1;
 assert.equal(poll(),'check-in:pressed:1:632');
 context.checkInMode=3;
 const offers=['Explore sponsored items','Browse surprise items','View "Coins Savings Recap"','View Super discounts','Browse recently viewed items',
@@ -244,6 +250,16 @@ const controls=offers.map(title=>{
 context.document.querySelectorAll=s=>s.endsWith('div,span')?controls:[];
 let now=1000;
 context.Date={now:()=>now};
+context.checkInMode=6;
+assert.equal(Object.keys(poll().offers).length,16);
+const savedTitle=controls[0].parentElement.innerText;
+controls[0].parentElement.innerText='Explore sponsored items +5 1/2 GO';
+controls.push(controls[0]);
+assert.equal(Object.values(poll().offers).reduce((n,v)=>n+v,0),75);
+assert.ok(controls.every(c=>!c.clicks));
+controls.pop();
+controls[0].parentElement.innerText=savedTitle;
+context.checkInMode=3;
 for(const i of [0,2,3,4,5,6,8,1]){
   if(i===1){
     assert.equal(poll(),'sponsored:deferred');
@@ -266,6 +282,13 @@ controls[1].parentElement.parentElement=panel;
 context.getComputedStyle=el=>({overflowY:el===panel?'auto':'visible',visibility:'visible'});
 let shown=[controls[1]];
 context.document.querySelectorAll=s=>s.endsWith('div,span')?shown:[];
+context.checkInMode=6;
+assert.equal(poll().more,true);
+context.skippedRewards=['#rewind'];
+assert.equal(poll().more,false);
+assert.equal(panel.scrollTop,0);
+context.skippedRewards=[];
+context.checkInMode=3;
 assert.equal(poll(),'sponsored:scroll');
 shown.push(controls[6]);
 assert.equal(poll().split(':')[5],offers[6]);
