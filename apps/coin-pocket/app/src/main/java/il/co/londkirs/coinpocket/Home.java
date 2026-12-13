@@ -256,7 +256,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             manager.requestPinAppWidget(new ComponentName(this,type),null,null))return;
         Toast.makeText(this,"במסך הבית פתחו את רשימת הווידג׳טים ובחרו מטבעות אקספרס",Toast.LENGTH_LONG).show();
     }
-    static final String NEWS="הארנק קומפקטי יותר. השינוי מאתמול מופיע בפינה של כל נתון. לחיצה על הנתון פותחת את ההשוואה המלאה.";
+    static final String NEWS="תגי הארנק והבונוסים מציגים את השינוי בסבב האיסוף. הסבב מתחיל ב־10:00 בבוקר ונמשך עד 10:00 למחרת.";
     final class RefreshScroll extends ScrollView {
         float anchorY,anchorX,pull;
         android.animation.ValueAnimator settle;
@@ -531,7 +531,8 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     }
     void updateWallet(SharedPreferences p){
         WalletDays.seed(p);
-        int day=WalletChange.day(System.currentTimeMillis());
+        long now=System.currentTimeMillis();
+        int day=WalletChange.day(now);
         long[] current=WalletDays.read(p,day),previous=WalletDays.read(p,day-1);
         int coins=p.getInt("balance",-1);
         long[] cached={coins,WalletChange.agorot(p.getString("worth","")),coins,p.getInt("streak",-1)};
@@ -541,6 +542,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             metrics[i].setText(WalletChange.value(i,value));
             String change=WalletChange.delta(i,current[i],previous[i]);
             TextView badge=changes[i];
+            badge.setContentDescription(change.equals("—")?"אין נתונים להשוואה":"שינוי "+WalletChange.since(now)+" "+change);
             if(!change.equals(badge.getTag())){
                 badge.setTag(change);
                 boolean up=change.startsWith("+"),down=change.startsWith("−");
@@ -548,21 +550,21 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
                 badge.setBackground(design.shape(bg,0,dp(14)));
                 badge.setTextColor(up?(night?0xffa1f3be:0xff11643a):down?(night?0xffffb0b7:0xffa01935):muted);
                 badge.setText(change);
-                badge.setContentDescription(change.equals("—")?"אין נתונים להשוואה":"שינוי מאתמול "+change);
             }
         }
         long at=p.getLong("balanceAt",0);
-        String time=at<=0?"טרם התקבלה יתרה":WalletChange.day(at)==day?
+        String time=at<=0?"טרם התקבלה יתרה":BonusJournal.day(at).equals(BonusJournal.day(now))?
             "עודכן ב־"+android.text.format.DateFormat.getTimeFormat(this).format(new java.util.Date(at)):"עדכון אחרון · "+stamp(at);
-        walletTime.setText((p.getBoolean("walletPending",false)?"ממתין לעדכון יתרה\n":"")+"שינוי מאתמול · "+time);
+        walletTime.setText((p.getBoolean("walletPending",false)?"ממתין לעדכון יתרה\n":"")+WalletChange.since(now)+" · "+time);
     }
     void walletDetails(int index){
-        int day=WalletChange.day(System.currentTimeMillis());
+        long now=System.currentTimeMillis();
+        int day=WalletChange.day(now);
         long today=WalletDays.read(prefs(),day)[index],yesterday=WalletDays.read(prefs(),day-1)[index];
-        String info="אתמול · \u200e"+WalletChange.value(index,yesterday)+"\nהיום · \u200e"+WalletChange.value(index,today)+
-            "\nשינוי · \u200e"+WalletChange.delta(index,today,yesterday)+"\n\n"+
-            (today<0?"טרם התקבל נתון עדכני להיום.":yesterday<0?"אין קריאה מאתמול להשוואה.":
-            "ההשוואה מבוססת על הקריאה האחרונה בכל יום לפי שעון המכשיר.");
+        String info="סוף הסבב הקודם · \u200e"+WalletChange.value(index,yesterday)+"\nהסבב הנוכחי · \u200e"+WalletChange.value(index,today)+
+            "\nשינוי "+WalletChange.since(now)+" · \u200e"+WalletChange.delta(index,today,yesterday)+"\n\n"+
+            (today<0?"טרם התקבל נתון בסבב הנוכחי.":yesterday<0?"אין קריאה מהסבב הקודם להשוואה.":
+            "השינוי מחושב לפי הקריאה האחרונה בכל סבב, מ־10:00 עד 10:00 למחרת לפי שעון המכשיר.");
         if(index==1)info+="\nהשווי בשקלים כפי שהוצג באתר.";
         if(index==2)info+="\nכל מטבע שווה סנט אחד.";
         detailDialog(walletNames[index],info,"היסטוריה",this::history,null,null);
@@ -1393,25 +1395,26 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
 
         long snapshotTime=System.currentTimeMillis();
         BonusTotals bonuses=BonusJournal.totals(p,snapshotTime);
+        int earned=BonusJournal.roundEarned(p,snapshotTime);
         boolean scanned=BonusJournal.day(snapshotTime).equals(p.getString("offersDay",""));
         boolean complete=scanned && p.getBoolean("offersComplete",false);
         boolean scanning=busy && Collector.current.countingOffers;
         java.text.DateFormat clockFormat=android.text.format.DateFormat.getTimeFormat(this);
         bonusAvailable.setText(scanning?"סורק את רשימת הבונוסים…":!scanned?"טרם בוצעה סריקה היום":
             complete?bonuses.available():bonuses.rounds>0?"סריקה חלקית · "+bonuses.available():"הסריקה לא הושלמה");
-        bonusCollected.setText((bonuses.completed>0?"אושרו היום "+bonuses.earned+" מטבעות מבונוסים":"טרם אושרו בונוסים היום")+
+        bonusCollected.setText((earned>0?"אושרו בסבב הנוכחי "+earned+" מטבעות מבונוסים":"טרם אושרו בונוסים בסבב הנוכחי")+
             (scanned?"\nסריקה אחרונה ב־"+clockFormat.format(new java.util.Date(p.getLong("offersAt",0))):""));
-        earnedBadge.setText(scanning?"סורק בונוסים…":"בונוסים  ‎+"+bonuses.earned);
+        earnedBadge.setText((scanning?"סורק… ":"בונוסים  ")+"‎+"+earned);
         earnedBadge.setContentDescription(earnedBadge.getText()+" · פירוט בונוסים");
-        earnedBadge.setTextColor(bonuses.earned>0?design.color(R.attr.coinSuccess):accent);
+        earnedBadge.setTextColor(earned>0?design.color(R.attr.coinSuccess):accent);
         heroStatus.setText(title);
-        int amount=values[0]<0?-1:values[0]+(today?bonuses.earned:0);
+        int amount=values[0]<0?-1:values[0]+(today?earned:0);
         String digits=amount<0?"—":String.valueOf(amount);
         float room=getResources().getConfiguration().screenWidthDp;
         heroValue.setTextSize(Math.min(40f,Math.max(16f,(room*.28f)/(Math.max(2,digits.length())*.72f*getResources().getConfiguration().fontScale))));
         heroValue.setText(digits);
         heroUnit.setText(amount<0?"הכמות טרם התקבלה":today?"מטבעות נאספו היום":"מטבעות צפויים באיסוף הבא");
-        String breakdown=today && amount>=0 && bonuses.earned>0?values[0]+" באיסוף היומי · "+bonuses.earned+" בבונוסים":"";
+        String breakdown=today && amount>=0 && earned>0?values[0]+" באיסוף היומי · "+earned+" בבונוסים":"";
         if(today && confirmed>0)breakdown+=(breakdown.isEmpty()?"":"\n")+"האיסוף אושר ב־"+clockFormat.format(new java.util.Date(confirmed));
         heroDetail.setText(breakdown);
         heroDetail.setVisibility(breakdown.isEmpty()?View.GONE:View.VISIBLE);

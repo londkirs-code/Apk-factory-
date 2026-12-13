@@ -62,6 +62,7 @@ final class WidgetDisplay {
         return reward+(small?"":" מטבעות");
     }
     private void wallet(RemoteViews v,int size){
+        WalletDays.seed(prefs);
         int date=WalletChange.day(now);
         long[] today=WalletDays.read(prefs,date),before=WalletDays.read(prefs,date-1);
         long coins=prefs.getInt("balance",-1);
@@ -87,9 +88,10 @@ final class WidgetDisplay {
         if(scanned && totals.rounds>0)offers="בונוסים · "+offers;
         v.setTextViewText(R.id.offers,offers);
         long at=prefs.getLong("balanceAt",0);
-        String updated=at==0?"טרם התקבלה יתרה":WalletChange.day(at)==date?"עודכן ב־"+clock(at):"יתרה קודמת";
+        String updated=at==0?"טרם התקבלה יתרה":BonusJournal.day(at).equals(BonusJournal.day(now))?"עודכן ב־"+clock(at):"יתרה קודמת";
         if(prefs.getBoolean("walletPending",false))updated="ממתין לעדכון יתרה";
-        v.setTextViewText(R.id.freshness,"שינוי מאתמול · "+updated+(totals.earned>0?" · בונוסים שנאספו "+totals.earned:""));
+        int earned=BonusJournal.roundEarned(prefs,now);
+        v.setTextViewText(R.id.freshness,WalletChange.since(now)+" · "+updated+(earned>0?" · בונוסים שנאספו "+earned:""));
         show(v,R.id.offers,size==3);
         show(v,R.id.freshness,size==3);
     }

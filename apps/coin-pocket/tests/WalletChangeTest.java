@@ -6,8 +6,12 @@ class WalletChangeTest {
     static int day(String iso){return WalletChange.day(Instant.parse(iso).toEpochMilli());}
     public static void main(String[] args){
         TimeZone.setDefault(TimeZone.getTimeZone("Asia/Jerusalem"));
-        check(day("2026-12-12T22:00:00Z")==day("2026-12-12T21:59:59Z")+1);
-        check(day("2026-12-13T08:00:01Z")==day("2026-12-13T07:59:59Z"));
+        check(day("2026-12-12T22:00:00Z")==day("2026-12-12T21:59:59Z"));
+        check(day("2026-12-13T08:00:00Z")==day("2026-12-13T07:59:59Z")+1);
+        check(day("2026-12-12T08:00:00Z")==day("2026-12-13T07:59:59Z"));
+        check(day("2026-07-01T07:00:00Z")==day("2026-07-01T06:59:59Z")+1);
+        check(day("2026-03-26T08:00:00Z")==day("2026-03-27T06:59:59Z"));
+        check(day("2026-10-24T07:00:00Z")==day("2026-10-25T07:59:59Z"));
         check(WalletChange.delta(0,687,580).equals("+107"));
         check(WalletChange.delta(3,12,11).equals("+1"));
         check(WalletChange.delta(3,1,12).equals("−11"));
@@ -19,6 +23,6 @@ class WalletChangeTest {
         check(WalletChange.agorot("23,41 ₪")==2341);
         check(WalletChange.agorot("ILS 1,234.56")==123456);
         check(WalletChange.agorot("$6.87")==-1);
-        System.out.println("PASS: deltas, currency, midnight");
+        System.out.println("PASS: deltas, currency, 10:00, midnight and DST");
     }
 }

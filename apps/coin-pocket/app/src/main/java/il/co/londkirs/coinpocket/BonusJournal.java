@@ -6,6 +6,24 @@ import org.json.*;
 
 // Keep the site's outer round (0/2, 1/2) independent of the inner item counter.
 final class BonusJournal {
+    static final String PRIOR="priorBonusJournal";
+    // Website tasks reset at midnight. Keep the prior journal for display only.
+    static int roundEarned(SharedPreferences prefs,long now){
+        int cycle=DailyTime.dayNumber(now),sum=0;
+        for(String store:new String[]{STORE,PRIOR}){
+            try{
+                JSONObject data=new JSONObject(prefs.getString(store,"{}")).optJSONObject("rows");
+                if(data==null)continue;
+                for(Iterator<String> it=data.keys();it.hasNext();){
+                    JSONObject r=data.optJSONObject(it.next());
+                    if(r!=null && r.optBoolean("done") && r.optLong("at")>0 && r.optLong("at")<=now
+                        && DailyTime.dayNumber(r.optLong("at"))==cycle)
+                        sum+=Math.max(0,r.optInt("coins"));
+                }
+            }catch(JSONException ignored){}
+        }
+        return sum;
+    }
     static final String STORE="bonusJournalV1";
     final LinkedHashMap<String,String> results=new LinkedHashMap<>();
     final LinkedHashMap<String,Integer> errors=new LinkedHashMap<>();
@@ -61,7 +79,10 @@ final class BonusJournal {
                 .put("coins",done?coins:0).put("detail",detail)
                 .put("retry",Math.min(nextBonus(now),now+(attempts==1?120000L:600000L)));
             rows.put(key,r);
-            p.edit().putString(STORE,new JSONObject().put("day",day).put("rows",rows).toString()).apply();
+            SharedPreferences.Editor edit=p.edit();
+            String previous=p.getString(STORE,"{}");
+            if(!day.equals(new JSONObject(previous).optString("day")))edit.putString(PRIOR,previous);
+            edit.putString(STORE,new JSONObject().put("day",day).put("rows",rows).toString()).apply();
         }catch(JSONException ignored){}
     }
     static final String SCAN="dailyOffersV1";

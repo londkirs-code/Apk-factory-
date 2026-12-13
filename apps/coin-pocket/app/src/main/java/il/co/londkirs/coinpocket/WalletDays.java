@@ -6,8 +6,8 @@ import org.json.JSONObject;
 
 // Keep two dated slots. Dollar cents are always the coin count.
 final class WalletDays {
-    static final String READY="walletDaysV1";
-    static String key(int day){return "walletDay"+(day&1);}
+    static final String READY="walletRoundsV2";
+    static String key(int day){return "walletRound"+(day&1);}
     static void forget(SharedPreferences.Editor e){
         e.putBoolean(READY,true);
         for(int i=0;i<2;i++){
@@ -15,6 +15,7 @@ final class WalletDays {
             e.remove(k).remove(k+"coins").remove(k+"ils").remove(k+"streak");
         }
     }
+    // Rebuild both rounds from timestamped readings on upgrade. Midnight slots have no timestamps.
     static void seed(SharedPreferences p){
         if(p.getBoolean(READY,false))return;
         int day=WalletChange.day(System.currentTimeMillis());

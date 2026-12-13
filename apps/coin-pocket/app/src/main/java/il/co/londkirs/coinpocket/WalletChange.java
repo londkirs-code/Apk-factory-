@@ -1,19 +1,13 @@
 package il.co.londkirs.coinpocket;
 
 import java.math.BigDecimal;
-import java.util.Calendar;
 import java.util.Locale;
-import java.util.TimeZone;
 
 final class WalletChange {
-    // Calendar days, independent of collection eligibility at 10:00 and DST.
-    static int day(long at){
-        Calendar local=Calendar.getInstance();
-        local.setTimeInMillis(at);
-        Calendar utc=Calendar.getInstance(TimeZone.getTimeZone("UTC"));
-        utc.clear();
-        utc.set(local.get(Calendar.YEAR),local.get(Calendar.MONTH),local.get(Calendar.DAY_OF_MONTH));
-        return (int)(utc.getTimeInMillis()/86400000L);
+    // Use the collection clock, including its local daylight-saving transitions.
+    static int day(long at){return DailyTime.dayNumber(at);}
+    static String since(long now){
+        return DailyTime.open(now)?"מהיום ב־10:00":"מאתמול ב־10:00";
     }
     static long agorot(String raw){
         if(raw==null)return -1;
