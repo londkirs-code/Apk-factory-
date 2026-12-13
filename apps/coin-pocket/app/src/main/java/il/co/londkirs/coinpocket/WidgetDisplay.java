@@ -78,7 +78,7 @@ final class WidgetDisplay {
         if(available>0)return (tiny?"בונוסים":action)+(tiny?"":" · עד "+available);
         return tiny && status==WidgetStatus.UNKNOWN?"בדיקה":action;
     }
-    private void wallet(RemoteViews v,int size,int height){
+    private void wallet(RemoteViews v,int size,int width,int height){
         if(!preview)WalletDays.seed(prefs);
         int date=WalletChange.day(now);
         long[] today=WalletDays.read(prefs,date),before=WalletDays.read(prefs,date-1);
@@ -154,7 +154,7 @@ final class WidgetDisplay {
         int slot=(int)((height-(tiny?6:10))*(size==4?.122f:full?.171f:compact?.25f:.32f));
         int inset=Math.max(0,(slot-34)/2);
         v.setViewPadding(R.id.action_slot,0,px(inset),0,px(inset));
-        if(full)wallet(v,size,height);
+        if(full)wallet(v,size,width,height);
         if(size==1){
             show(v,R.id.compact_rule,compact);show(v,R.id.compact_wallet,compact);
             v.setTextViewText(R.id.compact_wallet,"יתרה "+WalletChange.value(0,prefs.getInt("balance",-1))+
