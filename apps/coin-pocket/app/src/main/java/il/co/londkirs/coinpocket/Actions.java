@@ -17,7 +17,6 @@ final class Actions {
     static final String TAP="il.co.londkirs.coinpocket.COLLECT", MIDNIGHT="il.co.londkirs.coinpocket.DAY_CHANGED";
     static final String SHORTCUT="collect-now", CHANNEL="collection-silent";
     static boolean done(Context c){return DailyTime.confirmedToday(Collector.prefs(c).getLong("confirmedAt",0),System.currentTimeMillis());}
-    static String label(Context c){return CollectionState.read(c).title;}
     static PendingIntent loginIntent(Context c){
         Intent open=new Intent(c,Home.class).setAction("coins.RECOVER").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
         return PendingIntent.getActivity(c,15,open,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
@@ -56,10 +55,9 @@ final class Actions {
         layers.getDrawable(1).draw(canvas);
         return Icon.createWithAdaptiveBitmap(image);
     }
-    static final String SHORTCUT_LABEL="איסוף";
     static ShortcutInfo shortcut(Context c,WidgetDisplay display){
-        return new ShortcutInfo.Builder(c,SHORTCUT).setShortLabel(SHORTCUT_LABEL)
-            .setLongLabel(SHORTCUT_LABEL)
+        return new ShortcutInfo.Builder(c,SHORTCUT).setShortLabel(display.caption)
+            .setLongLabel(display.caption)
             .setIcon(shortcutIcon(c,display.icon))
             .setIntent(new Intent(c,ShortcutTap.class).setAction(TAP)).build();
     }
@@ -82,8 +80,8 @@ final class Actions {
             try{
                 for(ShortcutInfo info:m.getPinnedShortcuts())if(SHORTCUT.equals(info.getId())){
                     pinned=true;
-                    String status="578-"+display.icon;
-                    if(!SHORTCUT_LABEL.contentEquals(info.getShortLabel()) ||
+                    String status="593-"+display.icon;
+                    if(!display.caption.contentEquals(info.getShortLabel()) ||
                             !status.equals(Collector.prefs(c).getString("shortcutState",""))){
                         if(m.updateShortcuts(Collections.singletonList(shortcut(c,display))))
                             Collector.prefs(c).edit().putString("shortcutState",status).apply();

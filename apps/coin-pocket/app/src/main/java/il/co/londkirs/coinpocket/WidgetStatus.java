@@ -1,19 +1,14 @@
 package il.co.londkirs.coinpocket;
 
 enum WidgetStatus {
-    WAIT("איסוף ב־10:00",""),
-    READY("טרם נאסף","אסוף עכשיו"),
-    DONE("נאסף היום",""),
-    BUSY("בבדיקה","פרטים"),
-    UNKNOWN("לא ידוע","בדוק עכשיו");
+    READY("נדרש לאסוף"), DONE("נאסף"), UNKNOWN("יש בעיה");
 
-    final String title,action;
-    WidgetStatus(String title,String action){this.title=title;this.action=action;}
-    static WidgetStatus of(boolean open,boolean confirmed,boolean busy,boolean uncertain){
-        if(open && confirmed)return DONE;
-        if(busy)return BUSY;
+    final String title;
+    WidgetStatus(String title){this.title=title;}
+    static WidgetStatus of(boolean open,boolean confirmed,boolean uncertain){
         if(uncertain)return UNKNOWN;
-        return open?READY:WAIT;
+        if(confirmed)return DONE;
+        return open?READY:UNKNOWN;
     }
     static int layout(int width,int height){
         if(width>=132 && width<258 && height>=216)return 4;

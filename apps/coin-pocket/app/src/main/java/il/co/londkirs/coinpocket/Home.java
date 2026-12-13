@@ -315,7 +315,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             manager.requestPinAppWidget(new ComponentName(this,type),null,null))return;
         Toast.makeText(this,"במסך הבית פתחו את רשימת הווידג׳טים ובחרו מטבעות אקספרס",Toast.LENGTH_LONG).show();
     }
-    static final String NEWS="הווידג׳טים מציגים ספירה לאחור ומסתדרים לפי גודל המסך. פעולות איסוף ובונוסים מוצגות כשהן זמינות. בחלון הוספת קיצור אפשר לראות גם את הפריסה הצרה והגבוהה.";
+    static final String NEWS="רענון היסטוריית האתר מציג את ההתקדמות בטקסט. בראש חלון הפרטים אפשר להעתיק את התוצאות או לסגור אותו. לווידג׳טים, לקיצור ולאריח יש שלושה מצבים בלבד.";
     final class RefreshScroll extends ScrollView {
         float anchorY,anchorX,pull;
         android.animation.ValueAnimator settle;
@@ -383,24 +383,22 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
 
         @Override protected void dispatchDraw(android.graphics.Canvas canvas){
             super.dispatchDraw(canvas);
-            if(screen==Screen.HOME)return;
-            boolean busy=screen==Screen.HISTORY && LedgerService.active!=null && LedgerService.active.running && LedgerService.active.section==historySection-1;
-            if(pull<=0 && (!busy || getScrollY()>0))return;
-            float x=getWidth()/2f;
-            float y=getScrollY()+(busy?dp(31):pull-dp(18));
-            boolean ready=pull>=dp(40) || busy;
+            if(screen!=Screen.HISTORY || !pulling || pull<=0 ||
+                (LedgerService.active!=null && LedgerService.active.running))return;
+            float x=getWidth()/2f,y=getScrollY()+pull-dp(18);
+            boolean ready=pull>=dp(40);
             indicator.setColor(0x26000000);
             canvas.drawCircle(x,y+dp(2),dp(19),indicator);
             indicator.setColor(ready?accent:surface);
             canvas.drawCircle(x,y,dp(18),indicator);
-            float rotation=busy?(android.os.SystemClock.uptimeMillis()%850)*360f/850:pull/dp(40)*285;
+            float rotation=pull/dp(40)*285;
             refreshArrow.setTint(ready?0xffffffff:accent);
             refreshArrow.setBounds((int)x-dp(11),(int)y-dp(11),(int)x+dp(11),(int)y+dp(11));
             canvas.save();
             canvas.rotate(rotation,x,y);
             refreshArrow.draw(canvas);
             canvas.restore();
-            if(busy)postInvalidateOnAnimation();
+
         }
     }
 
@@ -941,14 +939,14 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     final String[] historyNames={"יומן האפליקציה","הכול","התקבלו","נוצלו","פגו תוקף"};
 
     TextView ledgerStatus,ledgerTime;
-    ProgressBar ledgerBusy;
+
     LinearLayout ledgerPanelBox;
     boolean ledgerLoadingShown;
     void updateLedgerStatus(){
         if(screen!=Screen.HISTORY || LedgerService.active==null || LedgerService.active.section!=historySection-1 || ledgerStatus==null)return;
         String status=LedgerService.active.running?"טוען היסטוריה · "+LedgerService.active.status:LedgerService.active.status;
         if(!status.contentEquals(ledgerStatus.getText()))ledgerStatus.setText(status);
-        ledgerBusy.setVisibility(LedgerService.active.running?View.VISIBLE:View.GONE);
+
         if(ledgerLoadingShown!=LedgerService.active.running){
             ledgerLoadingShown=LedgerService.active.running;
             GradientDrawable frame=shape(LedgerService.active.running?design.color(R.attr.coinRaised):surface,0);
@@ -962,12 +960,9 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         LinearLayout panel=panel("בדיקת היסטוריה מהאתר",false);
         ledgerPanelBox=panel;
         ledgerLoadingShown=false;
-        LinearLayout line=new LinearLayout(this);line.setGravity(Gravity.CENTER_VERTICAL);panel.addView(line);
-        ledgerBusy=new ProgressBar(this);
-        ledgerBusy.setIndeterminateTintList(ColorStateList.valueOf(accent));
-        LinearLayout.LayoutParams wheel=new LinearLayout.LayoutParams(dp(24),dp(24));
-        wheel.setMarginEnd(dp(10));line.addView(ledgerBusy,wheel);
-        ledgerStatus=label(line,"",15,ink,true);
+        ledgerStatus=label(panel,"",15,ink,false);
+        ledgerStatus.setLineSpacing(dp(3),1f);
+        ledgerStatus.setPadding(0,dp(5),0,dp(3));
         ledgerStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         ledgerTime=label(panel,"",13,muted,false);
         stopHistory=prefAction(panel,"עצור רענון היסטוריה",()->{if(LedgerService.active!=null)LedgerService.active.close();});
@@ -975,14 +970,17 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         updateLedgerStatus();
         if(LedgerService.active==null || LedgerService.active.section!=historySection-1){
             ledgerStatus.setText(LedgerService.active!=null && LedgerService.active.running?"לשונית אחרת מתעדכנת · משכו לרענון לאחר הסיום":"משכו לרענון");
-            ledgerBusy.setVisibility(View.GONE);
+
         }
         SharedPreferences p=prefs();
         int section=historySection-1;
         long at=p.getLong("ledgerCheckAt"+section,0);
         if(at>0){
-            LinearLayout previous=panel("בדיקה אחרונה · "+stamp(at),false);
-            label(previous,p.getString("ledgerCheckStatus"+section,"")+" · "+p.getLong("ledgerCheckSeconds"+section,0)+" שנ׳",15,ink,true);
+            LinearLayout previous=panel("בדיקה אחרונה",false);
+            label(previous,stamp(at),13,muted,false);
+            TextView result=label(previous,p.getString("ledgerCheckStatus"+section,"")+" · "+p.getLong("ledgerCheckSeconds"+section,0)+" שנ׳",15,ink,false);
+            result.setLineSpacing(dp(3),1f);
+            result.setPadding(0,dp(5),0,0);
             String trace=p.getString("ledgerCheckLog"+section,"");
             String summary=p.getString("ledgerCheckStatus"+section,"")+" · "+p.getLong("ledgerCheckSeconds"+section,0)+" שנ׳";
             if(!trace.trim().isEmpty())bindHistoryDetails(previous,"בדיקה אחרונה · "+stamp(at),summary,trace);
@@ -1157,13 +1155,11 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         states.addState(new int[]{android.R.attr.state_focused},design.shape(fill,accent,dp(24)));
         states.addState(new int[0],normal);
         card.setBackground(new RippleDrawable(ColorStateList.valueOf(0x337d4552),states,null));
-        TextView hint=label(card,"ⓘ  פתח פרטים והעתק",13,accent,true);
+        TextView hint=label(card,"לפרטי הבדיקה",14,accent,true);
         hint.setPadding(0,dp(6),0,0);
         card.setOnClickListener(v->{
             String details=summary.isEmpty()?trace.trim():summary+"\n\n"+trace.trim();
-            android.content.ClipboardManager clipboard=getSystemService(android.content.ClipboardManager.class);
-            clipboard.setPrimaryClip(ClipData.newPlainText("פרטי בדיקה",title+"\n"+details));
-            if(android.os.Build.VERSION.SDK_INT<33)Toast.makeText(this,"פרטי הבדיקה הועתקו",Toast.LENGTH_SHORT).show();
+
             detailDialog(title,details,null,null,null,null);
         });
     }
@@ -1449,8 +1445,8 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         LinearLayout help=settingsSection("עזרה");
         guideButton=prefAction(help,"מדריך שימוש","מציג שוב את ההדרכה מההפעלה הראשונה.",()->guide(0,true));
         String version=installedVersion();
-        prefAction(help,"מה חדש · גרסה "+version,"מציג את השינויים בגרסה המותקנת.",()->new AlertDialog.Builder(this)
-            .setTitle("מה חדש בגרסה "+version).setMessage(NEWS).setPositiveButton("סגור",null).show());
+        prefAction(help,"מה חדש · גרסה "+version,"מציג את השינויים בגרסה המותקנת.",()->
+            detailDialog("מה חדש בגרסה "+version,NEWS,null,null,null,null));
     }
     LinearLayout settingsSection(String title){
         TextView heading=label(column,title,20,accent,true);
@@ -1847,9 +1843,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         TextView heading=label(header,"פרטי בדיקה",18,ink,true);stretch(heading);
         heading.setCompoundDrawablesRelative(icon(R.drawable.line_scroll,accent,20),null,null,null);
         heading.setCompoundDrawablePadding(dp(6));
-        Button close=quiet(header,"×",0,dialog::dismiss);
-        close.setTextSize(23);close.setContentDescription("סגירה");
-        close.setLayoutParams(new LinearLayout.LayoutParams(dp(48),dp(48)));
+        ImageButton copy=detailTools(header,dialog);
         ScrollView scroll=new ScrollView(this);
         box.addView(scroll,new LinearLayout.LayoutParams(-1,-2,1));
         LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);scroll.addView(body);
@@ -1897,14 +1891,11 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         content.addView(gallery);
         trace.setLineSpacing(dp(4),1f);trace.setTextIsSelectable(true);
         LinearLayout buttons=strip(box);
-        Button copy=quiet(buttons,"העתקת יומן",R.drawable.ui_copy,()->{
-            String text=timer.getText()+"\n"+status.getText()+"\n"+summary.getText()+"\n"+read.getText()+"\n"+trace.getText();
-            getSystemService(android.content.ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("פרטי בדיקה",text));
-            Toast.makeText(this,"היומן הועתק",Toast.LENGTH_SHORT).show();
-        });
+        copy.setOnClickListener(v->copyDetails("פרטי בדיקה",timer.getText()+"\n"+status.getText()+"\n"+
+            summary.getText()+"\n"+read.getText()+"\n"+trace.getText()));
         Button export=quiet(buttons,"ייצוא מלא",R.drawable.ui_export,()->exportLog(timer.getText()+"\n"+status.getText()+"\n"+
             (task!=null && Collector.current==task?task.technical():prefs().getString("checkDetails",""))));
-        stretch(copy);stretch(export);
+        stretch(export);
         dialog.setContentView(box);
         Window window=dialog.getWindow();
         window.setBackgroundDrawableResource(android.R.color.transparent);
@@ -2000,23 +1991,40 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         dialog.setOnDismissListener(d->{timer.removeCallbacks(update);live.removeAllViews();picture.setImageDrawable(null);});
         update.run();
     }
+    ImageButton detailTools(LinearLayout header,Dialog dialog){
+        ImageButton copy=browserAction(header,R.drawable.ui_copy,"העתקת פרטים",()->{});
+        copy.setLayoutParams(new LinearLayout.LayoutParams(dp(48),dp(48)));
+        copy.setBackground(design.selectable(surface,dp(24)));
+        Button close=quiet(header,"×",0,dialog::dismiss);
+        close.setTextSize(23);close.setContentDescription("סגירה");
+        close.setLayoutParams(new LinearLayout.LayoutParams(dp(48),dp(48)));
+        return copy;
+    }
+    void copyDetails(String title,String text){
+        getSystemService(android.content.ClipboardManager.class).setPrimaryClip(ClipData.newPlainText(title,title+"\n"+text));
+        if(android.os.Build.VERSION.SDK_INT<33)Toast.makeText(this,"הפרטים הועתקו",Toast.LENGTH_SHORT).show();
+    }
     void detailDialog(String title,String details,String primary,Runnable click,String secondary,Runnable second){
         Dialog dialog=new Dialog(this);
         LinearLayout content=new LinearLayout(this);frame(content);
         content.setPadding(dp(20),dp(20),dp(20),dp(16));
         GradientDrawable background=design.shape(surface,0,dp(24));
         background.setStroke(dp(1),edge);content.setBackground(background);
-        TextView heading=label(content,title,23,accent,true);
-        heading.setPadding(0,0,0,dp(12));
-        TextView body=label(content,details,16,ink,false);
-        body.setLineSpacing(dp(5),1f);
-        body.setPadding(0,0,0,dp(12));
-        if(primary!=null)action(content,primary,"",true,()->{dialog.dismiss();click.run();});
-        if(secondary!=null)action(content,secondary,"",false,()->{dialog.dismiss();second.run();});
-        Button close=prefAction(content,"סגירה",dialog::dismiss);
-        close.setMinimumHeight(dp(48));close.setMinHeight(dp(48));
-        ScrollView scroll=new ScrollView(this);scroll.addView(content);
-        dialog.setContentView(scroll);
+        LinearLayout header=strip(content);
+        TextView heading=label(header,title,18,ink,true);stretch(heading);
+        ImageButton copy=detailTools(header,dialog);
+        copy.setOnClickListener(v->copyDetails(title,details));
+        ScrollView scroll=new ScrollView(this);
+        content.addView(scroll,new LinearLayout.LayoutParams(-1,-2,1));
+        LinearLayout inner=new LinearLayout(this);inner.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(inner);
+        TextView body=label(inner,details,15,ink,false);
+        body.setLineSpacing(dp(4),1f);
+        body.setTextIsSelectable(true);
+        body.setPadding(0,dp(8),0,dp(12));
+        if(primary!=null)action(inner,primary,"",true,()->{dialog.dismiss();click.run();});
+        if(secondary!=null)action(inner,secondary,"",false,()->{dialog.dismiss();second.run();});
+        dialog.setContentView(content);
         dialog.show();
         dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         dialog.getWindow().setLayout(Math.min(dp(440),getResources().getDisplayMetrics().widthPixels-dp(32)),-2);

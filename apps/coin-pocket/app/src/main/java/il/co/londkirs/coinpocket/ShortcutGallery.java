@@ -10,8 +10,8 @@ import android.graphics.Typeface;
 final class ShortcutGallery {
     final Home h;
     final Dialog sheet;
-    final WidgetStatus[] samples={null,WidgetStatus.DONE,WidgetStatus.WAIT,WidgetStatus.READY,WidgetStatus.UNKNOWN,WidgetStatus.BUSY,WidgetStatus.DONE};
-    final String[] options={"המצב שלי","נאסף היום","לפני 10:00","טרם נאסף אחרי 10:00","מצב לא ידוע","בבדיקה","בונוסים זמינים"};
+    final WidgetStatus[] samples=WidgetStatus.values();
+    final WidgetDisplay live;
     final View[] dots=new View[samples.length];
     TextView current;
     FrameLayout stage;
@@ -43,7 +43,7 @@ final class ShortcutGallery {
         float out=1-.055f*fraction,in=.945f+.055f*fraction;
         items.setScaleX(out);items.setScaleY(out);items.setAlpha(1-.45f*fraction);
         incoming.setScaleX(in);incoming.setScaleY(in);incoming.setAlpha(.55f+.45f*fraction);
-        String heading=options[fraction<.5f?mode:adjacent(direction)];
+        String heading=samples[fraction<.5f?mode:adjacent(direction)].title;
         if(!heading.contentEquals(current.getText()))current.setText(heading);
         current.setAlpha(.4f+1.2f*Math.abs(.5f-fraction));
         current.setTranslationX(dp(20)*direction*(fraction<.5f?fraction:fraction-1));
@@ -116,7 +116,7 @@ final class ShortcutGallery {
     }
     LinearLayout items;
     int mode;
-    ShortcutGallery(Home home){h=home;sheet=new Dialog(h);}
+    ShortcutGallery(Home home){h=home;sheet=new Dialog(h);live=new WidgetDisplay(h,null,true);mode=live.status.ordinal();}
     int dp(int n){return h.dp(n);}
     void show(){
         sheet.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -149,7 +149,7 @@ final class ShortcutGallery {
         ScrollView scroll=new ScrollView(h);
         box.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         stage=new FrameLayout(h);scroll.addView(stage);
-        items=page(mode);current.setText(options[mode]);
+        items=page(mode);current.setText(samples[mode].title);
         for(int i=0;i<dots.length;i++){
             dots[i].setBackground(h.design.shape(h.accent,0,dp(3)));
             dots[i].setAlpha(i==mode?1f:.3f);
@@ -164,9 +164,9 @@ final class ShortcutGallery {
             Math.min(dp(760),(int)(h.getResources().getDisplayMetrics().heightPixels*.91f)));
     }
     void render(LinearLayout items,int mode){
-        TextView help=h.label(items,mode==0?"לחצו על קיצור כדי להוסיף אותו":"להמחשה בלבד · במסך הבית יוצג המצב האמיתי",13,h.muted,false);
+        TextView help=h.label(items,samples[mode]==live.status?"לחצו על קיצור כדי להוסיף אותו":"להמחשה בלבד · במסך הבית יוצג המצב האמיתי",13,h.muted,false);
         help.setGravity(Gravity.CENTER);help.setPadding(0,dp(5),0,dp(6));
-        WidgetDisplay display=new WidgetDisplay(h,samples[mode],true,mode==samples.length-1);
+        WidgetDisplay display=samples[mode]==live.status?live:new WidgetDisplay(h,samples[mode],true);
         widget(h.strip(items),display,298,182,"ווידג׳ט מלא  4×2",WideWidget.class);
         LinearLayout pair=h.strip(items);
         widget(pair,display,140,85,"ווידג׳ט בינוני  2×1",MediumWidget.class);
@@ -177,14 +177,14 @@ final class ShortcutGallery {
         if(Build.VERSION.SDK_INT>=26)image.setImageIcon(Actions.shortcutIcon(h,display.icon));
         else image.setImageResource(display.icon);
         shortcut.addView(image,0,new LinearLayout.LayoutParams(dp(60),dp(60)));
-        TextView label=h.label(shortcut,Actions.SHORTCUT_LABEL,12,h.ink,false);
+        TextView label=h.label(shortcut,display.caption,12,h.ink,false);
         shortcut.removeView(label);shortcut.addView(label,1);
         if(Build.VERSION.SDK_INT>=24){
             LinearLayout tile=card(row,"אריח מהיר",this::tile);
             TextView chip=new TextView(h);
-            chip.setText(mode==0?Actions.label(h):display.caption);
+            chip.setText(display.caption);
             chip.setTextSize(13);chip.setTextColor(0xffffffff);chip.setTypeface(h.design.font,Typeface.BOLD);
-            chip.setBackground(h.design.shape((mode==0?Actions.done(h):samples[mode]==WidgetStatus.DONE)?0xff912342:0xff47464c,0,dp(26)));
+            chip.setBackground(h.design.shape(display.status==WidgetStatus.DONE?0xff912342:0xff47464c,0,dp(26)));
             chip.setCompoundDrawablesRelative(h.icon(R.drawable.collect_glyph,0xffffffff,20),null,null,null);
             chip.setCompoundDrawablePadding(dp(5));chip.setGravity(Gravity.CENTER);
             chip.setPadding(dp(9),dp(9),dp(9),dp(9));chip.setMinHeight(dp(48));chip.setMaxLines(2);

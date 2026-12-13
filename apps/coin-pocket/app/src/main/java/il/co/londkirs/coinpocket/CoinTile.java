@@ -15,10 +15,10 @@ public class CoinTile extends TileService implements SharedPreferences.OnSharedP
     }Actions.collect(this,"אריח");draw();}
     void draw(){
         Tile tile=getQsTile();if(tile==null)return;
-        boolean done=Actions.done(this);
-        tile.setLabel(Actions.label(this));
-        tile.setState(done?Tile.STATE_ACTIVE:Tile.STATE_INACTIVE);
-        if(Build.VERSION.SDK_INT>=29)tile.setSubtitle("מטבעות אקספרס");
+        WidgetDisplay display=new WidgetDisplay(this);
+        tile.setLabel(display.caption);
+        tile.setState(display.status==WidgetStatus.DONE?Tile.STATE_ACTIVE:Tile.STATE_INACTIVE);
+        if(Build.VERSION.SDK_INT>=29)tile.setSubtitle(null);
         tile.updateTile();
     }
 }

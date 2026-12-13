@@ -22,37 +22,33 @@ final class WidgetDisplay {
     final boolean confirmed;
     final int available;
     WidgetDisplay(Context c){this(c,null,false);}
-    WidgetDisplay(Context c,WidgetStatus sample,boolean preview){this(c,sample,preview,false);}
-    WidgetDisplay(Context c,WidgetStatus sample,boolean preview,boolean sampleBonus){
+    WidgetDisplay(Context c,WidgetStatus sample,boolean preview){
         this.preview=preview;simulated=sample!=null;
         context=c;
         prefs=Collector.prefs(c);
         state=CollectionState.read(c);
-        busy=sample!=null?sample==WidgetStatus.BUSY:state.mode==CollectionState.Mode.RUNNING;
+        busy=!simulated && state.mode==CollectionState.Mode.RUNNING;
         boolean open=DailyTime.open(now);
         pending=sample!=null?sample==WidgetStatus.READY:DailyTime.collectionDue(now,prefs.getLong("confirmedAt",0));
         boolean uncertain=state.needsAccount() || state.mode==CollectionState.Mode.UNCONFIRMED ||
             state.mode==CollectionState.Mode.LOAD_ERROR || state.mode==CollectionState.Mode.OFFLINE;
         confirmed=simulated?sample==WidgetStatus.DONE:DailyTime.confirmedToday(prefs.getLong("confirmedAt",0),now);
-        status=simulated?sample:busy?WidgetStatus.BUSY:uncertain?WidgetStatus.UNKNOWN:
-            WidgetStatus.of(open,confirmed,false,false);
+        status=simulated?sample:WidgetStatus.of(open,confirmed,uncertain);
         int day=DailyTime.dayNumber(now)+(pending?0:1);
         int slot=day%3;
         int expected=prefs.getInt("forecastDate"+slot,-1)==day?prefs.getInt("forecastCoins"+slot,-1):-1;
         if(expected<0 && prefs.getInt("extraForecastDate",-1)==day)expected=prefs.getInt("extraForecastCoins",-1);
         reward=simulated && expected<=0?50:expected;
         // A zero or stale scan is never an invitation to run bonus tasks.
-        available=simulated?(sampleBonus?10:0):confirmed && !busy && !uncertain &&
+        available=simulated?0:confirmed && !busy && !uncertain &&
             prefs.getBoolean("offersComplete",false)?BonusJournal.totals(prefs,now).potential:0;
-        action=status==WidgetStatus.READY?"אסוף עכשיו":available>0?"אסוף בונוסים":
+        action=busy?"":status==WidgetStatus.READY?"אסוף עכשיו":available>0?"אסוף בונוסים":
             status==WidgetStatus.UNKNOWN?(!simulated && state.needsAccount()?"התחברות":"בדוק עכשיו"):"";
         caption=status.title;
         
         switch(status){
             case DONE: icon=R.drawable.coin_done;background=R.drawable.panel_done;break;
             case READY: icon=R.drawable.coin_ready;background=R.drawable.panel_ready;break;
-            case WAIT: icon=R.drawable.coin_wait;background=R.drawable.panel_wait;break;
-            case BUSY: icon=R.drawable.coin_busy;background=R.drawable.panel_busy;break;
             default: icon=R.drawable.coin_unknown;background=R.drawable.panel_unknown;
         }
     }
@@ -65,15 +61,12 @@ final class WidgetDisplay {
     }
     private int px(int dp){return Math.round(dp*context.getResources().getDisplayMetrics().density);}
     private String heading(boolean tiny,boolean full){
-        switch(status){
-            case READY:return tiny?"זמין כעת":full?"האיסוף זמין · עד הסבב הבא":"זמין · עד האיפוס";
-            case BUSY:return tiny?"בבדיקה":full?"בבדיקה · הסבב הבא ב־10:00":"בבדיקה · 10:00";
-            case UNKNOWN:return tiny?"לא ידוע":full?"מצב לא ידוע · הסבב הבא ב־10:00":"לא ידוע · 10:00";
-            case DONE:return tiny?"✓ 10:00":full?"✓  האיסוף הבא ב־10:00":"✓ הבא ב־10:00";
-            default:return tiny?"ב־10:00":full?"האיסוף הבא ב־10:00":"איסוף ב־10:00";
-        }
+        if(tiny)return caption;
+        if(status==WidgetStatus.READY)return full?"נדרש לאסוף · עד האיפוס":"נדרש לאסוף";
+        return caption+(full?" · הבא ב־10:00":" · 10:00");
     }
     private String button(boolean tiny,boolean full){
+        if(action.isEmpty())return "";
         if(status==WidgetStatus.READY)return (tiny?"אסוף":action)+(reward>0 && !tiny?" · "+reward:"");
         if(available>0)return (tiny?"בונוסים":action)+(tiny?"":" · עד "+available);
         return tiny && status==WidgetStatus.UNKNOWN?"בדיקה":action;
@@ -103,8 +96,8 @@ final class WidgetDisplay {
         String summary=total>0?(confirmed?"✓  ":"")+"נאספו "+total+" מטבעות בסבב":
             confirmed?"✓  האיסוף היומי אושר":"";
         if(status==WidgetStatus.READY)summary="האיסוף היומי טרם אושר";
-        if(status==WidgetStatus.BUSY)summary="הבדיקה מתבצעת · לחצו לפרטים";
-        if(status==WidgetStatus.UNKNOWN)summary=simulated?"טרם התקבל אישור":state.title;
+        if(status==WidgetStatus.UNKNOWN)summary=simulated?"טעינת האתר נכשלה":state.mode==CollectionState.Mode.BEFORE_OPEN || busy?
+            "האיסוף הקודם לא אושר":state.title;
         boolean footer=!summary.isEmpty() && height>=(size==4?235:150);
         show(v,R.id.footer_rule,footer);show(v,R.id.freshness,footer);
         v.setTextViewText(R.id.freshness,summary);
@@ -129,7 +122,6 @@ final class WidgetDisplay {
         boolean compact=size==1 && height>=80;
         boolean active=!action.isEmpty();
         String heading=heading(tiny,full);
-        if(available>0 && full && reward>0)heading="הבא ב־10:00 · "+reward+" מטבעות";
         v.setTextViewText(R.id.caption,heading);
         long left=simulated?32572000L:Math.max(0,DailyTime.nextBoundary(now)-now);
         if(Build.VERSION.SDK_INT>=24){
