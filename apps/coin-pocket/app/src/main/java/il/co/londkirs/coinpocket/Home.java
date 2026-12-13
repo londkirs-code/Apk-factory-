@@ -35,7 +35,9 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         decor.setSystemUiVisibility(night?flags & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR:flags | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
     }
     LinearLayout column;
-    TextView next, scheduledSummary, retrySummary, walletTime, walletGain;
+    TextView next, scheduledSummary, retrySummary, walletTime;
+    final TextView[] changes=new TextView[4];
+    final String[] walletNames={"מטבעות","שקלים","דולרים","ימי רצף"};
     Button accountChip;
     Button permission;
     Switch exactSetting, networkSetting, notices, offlineAlerts, validation;
@@ -247,7 +249,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         }
         b.setTag(title);return b;
     }
-    static final String NEWS="מספר המטבעות הוגדל והוספנו כפתור פעולה בולט. בנתונים היומיים אפשר לראות כמה משימות וסבבים נותרו, כמה מטבעות אפשר לקבל וכמה כבר אושרו.";
+    static final String NEWS="הארנק מציג את היתרה בגדול ומתחתיה שלושה כפתורים. התגיות מציגות את השינוי מאז הקריאה האחרונה של אתמול. לחיצה על נתון פותחת את פירוט ההשוואה.";
     final class RefreshScroll extends ScrollView {
         float anchorY,anchorX,pull;
         android.animation.ValueAnimator settle;
@@ -413,6 +415,121 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             super.onMeasure(width,height);
         }
     }
+    TextView walletNumber(LinearLayout parent,int size,int min){
+        TextView t=label(parent,"—",size,ink,true);
+        t.setGravity(Gravity.CENTER);
+        t.setTextDirection(View.TEXT_DIRECTION_LTR);
+        t.setIncludeFontPadding(false);
+        t.setMaxLines(1);
+        if(android.os.Build.VERSION.SDK_INT>=26)t.setAutoSizeTextTypeUniformWithConfiguration(
+            min,size,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        return t;
+    }
+    void walletBadge(LinearLayout parent,int i){
+        TextView t=walletNumber(parent,i==0?16:14,10);
+        changes[i]=t;
+        t.setPadding(dp(7),dp(3),dp(7),dp(3));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);
+        lp.gravity=Gravity.CENTER_HORIZONTAL;
+        lp.topMargin=dp(4);
+        t.setLayoutParams(lp);
+    }
+    void walletPanel(){
+        LinearLayout box=panel("הארנק שלי",false);
+        TextView title=(TextView)box.getChildAt(0);
+        box.removeView(title);
+        LinearLayout header=new LinearLayout(this);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        box.addView(header);
+        title.setTextColor(ink);
+        header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        ImageButton refresh=new ImageButton(this);
+        refresh.setImageResource(R.drawable.browser_refresh);
+        refresh.setColorFilter(accent);
+        refresh.setBackground(design.selectable(surface,dp(24)));
+        refresh.setContentDescription("רענון הארנק");
+        refresh.setOnClickListener(v->refreshWallet());
+        header.addView(refresh,new LinearLayout.LayoutParams(dp(48),dp(48)));
+
+        LinearLayout main=new LinearLayout(this);
+        main.setGravity(Gravity.CENTER);
+        main.setBackground(design.selectable(surface,dp(18)));
+        main.setOnClickListener(v->walletDetails(0));
+        main.setFocusable(true);
+        box.addView(main,new LinearLayout.LayoutParams(-1,-2));
+        boolean narrow=getResources().getConfiguration().screenWidthDp<340;
+        LinearLayout total=new LinearLayout(this);
+        total.setOrientation(LinearLayout.VERTICAL);
+        total.setGravity(Gravity.CENTER);
+        main.addView(total,new LinearLayout.LayoutParams(0,-2,1));
+        metrics[0]=walletNumber(total,50,17);
+        label(total,walletNames[0],15,muted,true).setGravity(Gravity.CENTER);
+        int icon=dp(narrow?44:64);
+        main.addView(new CoinStack(this),new LinearLayout.LayoutParams(icon,icon));
+        walletBadge(main,0);
+        changes[0].setMaxWidth(dp(narrow?62:92));
+        LinearLayout.LayoutParams badge=(LinearLayout.LayoutParams)changes[0].getLayoutParams();
+        badge.gravity=Gravity.CENTER_VERTICAL;
+        badge.setMarginStart(dp(6));
+        main.setPadding(dp(4),0,dp(4),dp(10));
+        LinearLayout row=new MatchedCards();
+        row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        box.addView(row,new LinearLayout.LayoutParams(-1,-2));
+        for(int i=1;i<4;i++){
+            final int index=i;
+            LinearLayout cell=tile(row);
+            cell.setGravity(Gravity.CENTER);
+            cell.setPadding(dp(2),dp(9),dp(2),dp(9));
+            cell.setBackground(design.selectable(design.color(R.attr.coinRaised),dp(15)));
+            cell.setFocusable(true);
+            cell.setOnClickListener(v->walletDetails(index));
+            metrics[i]=walletNumber(cell,narrow?19:23,10);
+            if(i==3){metrics[i].setCompoundDrawablesWithIntrinsicBounds(R.drawable.streak_flame,0,0,0);metrics[i].setCompoundDrawablePadding(dp(3));}
+            label(cell,walletNames[i],14,muted,true).setGravity(Gravity.CENTER);
+            walletBadge(cell,i);
+        }
+        walletTime=label(box,"",12,muted,false);
+        walletTime.setGravity(Gravity.CENTER);
+        walletTime.setPadding(0,dp(9),0,0);
+    }
+    void updateWallet(SharedPreferences p){
+        WalletDays.seed(p);
+        int day=WalletChange.day(System.currentTimeMillis());
+        long[] current=WalletDays.read(p,day),previous=WalletDays.read(p,day-1);
+        int coins=p.getInt("balance",-1);
+        long[] cached={coins,WalletChange.agorot(p.getString("worth","")),coins,p.getInt("streak",-1)};
+        for(int i=0;i<4;i++){
+            long value=current[i];
+            if(value<0 && (i!=1 || current[0]<0 || coins==current[0]))value=cached[i];
+            metrics[i].setText(WalletChange.value(i,value));
+            String change=WalletChange.delta(i,current[i],previous[i]);
+            TextView badge=changes[i];
+            if(!change.equals(badge.getTag())){
+                badge.setTag(change);
+                boolean up=change.startsWith("+"),down=change.startsWith("−");
+                int bg=up?(night?0xff193e33:0xffdef5e6):down?(night?0xff582431:0xffffe3e6):(night?0xff40393d:0xfff0eae6);
+                badge.setBackground(design.shape(bg,0,dp(14)));
+                badge.setTextColor(up?(night?0xffa1f3be:0xff11643a):down?(night?0xffffb0b7:0xffa01935):muted);
+                badge.setText(change);
+                badge.setContentDescription(change.equals("—")?"אין נתונים להשוואה":"שינוי מאתמול "+change);
+            }
+        }
+        long at=p.getLong("balanceAt",0);
+        String time=at<=0?"טרם התקבלה יתרה":WalletChange.day(at)==day?
+            "עודכן ב־"+android.text.format.DateFormat.getTimeFormat(this).format(new java.util.Date(at)):"עדכון אחרון · "+stamp(at);
+        walletTime.setText((p.getBoolean("walletPending",false)?"ממתין לעדכון יתרה\n":"")+"שינוי מאתמול · "+time);
+    }
+    void walletDetails(int index){
+        int day=WalletChange.day(System.currentTimeMillis());
+        long today=WalletDays.read(prefs(),day)[index],yesterday=WalletDays.read(prefs(),day-1)[index];
+        String info="אתמול · \u200e"+WalletChange.value(index,yesterday)+"\nהיום · \u200e"+WalletChange.value(index,today)+
+            "\nשינוי · \u200e"+WalletChange.delta(index,today,yesterday)+"\n\n"+
+            (today<0?"טרם התקבל נתון עדכני להיום.":yesterday<0?"אין קריאה מאתמול להשוואה.":
+            "ההשוואה מבוססת על הקריאה האחרונה בכל יום לפי שעון המכשיר.");
+        if(index==1)info+="\nהשווי בשקלים כפי שהוצג באתר.";
+        if(index==2)info+="\nכל מטבע שווה סנט אחד.";
+        detailDialog(walletNames[index],info,"היסטוריה",this::history,null,null);
+    }
     void dashboard() {
         enter(Screen.HOME);page("איסוף");
         LinearLayout top=new MatchedCards();top.setGravity(Gravity.CENTER_VERTICAL);
@@ -503,23 +620,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         FrameLayout.LayoutParams infoPosition=new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.TOP|Gravity.RIGHT);
         badgeFrame.addView(info,infoPosition);
         info.bringToFront();
-        LinearLayout wallet=panel("הארנק שלי",false);
-        walletGain=label(wallet,"",14,design.color(R.attr.coinSuccess),true);
-        walletGain.setGravity(Gravity.CENTER);
-        walletGain.setPadding(dp(12),dp(4),dp(12),dp(4));
-        walletGain.setBackground(shape(design.color(R.attr.coinRaised),0));
-        walletGain.setVisibility(View.GONE);
-        LinearLayout walletRows=new LinearLayout(this);walletRows.setOrientation(LinearLayout.VERTICAL);wallet.addView(walletRows);
-        String[] titles={"יתרת מטבעות","שווי מקומי","שווי בדולרים","◦ ימים ברצף"};
-        LinearLayout row=null;
-        for(int i=0;i<titles.length;i++){
-            if(i%2==0){row=new MatchedCards();walletRows.addView(row);}
-            LinearLayout cell=tile(row);
-            label(cell,titles[i],13,muted,false);
-            metrics[i]=label(cell,"—",i==0?36:23,ink,true);
-            if(i==2)label(cell,"סנט למטבע",12,muted,false);
-        }
-        walletTime=label(wallet,"",12,muted,false);
+        walletPanel();
         LinearLayout chart=panel("נתונים יומיים",false);
         LinearLayout summary=new LinearLayout(this);
         summary.setOrientation(LinearLayout.VERTICAL);
@@ -823,7 +924,6 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             detailDialog(title,details,null,null,null,null);
         });
     }
-    String dollars(int balance){if(balance<=0)return "$0.00";return String.format(java.util.Locale.US,"$%d.%02d",balance/100,balance%100);}
     boolean exempt(){return getSystemService(android.os.PowerManager.class).isIgnoringBatteryOptimizations(getPackageName());}
     void special(String action){
         try{startActivity(new Intent(action,android.net.Uri.parse("package:"+getPackageName())));}
@@ -1152,22 +1252,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         boolean opened=DailyTime.open(System.currentTimeMillis());
         boolean today=opened && Actions.done(this);
         pendingWarning.setVisibility(opened && !today?View.VISIBLE:View.GONE);
-        long walletAt=p.getLong("balanceAt",0);
-        boolean updating=p.getBoolean("walletPending",false);
-        int gain=p.getInt("walletGain",0);
-        walletGain.setText("+"+gain+" מטבעות");
-        walletGain.setVisibility(gain>0?View.VISIBLE:View.GONE);
-        walletTime.setText((updating?"ממתין לעדכון יתרה\n":"")+(walletAt>0?"עדכון אחרון · "+stamp(walletAt):"טרם התקבלה יתרה מהאתר"));
-        int balance=p.getInt("balance",-1),streak=p.getInt("streak",-1);
-        metrics[0].setText(balance>=0?String.valueOf(balance)+(updating?"\nיתרה אחרונה":""):"—");
-        if(updating && balance>=0){
-            android.text.SpannableString last=new android.text.SpannableString(metrics[0].getText());
-            last.setSpan(new android.text.style.RelativeSizeSpan(.38f),last.toString().indexOf('\n')+1,last.length(),0);
-            metrics[0].setText(last);
-        }
-        metrics[1].setText(p.getString("worth","—"));
-        metrics[2].setText(balance>=0?dollars(balance):"—");
-        metrics[3].setText(streak>=0?String.valueOf(streak):"—");
+        updateWallet(p);
         int day=DailyTime.dayNumber(System.currentTimeMillis());
         int[] values=new int[3];int max=1;
         int reward=p.getInt("reward",-1);

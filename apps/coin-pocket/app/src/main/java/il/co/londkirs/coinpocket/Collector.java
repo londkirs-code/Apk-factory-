@@ -812,6 +812,7 @@ public final class Collector {
         sponsoredRound++;
         journal.wallet(after);
         if(after>liveCount){liveCount=after;balance=after;worth=null;}
+        WalletDays.record(prefs(app),after,null,-1);
         journal.record(prefs(app),sponsoredKey,bonusTitle,true,sponsoredExpected,"אושר · +"+sponsoredExpected);
         logCheckIn(bonusTitle+BonusJournal.round(sponsoredKey)+" אושר · יתרה "+sponsoredBaseline+" ← "+after
             +" · תגמול צפוי "+sponsoredExpected);
@@ -879,13 +880,13 @@ public final class Collector {
         SharedPreferences p=prefs(app);
         String localWorth=snapshot.optString("worth","");
         if(localWorth.equals("null"))localWorth="";
+        WalletDays.record(p,count,localWorth,-1);
         int previous=p.getInt("balance",-1);
         if(localWorth.isEmpty() && count==previous)localWorth=p.getString("worth","");
         boolean waiting=p.getBoolean("walletPending",false);
         boolean stillWaiting=waiting && !walletUpdated(p.getInt("pendingBaseline",-1),p.getString("pendingWorth",null),count,localWorth);
-        if(waiting==stillWaiting && count==p.getInt("balance",-1) && localWorth.equals(p.getString("worth","")))return;
+        if(WalletChange.day(p.getLong("balanceAt",0))==WalletChange.day(System.currentTimeMillis()) && waiting==stillWaiting && count==p.getInt("balance",-1) && localWorth.equals(p.getString("worth","")))return;
         SharedPreferences.Editor saved=p.edit();
-        if(previous!=count)saved.putInt("walletGain",previous<0?0:Math.max(0,count-previous));
         if(localWorth.isEmpty())saved.remove("worth");else saved.putString("worth",localWorth);
         saved.putInt("balance",count).putLong("balanceAt",System.currentTimeMillis()).putBoolean("walletPending",stillWaiting).apply();
         long noticeAt=p.getLong("collectionNoticeAt",0);
@@ -1164,6 +1165,7 @@ public final class Collector {
                         reward=result.optInt("reward",reward);streak=result.optInt("streak",streak);
                         int count=result.optInt("balance",-1);
                         String localWorth=result.isNull("worth")?null:result.optString("worth");
+                        WalletDays.record(prefs(app),count,localWorth,result.optInt("streak",-1));
                         long now=SystemClock.elapsedRealtime();
                         if(count!=balance)stableSince=now;
                         else if(localWorth==null)localWorth=worth;
@@ -1401,8 +1403,6 @@ public final class Collector {
         if(balance>=0){
             if(worth!=null)edit.putString("worth",worth);
             else if(balance!=prefs(app).getInt("balance",-1))edit.remove("worth");
-            if(balance!=prefs(app).getInt("balance",balance))
-                edit.putInt("walletGain",Math.max(0,balance-prefs(app).getInt("balance",balance)));
             edit.putInt("balance",balance).putLong("balanceAt",now);
         }
         if(streak>=0) edit.putInt("streak",streak).putLong("streakAt",now);
