@@ -1,9 +1,9 @@
 package il.co.londkirs.coinpocket;
 
 enum WidgetStatus {
-    WAIT("איסוף ב־10:00","בונוסים"),
+    WAIT("איסוף ב־10:00",""),
     READY("טרם נאסף","אסוף עכשיו"),
-    DONE("נאסף היום","בדוק בונוסים"),
+    DONE("נאסף היום",""),
     BUSY("בבדיקה","פרטים"),
     UNKNOWN("לא ידוע","בדוק עכשיו");
 
@@ -16,8 +16,9 @@ enum WidgetStatus {
         return open?READY:WAIT;
     }
     static int layout(int width,int height){
-        if(width>=220 && height>=92)return 3;
-        if(width>=220)return 2;
+        if(width>=132 && width<258 && height>=216)return 4;
+        if(width>=258 && height>=122)return 3;
+        if(width>=220 && height>=92)return 2;
         return width>=102?1:0;
     }
 }

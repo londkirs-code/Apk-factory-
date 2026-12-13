@@ -10,8 +10,8 @@ import android.graphics.Typeface;
 final class ShortcutGallery {
     final Home h;
     final Dialog sheet;
-    final WidgetStatus[] samples={null,WidgetStatus.DONE,WidgetStatus.WAIT,WidgetStatus.READY,WidgetStatus.UNKNOWN,WidgetStatus.BUSY};
-    final String[] options={"המצב שלי","נאסף היום","לפני 10:00","טרם נאסף אחרי 10:00","מצב לא ידוע","בבדיקה"};
+    final WidgetStatus[] samples={null,WidgetStatus.DONE,WidgetStatus.WAIT,WidgetStatus.READY,WidgetStatus.UNKNOWN,WidgetStatus.BUSY,WidgetStatus.DONE};
+    final String[] options={"המצב שלי","נאסף היום","לפני 10:00","טרם נאסף אחרי 10:00","מצב לא ידוע","בבדיקה","בונוסים זמינים"};
     final View[] dots=new View[samples.length];
     TextView current;
     FrameLayout stage;
@@ -166,8 +166,8 @@ final class ShortcutGallery {
     void render(LinearLayout items,int mode){
         TextView help=h.label(items,mode==0?"לחצו על קיצור כדי להוסיף אותו":"להמחשה בלבד · במסך הבית יוצג המצב האמיתי",13,h.muted,false);
         help.setGravity(Gravity.CENTER);help.setPadding(0,dp(5),0,dp(6));
-        WidgetDisplay display=new WidgetDisplay(h,samples[mode],true);
-        widget(h.strip(items),display,298,145,"ווידג׳ט מלא  4×2",WideWidget.class);
+        WidgetDisplay display=new WidgetDisplay(h,samples[mode],true,mode==samples.length-1);
+        widget(h.strip(items),display,298,182,"ווידג׳ט מלא  4×2",WideWidget.class);
         LinearLayout pair=h.strip(items);
         widget(pair,display,140,85,"ווידג׳ט בינוני  2×1",MediumWidget.class);
         widget(pair,display,78,85,"ווידג׳ט קטן  1×1",CoinWidget.class);
@@ -190,6 +190,7 @@ final class ShortcutGallery {
             chip.setPadding(dp(9),dp(9),dp(9),dp(9));chip.setMinHeight(dp(48));chip.setMaxLines(2);
             tile.addView(chip,0,new LinearLayout.LayoutParams(-1,-2));
         }
+        widget(h.strip(items),display,174,285,"ווידג׳ט מלא · לאחר שינוי גודל",WideWidget.class);
         TextView note=h.label(items,"המראה והגודל הסופיים תלויים במסך הבית ובגרסת אנדרואיד.",12,h.muted,false);
         note.setGravity(Gravity.CENTER);note.setPadding(0,dp(6),0,dp(12));
     }
