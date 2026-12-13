@@ -16,6 +16,8 @@ class BonusTotalsTest {
         verified.put("view@1/3",5);
         BonusTotals b=new BonusTotals(offers,verified,true);
         check(b.tasks==1 && b.rounds==1 && b.potential==5 && b.earned==10);
+        check(b.detectedLine().equals("זוהו 3 בונוסים · עד 15 מטבעות"));
+        check(b.receivedLine().equals("מומשו 2 בונוסים · התקבלו 10 מטבעות"));
         verified.put("view@2/3",5);
         verified.put("daily@0/1",1);
         BonusTotals c=new BonusTotals(offers,verified,true);

@@ -4,7 +4,7 @@ import android.app.job.*;
 import android.content.*;
 
 public class DailyJob extends JobService {
-    static final int ID = 4721, MANUAL = 4722, RECOVERY = 4723, TEST = 4725;
+    static final int ID = 4721, MANUAL = 4722, RECOVERY = 4723, TEST = 4725, BOOT = 4727;
     int activeId;
     Collector run;
     static void enqueue(Context c) {
@@ -14,11 +14,12 @@ public class DailyJob extends JobService {
     static boolean enqueueRecovery(Context c,boolean probe){return schedule(c,RECOVERY,"ניסיון חוזר לאחר חוסר רשת",probe);}
     static boolean schedule(Context c,int id,String source,boolean probe){
         android.os.PersistableBundle data=new android.os.PersistableBundle();
+        if(id==BOOT)data.putLong("bootAt",System.currentTimeMillis());
         data.putString("source",source);data.putBoolean("probe",probe);
         JobInfo job=new JobInfo.Builder(id,new ComponentName(c,DailyJob.class)).setExtras(data)
             .setRequiredNetworkType(Collector.prefs(c).getBoolean("wifi",false)?JobInfo.NETWORK_TYPE_UNMETERED:JobInfo.NETWORK_TYPE_ANY)
             .setBackoffCriteria(5 * 60_000L, JobInfo.BACKOFF_POLICY_LINEAR)
-            .setPersisted(true).build();
+            .setPersisted(id!=BOOT).build();
         return c.getSystemService(JobScheduler.class).schedule(job)==JobScheduler.RESULT_SUCCESS;
     }
     static boolean manual(Context c,String source) {
@@ -56,12 +57,19 @@ public class DailyJob extends JobService {
             return true;
         }
         boolean manual=p.getJobId()==MANUAL;
+        boolean boot=p.getJobId()==BOOT;
+        if(boot || Schedule.BOOT_SOURCE.equals(p.getExtras().getString("source"))){
+            long now=System.currentTimeMillis();
+            if(!boot || !Schedule.bootEnabled(Collector.prefs(this)) ||
+                !DailyTime.confirmedToday(p.getExtras().getLong("bootAt",0),now) ||
+                !DailyTime.collectionDue(now,Collector.prefs(this).getLong("confirmedAt",0)))return false;
+        }
         boolean recovery=p.getJobId()==RECOVERY;
         boolean probe=(manual || recovery) && !DailyTime.collectionDue(System.currentTimeMillis(),
             Collector.prefs(this).getLong("confirmedAt",0));
         if(recovery && Collector.prefs(this).getInt("offlineHours",2)==0)return false;
         if(!manual)Collector.prefs(this).edit().putLong("scheduledAt",System.currentTimeMillis()).putString("scheduledResult",Actions.done(this)?"דולג · האיסוף כבר אושר":Collector.current!=null?"בדיקה אחרת מתבצעת":"הבדיקה התחילה").apply();
-        if ((!manual && !Collector.prefs(this).getBoolean("auto",false)) || (!probe && Actions.done(this)))return false;
+        if ((!manual && !boot && !Collector.prefs(this).getBoolean("auto",false)) || (!probe && Actions.done(this)))return false;
         if(Collector.current!=null){
             if(!manual){jobFinished(p,true);return true;}
             return false;
@@ -71,7 +79,7 @@ public class DailyJob extends JobService {
         run = new Collector(this, () -> {
             if (run == null) return;
             boolean retry = !manual && run.retryableConnectionFailure && !Actions.done(this)
-                && Collector.prefs(this).getBoolean("auto", false);
+                && (boot ? Schedule.bootEnabled(Collector.prefs(this)) : Collector.prefs(this).getBoolean("auto", false));
             run = null;
             if (retry) {
                 Collector.prefs(this).edit().putString("scheduledResult",

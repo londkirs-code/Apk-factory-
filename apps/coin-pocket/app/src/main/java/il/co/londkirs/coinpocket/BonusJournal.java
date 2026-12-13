@@ -9,20 +9,29 @@ final class BonusJournal {
     static final String PRIOR="priorBonusJournal";
     // Website tasks reset at midnight. Keep the prior journal for display only.
     static int roundEarned(SharedPreferences prefs,long now){
-        int cycle=DailyTime.dayNumber(now),sum=0;
+        int sum=0;
+        for(int value:verified(prefs,now).values())sum+=value;
+        return sum;
+    }
+    static Map<String,Integer> verified(SharedPreferences prefs,long now){
+        int cycle=DailyTime.dayNumber(now);
+        Map<String,Integer> credits=new LinkedHashMap<>();
+        String today=day(now);
         for(String store:new String[]{STORE,PRIOR}){
             try{
                 JSONObject data=new JSONObject(prefs.getString(store,"{}")).optJSONObject("rows");
                 if(data==null)continue;
                 for(Iterator<String> it=data.keys();it.hasNext();){
-                    JSONObject r=data.optJSONObject(it.next());
+                    String key=it.next();JSONObject r=data.optJSONObject(key);
                     if(r!=null && r.optBoolean("done") && r.optLong("at")>0 && r.optLong("at")<=now
-                        && DailyTime.dayNumber(r.optLong("at"))==cycle)
-                        sum+=Math.max(0,r.optInt("coins"));
+                        && DailyTime.dayNumber(r.optLong("at"))==cycle && r.optInt("coins")>0){
+                        String date=day(r.optLong("at"));
+                        credits.put(today.equals(date)?key:date+"|"+key,r.optInt("coins"));
+                    }
                 }
             }catch(JSONException ignored){}
         }
-        return sum;
+        return credits;
     }
     static final String STORE="bonusJournalV1";
     final LinkedHashMap<String,String> results=new LinkedHashMap<>();
@@ -88,18 +97,11 @@ final class BonusJournal {
     }
     static final String SCAN="dailyOffersV1";
     static BonusTotals totals(SharedPreferences prefs,long now){
-        Map<String,Integer> offered=new LinkedHashMap<>(),earned=new LinkedHashMap<>();
+        Map<String,Integer> offered=new LinkedHashMap<>(),earned=verified(prefs,now);
         String today=day(now);
+        long scan=prefs.getLong("offersAt",0);
         try{
-            JSONObject saved=new JSONObject(prefs.getString(STORE,"{}"));
-            if(today.equals(saved.optString("day"))){
-                JSONObject data=saved.getJSONObject("rows");
-                for(Iterator<String> it=data.keys();it.hasNext();){
-                    String key=it.next();JSONObject row=data.getJSONObject(key);
-                    if((key.startsWith("daily@") || BonusQueue.sameRound(row.optLong("at"),now)) && row.optBoolean("done") && row.optInt("coins")>0)earned.put(key,row.optInt("coins"));
-                }
-            }
-            if(today.equals(prefs.getString("offersDay",""))){
+            if(today.equals(prefs.getString("offersDay","")) && scan<=now && DailyTime.confirmedToday(scan,now)){
                 JSONObject data=new JSONObject(prefs.getString(SCAN,"{}"));
                 for(Iterator<String> it=data.keys();it.hasNext();){
                     String key=it.next();

@@ -9,6 +9,7 @@ import java.util.Calendar;
 public class Schedule extends BroadcastReceiver {
     static final String BOOT_SOURCE="איסוף לאחר הפעלת הטלפון";
     static final String TICK = "il.co.londkirs.coinpocket.TICK";
+    static boolean bootEnabled(SharedPreferences p){return p.getBoolean("onBoot",p.getBoolean("auto",false));}
     static long next(Context c,long now) {
         SharedPreferences p=Collector.prefs(c);
         return DailyTime.next(now, p.getInt("minute", DailyTime.DEFAULT_MINUTE), p.getInt("retryHours",0), p.getLong("confirmedAt",0));
@@ -55,6 +56,7 @@ public class Schedule extends BroadcastReceiver {
             e.apply();
             reset=true;
         }
+        if(!p.contains("onBoot"))p.edit().putBoolean("onBoot",bootEnabled(p)).apply();
         if(!p.getBoolean("auto",false)) {
             OfflineRetry.clear(c);c.getSystemService(JobScheduler.class).cancel(DailyJob.RECOVERY);
             am.cancel(tick(c,1,0));am.cancel(tick(c,2,0));
@@ -79,9 +81,9 @@ public class Schedule extends BroadcastReceiver {
         if(OfflineRetry.ACTION.equals(i.getAction())){OfflineRetry.fire(c);return;}
         if(Intent.ACTION_BOOT_COMPLETED.equals(i.getAction())){
             arm(c,true);Actions.refresh(c);
-            if(!p.getBoolean("auto",false))return;
-            OfflineRetry.restore(c);
-            dispatch(c,BOOT_SOURCE);
+            if(p.getBoolean("auto",false))OfflineRetry.restore(c);
+            if(bootEnabled(p) && DailyTime.collectionDue(System.currentTimeMillis(),p.getLong("confirmedAt",0)))
+                DailyJob.schedule(c,DailyJob.BOOT,BOOT_SOURCE,false);
             return;
         }
         if(TICK.equals(i.getAction())) {

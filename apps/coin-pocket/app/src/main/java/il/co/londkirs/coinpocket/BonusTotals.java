@@ -21,6 +21,16 @@ final class BonusTotals {
         }
         tasks=titles.size();rounds=count;potential=value;earned=received;completed=verified.size();
     }
+    String detectedLine(){
+        int total=completed+rounds;
+        return (total==1?"זוהה בונוס אחד":"זוהו "+total+" בונוסים")+" · עד "+coins(earned+potential);
+    }
+    String receivedLine(){
+        if(completed==0)return "טרם מומשו בונוסים";
+        return (completed==1?"מומש בונוס אחד":"מומשו "+completed+" בונוסים")+
+            (earned==1?" · התקבל מטבע אחד":" · התקבלו "+coins(earned));
+    }
+    static String coins(int n){return n==1?"מטבע אחד":n+" מטבעות";}
     String available(){
         if(rounds==0)return "לא נמצאו בונוסים נוספים";
         return (tasks==1?"משימה אחת":tasks+" משימות")+" · "+

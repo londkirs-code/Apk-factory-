@@ -53,6 +53,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     }
     boolean heldFive;
     void enter(Screen destination){
+        stopMotion();
         keyTimer.removeCallbacks(longFive);
         heldFive=false;
         rememberScroll();
@@ -202,8 +203,8 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         super.onSaveInstanceState(state);state.putInt("slide",guideStep);state.putBoolean("replay",replayGuide);
     }
     @Override public void onDestroy(){if(accountWindow!=null)accountWindow.dismiss();keyTimer.removeCallbacks(checkAfterSite);parkSite();if(parkedSite!=null)parkedSite.destroy();super.onDestroy();}
-    public void onResume() { super.onResume();keyTimer.removeCallbacks(liveTick);keyTimer.post(liveTick);armRollover(); prefs().registerOnSharedPreferenceChangeListener(this); Schedule.arm(this,false); Actions.refresh(this); if(screen==Screen.HISTORY)renderHistory();else refresh(); }
-    public void onPause() { keyTimer.removeCallbacks(liveTick);keyTimer.removeCallbacks(rollover);keyTimer.removeCallbacks(longFive);heldFive=false; Collector.prefs(this).unregisterOnSharedPreferenceChangeListener(this); super.onPause(); }
+    public void onResume() { super.onResume();resumedForMotion=true;startMotion();keyTimer.removeCallbacks(liveTick);keyTimer.post(liveTick);armRollover(); prefs().registerOnSharedPreferenceChangeListener(this); Schedule.arm(this,false); Actions.refresh(this); if(screen==Screen.HISTORY)renderHistory();else refresh(); }
+    public void onPause() { resumedForMotion=false;stopMotion();keyTimer.removeCallbacks(liveTick);keyTimer.removeCallbacks(rollover);keyTimer.removeCallbacks(longFive);heldFive=false; Collector.prefs(this).unregisterOnSharedPreferenceChangeListener(this); super.onPause(); }
     public void onSharedPreferenceChanged(SharedPreferences prefs,String key) {
         if(screen==Screen.HISTORY){
             if(historySection==0 && "history".equals(key) || historySection>0 &&
@@ -256,7 +257,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             manager.requestPinAppWidget(new ComponentName(this,type),null,null))return;
         Toast.makeText(this,"במסך הבית פתחו את רשימת הווידג׳טים ובחרו מטבעות אקספרס",Toast.LENGTH_LONG).show();
     }
-    static final String NEWS="המשימות שלא אושרו נבדקות שוב באותה הרצה. משימת ההפתעה עוקבת אחר שלושה מוצרים בכל סבב. התראת האיסוף מתעדכנת גם בבונוסים ותגי אפס מוסתרים.";
+    static final String NEWS="נוספו אנימציות למטבעות ולסכום האיסוף ופירוט בונוסים בשתי שורות. בהגדרות אפשר לבחור אם לבדוק איסוף עם הדלקת הטלפון, בנפרד משעת האיסוף היומית.";
     final class RefreshScroll extends ScrollView {
         float anchorY,anchorX,pull;
         android.animation.ValueAnimator settle;
@@ -640,6 +641,39 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         LinearLayout body=stack(parent);body.setPadding(dp(6),dp(5),dp(6),dp(5));
         disclosure(button,body,title);return body;
     }
+    final View[] dayTokens=new View[3];
+    final float[] lift=new float[3];
+    View heroCoins;
+    boolean resumedForMotion;
+    android.animation.ValueAnimator motion;
+    static float pulse(float phase,float start,float width){
+        float t=(phase-start)/width;
+        return t<=0 || t>=1 ? 0f : (float)(.5-.5*Math.cos(2*Math.PI*t));
+    }
+    void animateRewards(float phase){
+        float rise=pulse(phase,0,.52f), amount=pulse(phase,.08f,.54f);
+        heroCoins.setScaleX(1+.09f*rise);heroCoins.setScaleY(1+.09f*rise);
+        heroCoins.setTranslationY(-dp(3)*rise);
+        heroValue.setScaleX(1+.055f*amount);heroValue.setScaleY(1+.055f*amount);
+        for(int i=0;i<3;i++){
+            float wave=pulse(phase,.32f+i*.145f,.35f);
+            if(lift[i]!=wave){lift[i]=wave;dayTokens[i].invalidate();}
+        }
+    }
+    void startMotion(){
+        if(!resumedForMotion || screen!=Screen.HOME || motion!=null || heroCoins==null)return;
+        if(android.os.Build.VERSION.SDK_INT>=26 && !android.animation.ValueAnimator.areAnimatorsEnabled())return;
+        motion=android.animation.ValueAnimator.ofFloat(0f,1f);
+        motion.setDuration(3400);
+        motion.setInterpolator(new android.view.animation.LinearInterpolator());
+        motion.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+        motion.addUpdateListener(a->animateRewards(a.getAnimatedFraction()));
+        motion.start();
+    }
+    void stopMotion(){
+        if(motion==null)return;
+        motion.cancel();motion=null;animateRewards(0f);
+    }
     void dashboard() {
         enter(Screen.HOME);page("איסוף");
         boolean small=getResources().getConfiguration().screenWidthDp<340;
@@ -675,7 +709,9 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         lineSize.setMargins(dp(8),0,dp(8),0);main.addView(line,lineSize);
         heroUnit=label(main,"",small?13:15,0xffffffff,true);stretch(heroUnit);
         int size=dp(small?38:54);
-        main.addView(new CoinStack(this),new LinearLayout.LayoutParams(size,size));
+        main.setClipChildren(false);
+        heroCoins=new CoinStack(this);
+        main.addView(heroCoins,new LinearLayout.LayoutParams(size,size));
         heroDetail=label(hero,"",12,0xffffe6c3,false);heroDetail.setGravity(Gravity.CENTER);
         LinearLayout controls=strip(hero);
         stopCollection=quiet(controls,"■",0,()->{if(Collector.current!=null)Collector.current.stop();});
@@ -706,7 +742,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         earnedBadge.setBackground(design.shape(design.color(R.attr.coinRaised),0,dp(14)));
         LinearLayout bonus=stack(chart);
         bonusAvailable=label(bonus,"",14,ink,true);
-        bonusCollected=label(bonus,"",12,muted,false);
+        bonusCollected=label(bonus,"",14,muted,false);
         disclosure(earnedBadge,bonus,"פירוט בונוסים");
         LinearLayout days=new MatchedCards();chart.addView(days);
         days.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
@@ -725,14 +761,21 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
                         if(index>0)c.drawCircle(x+d,y,dp(1),pen);
                         if(index<2)c.drawCircle(x-d,y,dp(1),pen);
                     }
+                    // Keep the dotted connector stationary.
+                    c.save();
+                    float scale=1+.14f*lift[index];
+                    c.translate(0,-dp(3)*lift[index]);
+                    c.scale(scale,scale,x,y);
                     pen.setColor(index==0?accent:0xffefd1ad);c.drawCircle(x,y,dp(13),pen);
                     pen.setColor(surface);c.drawCircle(x,y,dp(11),pen);
                     pen.setColor(0xffce7805);c.drawCircle(x,y,dp(9),pen);
                     pen.setColor(0xffffd15a);c.drawCircle(x,y-dp(1),dp(8),pen);
                     pen.setColor(0xffeda01c);c.drawRect(x-dp(3),y-dp(4),x+dp(3),y+dp(2),pen);
+                    c.restore();
                 }
             };
-            cell.addView(token,new LinearLayout.LayoutParams(-1,dp(30)));
+            dayTokens[i]=token;
+            cell.addView(token,new LinearLayout.LayoutParams(-1,dp(38)));
             dayValues[i]=label(cell,"—",20,ink,true);dayValues[i].setGravity(Gravity.CENTER);
             dayValues[i].setIncludeFontPadding(false);
         }
@@ -749,7 +792,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         disclosure(schedule.getChildAt(0),scheduledSummary,"תזמון");
         times.setOnClickListener(v->schedule.getChildAt(0).performClick());
         retrySummary=label(schedule,"",13,muted,false);
-        refresh();
+        refresh();startMotion();
     }
     void addCornerBadge(FrameLayout frame,String glyph,String description,Runnable click){
         Button badge=new Button(this);
@@ -1038,7 +1081,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     int expandedGroups;
     Button guideButton,accountSetting;
     LinearLayout groups;
-    Switch autoSwitch,openSwitch;
+    Switch autoSwitch,openSwitch,bootSwitch;
     TextView timeValue;
     Drawable icon(int resource,int color,int size){
         Drawable d=getDrawable(resource).mutate();d.setTint(color);d.setBounds(0,0,dp(size),dp(size));return d;
@@ -1171,6 +1214,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         autoSwitch=settingSwitch(switches,"איסוף אוטומטי","auto",false);
         openSwitch=settingSwitch(switches,"איסוף בפתיחת האפליקציה","onOpen",true);
         collect=autoSwitch;
+        bootSwitch=settingSwitch(switches,"איסוף בהפעלת הטלפון","onBoot",Schedule.bootEnabled(prefs()));
         exactSetting=settingSwitch(switches,"תזמון מדויק","exact",true);
         networkSetting=settingSwitch(switches,"חיבור ללא חיוב לפי שימוש בלבד","wifi",false);
         validation=settingSwitch(switches,"דרישת אינטרנט מאומת","requireValidated",false);
@@ -1313,6 +1357,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         if(battery!=null)battery.setText(exempt()?"סוללה · הוחרג מחיסכון":"בקשת החרגה מחיסכון בסוללה");
         if(overlay!=null)overlay.setText(android.provider.Settings.canDrawOverlays(this)?"תצוגה מעל אפליקציות · מאושרת":"אישור תצוגה מעל אפליקציות");
         openSwitch.setChecked(p.getBoolean("onOpen",true));
+        if(bootSwitch!=null)bootSwitch.setChecked(Schedule.bootEnabled(p));
         appearance.setChecked(night);
         boolean blocked=android.os.Build.VERSION.SDK_INT>=24 && !getSystemService(NotificationManager.class).areNotificationsEnabled();
         notices.setChecked(p.getBoolean("notify",true));
@@ -1401,15 +1446,15 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
 
         long snapshotTime=System.currentTimeMillis();
         BonusTotals bonuses=BonusJournal.totals(p,snapshotTime);
-        int earned=BonusJournal.roundEarned(p,snapshotTime);
-        boolean scanned=BonusJournal.day(snapshotTime).equals(p.getString("offersDay",""));
+        int earned=bonuses.earned;
+        boolean scanned=DailyTime.confirmedToday(p.getLong("offersAt",0),snapshotTime) && BonusJournal.day(snapshotTime).equals(p.getString("offersDay",""));
         boolean complete=scanned && p.getBoolean("offersComplete",false);
         boolean scanning=busy && Collector.current.countingOffers;
         java.text.DateFormat clockFormat=android.text.format.DateFormat.getTimeFormat(this);
-        bonusAvailable.setText(scanning?"סורק את רשימת הבונוסים…":!scanned?"טרם בוצעה סריקה היום":
-            complete?bonuses.available():bonuses.rounds>0?"סריקה חלקית · "+bonuses.available():"הסריקה לא הושלמה");
-        bonusCollected.setText((earned>0?"אושרו בסבב הנוכחי "+earned+" מטבעות מבונוסים":"טרם אושרו בונוסים בסבב הנוכחי")+
-            (scanned?"\nסריקה אחרונה ב־"+clockFormat.format(new java.util.Date(p.getLong("offersAt",0))):""));
+        bonusAvailable.setText(scanning?"סורק את רשימת הבונוסים…":!scanned?"ממתין לסריקת בונוסים":
+            !complete && bonuses.rounds==0?"הסריקה לא הושלמה":(complete?"":"סריקה חלקית · ")+bonuses.detectedLine());
+        bonusCollected.setText(bonuses.receivedLine());
+        bonusCollected.setTextColor(earned>0?design.color(R.attr.coinSuccess):muted);
         earnedBadge.setText((scanning?"סורק…":"בונוסים")+(earned>0?"  ‎+"+earned:""));
         earnedBadge.setContentDescription(earnedBadge.getText()+" · פירוט בונוסים");
         earnedBadge.setTextColor(earned>0?design.color(R.attr.coinSuccess):accent);
