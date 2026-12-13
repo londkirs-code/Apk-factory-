@@ -315,7 +315,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             manager.requestPinAppWidget(new ComponentName(this,type),null,null))return;
         Toast.makeText(this,"במסך הבית פתחו את רשימת הווידג׳טים ובחרו מטבעות אקספרס",Toast.LENGTH_LONG).show();
     }
-    static final String NEWS="כשהאיסוף הושלם ואין בונוסים נוספים, הכרטיס מתקצר. לרענון הנתונים לחצו על סמל הרענון בארנק.";
+    static final String NEWS="עדכון ההיסטוריה מהאתר מהיר יותר. בכל לשונית הסריקה נעצרת כשמגיעים לתנועה שכבר נשמרה בבדיקה מלאה. התנועות הישנות נשארות במכשיר.";
     final class RefreshScroll extends ScrollView {
         float anchorY,anchorX,pull;
         android.animation.ValueAnimator settle;

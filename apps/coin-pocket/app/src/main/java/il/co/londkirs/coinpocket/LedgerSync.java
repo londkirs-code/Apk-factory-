@@ -16,6 +16,30 @@ final class LedgerSync {
     final Runnable changed;
     final Handler handler=new Handler(Looper.getMainLooper());
     final Map<String,JSONObject> rows=new LinkedHashMap<>();
+    // Snapshot once per scan. Live progress writes must never become stop markers.
+    final Map<String,JSONObject> baseline=new LinkedHashMap<>();
+    boolean canStopAtMatch;
+    static String rowKey(JSONObject row,Map<String,Integer> occurrences)throws JSONException{
+        String key=new JSONArray().put(row.getString("date")).put(row.getString("title"))
+            .put(row.getString("amount")).put(row.optString("order")).toString();
+        int count=occurrences.containsKey(key)?occurrences.get(key)+1:1;
+        occurrences.put(key,count);
+        return key+count;
+    }
+    void snapshot(){
+        SharedPreferences p=Collector.prefs(context);
+        Map<String,Integer> occurrences=new HashMap<>();
+        try{
+            JSONArray old=new JSONArray(p.getString("ledgerRows"+section,"[]"));
+            for(int i=0;i<old.length();i++){
+                JSONObject row=old.getJSONObject(i);
+                baseline.put(rowKey(row,occurrences),row);
+            }
+            canStopAtMatch=!baseline.isEmpty() && p.getLong("ledgerAt"+section,0)>0
+                && !p.getBoolean("ledgerPartial"+section,
+                    p.getLong("ledgerCheckAt"+section,0)>p.getLong("ledgerAt"+section,0));
+        }catch(JSONException ignored){canStopAtMatch=false;}
+    }
     WebView view;
     String select,read,status="בודק עדכונים מהאתר…";
     final long started=android.os.SystemClock.elapsedRealtime();
@@ -53,7 +77,7 @@ final class LedgerSync {
     static void forget(Context context){
         SharedPreferences.Editor e=Collector.prefs(context).edit().remove(BonusJournal.STORE).remove(BonusJournal.PRIOR).remove(BonusJournal.SCAN).remove("offersDay").remove("offersAt").remove("offersComplete").remove("checkInConfirmedDay");
         WalletDays.forget(e);
-        for(int i=0;i<4;i++){e.remove("ledgerRows"+i);e.remove("ledgerAt"+i);}
+        for(int i=0;i<4;i++){e.remove("ledgerRows"+i).remove("ledgerPartial"+i);e.remove("ledgerAt"+i);}
         e.apply();
     }
     void start(){
@@ -62,6 +86,7 @@ final class LedgerSync {
         if(offline!=null){finish(offline);return;}
         try{select=script("history-section.js");read=script("history-rows.js");}
         catch(IOException e){finish("קריאת ההיסטוריה אינה זמינה");return;}
+        snapshot();
         view=new WebView(context);Collector.configure(view);
         CookieManager.getInstance().setAcceptThirdPartyCookies(view,true);
         view.setWebViewClient(new Collector.Guard(){
@@ -163,14 +188,23 @@ final class LedgerSync {
                     JSONArray page=data.getJSONArray("rows");
                     int previous=rows.size();
                     Map<String,Integer> occurrences=new HashMap<>();
+                    boolean overlap=false;
+                    // Consume the already loaded batch to retain equal rows within the same minute.
                     for(int i=0;i<page.length();i++){
                         JSONObject row=page.getJSONObject(i);
-                        String key=new JSONArray().put(row.getString("date")).put(row.getString("title")).put(row.getString("amount")).put(row.optString("order")).toString();
-                        int count=occurrences.containsKey(key)?occurrences.get(key)+1:1;
-                        occurrences.put(key,count);rows.put(key+count,row);
+                        String key=rowKey(row,occurrences);
+                        rows.put(key,row);
+                        if(canStopAtMatch && baseline.containsKey(key))overlap=true;
+                    }
+                    if(overlap){
+                        int added=publishRows(true,true);
+                        note(names[section]+" · נמצאה תנועה שמורה · הסריקה הסתיימה");
+                        finish(names[section]+" · "+(added==0?"אין תנועות חדשות":
+                            added==1?"נוספה תנועה אחת":"נוספו "+added+" תנועות"));
+                        return;
                     }
                     boolean unchanged=previous==rows.size();
-                    if(!unchanged)publishRows(false);
+                    if(!unchanged)publishRows(false,true);
                     stable=unchanged?stable+1:0;
                     long now=android.os.SystemClock.elapsedRealtime();
                     boolean bottom=data.optBoolean("bottom");
@@ -197,33 +231,33 @@ final class LedgerSync {
             else later();
         });
     }
-    private void publishRows(boolean finishedReading){
+    private int publishRows(boolean finishedReading,boolean preserveOlder){
         SharedPreferences prefs=Collector.prefs(context);
+        if(finishedReading && preserveOlder && baseline.keySet().containsAll(rows.keySet())){
+            prefs.edit().putLong("ledgerAt"+section,System.currentTimeMillis())
+                .putBoolean("ledgerPartial"+section,false).apply();
+            if(saved!=null)saved.update(section);
+            return 0;
+        }
         JSONArray result=new JSONArray();
         for(JSONObject row:rows.values())result.put(row);
-        if(!finishedReading){
-            try{
-                JSONArray cached=new JSONArray(prefs.getString("ledgerRows"+section,"[]"));
-                Map<String,Integer> occurrences=new HashMap<>();
-                for(int i=0;i<cached.length();i++){
-                    JSONObject row=cached.getJSONObject(i);
-                    String key=new JSONArray().put(row.getString("date")).put(row.getString("title"))
-                        .put(row.getString("amount")).put(row.optString("order")).toString();
-                    int count=occurrences.containsKey(key)?occurrences.get(key)+1:1;
-                    occurrences.put(key,count);
-                    if(!rows.containsKey(key+count))result.put(row);
-                }
-            }catch(JSONException ignored){}
+        if(preserveOlder){
+            for(Map.Entry<String,JSONObject> savedRow:baseline.entrySet()){
+                if(!rows.containsKey(savedRow.getKey()))result.put(savedRow.getValue());
+            }
         }
-        SharedPreferences.Editor changes=prefs.edit().putString("ledgerRows"+section,result.toString());
+        int added=result.length()-baseline.size();
+        SharedPreferences.Editor changes=prefs.edit().putBoolean("ledgerPartial"+section,!finishedReading);
+        if(!preserveOlder || added>0)changes.putString("ledgerRows"+section,result.toString());
         if(finishedReading)changes.putLong("ledgerAt"+section,System.currentTimeMillis());
         changes.apply();
         if(saved!=null)saved.update(section);
+        return added;
     }
 
     void complete(boolean success){
         if(success){
-            publishRows(true);
+            publishRows(true,false);
             note(names[section]+" · נשמרו "+rows.size()+" תנועות");
             finish("עדכון הכרטיס הושלם · "+names[section]);
         }else finish("הזמן הסתיים לפני השלמת הקריאה · "+names[section]);
