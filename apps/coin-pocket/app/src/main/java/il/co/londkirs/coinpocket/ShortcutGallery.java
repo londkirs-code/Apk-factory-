@@ -14,12 +14,65 @@ final class ShortcutGallery {
     final String[] options={"המצב שלי","נאסף היום","לפני 10:00","טרם נאסף אחרי 10:00","מצב לא ידוע","בבדיקה"};
     final View[] dots=new View[samples.length];
     TextView current;
+    FrameLayout stage;
+    LinearLayout incoming;
+    android.animation.ValueAnimator motion;
+    int direction;
+    float progress;
+    int adjacent(int delta){return (mode+delta+samples.length)%samples.length;}
+    LinearLayout page(int index){
+        LinearLayout page=new LinearLayout(h);
+        page.setOrientation(LinearLayout.VERTICAL);
+        render(page,index);
+        stage.addView(page,new FrameLayout.LayoutParams(-1,-2));
+        return page;
+    }
+    void prepare(int delta){
+        if(incoming!=null && direction==delta)return;
+        if(incoming!=null)stage.removeView(incoming);
+        direction=delta;
+        incoming=page(adjacent(delta));
+        incoming.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        position(0);
+    }
+    void position(float fraction){
+        progress=fraction;
+        float distance=stage.getWidth()*direction;
+        items.setTranslationX(distance*fraction);
+        incoming.setTranslationX(distance*(fraction-1));
+        float out=1-.055f*fraction,in=.945f+.055f*fraction;
+        items.setScaleX(out);items.setScaleY(out);items.setAlpha(1-.45f*fraction);
+        incoming.setScaleX(in);incoming.setScaleY(in);incoming.setAlpha(.55f+.45f*fraction);
+        String heading=options[fraction<.5f?mode:adjacent(direction)];
+        if(!heading.contentEquals(current.getText()))current.setText(heading);
+        current.setAlpha(.4f+1.2f*Math.abs(.5f-fraction));
+        current.setTranslationX(dp(20)*direction*(fraction<.5f?fraction:fraction-1));
+        for(int i=0;i<dots.length;i++){
+            float active=i==mode?1-fraction:i==adjacent(direction)?fraction:0;
+            dots[i].setAlpha(.3f+.7f*active);dots[i].setScaleX(1+.42f*active);dots[i].setScaleY(1+.18f*active);
+        }
+    }
+    void settle(boolean advance){
+        float target=advance?1:0;
+        motion=android.animation.ValueAnimator.ofFloat(progress,target);
+        motion.setDuration(140+(long)(175*Math.abs(target-progress)));
+        motion.setInterpolator(new android.view.animation.DecelerateInterpolator(1.45f));
+        motion.addUpdateListener(a->position((float)a.getAnimatedValue()));
+        motion.addListener(new android.animation.AnimatorListenerAdapter(){
+            @Override public void onAnimationEnd(android.animation.Animator animation){
+                position(target);
+                if(advance){
+                    stage.removeView(items);items=incoming;mode=adjacent(direction);
+                    items.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+                }else stage.removeView(incoming);
+                incoming=null;motion=null;progress=0;
+            }
+        });
+        motion.start();
+    }
     void move(int delta){
-        mode=(mode+delta+samples.length)%samples.length;
-        render();
-        items.animate().cancel();
-        items.setAlpha(.65f);items.setTranslationX(-delta*dp(12));
-        items.animate().translationX(0).alpha(1f).setDuration(180).start();
+        if(motion!=null)motion.end();
+        prepare(delta);settle(true);
     }
     void arrow(LinearLayout row,int delta){
         TextView a=new TextView(h);
@@ -37,6 +90,7 @@ final class ShortcutGallery {
         @Override public boolean dispatchTouchEvent(MotionEvent e){
             int action=e.getActionMasked();
             if(action==MotionEvent.ACTION_DOWN){
+                if(motion!=null)motion.end();
                 startX=e.getX();startY=e.getY();vertical=swipe=false;
             }
             float dx=e.getX()-startX,dy=e.getY()-startY;
@@ -49,7 +103,12 @@ final class ShortcutGallery {
                 }
             }
             if(swipe){
-                if(action==MotionEvent.ACTION_UP && Math.abs(dx)>=dp(38))move(dx>0?1:-1);
+                if(action==MotionEvent.ACTION_MOVE){
+                    prepare(dx>=0?1:-1);
+                    position(Math.min(1f,Math.abs(dx)/Math.max(1,stage.getWidth())));
+                }else if(action==MotionEvent.ACTION_UP || action==MotionEvent.ACTION_CANCEL){
+                    if(incoming!=null)settle(action==MotionEvent.ACTION_UP && dx*direction>=dp(38));
+                }
                 return true;
             }
             return super.dispatchTouchEvent(e) || action==MotionEvent.ACTION_DOWN;
@@ -89,8 +148,14 @@ final class ShortcutGallery {
         }
         ScrollView scroll=new ScrollView(h);
         box.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        items=new LinearLayout(h);items.setOrientation(LinearLayout.VERTICAL);scroll.addView(items);
-        render();
+        stage=new FrameLayout(h);scroll.addView(stage);
+        items=page(mode);current.setText(options[mode]);
+        for(int i=0;i<dots.length;i++){
+            dots[i].setBackground(h.design.shape(h.accent,0,dp(3)));
+            dots[i].setAlpha(i==mode?1f:.3f);
+            dots[i].setScaleX(i==mode?1.42f:1);dots[i].setScaleY(i==mode?1.18f:1);
+        }
+        sheet.setOnDismissListener(d->{if(motion!=null)motion.end();});
         sheet.setContentView(box);
         Window window=sheet.getWindow();window.setBackgroundDrawableResource(android.R.color.transparent);
         window.setGravity(Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
@@ -98,13 +163,7 @@ final class ShortcutGallery {
         window.setLayout(Math.min(dp(480),h.getResources().getDisplayMetrics().widthPixels),
             Math.min(dp(760),(int)(h.getResources().getDisplayMetrics().heightPixels*.91f)));
     }
-    void render(){
-        items.removeAllViews();
-        current.setText(options[mode]);
-        for(int i=0;i<dots.length;i++){
-            dots[i].setBackground(h.design.shape(h.accent,0,dp(3)));
-            dots[i].setAlpha(i==mode?1f:.3f);
-        }
+    void render(LinearLayout items,int mode){
         TextView help=h.label(items,mode==0?"לחצו על קיצור כדי להוסיף אותו":"להמחשה בלבד · במסך הבית יוצג המצב האמיתי",13,h.muted,false);
         help.setGravity(Gravity.CENTER);help.setPadding(0,dp(5),0,dp(6));
         WidgetDisplay display=new WidgetDisplay(h,samples[mode],true);

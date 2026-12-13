@@ -315,7 +315,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             manager.requestPinAppWidget(new ComponentName(this,type),null,null))return;
         Toast.makeText(this,"במסך הבית פתחו את רשימת הווידג׳טים ובחרו מטבעות אקספרס",Toast.LENGTH_LONG).show();
     }
-    static final String NEWS="גללו שעות ודקות ישירות במדריך ובהגדרות. בגלריה עברו בין מצבי האיסוף בחצים או בהחלקה. הטקסט בווידג׳טים הוגדל וקוצר בהתאם לגודל שלהם.";
+    static final String NEWS="במדריך אפשר לגלול לבחירת השעה ולהפעיל את האיסוף באותו כרטיס. בהגדרות לחצו על השעה כדי לשנות אותה. בגלריית הקיצורים התצוגות נעות עם האצבע.";
     final class RefreshScroll extends ScrollView {
         float anchorY,anchorX,pull;
         android.animation.ValueAnimator settle;
@@ -1210,49 +1210,128 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         control.setPaddingRelative(dp(12),dp(8),dp(12),dp(8));
         control.setText(settingCaption(title,help));
     }
+    Button timeValue;
+    int chosenMinute(){return Math.max(600,Math.min(1439,prefs().getInt("minute",DailyTime.DEFAULT_MINUTE)));}
     final Runnable rearmClock=()->Schedule.arm(this,true);
-    NumberPicker timeWheel(int min,int max,int value,String name){
-        NumberPicker wheel=new NumberPicker(new ContextThemeWrapper(this,
-            night?android.R.style.Theme_Material:android.R.style.Theme_Material_Light));
-        wheel.setMinValue(min);wheel.setMaxValue(max);
-        String[] digits=new String[max-min+1];
-        for(int n=min;n<=max;n++)digits[n-min]=(n<10?"0":"")+n;
-        wheel.setDisplayedValues(digits);wheel.setValue(value);wheel.setWrapSelectorWheel(true);
-        wheel.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
-        wheel.setContentDescription(name);
-        if(android.os.Build.VERSION.SDK_INT>=29){
-            wheel.setTextColor(accent);wheel.setTextSize(dp(28));
+    final class GuideWheel extends View{
+        final int min,count;
+        final String[] digits;
+        final String name;
+        final android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        final Typeface heavy=Typeface.create(design.font,Typeface.BOLD);
+        int index;
+        float offset,lastY,downY;
+        boolean dragged;
+        android.animation.ValueAnimator snap;
+        GuideWheel(int low,int high,int value,String title){
+            super(Home.this);min=low;count=high-low+1;index=value-low;name=title;
+            digits=new String[count];
+            for(int i=0;i<count;i++)digits[i]=(i+low<10?"0":"")+(i+low);
+            paint.setTextAlign(android.graphics.Paint.Align.CENTER);
+            setFocusable(true);setClickable(true);setContentDescription(name+" "+digits[index]);
         }
-        wheel.setOnTouchListener((v,e)->{
-            if(e.getActionMasked()==MotionEvent.ACTION_DOWN)v.getParent().requestDisallowInterceptTouchEvent(true);
-            return false;
-        });
-        return wheel;
+        int wrap(int n){return (n%count+count)%count;}
+        float step(){return Math.max(1f,getHeight()/3f);}
+        @Override protected void onDraw(android.graphics.Canvas c){
+            float unit=step();
+            for(int i=-2;i<=2;i++){
+                float dy=i*unit+offset;
+                float focus=Math.max(0f,1f-Math.abs(dy)/unit);
+                paint.setTypeface(focus>=.5f?heavy:design.font);
+                paint.setTextSize(unit*(.49f+.24f*focus));
+                paint.setColor((Integer)colors.evaluate(focus,muted,accent));
+                paint.setAlpha((int)(255*Math.max(0f,Math.min(1f,1.80f-Math.abs(dy)/unit))));
+                c.drawText(digits[wrap(index+i)],getWidth()/2f,getHeight()/2f+dy-(paint.ascent()+paint.descent())/2f,paint);
+            }
+            if(isFocused()&&!isInTouchMode()){
+                paint.setColor(accent);c.drawRect(getWidth()*.3f,unit*2-dp(3),getWidth()*.7f,unit*2-dp(1),paint);
+            }
+        }
+        final android.animation.ArgbEvaluator colors=new android.animation.ArgbEvaluator();
+        void select(int delta){
+            if(delta==0)return;
+            index=wrap(index+delta);
+            int old=chosenMinute(),n=min+index;
+            prefs().edit().putInt("minute",min==10?n*60+old%60:old/60*60+n).apply();
+            keyTimer.removeCallbacks(rearmClock);keyTimer.postDelayed(rearmClock,300);
+            setContentDescription(name+" "+digits[index]);
+        }
+        void settle(int delta){
+            if(snap!=null)snap.cancel();
+            select(delta);offset+=delta*step();
+            snap=android.animation.ValueAnimator.ofFloat(offset,0f);
+            snap.setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f));
+            snap.setDuration(190);
+            snap.addUpdateListener(a->{offset=(float)a.getAnimatedValue();invalidate();});snap.start();
+        }
+        @Override public boolean onTouchEvent(MotionEvent e){
+            float y=e.getY();
+            switch(e.getActionMasked()){
+                case MotionEvent.ACTION_DOWN:
+                    if(snap!=null)snap.cancel();
+                    getParent().requestDisallowInterceptTouchEvent(true);
+                    downY=lastY=y;dragged=false;break;
+                case MotionEvent.ACTION_MOVE:
+                    if(!dragged && Math.abs(y-downY)<ViewConfiguration.get(getContext()).getScaledTouchSlop())break;
+                    dragged=true;offset+=y-lastY;lastY=y;
+                    int delta=Math.round(-offset/step());
+                    offset+=delta*step();select(delta);invalidate();break;
+                case MotionEvent.ACTION_UP:
+                    if(!dragged && y>=step() && y<2*step())super.performClick();
+                    settle(dragged?0:y<step()?-1:y>=2*step()?1:0);break;
+                case MotionEvent.ACTION_CANCEL:settle(0);break;
+            }
+            return true;
+        }
+        @Override public boolean onKeyDown(int code,KeyEvent e){
+            if(code==KeyEvent.KEYCODE_DPAD_CENTER || code==KeyEvent.KEYCODE_ENTER){
+                if(collect!=null)collect.requestFocus();return true;
+            }
+            if(code==KeyEvent.KEYCODE_DPAD_UP || code==KeyEvent.KEYCODE_DPAD_DOWN){
+                settle(code==KeyEvent.KEYCODE_DPAD_UP?-1:1);return true;
+            }
+            return super.onKeyDown(code,e);
+        }
+        @Override public void onInitializeAccessibilityNodeInfo(android.view.accessibility.AccessibilityNodeInfo info){
+            super.onInitializeAccessibilityNodeInfo(info);info.setScrollable(true);
+            info.addAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_FORWARD);
+            info.addAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD);
+        }
+        @Override public boolean performAccessibilityAction(int action,Bundle args){
+            if(action==android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_FORWARD){settle(1);return true;}
+            if(action==android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD){settle(-1);return true;}
+            return super.performAccessibilityAction(action,args);
+        }
     }
     void addTimeWheels(LinearLayout parent){
-        int value=Math.max(600,Math.min(1439,prefs().getInt("minute",DailyTime.DEFAULT_MINUTE)));
+        int value=chosenMinute();
         LinearLayout panel=stack(parent);
         panel.setBackground(design.shape(surface,0,dp(20)));
-        panel.setPadding(0,dp(10),0,dp(6));
-        LinearLayout labels=strip(panel),row=strip(panel);
+        panel.setPadding(dp(10),dp(12),dp(10),dp(2));
+        LinearLayout labels=strip(panel);
+        FrameLayout dial=new FrameLayout(this);
+        panel.addView(dial,new LinearLayout.LayoutParams(-1,dp(150)));
+        View center=new View(this);
+        center.setBackground(design.shape(night?0xff532839:0xfff9e0e5,0,dp(16)));
+        dial.addView(center,new FrameLayout.LayoutParams(-1,dp(50),Gravity.CENTER));
+        LinearLayout row=new LinearLayout(this);
+        dial.addView(row,new FrameLayout.LayoutParams(-1,-1));
         labels.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         labels.setGravity(Gravity.CENTER);row.setGravity(Gravity.CENTER);
         row.setBaselineAligned(false);
         int width=dp(Math.min(106,Math.max(70,(getResources().getConfiguration().screenWidthDp-126)/2)));
         for(String name:new String[]{"שעות","","דקות"}){
-            TextView labelView=label(labels,name,15,muted,true);labelView.setGravity(Gravity.CENTER);
+            TextView labelView=label(labels,name,15,accent,true);labelView.setGravity(Gravity.CENTER);
             labelView.setLayoutParams(new LinearLayout.LayoutParams(name.isEmpty()?dp(26):width,-2));
         }
-        NumberPicker hours=timeWheel(10,23,value/60,"שעות"),minutes=timeWheel(0,59,value%60,"דקות");
-        row.addView(hours,new LinearLayout.LayoutParams(width,dp(154)));
+        GuideWheel hours=new GuideWheel(10,23,value/60,"שעות"),minutes=new GuideWheel(0,59,value%60,"דקות");
+        row.addView(hours,new LinearLayout.LayoutParams(width,-1));
         TextView colon=label(row,":",28,accent,true);colon.setGravity(Gravity.CENTER);
         colon.setLayoutParams(new LinearLayout.LayoutParams(dp(26),-2));
-        row.addView(minutes,new LinearLayout.LayoutParams(width,dp(154)));
-        NumberPicker.OnValueChangeListener save=(picker,old,next)->{
-            prefs().edit().putInt("minute",hours.getValue()*60+minutes.getValue()).apply();
-            keyTimer.removeCallbacks(rearmClock);keyTimer.postDelayed(rearmClock,300);
-        };
-        hours.setOnValueChangedListener(save);minutes.setOnValueChangedListener(save);
+        row.addView(minutes,new LinearLayout.LayoutParams(width,-1));
+        divider(panel,edge);
+        Switch enabled=collectionSwitch("איסוף אוטומטי","auto",false,ink);
+        panel.addView(enabled,new LinearLayout.LayoutParams(-1,-2));collect=enabled;
     }
     void stylePreference(Button b){
         GradientDrawable normal=shape(surface,0);
@@ -1316,9 +1395,14 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         notices=settingSwitch(switches,"התראות מצב","notify",true,"מציג הודעה שקטה בזמן בדיקה ועדכונים על שינוי ביתרה, בעיות חיבור ואיסוף שטרם אושר.");
 
         LinearLayout schedule=settingsSection("תזמון");
-        label(schedule,"שעת האיסוף האוטומטי",16,ink,true);
-        label(schedule,"גללו לבחירת שעה מ־10:00 ואילך. הבחירה נשמרת מיד.",14,muted,false);
-        addTimeWheels(schedule);
+        timeValue=prefAction(schedule,"",()->{
+            int old=chosenMinute();
+            new TimePickerDialog(this,(picker,h,m)->{
+                int minute=Math.max(600,h*60+m);
+                if(h<10)Toast.makeText(this,"האיסוף נפתח ב־10:00",Toast.LENGTH_SHORT).show();
+                prefs().edit().putInt("minute",minute).apply();Schedule.arm(this,true);refresh();
+            },old/60,old%60,true).show();
+        });
         retryHours=intervalRow(schedule,"בדיקה חוזרת אם טרם נאסף","retryHours",0,this::saveRetryHours);
         offlineHoursBar=intervalRow(schedule,"בדיקה חוזרת ללא אינטרנט","offlineHours",2,hours->{
             if(hours!=prefs().getInt("offlineHours",2))OfflineRetry.configure(this,hours);
@@ -1446,7 +1530,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             if(!v.isShown())return false;
             android.graphics.Rect r=new android.graphics.Rect();
             if(!v.getGlobalVisibleRect(r) || !r.contains(x,y))return false;
-            if(v instanceof NumberPicker || v.isClickable())return true;
+            if(v instanceof GuideWheel || v.isClickable())return true;
             if(v instanceof ViewGroup){
                 ViewGroup group=(ViewGroup)v;
                 for(int i=0;i<group.getChildCount();i++)if(onControl(group.getChildAt(i),x,y))return true;
@@ -1516,9 +1600,6 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             });
         }else if(step==TIMING){
             addTimeWheels(column);
-            LinearLayout controls=strip(column);controls.setBackground(rowBackground(surface));
-            Switch enabled=collectionSwitch("איסוף אוטומטי","auto",false,ink);
-            controls.addView(enabled);stretch(enabled);collect=enabled;
         }else if(step==INTRO){
             guideText("סימן קריאה בקיצור הדרך מזכיר שהאיסוף עדיין לא אושר.",14,muted,false);
         }else if(step==PERMISSIONS){
@@ -1565,6 +1646,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         offlineAlerts.setChecked(p.getBoolean("offlineAlert",true));
         validation.setChecked(p.getBoolean("requireValidated",false));
         autoSwitch.setChecked(p.getBoolean("auto",false));
+        timeValue.setText(settingCaption("שעת האיסוף · "+clock(chosenMinute()),"לחצו לבחירת שעה מ־10:00 ואילך."));
 
         boolean exact=p.getBoolean("exact",true);
         exactSetting.setChecked(exact);
