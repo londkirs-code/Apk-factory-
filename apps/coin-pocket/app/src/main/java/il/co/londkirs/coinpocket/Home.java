@@ -46,7 +46,11 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     final java.util.Map<String,Integer> scrollPositions=new java.util.HashMap<>();
     ScrollView activeScroll;
     String activeScrollKey;
-    int siteX,siteY;
+    TextView siteHost;
+    ProgressBar siteProgress;
+    ImageButton siteExpand;
+    View siteNav,siteDivider;
+    boolean expandedSite;
     void rememberScroll(){
         if(activeScroll!=null && activeScrollKey!=null && activeScroll.isAttachedToWindow())
             scrollPositions.put(activeScrollKey,activeScroll.getScrollY());
@@ -109,6 +113,12 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     void handleEntry(Intent intent){
         String action=intent.getAction();
         processingNotice="coins.ATTEMPT".equals(action)||"coins.RECOVER".equals(action)||"coins.STATUS".equals(action);
+        if(LedgerService.OPEN.equals(action)){
+            processingNotice=true;
+            int index=LedgerService.active!=null?LedgerService.active.section:intent.getIntExtra("section",0);
+            historySection=Math.max(0,Math.min(3,index))+1;
+            history();return;
+        }
         if("coins.WALLET".equals(action)){processingNotice=true;dashboard();}
         if("coins.RECOVER".equals(action)&&login==null)openLogin();
         if("coins.ATTEMPT".equals(action)){dashboard();if(Collector.current!=null)showCheckDetails();}
@@ -147,7 +157,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     ImageButton browserBack,browserForward;
     void parkSite(){
         if(login==null)return;
-        siteX=login.getScrollX();siteY=login.getScrollY();
+        // The retained WebView owns its scroll state. Do not replay stale pixel offsets.
         ((ViewGroup)login.getParent()).removeView(login);login.onPause();
         parkedSite=login;login=null;CookieManager.getInstance().flush();
     }
@@ -178,10 +188,23 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             Runnable page=pages[i];tab.setOnClickListener(v->{if(!v.isSelected())page.run();});
             nav.addView(tab,new LinearLayout.LayoutParams(0,-2,1));
         }
+        if(selected==1){
+            siteNav=nav;siteDivider=divider;
+            if(android.os.Build.VERSION.SDK_INT>=30){
+                shell.setFitsSystemWindows(false);
+                shell.setOnApplyWindowInsetsListener((v,insets)->{
+                    android.graphics.Insets safe=insets.getInsets(WindowInsets.Type.systemBars()|
+                        WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
+                    v.setPadding(safe.left,safe.top,safe.right,safe.bottom);
+                    return WindowInsets.CONSUMED;
+                });
+            }
+        }
         setContentView(shell);
     }
     void browserButtons(){
         if(login==null)return;
+        displaySiteHost(login.getUrl());
         browserBack.setEnabled(login.canGoBack());browserForward.setEnabled(login.canGoForward());
     }
     int dp(int n) { return Math.round(n*getResources().getDisplayMetrics().density); }
@@ -257,7 +280,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             manager.requestPinAppWidget(new ComponentName(this,type),null,null))return;
         Toast.makeText(this,"במסך הבית פתחו את רשימת הווידג׳טים ובחרו מטבעות אקספרס",Toast.LENGTH_LONG).show();
     }
-    static final String NEWS="המתגים קיבלו עיצוב מעוגל בצבע בורדו. בזמן בדיקה מוצגת התראה שקטה שנעלמת בסיום. שינוי ביתרה או בעיית התחברות יוצגו בנפרד.";
+    static final String NEWS="לשונית האתר קיבלה סרגל קומפקטי ומצב מורחב. לחיצה על כתובת האתר מחזירה לראש העמוד. בהתראת ההיסטוריה אפשר לעקוב אחר הסריקה, לחזור אליה או לעצור אותה.";
     final class RefreshScroll extends ScrollView {
         float anchorY,anchorX,pull;
         android.animation.ValueAnimator settle;
@@ -1720,11 +1743,43 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     }
     Dialog accountWindow;
 
+    void displaySiteHost(String url){
+        if(siteHost==null)return;
+        String host=Collector.allowed(url)?android.net.Uri.parse(url).getHost():null;
+        boolean secure=host!=null && url.equals(login.getUrl()) && login.getCertificate()!=null && login.getProgress()==100;
+        siteHost.setCompoundDrawables(secure?icon(R.drawable.browser_lock,accent,13):null,null,null,null);
+        siteHost.setText(host==null?"…":host);
+        siteHost.setContentDescription((host==null?"":host+" · ")+"חזרה לראש העמוד");
+    }
+    void loadProgress(int value){
+        siteProgress.setProgress(value);
+        siteProgress.setVisibility(value>=100?View.INVISIBLE:View.VISIBLE);
+    }
+    void expandSite(boolean expanded){
+        expandedSite=expanded;
+        siteExpand.setImageResource(expanded?R.drawable.browser_collapse:R.drawable.browser_expand);
+        String description=expanded?"הצגת סרגל הניווט":"הרחבת האתר";
+        siteExpand.setContentDescription(description);
+        if(android.os.Build.VERSION.SDK_INT>=26)siteExpand.setTooltipText(description);
+        final View nav=siteNav,line=siteDivider;
+        nav.animate().cancel();
+        if(expanded){
+            nav.animate().alpha(0f).translationY(nav.getHeight()).setDuration(160).withEndAction(()->{
+                if(nav==siteNav && expandedSite){nav.setVisibility(View.GONE);line.setVisibility(View.GONE);}
+            }).start();
+        }else{
+            nav.setVisibility(View.VISIBLE);line.setVisibility(View.VISIBLE);
+            nav.animate().alpha(1f).translationY(0f).setDuration(160).start();
+        }
+    }
     void configureAccountWindow(WebView view){
         Collector.configure(view);
         CookieManager.getInstance().setAcceptThirdPartyCookies(view,true);
         view.getSettings().setSupportMultipleWindows(true);
         view.setWebChromeClient(new WebChromeClient(){
+            @Override public void onProgressChanged(WebView page,int value){
+                if(page==login){loadProgress(value);if(value==100)displaySiteHost(page.getUrl());}
+            }
             @Override public boolean onCreateWindow(WebView opener,boolean dialog,boolean userGesture,android.os.Message result){
                 if(!userGesture || accountWindow!=null || isFinishing() || isDestroyed())return false;
                 WebView child=new WebView(Home.this);
@@ -1815,6 +1870,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             }
             @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap icon){failed=false;
                 if(view==login){
+                    displaySiteHost(url);loadProgress(1);
                     siteOpened=System.currentTimeMillis();
                     lastSiteCount=-1;
                     siteLoading.loading(android.os.SystemClock.elapsedRealtime());
@@ -1831,7 +1887,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             void recordFailure(){failed=true;prefs().edit().putBoolean("siteOpenFailed",true).apply();}
             @Override public void doUpdateVisitedHistory(WebView view,String url,boolean reload){browserButtons();}
             @Override public void onPageFinished(WebView view,String url){
-                browserButtons();
+                if(view==login){browserButtons();loadProgress(100);}
                 if(!failed && Collector.allowed(url)){CookieManager.getInstance().flush();prefs().edit().putBoolean("siteOpenFailed",false).apply();}
             }
         };
@@ -1843,14 +1899,16 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         if(android.os.Build.VERSION.SDK_INT>=26)button.setTooltipText(title);
         button.setImageResource(icon);
         int[][] states={{-android.R.attr.state_enabled},{}};
-        button.setImageTintList(new ColorStateList(states,new int[]{night?0xff78727a:0xffa89ca0,ink}));
+        button.setImageTintList(new ColorStateList(states,new int[]{night?0xff78727a:0xffa89ca0,accent}));
         button.setScaleType(ImageView.ScaleType.CENTER);
         StateListDrawable bg=new StateListDrawable();
         bg.addState(new int[]{android.R.attr.state_focused},shape(surface,accent));
         bg.addState(new int[]{},new ColorDrawable(surface));
         button.setBackground(new RippleDrawable(ColorStateList.valueOf(night?0x44ff939d:0x22aa172c),bg,null));
         button.setOnClickListener(v->click.run());
-        toolbar.addView(button,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        int width=Math.min(dp(48),Math.max(dp(36),(dp(getResources().getConfiguration().screenWidthDp)-dp(122))/5));
+        button.setPadding(0,0,0,0);
+        toolbar.addView(button,new LinearLayout.LayoutParams(width,dp(48)));
         return button;
     }
 
@@ -1859,22 +1917,36 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         keyTimer.removeCallbacks(checkAfterSite);
         enter(Screen.SITE);
         LinearLayout box=new LinearLayout(this);frame(box);displayTab(box,1);
-        LinearLayout heading=new LinearLayout(this);frame(heading);
-        heading.setPadding(dp(14),dp(12),dp(14),0);box.addView(heading);
-        pageHeading(heading,"אתר",false);
+        expandedSite=false;
         LinearLayout toolbar=new LinearLayout(this);toolbar.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         toolbar.setGravity(Gravity.CENTER_VERTICAL);toolbar.setBackgroundColor(surface);box.addView(toolbar);
         browserBack=browserAction(toolbar,R.drawable.browser_back,"חזרה",()->{if(login.canGoBack())login.goBack();});
         browserForward=browserAction(toolbar,R.drawable.browser_forward,"קדימה",()->{if(login.canGoForward())login.goForward();});
+        siteHost=new TextView(this);
+        siteHost.setGravity(Gravity.CENTER);siteHost.setSingleLine(true);
+        siteHost.setCompoundDrawablePadding(dp(3));
+        siteHost.setTextDirection(View.TEXT_DIRECTION_LTR);
+        siteHost.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+        siteHost.setTypeface(design.font);siteHost.setTextColor(ink);siteHost.setTextSize(12);
+        siteHost.setPadding(dp(4),0,dp(4),0);
+        siteHost.setBackground(design.selectable(design.color(R.attr.coinRaised),dp(17)));
+        siteHost.setFocusable(true);
+        siteHost.setOnClickListener(v->{if(login!=null){login.pageUp(true);login.scrollTo(0,0);}});
+        toolbar.addView(siteHost,new LinearLayout.LayoutParams(0,dp(34),1));
         browserAction(toolbar,R.drawable.browser_refresh,"רענון",()->login.reload());
-        toolbar.addView(new Space(this),new LinearLayout.LayoutParams(0,1,1));
+        siteExpand=browserAction(toolbar,R.drawable.browser_expand,"הרחבת האתר",()->expandSite(!expandedSite));
         browserAction(toolbar,R.drawable.browser_done,"סיום ובדיקה",this::closeLogin);
+        siteProgress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+        siteProgress.setIndeterminate(false);siteProgress.setMax(100);
+        siteProgress.setProgressTintList(ColorStateList.valueOf(accent));
+        siteProgress.setProgressBackgroundTintList(ColorStateList.valueOf(edge));
+        box.addView(siteProgress,new LinearLayout.LayoutParams(-1,dp(2)));
+        loadProgress(1);
         if(parkedSite!=null){
             login=parkedSite;parkedSite=null;box.addView(login,new LinearLayout.LayoutParams(-1,0,1));
             login.onResume();browserButtons();
             WebView restored=login;watchCoins(login,++sitePoll,0);
-            int x=siteX,y=siteY;
-            restored.post(()->{if(login==restored)restored.scrollTo(x,y);});
+            loadProgress(restored.getProgress());
             return;
         }
         siteReloads=0;login=new WebView(this);configureAccountWindow(login);login.setWebViewClient(accountClient());
@@ -1888,7 +1960,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
 
         dashboard();checkAfterSite.run();
     }
-    public void onBackPressed(){if(screen==Screen.HISTORY && historySection!=0){selectHistory(0);return;}if(login!=null){if(login.canGoBack())login.goBack();else dashboard();return;}if(guideStep>=0){if(guideStep>0)guide(guideStep-1,replayGuide);else exitGuide();return;}if(screen==Screen.SETTINGS || screen==Screen.HISTORY){dashboard();return;}super.onBackPressed();}
+    public void onBackPressed(){if(screen==Screen.HISTORY && historySection!=0){selectHistory(0);return;}if(login!=null){if(expandedSite)expandSite(false);else if(login.canGoBack())login.goBack();else dashboard();return;}if(guideStep>=0){if(guideStep>0)guide(guideStep-1,replayGuide);else exitGuide();return;}if(screen==Screen.SETTINGS || screen==Screen.HISTORY){dashboard();return;}super.onBackPressed();}
     public boolean dispatchKeyEvent(KeyEvent e) {
         if(accountWindow!=null)return super.dispatchKeyEvent(e);
         if(screen==Screen.HISTORY && column!=null && column.getParent() instanceof ScrollView && (e.getKeyCode()==KeyEvent.KEYCODE_2 || e.getKeyCode()==KeyEvent.KEYCODE_8)){
