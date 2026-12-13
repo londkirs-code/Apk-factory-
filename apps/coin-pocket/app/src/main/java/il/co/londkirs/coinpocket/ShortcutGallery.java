@@ -11,17 +11,57 @@ final class ShortcutGallery {
     final Home h;
     final Dialog sheet;
     final WidgetStatus[] samples={null,WidgetStatus.DONE,WidgetStatus.WAIT,WidgetStatus.READY,WidgetStatus.UNKNOWN,WidgetStatus.BUSY};
-    final String[] options={"המצב שלי","נאסף היום","לפני 10:00","אחרי 10:00 וטרם נאסף","מצב לא ידוע","בבדיקה"};
-    final String[] captions={"המצב שלי","נאסף","לפני 10:00","טרם נאסף","לא ידוע","בבדיקה"};
-    final Button[] tabs=new Button[samples.length];
-    HorizontalScrollView rail;
+    final String[] options={"המצב שלי","נאסף היום","לפני 10:00","טרם נאסף אחרי 10:00","מצב לא ידוע","בבדיקה"};
+    final View[] dots=new View[samples.length];
+    TextView current;
+    void move(int delta){
+        mode=(mode+delta+samples.length)%samples.length;
+        render();
+        items.animate().cancel();
+        items.setAlpha(.65f);items.setTranslationX(-delta*dp(12));
+        items.animate().translationX(0).alpha(1f).setDuration(180).start();
+    }
+    void arrow(LinearLayout row,int delta){
+        TextView a=new TextView(h);
+        a.setTextDirection(View.TEXT_DIRECTION_LTR);
+        a.setText(delta>0?"‹":"›");a.setTextSize(34);a.setTextColor(h.accent);
+        a.setGravity(Gravity.CENTER);a.setIncludeFontPadding(false);
+        a.setContentDescription(delta>0?"המצב הבא":"המצב הקודם");
+        a.setFocusable(true);a.setBackground(h.design.selectable(0,dp(24)));
+        a.setOnClickListener(v->move(delta));
+        row.addView(a,new LinearLayout.LayoutParams(dp(52),dp(52)));
+    }
+    final class GalleryPanel extends LinearLayout{
+        float startX,startY;boolean vertical,swipe;
+        GalleryPanel(Home home){super(home);}
+        @Override public boolean dispatchTouchEvent(MotionEvent e){
+            int action=e.getActionMasked();
+            if(action==MotionEvent.ACTION_DOWN){
+                startX=e.getX();startY=e.getY();vertical=swipe=false;
+            }
+            float dx=e.getX()-startX,dy=e.getY()-startY;
+            if(action==MotionEvent.ACTION_MOVE && !swipe && !vertical){
+                if(Math.abs(dy)>dp(10) && Math.abs(dy)>Math.abs(dx))vertical=true;
+                else if(Math.abs(dx)>dp(14) && Math.abs(dx)>1.5f*Math.abs(dy)){
+                    swipe=true;
+                    MotionEvent cancel=MotionEvent.obtain(e);cancel.setAction(MotionEvent.ACTION_CANCEL);
+                    super.dispatchTouchEvent(cancel);cancel.recycle();
+                }
+            }
+            if(swipe){
+                if(action==MotionEvent.ACTION_UP && Math.abs(dx)>=dp(38))move(dx>0?1:-1);
+                return true;
+            }
+            return super.dispatchTouchEvent(e) || action==MotionEvent.ACTION_DOWN;
+        }
+    }
     LinearLayout items;
     int mode;
     ShortcutGallery(Home home){h=home;sheet=new Dialog(h);}
     int dp(int n){return h.dp(n);}
     void show(){
         sheet.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        LinearLayout box=new LinearLayout(h);
+        LinearLayout box=new GalleryPanel(h);
         box.setOrientation(LinearLayout.VERTICAL);box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         box.setPadding(dp(12),dp(9),dp(12),dp(8));
         box.setBackground(h.design.shape(h.surface,0,dp(24)));
@@ -33,29 +73,19 @@ final class ShortcutGallery {
         Button close=h.quiet(head,"×",0,sheet::dismiss);
         close.setContentDescription("סגירה");close.setTextSize(24);
         close.setLayoutParams(new LinearLayout.LayoutParams(dp(48),dp(48)));
-        rail=new HorizontalScrollView(h);
-        rail.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        rail.setHorizontalScrollBarEnabled(false);
-        rail.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        LinearLayout strip=new LinearLayout(h);
-        strip.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        rail.addView(strip);
-        box.addView(rail,new LinearLayout.LayoutParams(-1,-2));
-        for(int i=0;i<samples.length;i++){
-            final int index=i;
-            Button tab=tabs[i]=new Button(h);
-            tab.setText(captions[i]);tab.setContentDescription(options[i]);
-            tab.setAllCaps(false);tab.setTypeface(h.design.font,Typeface.BOLD);
-            tab.setTextSize(14);tab.setSingleLine(true);
-            tab.setStateListAnimator(null);tab.setBackgroundTintList(null);
-            tab.setMinWidth(0);tab.setMinimumWidth(0);
-            tab.setMinHeight(dp(48));tab.setMinimumHeight(dp(48));
-            tab.setPadding(dp(13),0,dp(13),0);
-            tab.setOnClickListener(v->{
-                if(mode!=index){mode=index;render();}
-                rail.smoothScrollTo(Math.max(0,v.getLeft()-(rail.getWidth()-v.getWidth())/2),0);
-            });
-            strip.addView(tab,new LinearLayout.LayoutParams(-2,-2));
+        LinearLayout nav=h.strip(box);
+        nav.setPadding(dp(6),0,dp(6),0);
+        nav.setBaselineAligned(false);
+        arrow(nav,-1);
+        current=h.label(nav,"",19,h.accent,true);h.stretch(current);
+        current.setGravity(Gravity.CENTER);
+        current.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        arrow(nav,1);
+        LinearLayout markers=h.strip(box);markers.setGravity(Gravity.CENTER);
+        for(int i=0;i<dots.length;i++){
+            dots[i]=new View(h);
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(6),dp(6));
+            lp.setMargins(dp(4),dp(2),dp(4),dp(5));markers.addView(dots[i],lp);
         }
         ScrollView scroll=new ScrollView(h);
         box.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
@@ -70,17 +100,13 @@ final class ShortcutGallery {
     }
     void render(){
         items.removeAllViews();
-        for(int i=0;i<tabs.length;i++){
-            boolean on=i==mode;
-            Button tab=tabs[i];
-            tab.setSelected(on);
-            tab.setTextColor(on?0xffffffff:h.muted);
-            tab.setBackground(new android.graphics.drawable.InsetDrawable(
-                h.design.selectable(on?(h.night?0xff9d2446:h.accent):h.design.color(R.attr.coinRaised),dp(18)),
-                dp(2),dp(5),dp(2),dp(5)));
+        current.setText(options[mode]);
+        for(int i=0;i<dots.length;i++){
+            dots[i].setBackground(h.design.shape(h.accent,0,dp(3)));
+            dots[i].setAlpha(i==mode?1f:.3f);
         }
-        TextView help=h.label(items,mode==0?"לחצו על קיצור כדי להוסיף אותו":"המחשה בלבד · "+options[mode]+" · במסך הבית יוצג המצב האמיתי",13,h.muted,false);
-        help.setGravity(Gravity.CENTER);help.setPadding(0,dp(8),0,dp(4));
+        TextView help=h.label(items,mode==0?"לחצו על קיצור כדי להוסיף אותו":"להמחשה בלבד · במסך הבית יוצג המצב האמיתי",13,h.muted,false);
+        help.setGravity(Gravity.CENTER);help.setPadding(0,dp(5),0,dp(6));
         WidgetDisplay display=new WidgetDisplay(h,samples[mode],true);
         widget(h.strip(items),display,298,145,"ווידג׳ט מלא  4×2",WideWidget.class);
         LinearLayout pair=h.strip(items);

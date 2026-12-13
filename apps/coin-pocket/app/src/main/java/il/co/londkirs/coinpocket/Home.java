@@ -108,7 +108,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         {"איסוף, ארנק ובונוסים","במסך האיסוף אפשר לאסוף מטבעות בכל יום. אחרי האיסוף נבדקים גם הבונוסים. לחצו על ״בונוסים״ כדי לראות כמה מומשו. בארנק תראו את השינוי מאז 10:00 ובהיסטוריה את פירוט התנועות."},
         {"הרשאות ובדיקות רקע","אפשר לאסוף ידנית גם בלי לתת את כל ההרשאות. לחצו על הרשאה כדי לאשר אותה באנדרואיד, ואז חזרו לכאן."},
         {"גישה מהירה","בחרו וידג׳ט, קיצור דרך או אריח להפעלת האיסוף. במכשיר עם מקשים, 2 ו־8 מזיזים את הסימון ו־5 בוחר. במסך האיסוף לחיצה ארוכה על 5 מפעילה איסוף."},
-        {"מתי לאסוף?","ב־10:00 בבוקר מתחיל יום איסוף חדש באתר. הפעילו איסוף אוטומטי ולחצו על השעה כדי לבחור מתי לאסוף, מ־10:00 ואילך."},
+        {"מתי לאסוף?","ב־10:00 מתחיל יום איסוף חדש באתר. גללו את השעות והדקות לבחירת שעת האיסוף. הבחירה נשמרת מיד."},
         {"התחברות ל־AliExpress","זה השלב האחרון. פתחו את האתר, התחברו לחשבון והשלימו אימות אם נדרש. לחצו על ✓ בסרגל האתר כדי לסיים את המדריך."}
     };
     boolean guideLogin;
@@ -315,7 +315,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             manager.requestPinAppWidget(new ComponentName(this,type),null,null))return;
         Toast.makeText(this,"במסך הבית פתחו את רשימת הווידג׳טים ובחרו מטבעות אקספרס",Toast.LENGTH_LONG).show();
     }
-    static final String NEWS="בגלריית הקיצורים אפשר לעבור בין מצבי הווידג׳טים בלשוניות. במדריך מגדירים את שעת האיסוף לפני ההתחברות ל־AliExpress. מצב החשבון מופיע במרכז הכותרת.";
+    static final String NEWS="גללו שעות ודקות ישירות במדריך ובהגדרות. בגלריה עברו בין מצבי האיסוף בחצים או בהחלקה. הטקסט בווידג׳טים הוגדל וקוצר בהתאם לגודל שלהם.";
     final class RefreshScroll extends ScrollView {
         float anchorY,anchorX,pull;
         android.animation.ValueAnimator settle;
@@ -1153,7 +1153,6 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     Button guideButton;
     LinearLayout groups;
     Switch autoSwitch,openSwitch,bootSwitch;
-    TextView timeValue;
     Drawable icon(int resource,int color,int size){
         Drawable d=getDrawable(resource).mutate();d.setTint(color);d.setBounds(0,0,dp(size),dp(size));return d;
     }
@@ -1211,36 +1210,49 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         control.setPaddingRelative(dp(12),dp(8),dp(12),dp(8));
         control.setText(settingCaption(title,help));
     }
-    void collectionPreferences(){
-        Drawable art=getDrawable(R.drawable.settings_coin_panel);
-        FrameLayout hero=new FrameLayout(this){
-            @Override protected void dispatchDraw(android.graphics.Canvas canvas){
-                art.setBounds(0,0,getWidth(),getHeight());art.draw(canvas);super.dispatchDraw(canvas);
-            }
-        };
-        settingsCard(hero,0xff76142a);
-        LinearLayout controls=new LinearLayout(this);controls.setOrientation(LinearLayout.VERTICAL);
-        int width=getResources().getConfiguration().screenWidthDp;
-        controls.setPaddingRelative(dp(2),dp(3),dp(Math.max(20,(width-30)/5)),dp(3));
-        hero.addView(controls,new FrameLayout.LayoutParams(-1,-2));
-        autoSwitch=collectionSwitch("איסוף אוטומטי","auto",false,0xffffffff);controls.addView(autoSwitch);
-        divider(controls,0x66ffddb0);
-        LinearLayout time=new LinearLayout(this);time.setGravity(Gravity.CENTER_VERTICAL);time.setMinimumHeight(dp(54));
-        time.setPaddingRelative(dp(12),dp(4),dp(8),dp(4));time.setFocusable(true);time.setBackground(rowBackground(0));
-        controls.addView(time);
-        TextView name=label(time,"שעת האיסוף",16,0xffffffff,true);name.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
-        timeValue=label(time,"",20,0xff581326,true);timeValue.setTextDirection(View.TEXT_DIRECTION_LTR);
-        timeValue.setBackground(shape(0xfffff5e7,0));timeValue.setPadding(dp(7),dp(2),dp(7),dp(2));
-        ImageView pencil=new ImageView(this);pencil.setImageDrawable(icon(R.drawable.line_edit,0xffffdd91,16));
-        LinearLayout.LayoutParams pen=new LinearLayout.LayoutParams(dp(17),dp(17));pen.setMarginStart(dp(4));time.addView(pencil,pen);
-        time.setOnClickListener(v->{
-            int old=prefs().getInt("minute",DailyTime.DEFAULT_MINUTE);
-            new TimePickerDialog(this,(picker,h,m)->{prefs().edit().putInt("minute",60*h+m).apply();Schedule.arm(this,true);refresh();},old/60,old%60,true).show();
+    final Runnable rearmClock=()->Schedule.arm(this,true);
+    NumberPicker timeWheel(int min,int max,int value,String name){
+        NumberPicker wheel=new NumberPicker(new ContextThemeWrapper(this,
+            night?android.R.style.Theme_Material:android.R.style.Theme_Material_Light));
+        wheel.setMinValue(min);wheel.setMaxValue(max);
+        String[] digits=new String[max-min+1];
+        for(int n=min;n<=max;n++)digits[n-min]=(n<10?"0":"")+n;
+        wheel.setDisplayedValues(digits);wheel.setValue(value);wheel.setWrapSelectorWheel(true);
+        wheel.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        wheel.setContentDescription(name);
+        if(android.os.Build.VERSION.SDK_INT>=29){
+            wheel.setTextColor(accent);wheel.setTextSize(dp(28));
+        }
+        wheel.setOnTouchListener((v,e)->{
+            if(e.getActionMasked()==MotionEvent.ACTION_DOWN)v.getParent().requestDisallowInterceptTouchEvent(true);
+            return false;
         });
-        LinearLayout single=new LinearLayout(this);single.setOrientation(LinearLayout.VERTICAL);settingsCard(single,surface);
-        openSwitch=collectionSwitch("איסוף בפתיחת האפליקציה","onOpen",true,ink);single.addView(openSwitch);
-        collect=autoSwitch;
-        groups=new LinearLayout(this);groups.setOrientation(LinearLayout.VERTICAL);settingsCard(groups,surface);
+        return wheel;
+    }
+    void addTimeWheels(LinearLayout parent){
+        int value=Math.max(600,Math.min(1439,prefs().getInt("minute",DailyTime.DEFAULT_MINUTE)));
+        LinearLayout panel=stack(parent);
+        panel.setBackground(design.shape(surface,0,dp(20)));
+        panel.setPadding(0,dp(10),0,dp(6));
+        LinearLayout labels=strip(panel),row=strip(panel);
+        labels.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        labels.setGravity(Gravity.CENTER);row.setGravity(Gravity.CENTER);
+        row.setBaselineAligned(false);
+        int width=dp(Math.min(106,Math.max(70,(getResources().getConfiguration().screenWidthDp-126)/2)));
+        for(String name:new String[]{"שעות","","דקות"}){
+            TextView labelView=label(labels,name,15,muted,true);labelView.setGravity(Gravity.CENTER);
+            labelView.setLayoutParams(new LinearLayout.LayoutParams(name.isEmpty()?dp(26):width,-2));
+        }
+        NumberPicker hours=timeWheel(10,23,value/60,"שעות"),minutes=timeWheel(0,59,value%60,"דקות");
+        row.addView(hours,new LinearLayout.LayoutParams(width,dp(154)));
+        TextView colon=label(row,":",28,accent,true);colon.setGravity(Gravity.CENTER);
+        colon.setLayoutParams(new LinearLayout.LayoutParams(dp(26),-2));
+        row.addView(minutes,new LinearLayout.LayoutParams(width,dp(154)));
+        NumberPicker.OnValueChangeListener save=(picker,old,next)->{
+            prefs().edit().putInt("minute",hours.getValue()*60+minutes.getValue()).apply();
+            keyTimer.removeCallbacks(rearmClock);keyTimer.postDelayed(rearmClock,300);
+        };
+        hours.setOnValueChangedListener(save);minutes.setOnValueChangedListener(save);
     }
     void stylePreference(Button b){
         GradientDrawable normal=shape(surface,0);
@@ -1304,12 +1316,9 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         notices=settingSwitch(switches,"התראות מצב","notify",true,"מציג הודעה שקטה בזמן בדיקה ועדכונים על שינוי ביתרה, בעיות חיבור ואיסוף שטרם אושר.");
 
         LinearLayout schedule=settingsSection("תזמון");
-        timeValue=prefAction(schedule,"",()->{
-            int old=prefs().getInt("minute",DailyTime.DEFAULT_MINUTE);
-            new TimePickerDialog(this,(picker,h,m)->{
-                prefs().edit().putInt("minute",60*h+m).apply();Schedule.arm(this,true);refresh();
-            },old/60,old%60,true).show();
-        });
+        label(schedule,"שעת האיסוף האוטומטי",16,ink,true);
+        label(schedule,"גללו לבחירת שעה מ־10:00 ואילך. הבחירה נשמרת מיד.",14,muted,false);
+        addTimeWheels(schedule);
         retryHours=intervalRow(schedule,"בדיקה חוזרת אם טרם נאסף","retryHours",0,this::saveRetryHours);
         offlineHoursBar=intervalRow(schedule,"בדיקה חוזרת ללא אינטרנט","offlineHours",2,hours->{
             if(hours!=prefs().getInt("offlineHours",2))OfflineRetry.configure(this,hours);
@@ -1437,7 +1446,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             if(!v.isShown())return false;
             android.graphics.Rect r=new android.graphics.Rect();
             if(!v.getGlobalVisibleRect(r) || !r.contains(x,y))return false;
-            if(v.isClickable())return true;
+            if(v instanceof NumberPicker || v.isClickable())return true;
             if(v instanceof ViewGroup){
                 ViewGroup group=(ViewGroup)v;
                 for(int i=0;i<group.getChildCount();i++)if(onControl(group.getChildAt(i),x,y))return true;
@@ -1449,6 +1458,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             if(action==MotionEvent.ACTION_DOWN){
                 x=e.getRawX();y=e.getRawY();horizontal=false;ignore=false;
                 control=onControl(column,(int)x,(int)y);
+                if(guideStep==TIMING && control)ignore=true;
             }
             if(e.getPointerCount()>1)ignore=true;
             float dx=e.getRawX()-x,dy=e.getRawY()-y;
@@ -1495,7 +1505,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             art.setScaleType(ImageView.ScaleType.FIT_CENTER);
             art.setImageBitmap(android.graphics.Bitmap.createBitmap(guideAtlas,(GUIDE_ART[step]%3)*size,(GUIDE_ART[step]/3)*size,size,size));
             int height=getResources().getConfiguration().screenHeightDp;
-            column.addView(art,new LinearLayout.LayoutParams(-1,dp(Math.max(90,Math.min(step==PERMISSIONS?135:250,height*(step==PERMISSIONS?19:33)/100)))));
+            column.addView(art,new LinearLayout.LayoutParams(-1,dp(step==TIMING?Math.max(48,Math.min(132,height-510)):Math.max(90,Math.min(step==PERMISSIONS?135:250,height*(step==PERMISSIONS?19:33)/100)))));
         }
         guideText(GUIDE[step][0],24,ink,true);
         guideText(GUIDE[step][1],16,ink,false).setLineSpacing(dp(2),1f);
@@ -1505,22 +1515,10 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
                 guideLogin=true;openLogin();
             });
         }else if(step==TIMING){
+            addTimeWheels(column);
             LinearLayout controls=strip(column);controls.setBackground(rowBackground(surface));
             Switch enabled=collectionSwitch("איסוף אוטומטי","auto",false,ink);
             controls.addView(enabled);stretch(enabled);collect=enabled;
-            int initial=Math.max(600,prefs().getInt("minute",DailyTime.DEFAULT_MINUTE));
-            Button time=quiet(controls,clock(initial),R.drawable.line_clock,()->{});
-            time.setLayoutParams(new LinearLayout.LayoutParams(dp(90),dp(52)));
-            time.setContentDescription("שעת האיסוף "+clock(initial));
-            time.setOnClickListener(v->{
-                int old=Math.max(600,prefs().getInt("minute",DailyTime.DEFAULT_MINUTE));
-                new TimePickerDialog(this,(picker,h,m)->{
-                    int chosen=Math.max(600,h*60+m);
-                    if(h<10)Toast.makeText(this,"האיסוף נפתח ב־10:00",Toast.LENGTH_SHORT).show();
-                    prefs().edit().putInt("minute",chosen).apply();Schedule.arm(this,true);
-                    time.setText(clock(chosen));time.setContentDescription("שעת האיסוף "+clock(chosen));
-                },old/60,old%60,true).show();
-            });
         }else if(step==INTRO){
             guideText("סימן קריאה בקיצור הדרך מזכיר שהאיסוף עדיין לא אושר.",14,muted,false);
         }else if(step==PERMISSIONS){
@@ -1567,7 +1565,6 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         offlineAlerts.setChecked(p.getBoolean("offlineAlert",true));
         validation.setChecked(p.getBoolean("requireValidated",false));
         autoSwitch.setChecked(p.getBoolean("auto",false));
-        timeValue.setText(settingCaption("שעת האיסוף · "+clock(Math.max(600,p.getInt("minute",DailyTime.DEFAULT_MINUTE))),"לחיצה לבחירת שעת האיסוף האוטומטי. שעה מוקדמת מ־10:00 תיחשב ל־10:00."));
 
         boolean exact=p.getBoolean("exact",true);
         exactSetting.setChecked(exact);

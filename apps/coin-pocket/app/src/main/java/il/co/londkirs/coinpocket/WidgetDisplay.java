@@ -69,7 +69,7 @@ final class WidgetDisplay {
         if(reward<0)return status==WidgetStatus.DONE?clock(collected):"";
         return reward+(small?"":" מטבעות");
     }
-    private void wallet(RemoteViews v,int size){
+    private void wallet(RemoteViews v,int size,int height){
         if(!preview)WalletDays.seed(prefs);
         int date=WalletChange.day(now);
         long[] today=WalletDays.read(prefs,date),before=WalletDays.read(prefs,date-1);
@@ -91,17 +91,18 @@ final class WidgetDisplay {
         }
         boolean scanned=BonusJournal.day(now).equals(prefs.getString("offersDay",""));
         BonusTotals totals=BonusJournal.totals(prefs,now);
-        String offers=scanned?(prefs.getBoolean("offersComplete",false)?totals.available():
-            totals.rounds>0?"סריקה חלקית · "+totals.available():"הסריקה לא הושלמה"):"הבונוסים טרם נבדקו";
-        if(scanned && totals.rounds>0)offers="בונוסים · "+offers;
+        boolean complete=scanned && prefs.getBoolean("offersComplete",false);
+        String offers=!scanned?"הבונוסים טרם נבדקו":totals.rounds>0?
+            (complete?"בונוסים":"סריקה חלקית")+" · עד "+totals.potential+" מטבעות":
+            complete?"אין בונוסים נוספים":"הסריקה לא הושלמה";
         v.setTextViewText(R.id.offers,offers);
         long at=prefs.getLong("balanceAt",0);
         String updated=at==0?"טרם התקבלה יתרה":BonusJournal.day(at).equals(BonusJournal.day(now))?"עודכן ב־"+clock(at):"יתרה קודמת";
         if(prefs.getBoolean("walletPending",false))updated="ממתין לעדכון יתרה";
         int earned=BonusJournal.roundEarned(prefs,now);
-        v.setTextViewText(R.id.freshness,WalletChange.since(now)+" · "+updated+(earned>0?" · בונוסים שנאספו "+earned:""));
-        show(v,R.id.offers,size==3);
-        show(v,R.id.freshness,size==3);
+        v.setTextViewText(R.id.freshness,WalletChange.since(now)+" · "+updated+(earned>0? " · בונוסים +"+earned:""));
+        show(v,R.id.offers,size==3 && height>=112);
+        show(v,R.id.freshness,size==3 && height>=132);
     }
     RemoteViews render(int width,int height){
         int size=WidgetStatus.layout(width,height);
@@ -112,25 +113,37 @@ final class WidgetDisplay {
         if(status==WidgetStatus.DONE && size>=2)title+=" · "+(simulated?"10:05":clock(collected));
         if(status==WidgetStatus.UNKNOWN && !small)title="מצב לא ידוע";
         if(status==WidgetStatus.WAIT && small)title="ב־10:00";
-        if(small && width<62 && status==WidgetStatus.DONE)title="נאסף";
-        if(pending)title=small?"! טרם נאסף":"טרם נאסף • איסוף יומי";
+        if(small && status==WidgetStatus.DONE)title="נאסף";
+        if(pending)title="טרם נאסף";
+        if(size==1 && width<132 && status==WidgetStatus.WAIT)title="ב־10:00";
         v.setTextViewText(R.id.caption,title);
         String points=detail(small);
+        if(size==1 && width<128 && reward>=0)points=String.valueOf(reward);
+        if(size==1 && height<65 && reward>=0 && width>=128){
+            title+=" · "+reward;points="";v.setTextViewText(R.id.caption,title);
+        }
         v.setTextViewText(R.id.points,points);
         show(v,R.id.points,!points.isEmpty());
         v.setImageViewResource(R.id.symbol,icon);
-        if(small)show(v,R.id.symbol,(pending && height>=64) || height>=80);
+        if(small)show(v,R.id.symbol,height>=80);
+        if(size==1)show(v,R.id.symbol,width>=128);
         boolean timer=status==WidgetStatus.WAIT && Build.VERSION.SDK_INT>=24;
         show(v,R.id.countdown,timer);
         if(timer){
             v.setChronometerCountDown(R.id.countdown,true);
             v.setChronometer(R.id.countdown,SystemClock.elapsedRealtime()+(simulated?1800000L:DailyTime.nextBoundary(now)-now),"%s",true);
         }else v.setChronometer(R.id.countdown,SystemClock.elapsedRealtime(),null,false);
-        v.setTextViewText(R.id.widget_action,small && status==WidgetStatus.DONE && !busy && !state.needsAccount()?"בונוסים":action);
-        show(v,R.id.widget_action,!timer || size>=2);
-        if(size>=2)wallet(v,size);
+        String button=action;
+        if(size<2){
+            if(action.equals("בדוק בונוסים"))button="בונוסים";
+            if(action.equals("אסוף עכשיו"))button="אסוף";
+            if(action.equals("בדוק עכשיו"))button="בדיקה";
+        }
+        v.setTextViewText(R.id.widget_action,button);
+        show(v,R.id.widget_action,size>=2 || (!timer && (!small || height>=56 || points.isEmpty())));
+        if(size>=2)wallet(v,size,height);
         if(size==1){
-            show(v,R.id.compact_wallet,height>=76);
+            show(v,R.id.compact_wallet,height>=82);
             v.setTextViewText(R.id.compact_wallet,"יתרה "+WalletChange.value(0,prefs.getInt("balance",-1))+
                 " · רצף "+WalletChange.value(3,prefs.getInt("streak",-1)));
             if(!preview)v.setOnClickPendingIntent(R.id.compact_wallet,open("coins.WALLET",39));
@@ -142,7 +155,7 @@ final class WidgetDisplay {
                     v.setTextViewTextSize(id,android.util.TypedValue.COMPLEX_UNIT_DIP,height<92?9:11);
             }
             for(int id:new int[]{R.id.caption,R.id.points,R.id.widget_action,R.id.countdown})
-                v.setTextViewTextSize(id,android.util.TypedValue.COMPLEX_UNIT_DIP,height<60?9:small?11:12);
+                v.setTextViewTextSize(id,android.util.TypedValue.COMPLEX_UNIT_DIP,height<60?9:small?11:height>=110?14:12);
         }
         if(preview)return v;
         PendingIntent click=state.needsAccount()?Actions.loginIntent(context):busy?open("coins.ATTEMPT",38):
