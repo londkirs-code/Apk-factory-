@@ -87,13 +87,13 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     };
     void runConnectionCheck(){
         Collector check=Collector.inspect(this,()->{if(!isDestroyed())refresh();});
-        check.resumeAfterLogin=true;
+        check.accountCheck=true;check.resumeAfterLogin=true;
         check.source="בדיקת חשבון לאחר התחברות";check.start();
         refresh();
     }
     static final String[][] GUIDE={
         {"כניסה לחשבון","פתחו את אתר AliExpress והתחברו. אם האתר מבקש קוד אימות, השלימו אותו שם. אפשר לפתוח את האתר גם כשבדיקה ברקע כבר פועלת."},
-        {"איסוף ורענון","״איסוף עכשיו״ מבקש את המטבעות היומיים. ״רענון נתוני מטבעות״ קורא את היתרה והרצף. בהיסטוריה אפשר לראות מה הפעיל כל איסוף ומתי התקבל האישור."},
+        {"איסוף ורענון","״איסוף עכשיו״ מבקש את המטבעות היומיים. מ־10:00 גם רענון הארנק מתחיל באיסוף היומי אם טרם אושר. בהיסטוריה אפשר לראות מה הפעיל כל איסוף ומתי התקבל האישור."},
         {"שעון הבדיקות","ברירת המחדל היא 10:00 לפי שעון המכשיר. בהגדרות אפשר לשנות שעה ולבחור מרווח לניסיון חוזר. אחרי אישור איסוף, הבדיקה המתוזמנת הבאה עוברת למחר."},
         {"צבעים והרשאות","מתג פעיל מסומן בירוק ובעיגול משמאל. ירוק מציין הרשאה מאושרת, אפור מציין מצב כבוי וכתום מציין הרשאה שחסרה. לחיצה על כפתור הרשאה פותחת את הגדרות המכשיר."},
         {"מקשים וגישה מהירה","2 ו־8 מזיזים את הסימון, ו־5 בוחר. במסך הראשי, לחיצה ארוכה על 5 מפעילה איסוף. בהגדרות אפשר להוסיף קיצור דרך, וידג׳ט או אריח לאיסוף ברקע."}
@@ -110,7 +110,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         processingNotice="coins.ATTEMPT".equals(action)||"coins.RECOVER".equals(action)||"coins.STATUS".equals(action);
         if("coins.WALLET".equals(action)){processingNotice=true;dashboard();}
         if("coins.RECOVER".equals(action)&&login==null)openLogin();
-        if("coins.ATTEMPT".equals(action)){dashboard();if(Collector.current!=null)run(true);}
+        if("coins.ATTEMPT".equals(action)){dashboard();if(Collector.current!=null)showCheckDetails();}
     }
     @Override protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);handleEntry(i);}
     @Override protected void onStart(){
@@ -122,7 +122,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         processingNotice=false;
     }
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){
-        super.onRequestPermissionsResult(code,permissions,results);refresh();
+        super.onRequestPermissionsResult(code,permissions,results);Actions.refresh(this);refresh();
     }
 
     SeekBar retryHours;
@@ -202,7 +202,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         super.onSaveInstanceState(state);state.putInt("slide",guideStep);state.putBoolean("replay",replayGuide);
     }
     @Override public void onDestroy(){if(accountWindow!=null)accountWindow.dismiss();keyTimer.removeCallbacks(checkAfterSite);parkSite();if(parkedSite!=null)parkedSite.destroy();super.onDestroy();}
-    public void onResume() { super.onResume();keyTimer.removeCallbacks(liveTick);keyTimer.post(liveTick);armRollover(); prefs().registerOnSharedPreferenceChangeListener(this); Schedule.arm(this,false); if(screen==Screen.HISTORY)renderHistory();else refresh(); }
+    public void onResume() { super.onResume();keyTimer.removeCallbacks(liveTick);keyTimer.post(liveTick);armRollover(); prefs().registerOnSharedPreferenceChangeListener(this); Schedule.arm(this,false); Actions.refresh(this); if(screen==Screen.HISTORY)renderHistory();else refresh(); }
     public void onPause() { keyTimer.removeCallbacks(liveTick);keyTimer.removeCallbacks(rollover);keyTimer.removeCallbacks(longFive);heldFive=false; Collector.prefs(this).unregisterOnSharedPreferenceChangeListener(this); super.onPause(); }
     public void onSharedPreferenceChanged(SharedPreferences prefs,String key) {
         if(screen==Screen.HISTORY){
@@ -256,7 +256,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             manager.requestPinAppWidget(new ComponentName(this,type),null,null))return;
         Toast.makeText(this,"במסך הבית פתחו את רשימת הווידג׳טים ובחרו מטבעות אקספרס",Toast.LENGTH_LONG).show();
     }
-    static final String NEWS="תגי הארנק והבונוסים מציגים את השינוי בסבב האיסוף. הסבב מתחיל ב־10:00 בבוקר ונמשך עד 10:00 למחרת.";
+    static final String NEWS="האיסוף היומי קודם לבונוסים. מ־10:00 קיצור הדרך והווידג׳טים מציגים אזהרה עד לאישור האיסוף. גם רענון הארנק ינסה לאסוף תחילה.";
     final class RefreshScroll extends ScrollView {
         float anchorY,anchorX,pull;
         android.animation.ValueAnimator settle;
@@ -770,14 +770,18 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         if(Collector.current!=null){showCheckDetails();return;}
         CollectionState state=CollectionState.read(this);
         if(state.needsAccount())openLogin();
-        else run(true,"רענון הארנק והתחזית");
+        else manualAction("רענון הארנק והתחזית");
     }
     void manualAction(String source){
         CollectionState state=CollectionState.read(this);
         if(state.needsAccount()){openLogin();return;}
-        run(!DailyTime.open(System.currentTimeMillis()) || Actions.done(this),source);
+        run(!DailyTime.collectionDue(System.currentTimeMillis(),prefs().getLong("confirmedAt",0)),source);
     }
-    void run(boolean inspect){run(inspect,"כפתור האיסוף");}
+    void checkAccountOnly(){
+        if(Collector.current!=null){showCheckDetails();return;}
+        Collector check=Collector.inspect(this,()->{if(!isDestroyed())refresh();});
+        check.accountCheck=true;check.source="בדיקת חיבור";check.start();refresh();
+    }
     void run(boolean inspect,String source) {
         if(Collector.current!=null){showCheckDetails();return;}
         Runnable done=()->{if(!isDestroyed())refresh();};
@@ -793,6 +797,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             for(android.app.job.JobInfo job:js.getAllPendingJobs()) if(job.getId()==DailyJob.ID){DailyJob.enqueue(this);break;}
         }
         if((key.equals("notify") || key.equals("offlineAlert")) && prefs().getBoolean(key,false))requestNotice();
+        if(key.equals("notify"))Actions.refresh(this);
         Schedule.arm(this,key.equals("auto"));refresh();
     }
     final String[] historyNames={"יומן האפליקציה","הכול","התקבלו","נוצלו","פגו תוקף"};
@@ -1202,7 +1207,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         });
         LinearLayout accountGroup=settingsSection("חשבון");
         accountSetting=prefAction(accountGroup,"פתיחת החשבון והשלמת אימות",this::openLogin);
-        prefAction(accountGroup,"בדיקת חיבור","מוודא שהחשבון עדיין מחובר לאתר",()->{dashboard();run(true);});
+        prefAction(accountGroup,"בדיקת חיבור","מוודא שהחשבון עדיין מחובר לאתר",()->{dashboard();checkAccountOnly();});
         prefAction(accountGroup,"בדיקת איסוף יומי","בודק באתר אם האיסוף היומי זמין ומנסה לאסוף",()->{dashboard();run(!DailyTime.open(System.currentTimeMillis()),"בדיקת איסוף מההגדרות");});
         LinearLayout quick=settingsSection("קיצורי דרך");
         prefAction(quick,"הוסף קיצור ״איסוף״",()->Actions.pinShortcut(this));
@@ -1419,7 +1424,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         heroDetail.setText(breakdown);
         heroDetail.setVisibility(breakdown.isEmpty()?View.GONE:View.VISIBLE);
 
-        collect.setText(display.mode==CollectionState.Mode.DONE && complete && bonuses.rounds==0?"רענן נתונים":display.action());
+        collect.setText(!opened && !Actions.done(this) && display.mode==CollectionState.Mode.BEFORE_OPEN?"רענן יתרה":display.mode==CollectionState.Mode.DONE && complete && bonuses.rounds==0?"רענן נתונים":display.action());
         String state=p.getString("account","unknown");
         accountChip.setText(display.mode==CollectionState.Mode.OFFLINE?"ממתין לרשת":
                 state.equals("out")?"התחברות":state.equals("verify")?"נדרש אימות":state.equals("in")?"מחובר":"חשבון");
@@ -1448,7 +1453,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
                 +"\n"+(due>0?"בדיקה מתוזמנת · "+stamp(due):"התזמון כבוי")
                 +(checked>0?"\nבדיקה אחרונה · "+stamp(checked):""),
                 account.equals("verify")?"השלמת אימות":"פתח חשבון",this::openLogin,
-                state.mode==CollectionState.Mode.RUNNING?"פרטי בדיקה":"בדוק חשבון",()->run(true));
+                state.mode==CollectionState.Mode.RUNNING?"פרטי בדיקה":"בדוק חשבון",this::checkAccountOnly);
     }
     private String exportText;
     private void exportLog(String text){

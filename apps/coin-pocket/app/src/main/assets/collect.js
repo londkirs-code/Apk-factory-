@@ -21,7 +21,10 @@
   const prior=retry?skippedRewards:null;
   const live=retry?readWallet():null;
   const gain=live && prior.before>=0 && prior.amount>0 && live.balance-prior.before===prior.amount;
-  const isConfirmed=data.claimed===true || (!offerToday && (visible(confirmed) || tomorrowOnly)) || gain;
+  const isConfirmed=(!offerToday && (data.claimed===true || visible(confirmed) || tomorrowOnly)) || gain;
+  // Read-only cross-check for a locally confirmed round, before opening any bonus UI.
+  const verifyDaily=checkInMode===7;
+  if(verifyDaily && !offerToday)return isConfirmed?'daily-confirmed':'wait';
   const excluded=/(?:items?\s+at\s+)?(?:US\s*)?\$\s*0[.,]10?\b|prize\s*land|\b(?:water|watering)\b|השקיה/i;
   const nextTitle=/^(Explore sponsored items|Browse surprise items|Browse recently viewed items|View (?:your )?["“]?Coins Savings Recap["”]?|View Super discounts|Search for what you love|Coupons (?:&|and) shopping credits for you!?)(?=\s|\+|$)/i;
   const openRewards=()=>{
@@ -210,7 +213,7 @@
     return 'sponsored:waiting';
   }
 
-  if(checkInMode && !retry){
+  if(checkInMode && !retry && !verifyDaily){
     const taskName=/^(?:Daily check[-‑– ]in|צ['׳’]?ק[ -]?אין יומי|כניסה יומית)$/i;
     const reward=/^\+\s*[1-9]\d{0,3}(?:\s*(?:coins?|מטבעות))?$/i;
     const completed=/^(?:claimed|completed|checked in|done|נאסף|הושלם|בוצע|[✓✔✅])$/i;
@@ -259,7 +262,7 @@
     return result;
   }
 
-  if (isConfirmed || accountOnly || (retry && (!prior.ready || (prior.before>=0 && (!live || live.balance!==prior.before)) || (prior.before<0 && !offerToday)))) {
+  if (isConfirmed || (accountOnly && !verifyDaily) || (retry && (!prior.ready || (prior.before>=0 && (!live || live.balance!==prior.before)) || (prior.before<0 && !offerToday)))) {
     // Capture the basic state before touching optional page fields.
     const linked=isConfirmed || !!firstVisible('[class*="aecoin-today-unchecked-"]');
     try {
@@ -345,6 +348,7 @@
     }
     return true;
   }
+  if(verifyDaily)return target && usable(target)?'daily-available':'wait';
   if(target && usable(target) && (!window.coinPocketPressed || retry)){
     const label=(labelOf(target)||'כפתור האיסוף היומי').slice(0,80);
     const amount=offerToday || label.match(/\+(\d{1,7})/);

@@ -15,7 +15,7 @@ public final class Collector {
     static final String AUTH = "חשבון AliExpress מנותק · נדרשת התחברות";
     static final String VERIFY = "AliExpress מבקשת אימות";
     static String recovery;
-    boolean probe,diagnostic,resumeAfterLogin;
+    boolean probe,diagnostic,resumeAfterLogin,accountCheck;
     long testDue;
 
     String source="כפתור האיסוף";
@@ -192,7 +192,9 @@ public final class Collector {
         trace(status);
     }
     long deadline;
-    String script,readOnlyScript;
+    String script,readOnlyScript,claimScript;
+    boolean checkedDailyPage;
+    long dailyPageSince;
     String buttonLabel="", baselineWorth;
     int expected=-1;
     boolean pendingWallet;
@@ -222,6 +224,7 @@ public final class Collector {
         if(!checkInFinished && checkInDeadline>0)return checkInPressed?"ממתין לאישור הצ׳ק־אין היומי":"מחפש את הצ׳ק־אין היומי";
         if(claimSeen)return "האיסוף אושר · ממתין לעדכון הארנק";
         if(pressed)return "הכפתור נלחץ · ממתין לאישור מהאתר";
+        if(probe && dailyPageSince!=0 && !checkedDailyPage)return "מוודא שהאיסוף היומי הושלם";
         if(probe)return "מרענן את נתוני המטבעות";
         return areaSeen?"אזור האיסוף נטען · מחפש כפתור":pageSeen?"העמוד נטען · מחפש אזור איסוף":"פותח את עמוד המטבעות";
     }
@@ -269,15 +272,20 @@ public final class Collector {
     }
     void start() {
         if (current != null) { completion.run(); return; }
-        if(!probe && !DailyTime.open(System.currentTimeMillis())){
+        started=System.currentTimeMillis();
+        long confirmed=prefs(app).getLong("confirmedAt",0);
+        // A wallet refresh, widget retry or offline job must not bypass an open daily claim.
+        if(DailyTime.open(started))probe=diagnostic || accountCheck || !DailyTime.collectionDue(started,confirmed);
+        if(!probe && !DailyTime.open(started)){
             android.widget.Toast.makeText(app,"האיסוף נפתח ב־10:00. רענון ידני זמין.",android.widget.Toast.LENGTH_SHORT).show();
             completion.run();return;
         }
         current = this;
         shots.clear();
         journal.restore(prefs(app),System.currentTimeMillis(),skippedRewards);
-        started=System.currentTimeMillis();
         startedElapsed=SystemClock.elapsedRealtime();
+        trace(source+" · "+(diagnostic || accountCheck?"בדיקת חיבור בלבד":!probe?"איסוף יומי לפני בונוסים":
+            DailyTime.confirmedToday(confirmed,started)?"האיסוף בסבב כבר אושר":"ממתין לפתיחת האיסוף ב־10:00"));
         if(!probe)prefs(app).edit().putLong("dailyAttempt",started).apply();
         Actions.refresh(app);
         String offline=OfflineRetry.reason(app);
@@ -292,7 +300,8 @@ public final class Collector {
                 while((part=reader.readLine())!=null)wallet.append(part).append('\n');
                 walletScript=wallet.toString();
                 String body="(function(accountOnly,checkInMode,skippedRewards){const readWallet=()=>{return "+walletScript+"};return "+buf+"})";
-                script=body+"("+probe+",";
+                claimScript=body+"(false,";
+                script=probe?body+"(true,":claimScript;
                 readOnlyScript=body+"(true,";
                 try(java.io.BufferedReader reader2=new java.io.BufferedReader(new java.io.InputStreamReader(app.getAssets().open("surprise-items.js"),"UTF-8"))){
                     StringBuilder source=new StringBuilder();String line2;
@@ -1006,9 +1015,36 @@ public final class Collector {
     void checkLoaded(String url){
         if(probe || claimSeen)scanResult(stage());
         String checkScript=(claimSeen || pressed)?readOnlyScript:script;
-        if(!checkInFinished && bonusDay(started).equals(prefs(app).getString("checkInConfirmedDay","")))
+        long clock=System.currentTimeMillis();
+        if(!DailyTime.confirmedToday(started,clock)){
+            claimSeen=false;finish("יום האיסוף התחלף במהלך הבדיקה",false);return;
+        }
+        boolean allowBonus=DailyTime.bonusesAllowed(clock,prefs(app).getLong("confirmedAt",0),diagnostic || accountCheck);
+        if(allowBonus && probe && !claimSeen && !checkedDailyPage && DailyTime.open(clock)){
+            if(dailyPageSince==0)dailyPageSince=SystemClock.elapsedRealtime();
+            evaluateStep(web,readOnlyScript+"7)",false,value->{
+                if(current!=this || web==null)return;
+                if("\"auth\"".equals(value)){finish(AUTH,false);return;}
+                if("\"verify\"".equals(value)){recovery=url;finish(VERIFY,false);return;}
+                if("\"daily-available\"".equals(value)){
+                    if(!DailyTime.confirmedToday(started,System.currentTimeMillis())){handler.post(this::check);return;}
+                    trace("האתר מציג איסוף יומי זמין · בודק את הכפתור לפני בונוסים");
+                    probe=false;script=claimScript;
+                    prefs(app).edit().remove("confirmedAt").remove("walletPending")
+                        .putLong("dailyAttempt",started).apply();
+                    Actions.refresh(app);
+                    allowTime(540000);
+                }else if(!"\"daily-confirmed\"".equals(value) && SystemClock.elapsedRealtime()-dailyPageSince<12000){
+                    handler.postDelayed(this::check,750);return;
+                }
+                checkedDailyPage=true;
+                handler.post(this::check);
+            });
+            return;
+        }
+        if(allowBonus && !checkInFinished && bonusDay(started).equals(prefs(app).getString("checkInConfirmedDay","")))
             checkInFinished=journal.daily=true;
-        if(!checkInFinished && LedgerSync.hasCheckInCredit(app,started))
+        if(allowBonus && !checkInFinished && LedgerSync.hasCheckInCredit(app,started))
             confirmCheckIn("זיכוי Daily check-in נמצא בהיסטוריית האתר");
         if(claimSeen && pendingWallet && SystemClock.elapsedRealtime()<waitForCredit){
             if(prefs(app).getBoolean("walletPending",false)){
@@ -1018,15 +1054,15 @@ public final class Collector {
             balance=prefs(app).getInt("balance",-1);
             worth=prefs(app).getString("worth",null);
         }
-        if(!offersFinished && !diagnostic && (probe || claimSeen || Actions.done(app)) &&
+        if(!offersFinished && allowBonus &&
                 !checkInPressed && sponsoredDeadline==0 && (countingOffers || previewAllowed)){
             countOffers(checkScript);return;
         }
-        if(checkInFinished && !sponsoredFinished && (probe || claimSeen || Actions.done(app))){
+        if(checkInFinished && !sponsoredFinished && allowBonus){
             configureSponsoredNavigation();
             checkSponsored(checkScript,url);return;
         }
-        if(!checkInFinished && (probe || claimSeen)){
+        if(!checkInFinished && allowBonus){
             journal.checked=true;
             if(checkInDeadline==0 && previewAllowed){
                 if(deadline-SystemClock.elapsedRealtime()<CHECK_IN_SEARCH_MS+10000)
@@ -1113,7 +1149,7 @@ public final class Collector {
             if ("\"verify\"".equals(value)) { recovery=url; finish(VERIFY,false); return; }
             if ("\"confirmed\"".equals(value)) {
                 pageSeen=true;areaSeen=true;
-                if(diagnostic){connected=true;finish("העמוד נטען · החשבון מחובר",false);return;}
+                if(diagnostic || accountCheck){connected=true;finish("החשבון מחובר",false);return;}
                 if(!claimSeen){confirmAndRefresh();return;}
             }
             if ("\"connected\"".equals(value) && probe && !claimSeen){connected=true;finish("החשבון מחובר",false);return;}
@@ -1152,8 +1188,8 @@ public final class Collector {
                         baselineWorth=result.isNull("baselineWorth")?null:result.optString("baselineWorth");
                         allowTime(300000);
                     }
-                    if(diagnostic && (state.equals("confirmed") || state.equals("connected"))){
-                        connected=true;finish("העמוד נטען · החשבון מחובר",false);return;
+                    if((diagnostic || accountCheck) && (state.equals("confirmed") || state.equals("connected"))){
+                        connected=true;finish("החשבון מחובר",false);return;
                     }
                     boolean claimed="confirmed".equals(result.optString("state"));
                     if(claimed || "connected".equals(result.optString("state"))){
@@ -1199,6 +1235,9 @@ public final class Collector {
         });
     }
     void confirmAndRefresh(){
+        if(!DailyTime.confirmedToday(started,System.currentTimeMillis())){
+            finish("יום האיסוף התחלף במהלך הבדיקה",false);return;
+        }
         claimSeen=true;connected=true;
         if(!checkInFinished && !checkInPressed && !checkInLast.contains("הושלמה")){
             checkInFinished=false;
@@ -1367,7 +1406,7 @@ public final class Collector {
             status+=" · חלק מהבונוסים לא אומתו";
         if(verified || connected || AUTH.equals(status) || VERIFY.equals(status))edit.remove("loadFailureAt");
         else if(offline==null && !pageSeen)edit.putLong("loadFailureAt",now);
-        if(verified || (probe && connected))edit.remove("unconfirmedAt");
+        if(verified || (probe && connected && Actions.done(app)))edit.remove("unconfirmedAt");
         else if(!probe && pageSeen && offline==null && !AUTH.equals(status) && !VERIFY.equals(status))
             edit.putLong("unconfirmedAt",now);
         edit.putLong("checkedAt",now).putString("checkResult",status);

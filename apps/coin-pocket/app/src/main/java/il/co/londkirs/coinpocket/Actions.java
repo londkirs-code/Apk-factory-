@@ -54,9 +54,12 @@ final class Actions {
         layers.getDrawable(1).draw(canvas);
         return Icon.createWithAdaptiveBitmap(image);
     }
+    static String shortcutLabel(WidgetDisplay display){
+        return display.pending?"טרם נאסף!":display.status==WidgetStatus.DONE?"נאסף ✓":"איסוף";
+    }
     static ShortcutInfo shortcut(Context c,WidgetDisplay display){
-        return new ShortcutInfo.Builder(c,SHORTCUT).setShortLabel("איסוף")
-            .setLongLabel("איסוף")
+        return new ShortcutInfo.Builder(c,SHORTCUT).setShortLabel(shortcutLabel(display))
+            .setLongLabel(display.pending?"האיסוף היומי טרם אושר":shortcutLabel(display))
             .setIcon(shortcutIcon(c,display.icon))
             .setIntent(new Intent(c,ShortcutTap.class).setAction(TAP)).build();
     }
@@ -72,36 +75,63 @@ final class Actions {
     }
     static void refresh(Context c){
         WidgetDisplay display=new WidgetDisplay(c);
-        boolean widgets=display.publish(),pinned=false;
+        boolean widgets=display.publish(),pinned=false,retryIcon=false;
+        boolean reminders=pendingNotice(c,display.pending);
         if(Build.VERSION.SDK_INT>=26 && c.getSystemService(android.os.UserManager.class).isUserUnlocked()){
             ShortcutManager m=c.getSystemService(ShortcutManager.class);
             try{
                 for(ShortcutInfo info:m.getPinnedShortcuts())if(SHORTCUT.equals(info.getId())){
                     pinned=true;
-                    String status="573-"+display.status.name();
-                    if(!"איסוף".contentEquals(info.getShortLabel()) ||
+                    String status="577-"+display.icon;
+                    if(!shortcutLabel(display).contentEquals(info.getShortLabel()) ||
                             !status.equals(Collector.prefs(c).getString("shortcutState",""))){
                         if(m.updateShortcuts(Collections.singletonList(shortcut(c,display))))
                             Collector.prefs(c).edit().putString("shortcutState",status).apply();
+                        else retryIcon=true;
                     }
                     break;
                 }
-            }catch(IllegalStateException unavailable){pinned=true;}
+            }catch(IllegalStateException unavailable){pinned=true;retryIcon=true;}
         }
-        if(widgets || pinned){
+        if(widgets || pinned || reminders){
             PendingIntent tick=PendingIntent.getBroadcast(c,7,new Intent(c,CoinWidget.class).setAction(MIDNIGHT),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
             long now=System.currentTimeMillis();
             Calendar midnight=Calendar.getInstance();
             midnight.add(Calendar.DATE,1);midnight.set(Calendar.HOUR_OF_DAY,0);midnight.set(Calendar.MINUTE,0);
             midnight.set(Calendar.SECOND,0);midnight.set(Calendar.MILLISECOND,0);
             long due=Math.min(midnight.getTimeInMillis(),DailyTime.nextBoundary(now));
+            if(retryIcon)due=Math.min(due,now+5*60000L);
             AlarmManager am=c.getSystemService(AlarmManager.class);
             if(Collector.prefs(c).getBoolean("exact",true) && Schedule.permitted(c)){
-                try{am.setExactAndAllowWhileIdle(AlarmManager.RTC,due,tick);return;}
+                try{am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,due,tick);return;}
                 catch(SecurityException ignored){}
             }
-            am.setAndAllowWhileIdle(AlarmManager.RTC,due,tick);
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,due,tick);
         }
+    }
+    private static final int PENDING_ID=4726;
+    private static final String PENDING_CHANNEL="daily-pending";
+    private static boolean pendingNotice(Context c,boolean pending){
+        NotificationManager manager=c.getSystemService(NotificationManager.class);
+        boolean enabled=Collector.prefs(c).getBoolean("notify",true) &&
+            (Build.VERSION.SDK_INT<33 || c.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED);
+        if(!enabled || !pending){manager.cancel(PENDING_ID);return enabled;}
+        for(android.service.notification.StatusBarNotification entry:manager.getActiveNotifications())
+            if(entry.getId()==PENDING_ID && DailyTime.confirmedToday(entry.getPostTime(),System.currentTimeMillis()))return true;
+        Notification.Builder b;
+        if(Build.VERSION.SDK_INT>=26){
+            NotificationChannel channel=new NotificationChannel(PENDING_CHANNEL,"ממתין לאיסוף יומי",NotificationManager.IMPORTANCE_LOW);
+            channel.setShowBadge(true);channel.setSound(null,null);channel.enableVibration(false);
+            manager.createNotificationChannel(channel);
+            b=new Notification.Builder(c,PENDING_CHANNEL).setBadgeIconType(Notification.BADGE_ICON_SMALL);
+        }else b=new Notification.Builder(c);
+        PendingIntent tap=PendingIntent.getBroadcast(c,47,new Intent(c,CoinWidget.class).setAction(TAP),
+            PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+        b.setSmallIcon(R.drawable.collect_glyph).setNumber(1).setContentTitle("האיסוף היומי טרם אושר")
+            .setContentText("לחיצה לאיסוף המטבעות היומיים").setContentIntent(tap)
+            .setPriority(Notification.PRIORITY_LOW).setOnlyAlertOnce(true).setDefaults(0).setSound(null).setVibrate(null);
+        manager.notify(PENDING_ID,b.build());
+        return true;
     }
     static void notify(Context c,String text,boolean recover){notify(c,text,recover,null,System.currentTimeMillis());}
     static void collectionNotice(Context c,int reward,long at,String details){

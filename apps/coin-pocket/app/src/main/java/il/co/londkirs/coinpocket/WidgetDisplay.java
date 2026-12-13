@@ -14,7 +14,7 @@ final class WidgetDisplay {
     final long now=System.currentTimeMillis();
     final CollectionState state;
     final WidgetStatus status;
-    final boolean busy;
+    final boolean busy,pending;
     final int reward;
     final int icon,background;
     final String action,caption;
@@ -24,6 +24,7 @@ final class WidgetDisplay {
         state=CollectionState.read(c);
         busy=state.mode==CollectionState.Mode.RUNNING;
         boolean open=DailyTime.open(now);
+        pending=DailyTime.collectionDue(now,prefs.getLong("confirmedAt",0));
         boolean uncertain=state.needsAccount() || state.mode==CollectionState.Mode.UNCONFIRMED ||
             state.mode==CollectionState.Mode.LOAD_ERROR || state.mode==CollectionState.Mode.OFFLINE;
         status=WidgetStatus.of(open,DailyTime.confirmedToday(prefs.getLong("confirmedAt",0),now),busy,uncertain);
@@ -31,8 +32,9 @@ final class WidgetDisplay {
         int slot=day%3;
         int expected=prefs.getInt("forecastDate"+slot,-1)==day?prefs.getInt("forecastCoins"+slot,-1):-1;
         reward=status==WidgetStatus.DONE?prefs.getInt("reward",-1):expected;
-        action=busy?"פרטים":state.needsAccount()?"התחברות":status.action;
+        action=busy?"פרטים":state.needsAccount()?"התחברות":!open && !Actions.done(c)?"רענון":status.action;
         caption=status.title;
+        if(pending){icon=R.drawable.coin_ready;background=R.drawable.panel_ready;return;}
         switch(status){
             case DONE: icon=R.drawable.coin_done;background=R.drawable.panel_done;break;
             case READY: icon=R.drawable.coin_ready;background=R.drawable.panel_ready;break;
@@ -105,12 +107,13 @@ final class WidgetDisplay {
         if(status==WidgetStatus.UNKNOWN && !small)title="מצב לא ידוע";
         if(status==WidgetStatus.WAIT && small)title="ב־10:00";
         if(small && width<62 && status==WidgetStatus.DONE)title="נאסף";
+        if(pending)title=small?"! טרם נאסף":"טרם נאסף • איסוף יומי";
         v.setTextViewText(R.id.caption,title);
         String points=detail(small);
         v.setTextViewText(R.id.points,points);
         show(v,R.id.points,!points.isEmpty());
         v.setImageViewResource(R.id.symbol,icon);
-        if(small)show(v,R.id.symbol,height>=80);
+        if(small)show(v,R.id.symbol,(pending && height>=64) || height>=80);
         boolean timer=status==WidgetStatus.WAIT && Build.VERSION.SDK_INT>=24;
         show(v,R.id.countdown,timer);
         if(timer){

@@ -2,10 +2,10 @@
     <item android:drawable="@drawable/express_coin_art"/>
     <item>
         <vector android:width="96dp" android:height="96dp" android:viewportWidth="100" android:viewportHeight="100">
-            <path android:fillColor="#EF1422" android:strokeColor="#FFFFFF" android:strokeWidth="3.5"
-                android:pathData="M78,58a20,20 0,1 1,0 40a20,20 0,1 1,0 -40Z"/>
-            <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="6"
-                android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M78,65V80M78,89V89.4"/>
+            <path android:fillColor="#CA0018" android:strokeColor="#FFFFFF" android:strokeWidth="4"
+                android:pathData="M70,42a28,28 0,1 1,0 56a28,28 0,1 1,0 -56Z"/>
+            <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="8"
+                android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M70,54V72M70,84V84.5"/>
         </vector>
     </item>
 </layer-list>

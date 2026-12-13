@@ -57,8 +57,8 @@ public class DailyJob extends JobService {
         }
         boolean manual=p.getJobId()==MANUAL;
         boolean recovery=p.getJobId()==RECOVERY;
-        boolean probe=recovery && p.getExtras().getBoolean("probe",false);
-        if(manual)probe=CollectionState.read(this).inspectOnly() || Actions.done(this) || !DailyTime.open(System.currentTimeMillis());
+        boolean probe=(manual || recovery) && !DailyTime.collectionDue(System.currentTimeMillis(),
+            Collector.prefs(this).getLong("confirmedAt",0));
         if(recovery && Collector.prefs(this).getInt("offlineHours",2)==0)return false;
         if(!manual)Collector.prefs(this).edit().putLong("scheduledAt",System.currentTimeMillis()).putString("scheduledResult",Actions.done(this)?"דולג · האיסוף כבר אושר":Collector.current!=null?"בדיקה אחרת מתבצעת":"הבדיקה התחילה").apply();
         if ((!manual && !Collector.prefs(this).getBoolean("auto",false)) || (!probe && Actions.done(this)))return false;

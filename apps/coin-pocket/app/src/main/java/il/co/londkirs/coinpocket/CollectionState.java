@@ -59,17 +59,12 @@ final class CollectionState {
 
     boolean needsAccount() { return mode == Mode.LOGIN || mode == Mode.VERIFY; }
 
-    boolean inspectOnly() {
-        return mode == Mode.BEFORE_OPEN || mode == Mode.UNCONFIRMED
-                || mode == Mode.PENDING_WALLET || mode == Mode.DONE;
-    }
-
     String action() {
         if (needsAccount()) return mode == Mode.VERIFY ? "השלמת אימות" : "פתיחת החשבון";
         switch (mode) {
             case RUNNING: return "פרטי הבדיקה";
             case BEFORE_OPEN: return "בדוק בונוסים ועדכן יתרה";
-            case UNCONFIRMED: return "בדיקת מצב האיסוף";
+            case UNCONFIRMED: return "נסה לאסוף שוב";
             case PENDING_WALLET: return "בדיקת יתרה באתר";
             case DONE: return "בדוק בונוסים נוספים";
             case OFFLINE: case LOAD_ERROR: return "בדיקה חוזרת";

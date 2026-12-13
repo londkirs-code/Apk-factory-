@@ -21,6 +21,14 @@ final class DailyTime {
         return confirmed>0 && dayNumber(confirmed)==dayNumber(now);
     }
 
+    static boolean collectionDue(long now,long confirmed) {
+        return open(now) && !confirmedToday(confirmed,now);
+    }
+
+    static boolean bonusesAllowed(long now,long confirmed,boolean readOnly) {
+        return !readOnly && confirmedToday(confirmed,now);
+    }
+
     static boolean missed(long now,int minute,long attempted,long confirmed){
         if(!open(now) || confirmedToday(confirmed,now))return false;
         Calendar due=Calendar.getInstance();

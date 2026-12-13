@@ -31,6 +31,18 @@ class RewardClockTest {
         check(!DailyTime.missed(due+3600000,615,due,yesterday));
         check(!DailyTime.missed(due+3600000,615,0,opening));
         check(!DailyTime.missed(early,615,0,0));
+        long pending=time("2026-12-13T08:16:00Z");
+        long last=time("2026-12-12T08:10:00Z");
+        check(DailyTime.collectionDue(pending,last));
+        check(DailyTime.collectionDue(opening,0));
+        check(!DailyTime.collectionDue(opening-1,0));
+        check(!DailyTime.bonusesAllowed(pending,last,false));
+        check(!DailyTime.bonusesAllowed(pending,0,false));
+        check(DailyTime.bonusesAllowed(pending+1000,pending,false));
+        check(!DailyTime.bonusesAllowed(pending+1000,pending,true));
+        check(!DailyTime.collectionDue(pending+1000,pending));
+        check(DailyTime.bonusesAllowed(time("2026-12-14T07:59:59Z"),pending,false));
+        check(!DailyTime.bonusesAllowed(time("2026-12-14T08:00:00Z"),pending,false));
         long summer = time("2026-07-01T07:00:00Z");
         check(DailyTime.nextBoundary(summer - 1) == summer);
     }
