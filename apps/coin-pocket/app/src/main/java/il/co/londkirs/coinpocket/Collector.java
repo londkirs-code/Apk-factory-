@@ -156,7 +156,46 @@ public final class Collector {
     long sponsoredDeadline, unavailableSince;
     String sponsoredKey;
     boolean bonusAttempted, checkInCredited;
-    final org.json.JSONArray skippedRewards=new org.json.JSONArray();
+    final BonusQueue bonusQueue=new BonusQueue();
+    boolean finalPass;
+    long waitingBonusUntil;
+    private void syncBonusCounts(){
+        journal.delayed=bonusQueue.retry.size();
+        journal.failed=bonusQueue.outstanding.size()-journal.delayed;
+    }
+    private void resumeBonusScan(){
+        if(current!=this || web==null)return;
+        waitingBonusUntil=0;
+        sponsoredDeadline=0;unavailableSince=0;
+        if(!DailyTime.confirmedToday(started,System.currentTimeMillis()) ||
+                !journal.day.equals(BonusJournal.day(System.currentTimeMillis()))){
+            handler.post(this::check);return;
+        }
+        bonusQueue.release(System.currentTimeMillis());
+        syncBonusCounts();
+        journal.reloads++;
+        beforeReload();recoverySteps.loading(SystemClock.elapsedRealtime());
+        web.loadUrl(PAGE);
+        handler.postDelayed(this::check,1500);
+    }
+    private void finishBonusPass(){
+        long now=System.currentTimeMillis(),next=bonusQueue.next();
+        if(next!=Long.MAX_VALUE && next<BonusJournal.nextBonus(now) && next<DailyTime.nextBoundary(now)){
+            long wait=Math.max(0,next-now);
+            waitingBonusUntil=next;
+            logCheckIn("נותרו משימות לניסיון חוזר · סריקה נוספת בעוד "+((wait+999)/1000)+" שניות");
+            handler.postDelayed(this::resumeBonusScan,wait+100);return;
+        }
+        if(!finalPass){
+            finalPass=true;
+            logCheckIn("בודק שוב את רשימת המשימות מההתחלה");
+            handler.postDelayed(this::resumeBonusScan,2000);return;
+        }
+        sponsoredFinished=true;
+        syncBonusCounts();
+        logCheckIn(bonusQueue.outstanding.isEmpty()?"לא נשארו משימות זמינות בסבב הזה":"הסריקה הסתיימה · נותרו משימות ללא זיכוי מאומת");
+        allowTime(60000);handler.post(this::check);
+    }
     long checkInDeadline, unresolvedSince;
     private static String bonusDay(long time){
         return BonusJournal.day(time);
@@ -164,8 +203,12 @@ public final class Collector {
     private void confirmCheckIn(String reason){
         checkInFinished=true;
         journal.daily=true;
-        if(!checkInCredited && checkInPressed && checkInExpected>0)
+        if(!checkInCredited && checkInPressed && checkInExpected>0){
             journal.record(prefs(app),"daily@0/1","Daily check-in",true,checkInExpected,"אושר · +"+checkInExpected);
+            int observed=checkInBaseline>=0 && liveCount>=checkInBaseline+checkInExpected?liveCount:-1;
+            if(observed<0)prefs(app).edit().putLong("collectionNoticeAt",prefs(app).getLong("confirmedAt",0)).apply();
+            Actions.walletNotice(app,observed,observed>=0 && observed==prefs(app).getInt("balance",-1)?prefs(app).getString("worth",null):null);
+        }
         checkInCredited=checkInPressed;
         prefs(app).edit().putString("checkInConfirmedDay",bonusDay(started)).apply();
         logCheckIn(reason);
@@ -212,6 +255,7 @@ public final class Collector {
     int panelHeight=-1;
     final org.json.JSONObject offers=new org.json.JSONObject();
     String stage(){
+        if(waitingBonusUntil>0)return "ניסיון חוזר בעוד "+Math.max(0,(waitingBonusUntil-System.currentTimeMillis()+999)/1000)+" שניות";
         if(countingOffers)return "סופר בונוסים זמינים";
         if(lastScan.startsWith("אין טקסט") || lastScan.startsWith("אין תגובה"))return lastScan;
         if(!lastScan.isEmpty() && !claimSeen && !probe)return lastScan;
@@ -282,7 +326,7 @@ public final class Collector {
         }
         current = this;
         shots.clear();
-        journal.restore(prefs(app),System.currentTimeMillis(),skippedRewards);
+        journal.restore(prefs(app),System.currentTimeMillis(),bonusQueue);
         startedElapsed=SystemClock.elapsedRealtime();
         trace(source+" · "+(diagnostic || accountCheck?"בדיקת חיבור בלבד":!probe?"איסוף יומי לפני בונוסים":
             DailyTime.confirmedToday(confirmed,started)?"האיסוף בסבב כבר אושר":"ממתין לפתיחת האיסוף ב־10:00"));
@@ -573,7 +617,7 @@ public final class Collector {
                             taskInfo=info.optInt("chars")+" תווים · "+info.optInt("frames")+" מסגרות";
                         }catch(Exception ignored){report("חלון משימה · נתוני טעינה חסרים");}
                         if(web==null)return;
-                        if("\"ready\"".equals(value) || "\"searched\"".equals(value)){
+                        if(("\"ready\"".equals(value) && task.getProgress()>=95) || "\"searched\"".equals(value)){
                             destinationReady=true;
                             long visit=bonusKind.equals("visit")?18000:6000;
                             sponsoredDeadline=SystemClock.elapsedRealtime()+visit;
@@ -628,13 +672,14 @@ public final class Collector {
         if(now>=sponsoredDeadline){
             logCheckIn(sponsoredBaseline<0?"לא הופיע כפתור זמין לסבב הבא":bonusTitle+(liveCount<0?" · לא התקבלה יתרה לאימות":" · לא זוהתה עלייה בסכום הצפוי"));
             if(sponsoredKey!=null){advanceRewardQueue();return;}
-            sponsoredFinished=true;
-            allowTime(60000);
-            handler.post(this::check);return;
+            finishBonusPass();return;
+        }
+        if(!sponsoredReturning && bonusQueue.release(System.currentTimeMillis())){
+            unavailableSince=0;syncBonusCounts();logCheckIn("זמן ההמתנה הסתיים · המשימה זמינה לניסיון נוסף");
         }
         openingSponsored=!sponsoredReturning;
         web.getSettings().setJavaScriptCanOpenWindowsAutomatically(openingSponsored);
-        evaluateStep(web,checkScript+(sponsoredReturning?4:3)+","+skippedRewards+")",false,value->{
+        evaluateStep(web,checkScript+(sponsoredReturning?4:3)+","+new org.json.JSONArray(bonusQueue.skipped())+")",false,value->{
             openingSponsored=false;
             if(web==null)return;
             web.getSettings().setJavaScriptCanOpenWindowsAutomatically(false);
@@ -661,7 +706,7 @@ public final class Collector {
                 bonusTitle=amounts[3];
                 bonusKind=name.contains("browse surprise items") || name.contains("tap 3 items")?"surprise":
                     name.contains("search for what you love")?"search":
-                    (name.contains("coins savings recap") || name.contains("view super discounts") || name.startsWith("coupons "))?"visit":"";
+                    (name.contains("explore sponsored items") || name.contains("browse recently viewed items") || name.contains("coins savings recap") || name.contains("view super discounts") || name.startsWith("coupons "))?"visit":"";
                 taskStarted=SystemClock.elapsedRealtime();taskProgress=0;refreshed=false;
                 destinationReady=false;planned="";lastProductState="";
                 sponsoredDeadline=SystemClock.elapsedRealtime()+(bonusKind.isEmpty()?REWARD_VISIT_MS:SPONSORED_WAIT_MS);
@@ -684,9 +729,7 @@ public final class Collector {
                 if(unavailableSince==0)unavailableSince=SystemClock.elapsedRealtime();
                 logCheckIn("זוהו שורות תגמול · ממתין לכפתור זמין");
                 if(SystemClock.elapsedRealtime()-unavailableSince>=6000){
-                    sponsoredFinished=true;
-                    logCheckIn("לא נשארו משימות זמינות בסבב הזה");
-                    allowTime(60000);
+                    finishBonusPass();return;
                 }
             }
             handler.postDelayed(this::check,sponsoredFinished?0:1000);
@@ -758,7 +801,6 @@ public final class Collector {
                 if(progress>surpriseProgress){
                     surpriseChangedAt=SystemClock.elapsedRealtime();
                     surpriseLogAt=0;
-                    nextSurpriseTap=0;
                     shot(surpriseProgress<0?"פתיחת משימה":"לאחר לחיצה · "+progress+"/3");
                     surpriseProgress=progress;
                     sponsoredDeadline=surpriseChangedAt+30000;
@@ -786,7 +828,7 @@ public final class Collector {
                     handler.postDelayed(()->{
                         if(current==this && taskView==sponsoredWindow && safeTask())shot("אחרי שליחת לחיצה");
                     },600);
-                    nextSurpriseTap=SystemClock.elapsedRealtime()+(touch?5500:10000);
+                    nextSurpriseTap=SystemClock.elapsedRealtime()+8000;
                     sponsoredDeadline=Math.max(sponsoredDeadline,nextSurpriseTap+12000);
                     logCheckIn((touch?"נשלח מגע למוצר":"נשלחה לחיצה למוצר")+" · ממתין לעדכון המונה באתר · "+progress+"/3");
                 }else if(state.equals("product") && surpriseItems.length()>0){
@@ -818,11 +860,14 @@ public final class Collector {
 
     private void confirmSponsoredBalance(int after){
         if(sponsoredBaseline<0 || sponsoredExpected<=0 || after-sponsoredBaseline<sponsoredExpected)return;
+        bonusQueue.verified(sponsoredKey);
+        finalPass=false;
         sponsoredRound++;
         journal.wallet(after);
         if(after>liveCount){liveCount=after;balance=after;worth=null;}
         WalletDays.record(prefs(app),after,null,-1);
         journal.record(prefs(app),sponsoredKey,bonusTitle,true,sponsoredExpected,"אושר · +"+sponsoredExpected);
+        Actions.walletNotice(app,after,after==prefs(app).getInt("balance",-1)?prefs(app).getString("worth",null):null);
         logCheckIn(bonusTitle+BonusJournal.round(sponsoredKey)+" אושר · יתרה "+sponsoredBaseline+" ← "+after
             +" · תגמול צפוי "+sponsoredExpected);
         closeSponsoredWindow();
@@ -830,7 +875,7 @@ public final class Collector {
     }
 
     private void markRewardAttempted(){
-        if(sponsoredKey!=null)skippedRewards.put(sponsoredKey);
+        syncBonusCounts();
         sponsoredKey=null;bonusKind="";bonusTitle="";
         sponsoredBaseline=-1;
         sponsoredReturning=false;
@@ -839,6 +884,7 @@ public final class Collector {
 
     private void advanceRewardQueue(){
         String why=bonusKind.equals("surprise") && surpriseProgress>=0?"מונה "+surpriseProgress+"/3 · "+lastProductState+" · ":"";
+        bonusQueue.failed(sponsoredKey,System.currentTimeMillis());
         journal.record(prefs(app),sponsoredKey,bonusTitle,false,0,why+"ללא זיכוי מאומת");
         closeSponsoredWindow();
         markRewardAttempted();
@@ -899,10 +945,10 @@ public final class Collector {
         if(localWorth.isEmpty())saved.remove("worth");else saved.putString("worth",localWorth);
         saved.putInt("balance",count).putLong("balanceAt",System.currentTimeMillis()).putBoolean("walletPending",stillWaiting).apply();
         long noticeAt=p.getLong("collectionNoticeAt",0);
-        if(!stillWaiting && DailyTime.confirmedToday(noticeAt,System.currentTimeMillis())){
-            Actions.collectionNotice(app,p.getInt("reward",-1),noticeAt,
-                "יתרה: "+count+" מטבעות"+(localWorth.isEmpty()?"":" · "+localWorth));
-            p.edit().remove("collectionNoticeAt").apply();
+        boolean delayed=DailyTime.confirmedToday(noticeAt,System.currentTimeMillis());
+        if(!stillWaiting && (delayed || (previous>=0 && count>previous))){
+            Actions.walletNotice(app,count,localWorth);
+            if(delayed)p.edit().remove("collectionNoticeAt").apply();
         }
         Actions.refresh(app);
     }
@@ -998,6 +1044,13 @@ public final class Collector {
             if(end){
                 offersFinished=true;countingOffers=false;
                 long stamp=System.currentTimeMillis();
+                for(Iterator<String> it=offers.keys();it.hasNext();){
+                    String key=it.next();
+                    if(bonusQueue.reopenSurprise(key)){
+                        journal.results.put("Browse surprise items"+BonusJournal.round(key),"זמין שוב באתר");
+                        trace("האתר מציג משימת הפתעה זמינה · בודק שוב"+BonusJournal.round(key));
+                    }
+                }
                 if((complete || offers.length()>0) && journal.day.equals(BonusJournal.day(stamp))){
                     SharedPreferences p=prefs(app);
                     p.edit().putString(BonusJournal.SCAN,offers.toString()).putString("offersDay",journal.day)
@@ -1100,6 +1153,7 @@ public final class Collector {
                     String[] observation=result.split(":");
                     if(checkInPressed && checkInBaseline>=0 && observation.length==3
                             && Integer.parseInt(observation[2])-checkInBaseline==checkInExpected){
+                        liveCount=Integer.parseInt(observation[2]);
                         confirmCheckIn("הבונוס אושר לפי העלייה ביתרה");
                         handler.post(this::check);return;
                     }
@@ -1439,8 +1493,10 @@ public final class Collector {
         edit.putBoolean("probeError",probe && error).putString("error",error?status:"");
         if(!probe) edit.putString("status",status).putLong("last",now);
         if(!account.equals("verify")) recovery=null;
+        int previousWallet=prefs(app).getInt("balance",-1);
         if(balance>=0){
             if(worth!=null)edit.putString("worth",worth);
+            else if(balance!=previousWallet)edit.remove("worth");
             else if(balance!=prefs(app).getInt("balance",-1))edit.remove("worth");
             edit.putInt("balance",balance).putLong("balanceAt",now);
         }
@@ -1469,6 +1525,8 @@ public final class Collector {
         if((verified || walletOnlyUpdate) && !pendingWallet && DailyTime.confirmedToday(noticeAt,now)){
             Actions.collectionNotice(app,reward>=0?reward:prefs(app).getInt("reward",-1),noticeAt,collectionDetails());
             prefs(app).edit().remove("collectionNoticeAt").apply();
+        }else if(!pendingWallet && previousWallet>=0 && balance>previousWallet && !signedOut){
+            Actions.walletNotice(app,balance,worth);
         }
         if(signedOut || account.equals("verify"))Actions.notify(app,CollectionState.read(app).title,true);
         else if(offline==null && !probe && !verified)Actions.notify(app,CollectionState.read(app).title,false);

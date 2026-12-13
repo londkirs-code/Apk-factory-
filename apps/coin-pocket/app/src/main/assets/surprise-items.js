@@ -18,7 +18,7 @@
     const view=doc.defaultView;
     for(const meter of doc.querySelectorAll("span,div,p,b,strong,section,header")){
       if(!visible(meter))continue;
-      const match=text(meter).match(/^(?:\+\s*5\s*)?([0-3])\s*\/\s*3$/);
+      const match=text(meter).match(/^(?:\+\s*\d{1,3}\s*)?([0-3])\s*\/\s*3$/);
       if(!match)continue;
       const progress=+match[1];
       for(let root=meter.parentElement;root;root=root.parentElement){
@@ -26,7 +26,7 @@
         if(menu.test(body))break;
         if(!prompt.test(body) && !/browse surprise items/i.test(body))continue;
         if(progress===3)return {state:"complete",progress};
-        if(progress<previous || (waiting && progress===previous) || seen.length>=6)
+        if(progress<previous || waiting || seen.length>=6)
           return {state:"progress",progress};
         const fallback=recover && progress===previous;
         const stats={images:0,small:0,unsafe:0,unknown:0,duplicate:0,covered:0,offscreen:0,overlay:0,empty:0,products:0,visible:0};

@@ -50,16 +50,16 @@ final class Actions {
         // badge within the central 66dp safe circle even on circular launchers.
         layers.getDrawable(0).setBounds(49,49,275,275);
         layers.getDrawable(0).draw(canvas);
-        layers.getDrawable(1).setBounds(57,57,237,237);
+        // Small upper-right badge, clear of the coin's central diamond.
+        if(resource==R.drawable.coin_ready)layers.getDrawable(1).setBounds(138,46,238,146);
+        else layers.getDrawable(1).setBounds(99,7,239,147);
         layers.getDrawable(1).draw(canvas);
         return Icon.createWithAdaptiveBitmap(image);
     }
-    static String shortcutLabel(WidgetDisplay display){
-        return display.pending?"טרם נאסף!":display.status==WidgetStatus.DONE?"נאסף ✓":"איסוף";
-    }
+    static final String SHORTCUT_LABEL="איסוף";
     static ShortcutInfo shortcut(Context c,WidgetDisplay display){
-        return new ShortcutInfo.Builder(c,SHORTCUT).setShortLabel(shortcutLabel(display))
-            .setLongLabel(display.pending?"האיסוף היומי טרם אושר":shortcutLabel(display))
+        return new ShortcutInfo.Builder(c,SHORTCUT).setShortLabel(SHORTCUT_LABEL)
+            .setLongLabel(SHORTCUT_LABEL)
             .setIcon(shortcutIcon(c,display.icon))
             .setIntent(new Intent(c,ShortcutTap.class).setAction(TAP)).build();
     }
@@ -82,8 +82,8 @@ final class Actions {
             try{
                 for(ShortcutInfo info:m.getPinnedShortcuts())if(SHORTCUT.equals(info.getId())){
                     pinned=true;
-                    String status="577-"+display.icon;
-                    if(!shortcutLabel(display).contentEquals(info.getShortLabel()) ||
+                    String status="578-"+display.icon;
+                    if(!SHORTCUT_LABEL.contentEquals(info.getShortLabel()) ||
                             !status.equals(Collector.prefs(c).getString("shortcutState",""))){
                         if(m.updateShortcuts(Collections.singletonList(shortcut(c,display))))
                             Collector.prefs(c).edit().putString("shortcutState",status).apply();
@@ -135,7 +135,29 @@ final class Actions {
     }
     static void notify(Context c,String text,boolean recover){notify(c,text,recover,null,System.currentTimeMillis());}
     static void collectionNotice(Context c,int reward,long at,String details){
-        notify(c,reward>=0?"נאספו "+reward+" מטבעות":"האיסוף היומי אושר",false,details,at);
+        long now=System.currentTimeMillis();
+        if(!DailyTime.confirmedToday(at,now))return;
+        SharedPreferences p=Collector.prefs(c);
+        int bonus=BonusJournal.roundEarned(p,now);
+        int daily=reward>0?reward:p.getInt("reward",-1);
+        String title=daily>0?"נאספו "+(daily+bonus)+" מטבעות בסבב":
+            bonus>0?"האיסוף אושר · בונוסים ‎+"+bonus:"האיסוף היומי אושר";
+        String split=bonus>0?(daily>0?"איסוף יומי "+daily+" · ":"")+"בונוסים ‎+"+bonus:"";
+        String label=android.text.format.DateFormat.getTimeFormat(c).format(new Date(at));
+        notify(c,title,false,details+(split.isEmpty()?"":"\n"+split)+"\nאיסוף יומי ב־"+label,now);
+    }
+    static void walletNotice(Context c,int count,String worth){
+        SharedPreferences p=Collector.prefs(c);
+        long at=p.getLong("confirmedAt",0);
+        if(!DailyTime.confirmedToday(at,System.currentTimeMillis()))return;
+        String details=count<0?"ממתין לעדכון היתרה":"יתרה: "+count+" מטבעות"+
+            (worth==null || worth.isEmpty()?"":" · "+worth)+" · "+WalletChange.value(2,count);
+        int streak=p.getInt("streak",-1);
+        if(streak>=0)details+="\nרצף איסוף: "+streak+" ימים";
+        int tomorrow=DailyTime.dayNumber(at)+1,slot=tomorrow%3;
+        int forecast=p.getInt("forecastDate"+slot,-1)==tomorrow?p.getInt("forecastCoins"+slot,-1):-1;
+        if(forecast>=0)details+="\nצפויים בסבב הבא: "+forecast+" מטבעות";
+        collectionNotice(c,p.getInt("reward",-1),at,details);
     }
     static void notify(Context c,String text,boolean recover,String details,long now){
         if(!Collector.prefs(c).getBoolean("notify",true))return;
@@ -156,9 +178,8 @@ final class Actions {
         builder.setSmallIcon(R.drawable.collect_glyph).setContentTitle("מטבעות אקספרס").setContentText(time+" · "+text).setAutoCancel(true)
             .setContentIntent(PendingIntent.getActivity(c,recover?12:11,open,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT));
         if(details!=null){
-            String summary=time+" · "+text;
-            builder.setContentText(summary+" · "+details.split("\n",2)[0]);
-            builder.setStyle(new Notification.BigTextStyle().bigText(summary+"\n"+details));
+            builder.setContentTitle(text).setContentText(details.split("\n",2)[0]);
+            builder.setStyle(new Notification.BigTextStyle().bigText(details));
         }
         manager.notify(details==null?4720:4724,builder.build());
     }

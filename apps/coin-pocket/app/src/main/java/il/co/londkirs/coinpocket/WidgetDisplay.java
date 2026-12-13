@@ -80,7 +80,7 @@ final class WidgetDisplay {
             String change=WalletChange.delta(i,today[i],before[i]);
             v.setTextViewText(deltas[i],change);
             v.setTextColor(deltas[i],change.startsWith("+")?0xffa2ffd7:change.startsWith("−")?0xffffb4b7:0xffe5ded9);
-            show(v,deltas[i],size==3);
+            show(v,deltas[i],size==3 && WalletChange.showBadge(today[i],before[i]));
             v.setOnClickPendingIntent(cells[i],home);
         }
         boolean scanned=BonusJournal.day(now).equals(prefs.getString("offersDay",""));

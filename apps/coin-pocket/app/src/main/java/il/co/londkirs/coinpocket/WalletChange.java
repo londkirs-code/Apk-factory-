@@ -24,6 +24,9 @@ final class WalletChange {
         if(index==1 || index==2)return String.format(Locale.US,"%s%d.%02d",index==1?"₪":"$",number/100,number%100);
         return String.format(Locale.US,"%,d",number);
     }
+    static boolean showBadge(long current,long previous){
+        return current>=0 && previous>=0 && current!=previous;
+    }
     static String delta(int index,long current,long previous){
         if(current<0 || previous<0)return "—";
         long change=current-previous;

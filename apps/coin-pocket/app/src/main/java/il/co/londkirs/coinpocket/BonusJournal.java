@@ -46,7 +46,7 @@ final class BonusJournal {
         if(fields.length!=2 || !fields[0].matches("[0-9]{1,2}") || !fields[1].matches("[0-9]{1,2}"))return "";
         return " · סבב "+(Integer.parseInt(fields[0])+1)+"/"+fields[1];
     }
-    void restore(SharedPreferences p,long now,JSONArray skip){
+    void restore(SharedPreferences p,long now,BonusQueue queue){
         day=day(now);
         try{
             JSONObject data=new JSONObject(p.getString(STORE,"{}"));
@@ -55,11 +55,12 @@ final class BonusJournal {
             Iterator<String> keys=rows.keys();
             while(keys.hasNext()){
                 String key=keys.next();JSONObject r=rows.getJSONObject(key);
+                if(!key.startsWith("daily@") && !BonusQueue.sameRound(r.optLong("at"),now))continue;
                 String label=r.optString("title")+round(key);
                 if(r.optBoolean("done")){
-                    skip.put(key);results.put(label,"אושר קודם · +"+r.optInt("coins"));
+                    queue.verified(key);results.put(label,"אושר קודם · +"+r.optInt("coins"));
                 }else if(r.optLong("retry")>now){
-                    skip.put(key);delayed++;
+                    queue.defer(key,r.optLong("retry"));delayed++;
                     results.put(label,"ממתין לניסיון חוזר עד "+LocalDates.stamp(r.optLong("retry")));
                 }
             }
@@ -95,7 +96,7 @@ final class BonusJournal {
                 JSONObject data=saved.getJSONObject("rows");
                 for(Iterator<String> it=data.keys();it.hasNext();){
                     String key=it.next();JSONObject row=data.getJSONObject(key);
-                    if(row.optBoolean("done") && row.optInt("coins")>0)earned.put(key,row.optInt("coins"));
+                    if((key.startsWith("daily@") || BonusQueue.sameRound(row.optLong("at"),now)) && row.optBoolean("done") && row.optInt("coins")>0)earned.put(key,row.optInt("coins"));
                 }
             }
             if(today.equals(prefs.getString("offersDay",""))){

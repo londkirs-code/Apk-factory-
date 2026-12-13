@@ -30,8 +30,8 @@ function step(previous=-1,waiting=false){
 meter.innerText='0/2';assert.equal(step(),'menu');
 meter.innerText='+50 / 3';assert.equal(step(),'opened');
 assert.equal(step(0,true),'progress');
-meter.innerText='1 / 3';assert.equal(step(0,true),'opened');
-meter.innerText='2/3';assert.equal(step(1,true),'scrolling');
+meter.innerText='1 / 3';assert.equal(step(0,true),'progress');assert.equal(step(1,false),'opened');
+meter.innerText='2/3';assert.equal(step(1,true),'progress');assert.equal(step(2,false),'scrolling');
 assert.equal(step(2,false),'opened');assert.deepEqual(taps,['a','b','c']);
 meter.innerText='0/3';assert.equal(step(2,false),'progress');
 meter.innerText='3/3';assert.equal(step(2,true),'complete');

@@ -256,7 +256,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             manager.requestPinAppWidget(new ComponentName(this,type),null,null))return;
         Toast.makeText(this,"במסך הבית פתחו את רשימת הווידג׳טים ובחרו מטבעות אקספרס",Toast.LENGTH_LONG).show();
     }
-    static final String NEWS="האיסוף היומי קודם לבונוסים. מ־10:00 קיצור הדרך והווידג׳טים מציגים אזהרה עד לאישור האיסוף. גם רענון הארנק ינסה לאסוף תחילה.";
+    static final String NEWS="המשימות שלא אושרו נבדקות שוב באותה הרצה. משימת ההפתעה עוקבת אחר שלושה מוצרים בכל סבב. התראת האיסוף מתעדכנת גם בבונוסים ותגי אפס מוסתרים.";
     final class RefreshScroll extends ScrollView {
         float anchorY,anchorX,pull;
         android.animation.ValueAnimator settle;
@@ -542,6 +542,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             metrics[i].setText(WalletChange.value(i,value));
             String change=WalletChange.delta(i,current[i],previous[i]);
             TextView badge=changes[i];
+            badge.setVisibility(WalletChange.showBadge(current[i],previous[i])?View.VISIBLE:View.GONE);
             badge.setContentDescription(change.equals("—")?"אין נתונים להשוואה":"שינוי "+WalletChange.since(now)+" "+change);
             if(!change.equals(badge.getTag())){
                 badge.setTag(change);
@@ -562,7 +563,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         int day=WalletChange.day(now);
         long today=WalletDays.read(prefs(),day)[index],yesterday=WalletDays.read(prefs(),day-1)[index];
         String info="סוף הסבב הקודם · \u200e"+WalletChange.value(index,yesterday)+"\nהסבב הנוכחי · \u200e"+WalletChange.value(index,today)+
-            "\nשינוי "+WalletChange.since(now)+" · \u200e"+WalletChange.delta(index,today,yesterday)+"\n\n"+
+            (WalletChange.showBadge(today,yesterday)?"\nשינוי "+WalletChange.since(now)+" · \u200e"+WalletChange.delta(index,today,yesterday):"")+"\n\n"+
             (today<0?"טרם התקבל נתון בסבב הנוכחי.":yesterday<0?"אין קריאה מהסבב הקודם להשוואה.":
             "השינוי מחושב לפי הקריאה האחרונה בכל סבב, מ־10:00 עד 10:00 למחרת לפי שעון המכשיר.");
         if(index==1)info+="\nהשווי בשקלים כפי שהוצג באתר.";
@@ -1409,7 +1410,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             complete?bonuses.available():bonuses.rounds>0?"סריקה חלקית · "+bonuses.available():"הסריקה לא הושלמה");
         bonusCollected.setText((earned>0?"אושרו בסבב הנוכחי "+earned+" מטבעות מבונוסים":"טרם אושרו בונוסים בסבב הנוכחי")+
             (scanned?"\nסריקה אחרונה ב־"+clockFormat.format(new java.util.Date(p.getLong("offersAt",0))):""));
-        earnedBadge.setText((scanning?"סורק… ":"בונוסים  ")+"‎+"+earned);
+        earnedBadge.setText((scanning?"סורק…":"בונוסים")+(earned>0?"  ‎+"+earned:""));
         earnedBadge.setContentDescription(earnedBadge.getText()+" · פירוט בונוסים");
         earnedBadge.setTextColor(earned>0?design.color(R.attr.coinSuccess):accent);
         heroStatus.setText(title);

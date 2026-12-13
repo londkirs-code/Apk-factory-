@@ -12,6 +12,12 @@ class WalletChangeTest {
         check(day("2026-07-01T07:00:00Z")==day("2026-07-01T06:59:59Z")+1);
         check(day("2026-03-26T08:00:00Z")==day("2026-03-27T06:59:59Z"));
         check(day("2026-10-24T07:00:00Z")==day("2026-10-25T07:59:59Z"));
+        check(!WalletChange.showBadge(687,687));
+        check(!WalletChange.showBadge(0,0));
+        check(!WalletChange.showBadge(-1,42));
+        check(!WalletChange.showBadge(42,-1));
+        check(WalletChange.showBadge(687,680));
+        check(WalletChange.showBadge(680,687));
         check(WalletChange.delta(0,687,580).equals("+107"));
         check(WalletChange.delta(3,12,11).equals("+1"));
         check(WalletChange.delta(3,1,12).equals("−11"));
