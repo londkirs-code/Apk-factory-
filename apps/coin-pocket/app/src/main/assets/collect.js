@@ -6,6 +6,15 @@
   const data=window.coinMetrics||{};
   const firstVisible = selector => Array.from(document.querySelectorAll(selector)).find(visible);
   const confirmed = firstVisible('[class*="aecoin-today-checked-"], [class*="aecoin-isTodayChecked-"]');
+  // Some guest sessions stay on coin-index and render only a branded login gate.
+  const loginLabel=/^(?:log\s*in|sign\s*in|התחברות|היכנסו|כניסה לחשבון)$/i;
+  const normalize=value=>(value||'').replace(/[\u200e\u200f\u061c]/g,'').trim().replace(/\s+/g,' ');
+  const gateText=normalize(document.body && document.body.innerText);
+  const shortGate=loginLabel.test(gateText.replace(/^AliExpress\s*/i,''));
+  const loginControl=Array.from(document.querySelectorAll('button,a,[role="button"],input[type="button"],input[type="submit"],[class*="login" i],[class*="sign-in" i]')).some(el=>
+    visible(el) && !el.closest('header,nav,footer,[role="navigation"]') &&
+    [el.innerText,el.value,el.getAttribute('aria-label')].some(label=>loginLabel.test(normalize(label))));
+  if(shortGate || (loginControl && !confirmed && !firstVisible('#signButton,[class*="aecoin-today-unchecked-"],[class*="aecoin-signButton-"]')))return 'auth';
   const isConfirmed=data.claimed===true || visible(confirmed);
   if (isConfirmed || accountOnly) {
     // Capture the basic state before touching optional page fields.
@@ -17,23 +26,58 @@
     };
     const page=(document.body.innerText || '').replace(/[\u200e\u200f\u061c]/g,'').replace(/\s+/g,' ').trim();
     // The wallet's worth precedes the savings heading. Tomorrow's worth is inside Daily coins.
-    const daily=page.split(/Daily coins|מטבעות יומיים/i)[1] || '';
+    const daily=page.split(/Daily coins|מטבעות יומיים/i)[1] || page;
     const today=daily.match(/(?:\bToday\b|היום)\s*[✓✔✅]?\s*(\+\s*\d{1,9})(?=\s|$)/i);
+    const tomorrow=daily.match(/(?:\bTomorrow\b|מחר(?!תיים))\s*\+?\s*(\d{1,9})(?=\s|$)/i);
+    // Day N following Tomorrow is the next daily card, even as the streak advances.
+    const following=tomorrow && daily.slice(tomorrow.index+tomorrow[0].length)
+      .match(/^(?:\s*(?:worth|שווי)[^\s]*(?:\s+[^\s]+){0,2}?)?\s*(?:Day\s*\d+|יום\s*\d+|מחרתיים)\s*\+?\s*(\d{1,9})(?=\s|$)/i);
+    const current=daily.match(/(?:\bToday\b|היום)\s*[✓✔✅]?\s*\+?\s*(\d{1,9})(?=\s|$)/i);
+
     const checkedText=confirmed && confirmed.innerText && confirmed.innerText.match(/\+\s*(\d{1,9})\b/);
     const wallet=readWallet();
     const match=page.match(/(\d{1,4})\s*(?:ימים ברצף|consecutive days|days in a row|days? streak)/i) || page.match(/(?:רצף של|streak of)\s*(\d{1,4})/i);
     const balance=wallet?wallet.balance:null;
     const streak=data.streak!=null?data.streak:match?Number(match[1]):null;
+    const forecast=[current,tomorrow,following].map((m,i)=>m?Number(m[1]):(data.forecast||[])[i]);
+    // Some layouts name every future card by its streak day rather than "Tomorrow".
+    if(isConfirmed && streak>0){
+      const cards=page.split(/(?:days? streak|ימים ברצף|Explore sponsored items|Daily check-in)/i)[0];
+      const pattern=/(?:\bDay\s*|יום\s*)(\d{1,3})\s*[:·-]?\s*\+?\s+(\d{1,9})(?=\s|$)/gi;
+      let card;
+      while((card=pattern.exec(cards))){
+        const offset=Number(card[1])-streak;
+        if((offset===1 || offset===2) && forecast[offset]==null)forecast[offset]=Number(card[2]);
+      }
+    }
     if(!linked && balance==null)return 'wait';
     const amount=today?number(today[1].replace(/\s/g,'')):checkedText?number(checkedText[1]):null;
-    return {state:isConfirmed?'confirmed':'connected', reward:isConfirmed?(amount!=null?amount:data.reward!=null?data.reward:window.coinPocketExpectedReward):null,balance:balance,worth:wallet?wallet.worth:null,streak:streak};
+    return {state:isConfirmed?'confirmed':'connected', forecast:forecast,reward:isConfirmed?(amount!=null?amount:data.reward!=null?data.reward:window.coinPocketExpectedReward):null,balance:balance,worth:wallet?wallet.worth:null,streak:streak};
     } catch (e) { return isConfirmed?'confirmed':linked?'connected':'wait'; }
   }
-  if (window.coinPocketPressed) return 'wait';
-  const target = Array.from(document.querySelectorAll('#signButton,[class*="aecoin-signButton-"],[class*="aecoin-checkInButton-"],[class*="aecoin-CheckInButton-"],button,[role="button"]')).find(el => visible(el) && !el.disabled && el.getAttribute('aria-disabled') !== 'true' && /^(collect|check[ -]?in|claim|לאיסוף|לאסוף|איסוף|אסוף|איסוף יומי|איסוף מטבעות|אספו)(?:\s*\+?\d+)?(?:\s*(coins?|מטבעות))?$/i.test(el.textContent.trim()));
-  if (target) {
-    const amount=target.textContent.trim().match(/\+(\d{1,7})(?:\s*(?:coins?|מטבעות))?$/i);
+  let daily = firstVisible('[class*="aecoin-today-unchecked-"], [class*="aecoin-dailyCoins-"], [data-testid="daily-check-in"]');
+  if (!daily) {
+    const heading=Array.from(document.querySelectorAll('h1,h2,h3,h4,[role="heading"]')).find(el =>
+      visible(el) && /^(?:daily coins|מטבעות יומיים)$/i.test(el.textContent.trim()));
+    if (heading) daily=heading.closest('section,article,[role="region"]') || heading.parentElement;
+    if (daily===document.body) daily=null;
+  }
+  const dedicated = '#signButton,[class*="aecoin-signButton-"],[class*="aecoin-checkInButton-"],[class*="aecoin-CheckInButton-"]';
+  const usable = el => visible(el) && !el.disabled && el.getAttribute('aria-disabled') !== 'true';
+  let target = Array.from(document.querySelectorAll(dedicated)).find(usable);
+  if (!target && daily) {
+    const buttons = [daily, ...daily.querySelectorAll('button,[role="button"]')];
+    target = buttons.find(el => usable(el) && /^(?:collect(?: now)?|check[ -]?in|claim(?: now)?|אסוף(?: עכשיו)?|איסוף(?: יומי| מטבעות)?|לאסוף|לאיסוף|אספו)(?:\s*\+?\d+)?(?:\s*(?:coins?|מטבעות))?$/i.test(el.textContent.trim()));
+  }
+  if (target && !window.coinPocketPressed) {
+    const label = (target.textContent.trim() || target.getAttribute('aria-label') || 'כפתור האיסוף היומי').slice(0,80);
+    const amount=label.match(/\+(\d{1,7})/);
     if(amount)window.coinPocketExpectedReward=Number(amount[1]);
-    window.coinPocketPressed = true; target.click(); return 'pressed'; }
-  return 'wait';
+    let wallet;
+    try { wallet=readWallet(); } catch (_) {}
+    window.coinPocketPressed=true;
+    target.click();
+    return {state:'pressed',label,baseline:wallet && wallet.balance,baselineWorth:wallet && wallet.worth,expected:window.coinPocketExpectedReward};
+  }
+  return {state:'waiting',daily:!!daily || /Daily coins|מטבעות יומיים/i.test(document.body && document.body.innerText || '')};
 })();

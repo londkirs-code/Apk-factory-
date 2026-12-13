@@ -9,5 +9,5 @@ public class CoinWidget extends AppWidgetProvider {
         else if(Actions.MIDNIGHT.equals(i.getAction())) Actions.refresh(c);
         else super.onReceive(c,i);
     }
-    public void onUpdate(Context c,AppWidgetManager m,int[] ids){Actions.refresh(c);}
+    public void onUpdate(Context c,AppWidgetManager m,int[] ids){Schedule.catchUp(c);Actions.refresh(c);}
 }
