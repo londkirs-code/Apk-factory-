@@ -5,7 +5,10 @@ import android.app.job.*;
 import android.appwidget.*;
 import android.content.*;
 import android.content.pm.*;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.drawable.Icon;
+import android.graphics.drawable.LayerDrawable;
 import android.os.Build;
 import android.widget.*;
 import java.util.*;
@@ -34,10 +37,27 @@ final class Actions {
         SharedPreferences prefs=Collector.prefs(c);SharedPreferences.Editor edit=prefs.edit();
         History.add(prefs,edit,System.currentTimeMillis(),source,status,-1,-1);edit.apply();notify(c,status,false);
     }
+    // Pinned shortcuts use an adaptive image so launchers can apply their own
+    // mask without adding a white backing plate to the widget artwork.
+    @android.annotation.TargetApi(26)
+    static Icon shortcutIcon(Context c,int resource){
+        int side=324; // 108dp at 3x
+        Bitmap image=Bitmap.createBitmap(side,side,Bitmap.Config.ARGB_8888);
+        Canvas canvas=new Canvas(image);
+        canvas.drawColor(c.getColor(R.color.launcher_crimson));
+        LayerDrawable layers=(LayerDrawable)c.getDrawable(resource).mutate();
+        // Preserve the 15% inset used by the main app icon. Keep the status
+        // badge within the central 66dp safe circle even on circular launchers.
+        layers.getDrawable(0).setBounds(49,49,275,275);
+        layers.getDrawable(0).draw(canvas);
+        layers.getDrawable(1).setBounds(57,57,237,237);
+        layers.getDrawable(1).draw(canvas);
+        return Icon.createWithAdaptiveBitmap(image);
+    }
     static ShortcutInfo shortcut(Context c,WidgetDisplay display){
         return new ShortcutInfo.Builder(c,SHORTCUT).setShortLabel("איסוף")
-            .setLongLabel("איסוף · "+display.caption)
-            .setIcon(Icon.createWithResource(c,display.icon))
+            .setLongLabel("איסוף")
+            .setIcon(shortcutIcon(c,display.icon))
             .setIntent(new Intent(c,ShortcutTap.class).setAction(TAP)).build();
     }
     static void pinShortcut(Activity a){
@@ -58,7 +78,7 @@ final class Actions {
             try{
                 for(ShortcutInfo info:m.getPinnedShortcuts())if(SHORTCUT.equals(info.getId())){
                     pinned=true;
-                    String status="572-"+display.status.name();
+                    String status="573-"+display.status.name();
                     if(!"איסוף".contentEquals(info.getShortLabel()) ||
                             !status.equals(Collector.prefs(c).getString("shortcutState",""))){
                         if(m.updateShortcuts(Collections.singletonList(shortcut(c,display))))
