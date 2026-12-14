@@ -1,0 +1,22 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="quick_collect" android:icon="@drawable/line_bag"
+        android:shortcutShortLabel="@string/quick_collect">
+        <intent android:action="il.co.londkirs.coinpocket.quick.collect"
+            android:targetPackage="il.co.londkirs.coinpocket" android:targetClass="il.co.londkirs.coinpocket.Home"/>
+    </shortcut>
+    <shortcut android:shortcutId="quick_refresh" android:icon="@drawable/browser_refresh"
+        android:shortcutShortLabel="@string/quick_refresh">
+        <intent android:action="il.co.londkirs.coinpocket.quick.refresh"
+            android:targetPackage="il.co.londkirs.coinpocket" android:targetClass="il.co.londkirs.coinpocket.Home"/>
+    </shortcut>
+    <shortcut android:shortcutId="quick_history" android:icon="@drawable/line_scroll"
+        android:shortcutShortLabel="@string/quick_history">
+        <intent android:action="il.co.londkirs.coinpocket.quick.history"
+            android:targetPackage="il.co.londkirs.coinpocket" android:targetClass="il.co.londkirs.coinpocket.Home"/>
+    </shortcut>
+    <shortcut android:shortcutId="quick_site" android:icon="@drawable/line_globe"
+        android:shortcutShortLabel="@string/quick_site">
+        <intent android:action="il.co.londkirs.coinpocket.quick.site"
+            android:targetPackage="il.co.londkirs.coinpocket" android:targetClass="il.co.londkirs.coinpocket.Home"/>
+    </shortcut>
+</shortcuts>

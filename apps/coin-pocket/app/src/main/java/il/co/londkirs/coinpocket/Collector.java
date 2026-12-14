@@ -16,6 +16,7 @@ public final class Collector {
     static final String AUTH = "חשבון AliExpress מנותק · נדרשת התחברות";
     static final String VERIFY = "AliExpress מבקשת אימות";
     static String recovery;
+    boolean dailyOnly;
     boolean probe,diagnostic,resumeAfterLogin,accountCheck;
     long testDue;
 
@@ -358,7 +359,7 @@ public final class Collector {
         shots.clear();
         journal.restore(prefs(app),System.currentTimeMillis(),bonusQueue);
         startedElapsed=SystemClock.elapsedRealtime();
-        trace(source+" · "+(diagnostic || accountCheck?"בדיקת חיבור בלבד":!probe?"איסוף יומי לפני בונוסים":
+        trace(source+" · "+(diagnostic || accountCheck?"בדיקת חיבור בלבד":dailyOnly?"איסוף יומי בלבד":!probe?"איסוף יומי לפני בונוסים":
             DailyTime.confirmedToday(confirmed,started)?"האיסוף בסבב כבר אושר":"ממתין לפתיחת האיסוף ב־10:00"));
         if(!probe)prefs(app).edit().putLong("dailyAttempt",started).apply();
         Actions.refresh(app);
@@ -1103,7 +1104,7 @@ public final class Collector {
         if(!DailyTime.confirmedToday(started,clock)){
             claimSeen=false;finish("יום האיסוף התחלף במהלך הבדיקה",false);return;
         }
-        boolean allowBonus=DailyTime.bonusesAllowed(clock,prefs(app).getLong("confirmedAt",0),diagnostic || accountCheck);
+        boolean allowBonus=!dailyOnly && DailyTime.bonusesAllowed(clock,prefs(app).getLong("confirmedAt",0),diagnostic || accountCheck);
         if(allowBonus && probe && !claimSeen && !checkedDailyPage && DailyTime.open(clock)){
             if(dailyPageSince==0)dailyPageSince=SystemClock.elapsedRealtime();
             evaluateStep(web,readOnlyScript+"7)",false,value->{

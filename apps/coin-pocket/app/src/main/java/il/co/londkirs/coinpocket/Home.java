@@ -107,7 +107,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     static final String[][] GUIDE={
         {"איסוף, ארנק ובונוסים","במסך האיסוף אפשר לאסוף מטבעות בכל יום. אחרי האיסוף נבדקים גם הבונוסים. לחצו על ״בונוסים״ כדי לראות כמה מומשו. בארנק תראו את השינוי מאז 10:00 ובהיסטוריה את פירוט התנועות."},
         {"הרשאות ובדיקות רקע","אפשר לאסוף ידנית גם בלי לתת את כל ההרשאות. לחצו על הרשאה כדי לאשר אותה באנדרואיד, ואז חזרו לכאן."},
-        {"גישה מהירה","בחרו וידג׳ט, קיצור דרך או אריח להפעלת האיסוף. במכשיר עם מקשים, 2 ו־8 מזיזים את הסימון ו־5 בוחר. במסך האיסוף לחיצה ארוכה על 5 מפעילה איסוף."},
+        {"גישה מהירה","בחרו וידג׳ט, קיצור דרך או אריח. לחצו לחיצה ארוכה על סמל האפליקציה לאיסוף, רענון כולל בונוסים, טעינת היסטוריה או פתיחת האתר. במכשיר עם מקשים, 2 ו־8 מזיזים את הסימון ו־5 בוחר. במסך האיסוף לחיצה ארוכה על 5 מפעילה איסוף."},
         {"מתי לאסוף?","ב־10:00 מתחיל יום איסוף חדש באתר. גללו את השעות והדקות לבחירת שעת האיסוף. הבחירה נשמרת מיד."},
         {"התחברות ל־AliExpress","זה השלב האחרון. פתחו את האתר, התחברו לחשבון והשלימו אימות אם נדרש. לחצו על ✓ בסרגל האתר כדי לסיים את המדריך."}
     };
@@ -143,7 +143,38 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         }
         return false;
     }
+    private static final String QUICK="il.co.londkirs.coinpocket.quick.";
+    private boolean quickEntry(Intent intent){
+        String action=intent.getAction();
+        return action!=null && action.startsWith(QUICK);
+    }
     void handleEntry(Intent intent){
+        if(quickEntry(intent)){
+            processingNotice=true;
+            String command=intent.getAction().substring(QUICK.length());
+            if((intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)!=0)return;
+            switch(command){
+                case "site": openLogin();break;
+                case "history":
+                    LedgerService service=LedgerService.active;
+                    boolean running=service!=null && service.running;
+                    historySection=running?service.section+1:1;
+                    history();
+                    if(!running)refreshSiteHistory();
+                    break;
+                case "refresh": dashboard();refreshWallet();break;
+                case "collect":
+                    dashboard();
+                    if(Collector.current!=null){showCheckDetails();break;}
+                    if(Actions.done(this)){Toast.makeText(this,"האיסוף היומי כבר אושר",Toast.LENGTH_SHORT).show();break;}
+                    if(CollectionState.read(this).needsAccount()){openLogin();break;}
+                    Collector daily=new Collector(this,()->{if(!isDestroyed())refresh();});
+                    daily.dailyOnly=true;
+                    daily.source="איסוף עכשיו";
+                    daily.start();refresh();break;
+            }
+            return;
+        }
         String action=intent.getAction();
         processingNotice="coins.ATTEMPT".equals(action)||"coins.RECOVER".equals(action)||"coins.STATUS".equals(action);
         if(LedgerService.OPEN.equals(action)){
@@ -245,7 +276,9 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     int dp(int n) { return Math.round(n*getResources().getDisplayMetrics().density); }
     public void onCreate(Bundle state) {
         super.onCreate(state);palette();History.restoreConfirmation(prefs());Schedule.arm(this,false);
-        dashboard();handleEntry(getIntent());
+        dashboard();
+        if(state!=null && quickEntry(getIntent()))processingNotice=true;
+        else handleEntry(getIntent());
         if(login==null && !processingNotice){
             if(state!=null && state.getInt("slide",-1)>=0)guide(state.getInt("slide"),state.getBoolean("replay"));
             else if(!prefs().getBoolean("guideSeen",false))guide(0,false);
@@ -315,7 +348,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             manager.requestPinAppWidget(new ComponentName(this,type),null,null))return;
         Toast.makeText(this,"במסך הבית פתחו את רשימת הווידג׳טים ובחרו מטבעות אקספרס",Toast.LENGTH_LONG).show();
     }
-    static final String NEWS="רענון היסטוריית האתר מציג את ההתקדמות בטקסט. בראש חלון הפרטים אפשר להעתיק את התוצאות או לסגור אותו. לווידג׳טים, לקיצור ולאריח יש שלושה מצבים בלבד.";
+    static final String NEWS="לחיצה ארוכה על סמל האפליקציה מאפשרת איסוף יומי, רענון כולל בונוסים, טעינת היסטוריה וכניסה לאתר. כל הקיצורים מוצגים בעמוד אחד. מצב בעיה מסומן בכתום.";
     final class RefreshScroll extends ScrollView {
         float anchorY,anchorX,pull;
         android.animation.ValueAnimator settle;
