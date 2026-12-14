@@ -35,7 +35,7 @@ class Fileset {
   return 11;
  }
  static class Entry {
-  File f;long bytes,time;int kind;String note="",id="",sig="";long version;
+  Entry keeper; File f;long bytes,time;int kind;String note="",id="",sig="";long version;
   Entry(File f){this.f=f;kind=kind(f);bytes=kind==10?0:f.length();time=f.lastModified();}
   boolean same(){return f.exists()&&time==f.lastModified()&&(kind==10?f.isDirectory()&&f.list()!=null&&f.list().length==0:f.length()==bytes);}
  }
@@ -81,7 +81,7 @@ class Fileset {
  static String hash(File f)throws Exception{
   java.security.MessageDigest md=java.security.MessageDigest.getInstance("SHA-256");byte[] buf=new byte[65536];
   try(InputStream in=new FileInputStream(f)){int n;while((n=in.read(buf))!=-1){if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();md.update(buf,0,n);}}
-  return android.util.Base64.encodeToString(md.digest(),2);
+  return Arrays.toString(md.digest());
  }
  static long thumb(File f){
   BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;BitmapFactory.decodeFile(f.getPath(),o);
@@ -106,11 +106,18 @@ class Fileset {
    }
   }
   String keep=prefs(c).getString("keep","");List<List<Entry>> result=new ArrayList<>();
-  for(List<Entry> g:out.values())if(g.size()>1){g.sort(Comparator.comparingInt(e->!safe(c,e.f)?0:e.f.getPath().startsWith(keep+"/")?1:2));result.add(g);}
+  for(List<Entry> g:out.values())if(g.size()>1){g.sort(Comparator.comparingInt(e->!safe(c,e.f)?0:e.f.getPath().startsWith(keep+"/")?1:2));if(!similar)for(int i=1;i<g.size();i++)g.get(i).keeper=g.get(0);result.add(g);}
   return result;
  }
+ static boolean unchanged(Entry e){
+  if(!e.same())return false;
+  if(e.keeper!=null)try{
+   if(!e.keeper.same()||!hash(e.f).equals(hash(e.keeper.f))||!e.same()||!e.keeper.same())return false;
+  }catch(Exception ex){return false;}
+  return true;
+ }
  static synchronized boolean move(Context c,Entry e){
-  if(!storage(c)||!e.same()||!safe(c,e.f))return false;
+  if(!storage(c)||!safe(c,e.f)||!unchanged(e))return false;
   File dir=bin(c);dir.mkdirs();String id=now()+"-"+UUID.randomUUID();File dest=new File(dir,id);
   if(!prefs(c).edit().putString("trash:"+id,e.f.toString()).commit())return false;
   if(!e.f.renameTo(dest)){prefs(c).edit().remove("trash:"+id).apply();return false;}

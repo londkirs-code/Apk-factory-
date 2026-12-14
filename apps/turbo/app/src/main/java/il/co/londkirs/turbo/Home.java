@@ -114,7 +114,7 @@ public class Home extends Activity {
  void modes(){start("עוצמת הבוסט",()->open(0));note("עצירה כפויה עלולה להפסיק התראות, הורדות ותזכורות עד לפתיחה מחדש.");String[] labels={"עדין","חזק","אגרסיבי"};
   for(int i=0;i<3;i++){int n=i;row((num(this,"mode",0)==i?"✓  ":"")+labels[i],new String[]{"בדיקה ובקשת פינוי ליישומים שסומנו עד Android 13","עצירה כפויה של יישומים שסומנו","כל יישומי המשתמש שאינם מוגנים"}[i],()->{p.edit().putInt("mode",n).apply();modes();});}
   button("הפעלת בוסט",this::quick);small("בחירה והגנה על יישומים",()->open(2));small("ניהול הרשאות",this::permissions);
-  if(Guide.active!=null)small("פתיחת מסך האחרונים לסגירה ידנית",()->Guide.active.performGlobalAction(3));
+  if(Guide.active!=null)small("סגירת כל הכרטיסים האחרונים",()->confirm("סגירת כל הכרטיסים?","המערכת עשויה להסיר גם כרטיסים של יישומים מוגנים. הפעולה אינה עצירה כפויה. אם כפתור הסגירה אינו גלוי, אפשר להשלים את הפעולה ידנית.",()->{if(Guide.active!=null)Guide.active.clearRecentCards();}));
  }
  void runBoost(int mode){
   bind(this);if(!authorized()||shell==null){confirm("נדרש חיבור ל־Shizuku",authorized()?"השירות מתחבר. נסה שוב בעוד כמה שניות.":"הפעל את Shizuku ואשר גישה לטורבו במסך ההרשאות.",this::permissions);return;}
@@ -142,7 +142,7 @@ public class Home extends Activity {
   perm("הצגה מעל יישומים","כפתור צף אופציונלי בזמן ניטור",Settings.canDrawOverlays(this),()->settings(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,true));
   if(SDK_INT>=26)perm("התקנת עדכונים","פתיחת קובצי התקנה שבחרת באישור המערכת",getPackageManager().canRequestPackageInstalls(),()->settings(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,true));
   section("כלים מתקדמים · לבחירתך");
-  perm("שירות נגישות","פתיחת מסך האחרונים ומיקוד כפתור העצירה בהגדרות. השירות קורא את מסך הגדרות המערכת לצורך איתור הכפתור בלבד.",Guide.active!=null,()->settings(Settings.ACTION_ACCESSIBILITY_SETTINGS,false));
+  perm("שירות נגישות","לבקשתך בלבד, השירות מאתר ולוחץ על סגירת הכול במסך האחרונים או ממקד את כפתור העצירה בהגדרות. תוכן המסך אינו נשמר.",Guide.active!=null,()->settings(Settings.ACTION_ACCESSIBILITY_SETTINGS,false));
   perm("Shizuku","נדרשת אפליקציית Shizuku פעילה בנפרד. מעניקה גישת Shell לעצירה כפויה ולניקוי מטמון במכשירים תומכים.",authorized(),()->{try{if(!rikka.shizuku.Shizuku.pingBinder()){Intent a=getPackageManager().getLaunchIntentForPackage("moe.shizuku.privileged.api");if(a!=null)go(a);else toast("יש להתקין ולהפעיל את Shizuku בנפרד");}else if(!authorized())rikka.shizuku.Shizuku.requestPermission(42);else bind(this);}catch(Throwable t){toast("השירות אינו זמין");}});
   perm("פעילות ברקע","לניטור רציף בלבד. החרגה עלולה להגדיל את צריכת הסוללה.",getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName()),()->settings(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS,false));
   small("רענון מצב",()->{bind(this);if(step==3)intro(3);else permissions();});
@@ -194,6 +194,7 @@ public class Home extends Activity {
   row("השוואת סריקות",date(p.getLong("last",0)),()->open(1));note("מקום שנמחק דרך הסל · "+size(p.getLong("deleted",0)));
  }
  void clean(){
+  if(!storage(this))scan=null;
   start("ניקוי אחסון",null);button(storage(this)?"סריקה חדשה":"מתן גישה לקבצים",()->{if(storage(this))scanNow();else permissions();});
   row("סל המחזור","שחזור ומחיקה לצמיתות",this::trash);row("הגנה על קבצים","מועדפים ותיקיות מוגנות",this::protectedFiles);
   if(scan==null){note("הסריקה תכלול קבצים גלויים באחסון המשותף הראשי. תיקיות פרטיות, מוסתרות וכרטיסים חיצוניים אינם נכללים.");return;}
@@ -207,7 +208,7 @@ public class Home extends Activity {
  }
  void scanNow(){if(!storage(this)){permissions();return;}start("סריקת אחסון",this::clean);async("ממיין קבצים ותיקיות…",()->Fileset.scan(this),x->{scan=x;clean();});}
  long sum(Collection<Entry> list){long b=0;for(Entry e:list)b+=e.bytes;return b;}
- void filter(String title,Predicate<Entry> fn){List<Entry> a=new ArrayList<>();for(Entry e:scan.all)if(fn.test(e))a.add(e);row(title,a.size()+" פריטים  ·  "+size(sum(a)),()->{
+ void filter(String title,Predicate<Entry> fn){List<Entry> a=new ArrayList<>();for(Entry e:scan.all)if(fn.test(e)){e.keeper=null;a.add(e);}row(title,a.size()+" פריטים  ·  "+size(sum(a)),()->{
   if(title.equals(names[0])){start(title,this::clean);async("משווה גרסאות וחתימות…",()->{apks(this,a);return a;},x->list(title,x));}else list(title,a);});}
  void changes(){start("מה השתנה?",this::clean);note(scan.prev==0?"בסריקה הבאה יוצגו ההפרשים":"שינוי נטו מאז "+date(scan.prev));for(int i=0;i<12;i++)if(scan.delta[i]!=0)row(names[i],(scan.delta[i]>0?"+":"−")+size(Math.abs(scan.delta[i])),null);}
  void map(File dir){
@@ -261,6 +262,7 @@ public class Home extends Activity {
  void details(Entry e,Runnable again){
   File f=e.f;start("פרטי קובץ",again);note(f+"\n"+size(e.bytes)+" · "+date(e.time)+"\n"+e.note);
   if(e.kind==4||e.kind==5){ImageView v=new ImageView(this);add(page,v,220,6);BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;BitmapFactory.decodeFile(f.toString(),o);o.inSampleSize=Math.max(1,Math.max(o.outWidth,o.outHeight)/650);o.inJustDecodeBounds=false;v.setImageBitmap(BitmapFactory.decodeFile(f.toString(),o));}
+  if(e.kind==0&&e.note.contains("חתימה שונה"))note("החתימה שונה מהיישום המותקן. אין אפשרות לעדכן ישירות.");
   if(e.kind!=10)button(e.kind==0&&f.getName().endsWith(".apk")?"פתיחת מתקין המערכת":"פתיחה בתצוגה מקדימה",()->{try{Uri u=androidx.core.content.FileProvider.getUriForFile(this,getPackageName()+".files",f);String mime=getContentResolver().getType(u);go(new Intent(Intent.ACTION_VIEW).setDataAndType(u,mime==null?"*/*":mime).addFlags(1));}catch(Exception ex){toast("אין אפשרות לפתוח");}});
   small("פתיחה בתיקייה",()->map(f.getParentFile()));
   for(File protect:new File[]{f,f.getParentFile()})if(!protect.equals(root()))small((on(this,"safe:"+protect)?"ביטול הגנה · ":"הגנה · ")+protect.getName(),()->{set(this,"safe:"+protect,!on(this,"safe:"+protect));marked.removeIf(x->!safe(this,x.f));again.run();});
@@ -270,7 +272,7 @@ public class Home extends Activity {
  void moveMarked(){
   if(marked.isEmpty()){toast("סמן פריטים תחילה");return;}
   List<Entry> copy=new ArrayList<>(marked);confirm("להעביר "+copy.size()+" פריטים לסל?","הסל הפרטי עדיין תופס מקום. הסרת טורבו או ניקוי נתוני האפליקציה ימחקו את הסל לצמיתות.\n"+size(sum(copy)),()->{
-   start("העברה לסל",this::trash);scan=null;async("מעביר קבצים…",()->{int done=0;for(Entry e:copy)if(move(this,e))done++;return done;},n->{toast("הועברו "+n+" מתוך "+copy.size());trash();});});
+   start("העברה לסל",this::trash);scan=null;async("מעביר קבצים…",()->{int done=0;for(Entry e:copy){if(Thread.currentThread().isInterrupted())break;if(move(this,e))done++;}return done;},n->{toast("הועברו "+n+" מתוך "+copy.size());trash();});});
  }
  void trash(){
   start("סל המחזור",this::clean);List<String> ids=new ArrayList<>();long total=0;
@@ -279,7 +281,7 @@ public class Home extends Activity {
   if(!ids.isEmpty()){button("שחזור הכול",()->trashAction(ids,true));small("ריקון הסל",()->trashAction(ids,false));}
   paginate(ids,id->row(p.getString("trash:"+id,""),date(Long.parseLong(id.substring(0,id.indexOf('-')))),()->choose("בחירת פעולה",new String[]{"שחזור","מחיקה לצמיתות"},i->trashAction(Collections.singletonList(id),i==0))));
  }
- void trashAction(List<String> ids,boolean restore){confirm(restore?"לשחזר?":"למחוק לצמיתות?",ids.size()+" פריטים"+(restore?"":" · אין אפשרות לשחזר"),()->{long before=root().getUsableSpace();scan=null;start("סל המחזור",this::clean);async("מעדכן…",()->{int n=0;for(String id:ids)if(finishTrash(this,id,restore))n++;return n;},n->{toast("בוצע עבור "+n+" מתוך "+ids.size()+(restore?"":" · שינוי במקום הפנוי "+size(Math.max(0,root().getUsableSpace()-before))));trash();});});}
+ void trashAction(List<String> ids,boolean restore){confirm(restore?"לשחזר?":"למחוק לצמיתות?",ids.size()+" פריטים"+(restore?"":" · אין אפשרות לשחזר"),()->{long before=root().getUsableSpace();scan=null;start("סל המחזור",this::clean);async("מעדכן…",()->{int n=0;for(String id:ids){if(Thread.currentThread().isInterrupted())break;if(finishTrash(this,id,restore))n++;}return n;},n->{toast("בוצע עבור "+n+" מתוך "+ids.size()+(restore?"":" · שינוי במקום הפנוי "+size(Math.max(0,root().getUsableSpace()-before))));trash();});});}
  static class App {String id,name;PackageInfo info;long used,bytes,cache=-1;}
  int sort=0,days=0;List<App> data;String query="";boolean system;
  List<App> loadApps(){

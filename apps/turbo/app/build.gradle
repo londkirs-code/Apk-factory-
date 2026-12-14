@@ -38,3 +38,8 @@ dependencies {
  implementation 'dev.rikka.shizuku:provider:13.1.5'
  implementation 'androidx.core:core:1.13.1'
 }
+
+dependencies { testImplementation 'junit:junit:4.13.2' }
+tasks.matching { it.name == 'assembleRelease' }.configureEach {
+    dependsOn 'testDebugUnitTest'
+}
