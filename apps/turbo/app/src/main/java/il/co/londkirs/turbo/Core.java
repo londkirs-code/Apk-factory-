@@ -1,0 +1,73 @@
+package il.co.londkirs.turbo;
+import android.app.*;
+import android.app.usage.*;
+import android.content.*;
+import android.content.pm.*;
+import android.content.res.*;
+import android.graphics.*;
+import android.graphics.drawable.*;
+import android.net.Uri;
+import android.os.*;
+import android.provider.Settings;
+import android.view.*;
+import android.widget.*;
+import java.io.*;
+import java.util.*;
+import java.util.concurrent.*;
+import java.text.SimpleDateFormat;
+import static android.os.Build.VERSION.SDK_INT;
+import static il.co.londkirs.turbo.Core.*;
+class Core {
+ static SharedPreferences prefs(Context c){return c.getSharedPreferences("turbo",0);}
+ static boolean on(Context c,String k){return prefs(c).getBoolean(k,false);}
+ static void set(Context c,String k,boolean v){prefs(c).edit().putBoolean(k,v).apply();}
+ static int num(Context c,String k,int d){return prefs(c).getInt(k,d);}
+ static long now(){return System.currentTimeMillis();}
+ static String date(long t){return t<=0?"—":new SimpleDateFormat("dd/MM · HH:mm",Locale.US).format(new Date(t));}
+ static String size(long b){if(b<0)return "—";double v=b;int i=0;while(v>=1024&&i<4){v/=1024;i++;}return String.format(Locale.US,i<2?"%.0f %s":"%.1f %s",v,new String[]{"B","KB","MB","GB","TB"}[i]);}
+ static File root(){return Environment.getExternalStorageDirectory();}
+ static boolean storage(Context c){return SDK_INT>=30?Environment.isExternalStorageManager():c.checkSelfPermission("android.permission.WRITE_EXTERNAL_STORAGE")==0;}
+ static boolean usage(Context c){return c.getSystemService(AppOpsManager.class).checkOpNoThrow("android:get_usage_stats",android.os.Process.myUid(),c.getPackageName())==0;}
+ static ActivityManager.MemoryInfo ram(Context c){ActivityManager.MemoryInfo m=new ActivityManager.MemoryInfo();c.getSystemService(ActivityManager.class).getMemoryInfo(m);return m;}
+ static int percent(long free,long total){return total<=0?0:(int)(100-100*free/total);}
+ static Intent battery(Context c){Intent i=c.registerReceiver(null,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));return i==null?new Intent():i;}
+ static int level(Intent b){return b.getIntExtra("level",-1)*100/Math.max(1,b.getIntExtra("scale",100));}
+ static String heat(Intent b){int t=b.getIntExtra("temperature",0);return t==0?"—":(t/10f)+"°";}
+ static Intent home(Context c,String a){return new Intent(c,Home.class).setAction(a).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP);}
+ static PendingIntent tap(Context c,String a){return PendingIntent.getActivity(c,0,home(c,a),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);}
+ static volatile IWorker shell;
+ static boolean authorized(){try{return rikka.shizuku.Shizuku.pingBinder()&&rikka.shizuku.Shizuku.checkSelfPermission()==0;}catch(Throwable e){return false;}}
+ static void bind(Context c){
+  if(!authorized()||shell!=null&&shell.asBinder().isBinderAlive())return;
+  try{rikka.shizuku.Shizuku.bindUserService(new rikka.shizuku.Shizuku.UserServiceArgs(new ComponentName(c,Worker.class)).daemon(false).processNameSuffix("turbo").version(1),connection);}catch(Throwable ignored){}
+ }
+ static final ServiceConnection connection=new ServiceConnection(){
+ public void onServiceConnected(ComponentName c,IBinder b){shell=IWorker.Stub.asInterface(b);}
+ public void onServiceDisconnected(ComponentName c){shell=null;}};
+ static boolean locked(Context c,String p){
+  if(p.equals(c.getPackageName())||p.equals("moe.shizuku.privileged.api")||on(c,"lock:"+p))return true;
+  try{PackageManager pm=c.getPackageManager();ApplicationInfo a=pm.getApplicationInfo(p,0);
+   if((a.flags&ApplicationInfo.FLAG_SYSTEM)!=0||a.uid<10000)return true;
+   String ime=Settings.Secure.getString(c.getContentResolver(),"default_input_method");
+   ResolveInfo launcher=pm.resolveActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),65536);
+   return (ime!=null&&ime.startsWith(p+"/"))||(launcher!=null&&launcher.activityInfo.packageName.equals(p))||p.equals(android.provider.Telephony.Sms.getDefaultSmsPackage(c))||p.equals(c.getSystemService(android.telecom.TelecomManager.class).getDefaultDialerPackage());
+  }catch(Exception e){return true;}
+ }
+ static synchronized String boost(Context c,Collection<String> targets,boolean hard){
+  long before=ram(c).availMem;int done=0,attempt=0;
+  for(String p:targets){
+   if(locked(c,p))continue;
+   try{
+    if(hard&&authorized()&&shell!=null){attempt++;if(shell.perform(p,0)==0)done++;}
+    else if(!hard&&SDK_INT<34){c.getSystemService(ActivityManager.class).killBackgroundProcesses(p);attempt++;}
+   }catch(Exception ignored){}
+  }
+  if(attempt>0)SystemClock.sleep(650);
+  long after=ram(c).availMem;
+  String r=(hard?"פקודות עצירה שהצליחו "+done+" מתוך "+attempt:"בקשות פינוי שנשלחו "+attempt)+"\nזיכרון פנוי לפני "+size(before)+"  ←  אחרי "+size(after);
+  prefs(c).edit().putString("result",date(now())+"\n"+r).apply();return r;
+ }
+ static List<String> selected(Context c){
+  List<String> a=new ArrayList<>();for(String k:prefs(c).getAll().keySet())if(k.startsWith("pick:")&&on(c,k))a.add(k.substring(5));return a;
+ }
+}
