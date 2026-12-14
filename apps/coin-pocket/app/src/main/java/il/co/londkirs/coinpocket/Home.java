@@ -156,7 +156,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             switch(command){
                 case "site": openLogin();break;
                 case "history":
-                    LedgerService service=LedgerService.active;
+                    LedgerSync service=LedgerService.active;
                     boolean running=service!=null && service.running;
                     historySection=running?service.section+1:1;
                     history();
