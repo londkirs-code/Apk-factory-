@@ -38,4 +38,3 @@ dependencies {
  implementation 'dev.rikka.shizuku:provider:13.1.5'
  implementation 'androidx.core:core:1.13.1'
 }
-

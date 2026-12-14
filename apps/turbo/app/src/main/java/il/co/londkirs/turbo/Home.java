@@ -126,7 +126,7 @@ public class Home extends Activity {
   step=i;start("טורבו    ·    "+(i+1)+" / 4",i==0?null:()->intro(i-1));
   LinearLayout dots=box(true);add(page,dots,6,18);for(int j=0;j<4;j++){TextView t=label("",1,0,false);t.setBackground(shape(j<=i?blue:soft,5));share(dots,t);}
   if(i==3){section("אתה בוחר מה להפעיל");note("כל הרשאה נפרדת. אפשר לדלג ולחזור דרך ההגדרות.");button("כניסה לטורבו",this::ready);permRows();small("סיום",this::ready);return;}
-  LinearLayout h=hero();ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.logo);add(h,logo,115,25);
+  LinearLayout h=hero();add(h,new Artwork(this,i),156,14);
   TextView big=label(new String[]{"נעים להכיר","מקום למה שחשוב","שליטה בידיים שלך"}[i],25,-1,true);big.setGravity(17);add(h,big,-2,20);
   TextView desc=label(new String[]{"בדיקה מהירה של הזיכרון, האחסון והסוללה, במקום אחד.","אפשר למצוא קבצים כבדים וכפולים ולבדוק כל עותק לפני מחיקה.","אפשר לבחור מי ייסגר ומי ימשיך לקבל הודעות."}[i],16,0xffdbeaff,false);desc.setGravity(17);pad(desc,8,15);add(h,desc,-2,0);
   row(new String[]{"בלי חשבון ובלי אינטרנט","קודם בודקים, אחר כך מפנים","התחלה בטוחה"}[i],new String[]{"הנתונים נשמרים במכשיר. הקשה על המד מפעילה את מצב הבוסט שבחרת.","הקבצים בסל עדיין תופסים מקום. ריקון הסל או הסרת טורבו ימחקו אותם לצמיתות.","הבוסט העדין נבחר מראש. עצירה כפויה דורשת הרשאה נוספת ועלולה לעצור גם תזכורות."}[i],null);

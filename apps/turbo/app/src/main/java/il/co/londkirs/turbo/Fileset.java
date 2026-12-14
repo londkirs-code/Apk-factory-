@@ -110,7 +110,7 @@ class Fileset {
   return result;
  }
  static synchronized boolean move(Context c,Entry e){
-  if(!e.same()||!safe(c,e.f))return false;
+  if(!storage(c)||!e.same()||!safe(c,e.f))return false;
   File dir=bin(c);dir.mkdirs();String id=now()+"-"+UUID.randomUUID();File dest=new File(dir,id);
   if(!prefs(c).edit().putString("trash:"+id,e.f.toString()).commit())return false;
   if(!e.f.renameTo(dest)){prefs(c).edit().remove("trash:"+id).apply();return false;}
