@@ -1,4 +1,4 @@
-(function(seen,previous,waiting,recover,plan){
+(function(seen,previous,waiting,recover,plan,prior){
   if(location.protocol!=="https:" || !/(^|\.)aliexpress\.com$/i.test(location.hostname))return null;
   if(/\/(?:item|i)\//i.test(location.pathname))return {state:"product"};
   const text=el=>(el.innerText||"").replace(/\s+/g," ").trim();
@@ -7,7 +7,8 @@
   const menu=/earn more coins|explore sponsored items|browse recently viewed items|view super discounts|\bGO\b/i;
   const blocked='button,[disabled],[aria-disabled="true"],[inert],input,select,[role="checkbox"],[class*="cart" i],[class*="buy" i]';
   function scan(doc){
-    if(!doc.body || doc.querySelector('input[type=password],iframe[src*=captcha]'))return {state:"protected"};
+    if(!doc.body)return {state:"loading"};
+    if(doc.querySelector('input[type=password],iframe[src*=captcha]'))return {state:"protected"};
     let pending;
     const memory=doc.__coinScroll || (doc.__coinScroll={last:null,stalls:0});
     for(const frame of doc.querySelectorAll("iframe")){
@@ -80,6 +81,8 @@
           memory.last=null;
         }
         stats.stalls=memory.stalls;
+        // Keep prior visits as a last resort if the site offers only a small grid.
+        candidates.sort((a,b)=>Number(prior.includes(a.key))-Number(prior.includes(b.key)));
         for(const {photo,r,key,grid,visual,card} of candidates){
           if(visual && !candidates.some(c=>c.grid && c.key!==key && Math.abs(c.r.left-r.left)>view.innerWidth*.3)){
             stats.unknown++;continue;
@@ -147,4 +150,4 @@
     answer.frames=document.querySelectorAll("iframe").length;
     return answer;
   }catch(e){return {state:"error",reason:e.name};}
-})($SEEN,$PREVIOUS,$WAITING,$RECOVER,$PLAN)
+})($SEEN,$PREVIOUS,$WAITING,$RECOVER,$PLAN,$PRIOR)

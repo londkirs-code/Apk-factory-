@@ -348,7 +348,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             manager.requestPinAppWidget(new ComponentName(this,type),null,null))return;
         Toast.makeText(this,"במסך הבית פתחו את רשימת הווידג׳טים ובחרו מטבעות אקספרס",Toast.LENGTH_LONG).show();
     }
-    static final String NEWS="ארבעת הקיצורים בלחיצה ארוכה על סמל האפליקציה קיבלו סמלים חדשים בזהב על רקע בורדו, עם מרווח מסביב לכל סמל.";
+    static final String NEWS="במשימת ההפתעה האפליקציה חוזרת לרשימת הפריטים כשהטעינה נתקעת, בודקת שוב את המונה ומעדיפה מוצרים שטרם נפתחו בבדיקה הנוכחית.";
     final class RefreshScroll extends ScrollView {
         float anchorY,anchorX,pull;
         android.animation.ValueAnimator settle;

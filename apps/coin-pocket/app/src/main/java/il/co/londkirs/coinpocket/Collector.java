@@ -143,6 +143,8 @@ public final class Collector {
     String bonusKind="", bonusTitle="";
     boolean destinationReady;
     final org.json.JSONArray surpriseItems=new org.json.JSONArray();
+    final SurpriseReturn productReturn=new SurpriseReturn();
+    final Set<String> visitedProducts=new LinkedHashSet<>();
     int surpriseProgress=-1;
     long nextSurpriseTap, surpriseChangedAt, surpriseLogAt;
     boolean surpriseRoundComplete;
@@ -512,6 +514,19 @@ public final class Collector {
     }
 
     private boolean resumeBonusCheck(){
+        if("surprise".equals(bonusKind) && !sponsoredReturning && !surpriseRoundComplete && sponsoredBaseline>=0){
+            long now=SystemClock.elapsedRealtime();
+            WebView task=sponsoredWindow==null?web:sponsoredWindow;
+            if(task!=null && allowed(task.getUrl()) && !SurpriseReturn.protectedUrl(task.getUrl())
+                    && productReturn.retryRead(now)){
+                if(!restoreItemList(task,"timeout")){
+                    trace("ממתין לתגובת עמוד הפריטים · בודק שוב ללא לחיצה נוספת");
+                    sponsoredDeadline=Math.max(sponsoredDeadline,now+18000);
+                    handler.postDelayed(this::check,1200);
+                }
+                return true;
+            }
+        }
         if(sponsoredBaseline<0 || sponsoredReturning)return false;
         // A task page stopped responding. Do not repeat a possibly submitted action.
         trace(bonusTitle+" · הפעולה לא השיבה · חוזר לאימות היתרה");
@@ -741,6 +756,7 @@ public final class Collector {
                 taskStarted=SystemClock.elapsedRealtime();taskProgress=0;refreshed=false;
                 destinationReady=false;planned="";lastProductState="";
                 sponsoredDeadline=SystemClock.elapsedRealtime()+(bonusKind.isEmpty()?REWARD_VISIT_MS:SPONSORED_WAIT_MS);
+                productReturn.reset();
                 surpriseRoundComplete=false;surpriseProgress=-1;nextSurpriseTap=0;
                 surpriseChangedAt=SystemClock.elapsedRealtime();surpriseLogAt=0;
                 while(surpriseItems.length()>0)surpriseItems.remove(surpriseItems.length()-1);
@@ -803,14 +819,41 @@ public final class Collector {
             +(stats.has("changed")?(stats.optBoolean("changed")?" · המוצרים זזו":" · ללא תזוזה"):""));
     }
 
+    private boolean restoreItemList(WebView task,String state){
+        long now=SystemClock.elapsedRealtime();
+        String url=task.getUrl(),list=productReturn.list;
+        if(!allowed(url) || !allowed(list) || !productReturn.shouldReturn(url,state,now))return false;
+        WebBackForwardList history=task.copyBackForwardList();
+        int index=history.getCurrentIndex(),back=0;
+        for(int i=index-1;i>=0 && !list.equals(url);i--){
+            if(list.equals(history.getItemAtIndex(i).getUrl())){back=i-index;break;}
+        }
+        productReturn.returns++;
+        productReturn.list=null;
+        planned="";taskSafe=false;safeUrl="";
+        surpriseChangedAt=now;
+        nextSurpriseTap=now+4000;
+        sponsoredDeadline=now+35000;
+        trace(("product".equals(state)?"יציאה מעמוד מוצר":"טעינת הפריטים התעכבה")+
+            " · חוזר לרשימת המשימה ובודק את המונה · "+surpriseProgress+"/3");
+        if(back<0)task.goBackOrForward(back);
+        else task.loadUrl(list);
+        handler.postDelayed(this::check,1200);
+        return true;
+    }
+
     private boolean checkSurpriseItems(String checkScript){
         WebView taskView=sponsoredWindow==null?web:sponsoredWindow;
         if(taskView==null || !allowed(taskView.getUrl()))return false;
         long now=SystemClock.elapsedRealtime();
         String taskUrl=taskView.getUrl();
+        if(SurpriseReturn.protectedUrl(taskUrl)){
+            logCheckIn("חלון מוגן · עובר לאימות היתרה");
+            sponsoredDeadline=now;handler.post(this::check);return true;
+        }
         boolean fallback=now-surpriseChangedAt>=10000;
         String code=surpriseScript.replace("$PLAN",org.json.JSONObject.quote(planned)).replace("$RECOVER",String.valueOf(fallback)).replace("$PREVIOUS",String.valueOf(surpriseProgress))
-                .replace("$WAITING",String.valueOf(now<nextSurpriseTap)).replace("$SEEN",surpriseItems.toString());
+                .replace("$WAITING",String.valueOf(now<nextSurpriseTap)).replace("$PRIOR",new org.json.JSONArray(visitedProducts).toString()).replace("$SEEN",surpriseItems.toString());
         evaluateStep(taskView,code,false,value->{
             if(web==null || (taskView!=web && taskView!=sponsoredWindow))return;
             try{
@@ -824,6 +867,8 @@ public final class Collector {
                     taskSafe=progress>=0 && !state.equals("protected") && !taskUrl.matches("(?i).*(login|captcha|challenge|checkout|payment).*");
                     safeUrl=taskSafe?taskUrl:"";
                 }
+                if(progress>=0)productReturn.list=null;
+                if(restoreItemList(taskView,state))return;
                 boolean usingFallback=fallback && progress==surpriseProgress;
                 if(state.equals("protected")){
                     logCheckIn("חלון מוגן · מדלג על הפעולה");
@@ -856,14 +901,14 @@ public final class Collector {
                     surpriseItems.put(result.getString("key"));
                 }else if(state.equals("opened") || touch){
                     surpriseItems.put(result.getString("key"));
+                    visitedProducts.add(result.getString("key"));
+                    productReturn.tapped(taskUrl,SystemClock.elapsedRealtime());
                     handler.postDelayed(()->{
                         if(current==this && taskView==sponsoredWindow && safeTask())shot("אחרי שליחת לחיצה");
                     },600);
                     nextSurpriseTap=SystemClock.elapsedRealtime()+8000;
-                    sponsoredDeadline=Math.max(sponsoredDeadline,nextSurpriseTap+12000);
+                    sponsoredDeadline=Math.max(sponsoredDeadline,nextSurpriseTap+24000);
                     logCheckIn((touch?"נשלח מגע למוצר":"נשלחה לחיצה למוצר")+" · ממתין לעדכון המונה באתר · "+progress+"/3");
-                }else if(state.equals("product") && surpriseItems.length()>0){
-                    if(SystemClock.elapsedRealtime()>=nextSurpriseTap-2500 && taskView.canGoBack())taskView.goBack();
                 }else if(state.equals("complete") || state.equals("transition")){
                     surpriseRoundComplete=true;
                     sponsoredDeadline=SystemClock.elapsedRealtime()+1500;
