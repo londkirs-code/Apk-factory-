@@ -9,6 +9,7 @@ import android.widget.RemoteViews;
 import java.util.*;
 
 final class WidgetDisplay {
+    static final int WARNING=0xffffa345;
     final Context context;
     final SharedPreferences prefs;
     final long now=System.currentTimeMillis();
@@ -101,6 +102,7 @@ final class WidgetDisplay {
         boolean footer=!summary.isEmpty() && height>=(size==4?235:150);
         show(v,R.id.footer_rule,footer);show(v,R.id.freshness,footer);
         v.setTextViewText(R.id.freshness,summary);
+        v.setTextColor(R.id.freshness,status==WidgetStatus.UNKNOWN?WARNING:0xfffff9f0);
         // Keep value, label and change together even when the launcher gives excess height.
         int spare=Math.max(0,(height-10)/(size==4?4:3)-73)/2;
         v.setViewPadding(R.id.stats0,0,px(spare),0,px(spare));
@@ -123,6 +125,9 @@ final class WidgetDisplay {
         boolean active=!action.isEmpty();
         String heading=heading(tiny,full);
         v.setTextViewText(R.id.caption,heading);
+        int foreground=status==WidgetStatus.UNKNOWN?WARNING:0xfffff9f0;
+        v.setTextColor(R.id.caption,foreground);
+        v.setTextColor(R.id.widget_action,foreground);
         long left=simulated?32572000L:Math.max(0,DailyTime.nextBoundary(now)-now);
         if(Build.VERSION.SDK_INT>=24){
             v.setChronometerCountDown(R.id.countdown,true);

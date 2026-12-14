@@ -80,7 +80,7 @@ final class Actions {
             try{
                 for(ShortcutInfo info:m.getPinnedShortcuts())if(SHORTCUT.equals(info.getId())){
                     pinned=true;
-                    String status="594-"+display.icon;
+                    String status="594b-"+display.icon;
                     if(!display.caption.contentEquals(info.getShortLabel()) ||
                             !status.equals(Collector.prefs(c).getString("shortcutState",""))){
                         if(m.updateShortcuts(Collections.singletonList(shortcut(c,display))))

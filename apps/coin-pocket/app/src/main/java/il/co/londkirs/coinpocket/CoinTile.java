@@ -16,7 +16,10 @@ public class CoinTile extends TileService implements SharedPreferences.OnSharedP
     void draw(){
         Tile tile=getQsTile();if(tile==null)return;
         WidgetDisplay display=new WidgetDisplay(this);
-        tile.setLabel(display.caption);
+        android.text.SpannableString label=new android.text.SpannableString(display.caption);
+        if(display.status==WidgetStatus.UNKNOWN)label.setSpan(new android.text.style.ForegroundColorSpan(0xffef7600),
+            0,label.length(),android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        tile.setLabel(label);
         tile.setIcon(android.graphics.drawable.Icon.createWithResource(this,
             display.status==WidgetStatus.UNKNOWN?R.drawable.quick_warning:R.drawable.collect_glyph));
         tile.setState(display.status==WidgetStatus.DONE?Tile.STATE_ACTIVE:Tile.STATE_INACTIVE);

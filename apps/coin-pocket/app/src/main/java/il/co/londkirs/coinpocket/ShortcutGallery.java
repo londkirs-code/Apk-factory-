@@ -51,15 +51,16 @@ final class ShortcutGallery {
         if(Build.VERSION.SDK_INT>=26)image.setImageIcon(Actions.shortcutIcon(h,display.icon));
         else image.setImageResource(display.icon);
         shortcut.addView(image,0,new LinearLayout.LayoutParams(dp(60),dp(60)));
-        TextView label=h.label(shortcut,display.caption,12,h.ink,false);
+        boolean warning=display.status==WidgetStatus.UNKNOWN;
+        TextView label=h.label(shortcut,display.caption,12,warning?(h.night?WidgetDisplay.WARNING:0xffb44800):h.ink,warning);
         shortcut.removeView(label);shortcut.addView(label,1);
         if(Build.VERSION.SDK_INT>=24){
             LinearLayout tile=card(row,"אריח מהיר",this::tile);
             TextView chip=new TextView(h);
             chip.setText(display.caption);
-            chip.setTextSize(13);chip.setTextColor(0xffffffff);chip.setTypeface(h.design.font,Typeface.BOLD);
-            chip.setBackground(h.design.shape(display.status==WidgetStatus.UNKNOWN?0xffbb4b00:display.status==WidgetStatus.DONE?0xff912342:0xff47464c,0,dp(26)));
-            chip.setCompoundDrawablesRelative(h.icon(display.status==WidgetStatus.UNKNOWN?R.drawable.quick_warning:R.drawable.collect_glyph,0xffffffff,20),null,null,null);
+            chip.setTextSize(13);chip.setTextColor(warning?WidgetDisplay.WARNING:0xffffffff);chip.setTypeface(h.design.font,Typeface.BOLD);
+            chip.setBackground(h.design.shape(display.status==WidgetStatus.UNKNOWN?0xff482006:display.status==WidgetStatus.DONE?0xff912342:0xff47464c,0,dp(26)));
+            chip.setCompoundDrawablesRelative(h.icon(display.status==WidgetStatus.UNKNOWN?R.drawable.quick_warning:R.drawable.collect_glyph,warning?WidgetDisplay.WARNING:0xffffffff,20),null,null,null);
             chip.setCompoundDrawablePadding(dp(5));chip.setGravity(Gravity.CENTER);
             chip.setPadding(dp(9),dp(9),dp(9),dp(9));chip.setMinHeight(dp(48));chip.setMaxLines(2);
             tile.addView(chip,0,new LinearLayout.LayoutParams(-1,-2));
