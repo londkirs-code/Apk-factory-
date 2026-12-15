@@ -1,1 +1,1 @@
-APK for turbo, versionName 2.1, versionCode 6, built from commit 9b5324768f61d979b63c1d9f3244f5a0155a975b.
+APK for turbo, versionName 2.2, versionCode 7, built from commit 2b67652ea547da52234713d9e100cc23ebf91f39.
