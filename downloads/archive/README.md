@@ -1,1 +1,1 @@
-APK for archive, versionName 1.0, versionCode 2, built from commit b640b408150b9817aa68a3d9d800df299f17fef8.
+APK for archive, versionName 1.1, versionCode 3, built from commit f233a5ea1934eb9bfe96806a334000148a5e2a5a.
