@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
  <application android:label="ארכיון שיחות" android:allowBackup="false" android:supportsRtl="true" android:icon="@drawable/archive" android:theme="@android:style/Theme.Material.Light.NoActionBar">
-  <provider android:name="androidx.core.content.FileProvider" android:authorities="il.co.londkirs.archive.share" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/paths"/></provider>
+  <provider android:name=".SharePipe" android:authorities="il.co.londkirs.archive.share" android:exported="false" android:grantUriPermissions="true"/>
   <activity android:name=".Home" android:launchMode="singleTop" android:exported="true" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|keyboardHidden|uiMode">
    <intent-filter>
     <action android:name="android.intent.action.MAIN"/>

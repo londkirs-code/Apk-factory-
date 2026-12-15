@@ -25,6 +25,8 @@ public class Home extends Activity {
     final SimpleDateFormat day=new SimpleDateFormat("d MMM yyyy",new Locale("he","IL")),
         clock=new SimpleDateFormat("HH:mm",Locale.US);
     Vault vault;
+    Backups backups;
+    boolean incomplete;
     ListView list;
     EditText search;
     TextView summary;
@@ -75,7 +77,26 @@ public class Home extends Activity {
         super.onCreate(state);
         getWindow().setStatusBarColor(PAPER);getWindow().setNavigationBarColor(TEAL);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+        backups=new Backups(this);
         vault=new Vault(this);show(0,false);
+        worker.execute(()->{
+            // Only private copies left by previous archive versions, never the source documents.
+            if(getDatabasePath("vault.db").exists())ui.post(()->{
+                if(isDestroyed()||isFinishing())return;
+                new AlertDialog.Builder(this).setTitle("נתונים מגרסה קודמת")
+                    .setMessage("הגרסה החדשה קוראת קבצים בזיכרון בלבד. למחוק את מסד הנתונים המקומי של הגרסה הקודמת? קובצי המקור לא יימחקו. אם אין לכם גיבוי תקין, אפשר לדחות את המחיקה.")
+                    .setNegativeButton("מאוחר יותר",null).setPositiveButton("מחיקת העותק הישן",(d,i)->{
+                        boolean removed=deleteDatabase("vault.db");
+                        toast(removed?"העותק הישן הוסר":"לא הצלחנו להסיר את העותק הישן");
+                    }).show();
+            });
+            File[] stale=getCacheDir().listFiles();
+            if(stale!=null)for(File f:stale){
+                if(f.getName().equals("share")){
+                    File[] old=f.listFiles();if(old!=null)for(File copy:old)copy.delete();
+                }else if(f.getName().startsWith("reading-")&&f.getName().endsWith(".tmp"))f.delete();
+            }
+        });
         if(state==null)incoming(getIntent());
     }
     void show(int p,boolean restore){
@@ -95,11 +116,15 @@ public class Home extends Activity {
             header.addView(action("שתף",MINT,TEAL,v->export()));
         }else{
             TextView heading=label(p==0?"שיחות":"אנשי קשר",27,INK,true);pad(heading,5,0);fill(header,heading);
-            header.addView(action("＋  ייבוא",TEAL,WHITE,v->imports()));
+            header.addView(action("＋  פתיחה",TEAL,WHITE,v->imports()));
             TextView more=action("⋮",PAPER,INK,v->options());more.setTextSize(21);more.setContentDescription("אפשרויות");
             header.addView(more);
         }
         root.addView(header);
+        if(incomplete&&p!=1){
+            TextView warning=label("תצוגה חלקית · ייתכן שחסרות הודעות",14,0xff884000,true);
+            warning.setBackgroundColor(0xffffedbb);pad(warning,14,6);root.addView(warning);
+        }
         LinearLayout bar=box(true);bar.setBackground(shape(WHITE,24));pad(bar,6,0);
         search=new EditText(this);search.setBackground(null);search.setSingleLine();search.setTextSize(16);
         search.setTextColor(INK);search.setHintTextColor(MUTE);pad(search,12,10);
@@ -122,6 +147,7 @@ public class Home extends Activity {
         if(p!=2){
             fill(nav,action("שיחות",p==0?MINT:WHITE,p==0?TEAL:MUTE,v->{if(page!=0)show(0,false);else list.setSelection(0);}));
             fill(nav,action("אנשי קשר",p==1?MINT:WHITE,p==1?TEAL:MUTE,v->{if(page!=1)show(1,false);else list.setSelection(0);}));
+            fill(nav,action("גיבויים",WHITE,TEAL,v->backups.open()));
         }else{
             fill(nav,action("↑  להתחלה",WHITE,TEAL,v->list.setSelection(0)));
             fill(nav,action("↓  לסוף",MINT,TEAL,v->list.setSelection(Math.max(0,list.getCount()-1))));
@@ -182,7 +208,7 @@ public class Home extends Activity {
         TextView sub=label(find?"כדאי לנסות חלק מהשם או מהמספר":page==0?"בחרו גיבוי XML של SMS Backup & Restore.\nאפשר להוסיף קובץ VCF לזיהוי השמות.":"בחרו קובץ VCF להצגת אנשי קשר ושיוך שמות לשיחות.",15,MUTE,false);
         sub.setGravity(Gravity.CENTER);pad(sub,0,12);empty.addView(sub);
         empty.addView(action(find?"ניקוי חיפוש":page==0?"פתיחת גיבוי SMS":"פתיחת קובץ VCF",TEAL,WHITE,v->{if(find)search.setText("");else pick(page);}));
-        if(!find){TextView t=label("המידע נשמר במכשיר בלבד",13,TEAL,true);pad(t,0,16);empty.addView(t);}
+        if(!find){TextView t=label("קריאה בלבד · ללא שמירת התוכן",13,TEAL,true);pad(t,0,16);empty.addView(t);}
     }
     CharSequence mark(String s){
         if(term.isEmpty())return s;
@@ -301,25 +327,22 @@ public class Home extends Activity {
         startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,s),"שיתוף"));
     }
     void export(){
-        new AlertDialog.Builder(this).setTitle("שיתוף השיחה המלאה").setMessage("קובץ הטקסט יכלול את כל ההודעות בשיחה, גם אם החיפוש פעיל, עם שמות ותאריכים.")
+        new AlertDialog.Builder(this).setTitle("שיתוף השיחה המלאה").setMessage("קובץ הטקסט יועבר ישירות לאפליקציה שתבחרו ויכלול את כל ההודעות בשיחה, גם אם החיפוש פעיל, עם שמות ותאריכים.")
             .setNegativeButton("ביטול",null).setPositiveButton("הכנת קובץ",(d,i)->{
                 busy("מכין את השיחה…");
                 String k=key,n=title,a=addr;
                 worker.execute(()->{
                     try{
-                        File dir=new File(getCacheDir(),"share");dir.mkdirs();
-                        File[] old=dir.listFiles();
-                        if(old!=null)for(File f:old)if(f.lastModified()<System.currentTimeMillis()-86400000L)f.delete();
-                        File file=new File(dir,"SMS-"+UUID.randomUUID()+".txt");
+                        ByteArrayOutputStream file=new ByteArrayOutputStream();
                         SimpleDateFormat fmt=new SimpleDateFormat("dd/MM/yyyy HH:mm:ss",Locale.US);
-                        try(Writer w=new BufferedWriter(new OutputStreamWriter(new FileOutputStream(file),"UTF-8"));Cursor c=vault.query(2,k,"")){
+                        try(Writer w=new BufferedWriter(new OutputStreamWriter(file,"UTF-8"));Cursor c=vault.query(2,k,"")){
                             w.write("\ufeff"+n+"  "+a+"\n\n");
                             while(c.moveToNext()){
                                 String who=c.getInt(3)==1?n:direction(c.getInt(3));
                                 w.write(fmt.format(new Date(c.getLong(2)))+"  "+who+"\n"+c.getString(1)+"\n\n");
                             }
                         }
-                        Uri uri=androidx.core.content.FileProvider.getUriForFile(this,getPackageName()+".share",file);
+                        Uri uri=SharePipe.prepare(file.toByteArray());
                         ui.post(()->{
                             if(isDestroyed())return;
                             waiting.dismiss();
@@ -331,13 +354,10 @@ public class Home extends Activity {
             }).show();
     }
     void imports(){
-        new AlertDialog.Builder(this).setTitle("ייבוא מהמכשיר").setItems(new String[]{"שיחות SMS  ·  XML","אנשי קשר  ·  VCF"},(d,i)->pick(i)).show();
+        new AlertDialog.Builder(this).setTitle("פתיחה לקריאה בלבד").setItems(new String[]{"תיקיית גיבויים","שיחות SMS  ·  XML","אנשי קשר  ·  VCF"},(d,i)->{if(i==0)backups.open();else pick(i-1);}).show();
     }
     void pick(int mode){
-        new AlertDialog.Builder(this).setTitle(mode==0?"פתיחת גיבוי הודעות":"פתיחת ספר טלפונים")
-            .setMessage(mode==0?"ייבוא מוצלח יחליף את השיחות באפליקציה. אנשי הקשר יישמרו. קובץ המקור וההודעות בטלפון לא ישתנו.":"ייבוא מוצלח יחליף את רשימת אנשי הקשר בארכיון ויעדכן את שמות השיחות. אנשי הקשר בטלפון לא ישתנו.")
-            .setPositiveButton("בחירת קובץ",(d,i)->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),100+mode))
-            .setNegativeButton("ביטול",null).show();
+        startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),100+mode);
     }
     void busy(String s){
         waiting=new AlertDialog.Builder(this).setTitle("ארכיון שיחות").setMessage(s).setCancelable(false).show();
@@ -368,11 +388,12 @@ public class Home extends Activity {
         boolean cards=type.contains("vcard")||type.contains("vcf")||type.equals("text/directory")||
             uri.toString().toLowerCase(Locale.ROOT).endsWith(".vcf");
         new AlertDialog.Builder(this).setTitle("פתיחה בארכיון שיחות")
-            .setMessage("סוג הקובץ יזוהה אוטומטית. ייבוא XML יחליף את השיחות בארכיון וייבוא VCF יחליף את אנשי הקשר בארכיון. הקובץ המקורי יישמר.")
+            .setMessage("הקובץ ייפתח לקריאה בלבד ויחליף את התצוגה הנוכחית מאותו סוג. התוכן לא יישמר באחסון.")
             .setPositiveButton("פתיחה",(d,i)->loadFile(uri,cards)).setNegativeButton("ביטול",null).show();
     }
     protected void onActivityResult(int code,int status,Intent data){
         super.onActivityResult(code,status,data);
+        if(code==110&&status==RESULT_OK&&data!=null&&data.getData()!=null){backups.selected(data.getData());return;}
         if(status==RESULT_OK&&data!=null&&data.getData()!=null&&(code==100||code==101))
             loadFile(data.getData(),code==101);
     }
@@ -396,14 +417,15 @@ public class Home extends Activity {
         lastReport=message;
         TextView text=label(message,15,INK,false);pad(text,20,12);text.setTextIsSelectable(true);
         ScrollView view=new ScrollView(this);view.addView(text);
-        new AlertDialog.Builder(this).setTitle("אבחון ייבוא").setView(view)
+        new AlertDialog.Builder(this).setTitle("אבחון קריאה").setView(view)
             .setPositiveButton("העתקת דוח",(d,i)->copy(message))
             .setNeutralButton("בדיקה עצמית",(d,i)->selfTest())
             .setNegativeButton("סגירה",null).show();
     }
-    void loadFile(Uri uri,boolean hint){
+    void loadFile(Uri uri,boolean hint){readBackup(uri,hint,false);}
+    void readBackup(Uri uri,boolean hint,boolean partial){
         hideKeys();
-        waiting=new AlertDialog.Builder(this).setTitle("ייבוא לארכיון").setMessage("בודק גישה לקובץ…")
+        waiting=new AlertDialog.Builder(this).setTitle(partial?"קריאה חלקית":"פתיחת גיבוי").setMessage("פותח לקריאה בלבד…")
             .setNegativeButton("ביטול",null).setCancelable(false).show();
         android.widget.Button cancel=waiting.getButton(AlertDialog.BUTTON_NEGATIVE);
         ImportSource src=new ImportSource();
@@ -413,8 +435,7 @@ public class Home extends Activity {
             if(open!=null)new Thread(()->{try{open.close();}catch(IOException ignored){}}).start();
         });
         worker.execute(()->{
-            File file=null;
-            String kind=hint?"VCF":"XML";
+            boolean cards=hint;
             long[] tick={0};
             try{
                 if("file".equals(uri.getScheme())){
@@ -422,137 +443,122 @@ public class Home extends Activity {
                     if(!path.startsWith("/storage/"))throw new SecurityException();
                 }
                 src.expected=declaredSize(uri);
-                src.phase=ImportSource.Phase.WRITE;
-                file=File.createTempFile("reading-", ".tmp",getCacheDir());
-                src.copy(file,a->provider(uri,a),s->{
-                    long now=SystemClock.elapsedRealtime();
-                    if(s.bytes!=0&&now-tick[0]<160)return;
-                    tick[0]=now;
-                    String progress=(s.attempt>1?"ניסיון נוסף "+s.attempt+" מתוך 3\n":"")+
-                        String.format(Locale.US,"שלב 1 מתוך 3 · מעתיק לאחסון פנימי\n%.2f MB",s.bytes/1048576.0)+
-                        (s.expected>0?"  ·  "+(100*s.bytes/s.expected)+"%":"");
-                    ui.post(()->{if(!isDestroyed()&&!src.cancelled)waiting.setMessage(progress);});
-                });
-                boolean cards=src.detect(file,hint);
-                kind=cards?"VCF":"XML";
-                src.phase=ImportSource.Phase.PARSE;
-                ui.post(()->{if(!isDestroyed())waiting.setMessage("שלב 2 מתוך 3 · קורא את העותק המקומי");});
-                FileInputStream local=new FileInputStream(file);
+                InputStream raw;
+                if(partial){
+                    try{raw=provider(uri,2);}catch(IOException e){raw=provider(uri,1);}
+                }else raw=provider(uri,1);
+                if(raw==null)throw new FileNotFoundException();
                 String msg;
                 try{
-                    msg=vault.load(local,cards,num->{
+                    java.util.function.IntConsumer progress=num->{
                         src.check();
                         if(num<0){
                             src.phase=ImportSource.Phase.INDEX;
-                            ui.post(()->{if(!isDestroyed()){
-                                cancel.setEnabled(false);
-                                waiting.setMessage("שלב 3 מתוך 3 · מסדר שיחות ומתאים שמות");
-                            }});
+                            ui.post(()->{if(!isDestroyed()){cancel.setEnabled(false);waiting.setMessage("מסדר שיחות ומתאים שמות בזיכרון…");}});
                         }else{
                             src.rows=num;
-                            if(num%100!=0)return;
+                            if(num%50!=0)return;
                             long now=SystemClock.elapsedRealtime();
                             if(now-tick[0]<160)return;
                             tick[0]=now;
-                            ui.post(()->{if(!isDestroyed()&&!src.cancelled)waiting.setMessage("שלב 2 מתוך 3 · נקראו "+num+" רשומות");});
+                            String detail=String.format(Locale.US,"נקראו %,d רשומות  ·  %.2f MB",num,src.bytes/1048576.0);
+                            ui.post(()->{if(!isDestroyed()&&!src.cancelled)waiting.setMessage(detail);});
                         }
-                    });
-                }finally{try{local.close();}catch(IOException ignored){}}
-                String summary=msg+"\n"+diagnosis(src,kind,null);
+                    };
+                    if(partial){
+                        ImportSource.Seek seek=null;
+                        if(raw instanceof FileInputStream){
+                            java.nio.channels.FileChannel channel=((FileInputStream)raw).getChannel();
+                            seek=pos->{channel.position(pos);if(channel.position()!=pos)throw new IOException("Seek failed");};
+                        }
+                        cards=false;
+                        msg=vault.load(raw,false,progress,src,seek);
+                    }else{
+                        BufferedInputStream in=new BufferedInputStream(src.direct(raw),16384);
+                        cards=src.detect(in,hint);
+                        msg=vault.load(in,cards,progress);
+                    }
+                }finally{src.active=null;try{raw.close();}catch(IOException ignored){}}
+                boolean contacts=cards;
+                String detail=msg+"\n"+Trace.describe(src,cards?"VCF":"XML",null);
                 ui.post(()->{
                     if(isDestroyed())return;
-                    waiting.dismiss();target=0;show(cards?1:0,false);
-                    lastReport=summary;
-                    toast(msg+(src.attempt>1?"\nהקריאה הצליחה בניסיון "+src.attempt:""));
+                    waiting.dismiss();target=0;if(!contacts)incomplete=partial;
+                    lastReport=detail;show(contacts?1:0,false);
+                    if(partial)new AlertDialog.Builder(this).setTitle(msg)
+                        .setMessage("ייתכן שחסרות הודעות. הוצגו רק רשומות שלמות שהצלחנו לקרוא. דולגו "+src.skipped+" בתים במהלך הסריקה. הקובץ המקורי לא השתנה.")
+                        .setPositiveButton("הצגה",null).show();
+                    else toast(msg);
                 });
             }catch(Exception e){
-                String info=diagnosis(src,kind,e);
+                boolean allow=!partial&&!cards&&src.phase==ImportSource.Phase.READ&&src.bytes>0;
+                String reason;
+                if(e instanceof SmsXml.FormatError)reason=e.getMessage();
+                else if(e instanceof SecurityException||src.phase==ImportSource.Phase.OPEN)reason="אין גישה לקובץ. בחרו אותו מחדש.";
+                else if(src.phase==ImportSource.Phase.READ)reason="קריאת המקור נעצרה אחרי "+src.bytes+" בתים. הקובץ לא שונה.";
+                else reason="לא ניתן לעבד את הקובץ. התצוגה הקודמת נשמרה.";
+                String info=reason+"\n"+Trace.describe(src,cards?"VCF":"XML",e)+"\nAndroid "+Build.VERSION.SDK_INT+" · גרסה 1.3";
                 ui.post(()->{
                     if(isDestroyed())return;
                     waiting.dismiss();
-                    if(src.cancelled||e instanceof CancellationException)toast("הייבוא בוטל. המידע הקודם נשמר");
-                    else report(info);
+                    if(src.cancelled||e instanceof CancellationException)toast("הקריאה בוטלה");
+                    else if(allow){
+                        lastReport=info;
+                        new AlertDialog.Builder(this).setTitle("לא ניתן לקרוא את כל הגיבוי")
+                            .setMessage("הקריאה נעצרה אחרי "+src.bytes+" בתים. אפשר לנסות לדלג על האזור ולפתוח הודעות שלמות בלבד. ייתכן שחלק מהשיחות יהיו חסרות.")
+                            .setPositiveButton("תצוגה חלקית",(d,i)->readBackup(uri,false,true))
+                            .setNeutralButton("דוח",(d,i)->report(info)).setNegativeButton("ביטול",null).show();
+                    }else report(info);
                 });
-            }finally{if(file!=null)file.delete();}
+            }
         });
     }
-    String diagnosis(ImportSource src,String kind,Exception e){
-        String headline="";
-        if(e!=null){
-            if(e instanceof SmsXml.FormatError)headline=e.getMessage();
-            else if("Incomplete vCard".equals(e.getMessage()))headline="כרטיס איש קשר נקטע לפני סוף הקובץ";
-            else if(e instanceof android.database.sqlite.SQLiteFullException||Trace.reason(e).contains("ENOSPC"))
-                headline="אין מספיק מקום פנוי באחסון הפנימי.";
-            else if(e instanceof android.database.sqlite.SQLiteException)headline="התקלה בשמירה במסד הנתונים.";
-            else if(e instanceof SecurityException||src.phase==ImportSource.Phase.OPEN)headline="לא ניתן לפתוח את הקובץ. בחרו אותו מחדש דרך ייבוא.";
-            else if(src.phase==ImportSource.Phase.READ)headline="קריאת קובץ המקור לא הושלמה. נסו להעתיק אותו לתיקיית ההורדות באחסון הפנימי ולפתוח משם.";
-            else if(src.phase==ImportSource.Phase.WRITE)headline="כתיבת העותק הזמני לאחסון הפנימי נכשלה.";
-            else headline="ההעתקה הסתיימה. התקלה אירעה בעיבוד העותק הפנימי.";
-            headline+="\nהמידע הקודם נשמר.\n";
-        }
-        return headline+Trace.describe(src,kind,e)+"\nAndroid "+Build.VERSION.SDK_INT+" · גרסה 1.2"+
-            "\nמקום פנוי פנימי (MB) "+getCacheDir().getUsableSpace()/1048576;
-    }
     void selfTest(){
-        busy("בודק העתקה, פענוח ושמירה של 10,000 הודעות לדוגמה…");
+        busy("בודק 10,000 הודעות לדוגמה בזיכרון…");
         String previous=lastReport;
         worker.execute(()->{
-            File test=null,tmp=null;
             String result;
             ImportSource src=new ImportSource();
-            try(Vault isolated=new Vault(this,null)){
-                File dir=new File(getCacheDir(),"share");dir.mkdirs();
-                test=File.createTempFile("demo-", ".xml",dir);
-                tmp=File.createTempFile("check-", ".tmp",getCacheDir());
-                try(Writer out=new BufferedWriter(new OutputStreamWriter(new FileOutputStream(test),"UTF-8"))){
+            try(Vault isolated=new Vault(this)){
+                ByteArrayOutputStream sample=new ByteArrayOutputStream();
+                try(Writer out=new BufferedWriter(new OutputStreamWriter(sample,"UTF-8"))){
                     out.write("<smses>");
                     for(int i=0;i<10000;i++)out.write("<sms address='Test"+(i%100)+"' date='"+(1700000000000L+i)+"' type='1' body='הודעת בדיקה &#10; &amp; שלום'/>");
                     out.write("</smses>");
                 }
-                Uri demo=androidx.core.content.FileProvider.getUriForFile(this,getPackageName()+".share",test);
-                src.expected=test.length();
-                src.copy(tmp,a->provider(demo,a),s->{});
-                if(src.detect(tmp,false))throw new IOException("Unexpected type");
-                src.phase=ImportSource.Phase.PARSE;
-                try(InputStream in=new FileInputStream(tmp)){
+                src.expected=sample.size();
+                try(BufferedInputStream in=new BufferedInputStream(src.direct(new ByteArrayInputStream(sample.toByteArray())))){
+                    if(src.detect(in,false))throw new IOException("Unexpected type");
                     isolated.load(in,false,n->{if(n>=0)src.rows=n;else src.phase=ImportSource.Phase.INDEX;});
                 }
                 try(Cursor c=isolated.query(0,"","")){
                     if(c.getCount()!=100||src.rows!=10000)throw new IOException("Count mismatch");
                 }
-                result="בדיקה פנימית עברה · 10,000 הודעות ב־100 שיחות.\nהבדיקה משתמשת באחסון הפנימי בלבד.";
-            }catch(Exception e){result="הבדיקה הפנימית נכשלה\n"+Trace.describe(src,"XML",e);}
-            finally{if(test!=null)test.delete();if(tmp!=null)tmp.delete();}
+                result="בדיקה בזיכרון עברה · 10,000 הודעות ב־100 שיחות.\nהבדיקה אינה בודקת את הכרטיס.";
+            }catch(Exception e){result="הבדיקה נכשלה\n"+Trace.describe(src,"XML",e);}
             String full=result+(previous.isEmpty()?"":"\n\n"+previous);
             ui.post(()->{if(!isDestroyed()){waiting.dismiss();report(full);lastReport=previous;}});
         });
     }
     void options(){
-        new AlertDialog.Builder(this).setTitle("ארכיון שיחות  ·  1.2")
-            .setMessage("המידע נשמר באפליקציה בלבד. אפשר לייבא את הקבצים בכל סדר. שם ב־VCF מקבל עדיפות כשיש התאמה חד־משמעית למספר. לחיצה על הודעה מאפשרת העתקה ושיתוף.")
-            .setNeutralButton("אבחון ייבוא",(d,i)->{if(lastReport.isEmpty())selfTest();else report(lastReport);})
-            .setPositiveButton("סגירה",null).setNegativeButton("ניקוי הארכיון",(d,i)->
-                new AlertDialog.Builder(this).setTitle("למחוק את כל הנתונים שיובאו?").setMessage("השיחות, אנשי הקשר וקובצי השיתוף הזמניים יוסרו מהאפליקציה. קובצי המקור יישמרו.")
-                .setNegativeButton("ביטול",null).setPositiveButton("מחיקה",(x,y)->{
-                    busy("מנקה…");
-                    worker.execute(()->{
-                        android.database.sqlite.SQLiteDatabase db=vault.getWritableDatabase();
-                        db.beginTransaction();
-                        try{
-                            for(String table:new String[]{"msg","phone","person","thread"})db.delete(table,null,null);
-                            db.setTransactionSuccessful();
-                        }finally{db.endTransaction();}
-                        File[] files=new File(getCacheDir(),"share").listFiles();
-                        if(files!=null)for(File f:files)f.delete();
-                        ui.post(()->{if(!isDestroyed()){waiting.dismiss();show(0,false);}});
-                    });
-                }).show()).show();
+        new AlertDialog.Builder(this).setTitle("ארכיון שיחות  ·  1.3")
+            .setMessage("הקריאה נעשית בזיכרון העבודה בלבד. נשמרים רק בחירת תיקיית הגיבויים וסדר המיון. כדי לפנות את התוכן מהזיכרון אפשר לסגור את הקבצים.")
+            .setNeutralButton("אבחון",(d,i)->{if(lastReport.isEmpty())selfTest();else report(lastReport);})
+            .setPositiveButton("חזרה",null).setNegativeButton("סגירת קבצים",(d,i)->{
+                busy("סוגר קבצים…");generation++;ui.removeCallbacks(refresh);
+                if(cursor!=null){cursor.close();cursor=null;}
+                worker.execute(()->{
+                    vault.close();vault=new Vault(this);SharePipe.clear();
+                    ui.post(()->{if(!isDestroyed()){waiting.dismiss();incomplete=false;lastReport="";target=0;show(0,false);}});
+                });
+            }).show();
     }
     protected void onDestroy(){
         generation++;ui.removeCallbacksAndMessages(null);
         if(cursor!=null)cursor.close();
         if(waiting!=null)waiting.dismiss();
-        worker.execute(vault::close);worker.shutdown();
+        if(backups.dialog!=null)backups.dialog.dismiss();
+        worker.execute(()->vault.close());worker.shutdown();
         super.onDestroy();
     }
 }

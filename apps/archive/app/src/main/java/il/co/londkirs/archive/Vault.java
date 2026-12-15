@@ -7,8 +7,9 @@ import java.io.*;
 import java.util.*;
 
 final class Vault extends SQLiteOpenHelper {
-    Vault(Context context){this(context,"vault.db");}
+    Vault(Context context){this(context,null);}
     Vault(Context context,String database){super(context,database,null,1);}
+    public void onConfigure(SQLiteDatabase db){try(Cursor c=db.rawQuery("PRAGMA temp_store=MEMORY",null)){c.moveToFirst();}}
     public void onUpgrade(SQLiteDatabase db,int from,int to){}
     public void onCreate(SQLiteDatabase db){
         db.execSQL("CREATE TABLE msg(_id INTEGER PRIMARY KEY,k TEXT,addr TEXT,n TEXT,t INTEGER,kind INTEGER,body TEXT)");
@@ -25,6 +26,9 @@ final class Vault extends SQLiteOpenHelper {
             "LEFT JOIN (SELECT k,min(n) n FROM phone WHERE n<>'' GROUP BY k HAVING count(DISTINCT n)=1) p ON p.k=a.k");
     }
     String load(InputStream in,boolean cards,java.util.function.IntConsumer progress)throws Exception{
+        return load(in,cards,progress,null,null);
+    }
+    String load(InputStream in,boolean cards,java.util.function.IntConsumer progress,ImportSource rescue,ImportSource.Seek seek)throws Exception{
         SQLiteDatabase db=getWritableDatabase();
         db.beginTransaction();
         try(SQLiteStatement sms=db.compileStatement("INSERT INTO msg(k,addr,n,t,kind,body) VALUES(?,?,?,?,?,?)")){
@@ -51,7 +55,11 @@ final class Vault extends SQLiteOpenHelper {
                 }
             };
             String result;
-            if(cards){
+            if(rescue!=null){
+                int n=rescue.rescue(in,seek,sink);
+                if(n==0)throw new SmsXml.FormatError("לא נמצאו הודעות שלמות להצגה");
+                result="תצוגה חלקית · "+n+" הודעות שלמות";
+            }else if(cards){
                 int n=ReaderCore.vcf(in,sink);
                 if(n==0)throw new SmsXml.FormatError("לא נמצאו כרטיסי VCF תקינים");
                 result="נטענו "+n+" אנשי קשר";

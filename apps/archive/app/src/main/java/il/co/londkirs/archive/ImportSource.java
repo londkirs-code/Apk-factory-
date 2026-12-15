@@ -1,81 +1,105 @@
 package il.co.londkirs.archive;
-
 import java.io.*;
 import java.util.concurrent.CancellationException;
 
-/** Sequential copy only. No available(), mark(), reset() or seek on a document provider. */
 final class ImportSource {
-    interface Opener { InputStream open(int attempt) throws IOException; }
-    interface Listener { void update(ImportSource src); }
-    enum Phase { OPEN, READ, WRITE, DETECT, PARSE, INDEX }
-    Phase phase=Phase.OPEN;
-    long bytes,expected=-1;
-    int attempt,rows;
+    enum Phase { OPEN, READ, PARSE, INDEX }
+    Phase phase=Phase.OPEN,firstPhase;
+    long bytes,expected=-1,firstBytes,skipped;
+    int attempt=1,rows,broken;
     volatile boolean cancelled;
     volatile InputStream active;
     IOException firstFailure;
-    Phase firstPhase;
-    long firstBytes;
     void check(){
         if(cancelled||Thread.currentThread().isInterrupted())throw new CancellationException();
     }
-    void copy(File file,Opener opener,Listener listener)throws IOException{
-        byte[] block=new byte[16384];
-        for(attempt=1;attempt<=3;attempt++){
-            check();
-            bytes=0;
-            phase=Phase.OPEN;
-            listener.update(this);
-            try(InputStream remote=opener.open(attempt)){
-                if(remote==null)throw new FileNotFoundException("No stream");
-                active=remote;
-                check();
-                phase=Phase.WRITE;
-                try(FileOutputStream out=new FileOutputStream(file,false)){
-                    int empty=0;
-                    while(true){
-                        check();
-                        phase=Phase.READ;
-                        int n=remote.read(block,0,attempt==1?block.length:4096);
-                        if(n<0)break;
-                        if(n==0){
-                            if(++empty>4)throw new IOException("No progress");
-                            continue;
-                        }
-                        empty=0;
-                        check();
-                        phase=Phase.WRITE;
-                        out.write(block,0,n);
-                        bytes+=n;
-                        listener.update(this);
-                    }
-                    if(bytes==0)throw new EOFException("Empty input");
-                    if(expected>0&&bytes<expected)throw new EOFException("Short input");
-                    phase=Phase.WRITE;
-                }
-                phase=Phase.READ;
-                check();
-                return;
-            }catch(IOException e){
-                check();
-                if(phase==Phase.WRITE||attempt==3)throw e;
-                if(firstFailure==null){firstFailure=e;firstPhase=phase;firstBytes=bytes;}
-            }finally{active=null;}
-        }
+    InputStream direct(InputStream raw){
+        active=raw;
+        return new FilterInputStream(raw){
+            public int available(){return 0;}
+            public int read()throws IOException{
+                byte[] one=new byte[1];return read(one,0,1)<0?-1:one[0]&255;
+            }
+            public int read(byte[] b,int off,int len)throws IOException{
+                if(len==0)return 0;
+                check();phase=Phase.READ;
+                int n=in.read(b,off,len);
+                if(n==0)throw new IOException("No progress");
+                if(n<0&&expected>bytes)throw new EOFException("Short input");
+                if(n>0)bytes+=n;
+                phase=Phase.PARSE;
+                return n;
+            }
+        };
     }
-    boolean detect(File file,boolean hint)throws IOException{
-        check();
-        phase=Phase.DETECT;
-        try(InputStream local=new BufferedInputStream(new FileInputStream(file))){
-            for(int i=0;i<4096;i++){
-                int c=local.read();
-                if(c<0)break;
-                if(c<=32||c==239||c==187||c==191)continue;
-                if(c=='<')return false;
-                if(c=='B'||c=='b')return true;
-                break;
+    boolean detect(BufferedInputStream in,boolean hint)throws IOException{
+        in.mark(4096);
+        int c=-1;
+        for(int i=0;i<4095;i++){
+            c=in.read();
+            if(c<0||c>32&&c!=239&&c!=187&&c!=191)break;
+        }
+        in.reset();
+        return c=='<'?false:c=='B'||c=='b'?true:hint;
+    }
+    interface Seek {void to(long pos)throws IOException;}
+    // Scan only intact self-closing SMS elements. Drop any element intersecting a gap.
+    int rescue(InputStream raw,Seek seek,ReaderCore.Sink sink)throws IOException{
+        active=raw;
+        byte[] block=new byte[4096];
+        ByteArrayOutputStream row=new ByteArrayOutputStream();
+        byte[] start={'<','s','m','s'};
+        int matched=0,quote=0,prev=0,ok=0,errors=0;
+        boolean capture=false;
+        while(true){
+            check();phase=Phase.READ;
+            int n;
+            try{
+                n=raw.read(block,0,block.length);
+                if(n<0&&bytes<expected)throw new EOFException("Short input");
+                if(n<0)break;
+                if(n==0)throw new IOException("No progress");
+            }catch(IOException ex){
+                check();
+                if(firstFailure==null){firstFailure=ex;firstBytes=bytes;firstPhase=phase;}
+                if(capture)broken++;
+                matched=quote=prev=0;capture=false;row.reset();
+                if(seek==null||++errors>64||expected<=bytes)break;
+                long next=Math.min(expected,bytes+(errors<=8?512:4096));
+                try{seek.to(next);}catch(IOException noSeek){break;}
+                skipped+=next-bytes;bytes=next;
+                if(bytes>=expected)break;
+                continue;
+            }
+            errors=0;bytes+=n;phase=Phase.PARSE;
+            for(int i=0;i<n;i++){
+                int c=block[i]&255;
+                if(c=='<'){
+                    if(capture)broken++;
+                    capture=false;row.reset();quote=0;matched=1;continue;
+                }
+                if(!capture){
+                    if(matched==4&&c<=32){capture=true;row.write(start);matched=0;}
+                    else{matched=matched>0&&matched<4&&start[matched]==c?matched+1:0;continue;}
+                }
+                row.write(c);
+                if(row.size()>2000000){broken++;capture=false;row.reset();continue;}
+                if(quote!=0){if(c==quote)quote=0;}
+                else if(c=='\''||c=='"')quote=c;
+                else if(c=='>'){
+                    if(prev=='/'){
+                        String s="<smses>"+row.toString("UTF-8")+"</smses>";
+                        try{
+                            int[] a=new SmsXml(new ByteArrayInputStream(s.getBytes("UTF-8")),sink).read();
+                            ok+=a[0];broken+=a[2];
+                        }catch(SmsXml.FormatError bad){broken++;}
+                    }else broken++;
+                    capture=false;row.reset();
+                }
+                prev=c;
             }
         }
-        return hint;
+        if(capture)broken++;
+        return ok;
     }
 }

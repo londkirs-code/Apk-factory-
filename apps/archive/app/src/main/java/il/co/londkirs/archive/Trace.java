@@ -27,7 +27,7 @@ final class Trace {
     static String describe(ImportSource s,String kind,Throwable failure){
         StringBuilder b=new StringBuilder();
         b.append(kind).append(" · ").append(s.phase).append(" · ניסיון ").append(s.attempt)
-            .append("\nבתים שהועתקו ").append(s.bytes);
+            .append("\nמיקום בבתים ").append(s.bytes);
         if(s.expected>0)b.append(" מתוך ").append(s.expected);
         b.append("\nרשומות שנקראו ").append(s.rows);
         if(s.firstFailure!=null){
