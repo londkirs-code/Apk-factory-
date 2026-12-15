@@ -25,3 +25,4 @@
 - החלפת הסמל באיור הברק הכחול שהועלה. app/src/main/res/drawable-xxxhdpi/turbo_mark.webp משמש מקור משותף ל־drawable/logo.xml, ל־mipmap/turbo.xml ול־mipmap-anydpi-v26/turbo.xml עם צבע רקע ב־values/icon.xml. עודכנו app/src/main/AndroidManifest.xml וקיצורי הדרך ב־res/xml/shortcuts.xml.
 - app/src/main/java/il/co/londkirs/turbo/Monitor.java מעגל את פינות הכפתור הצף. Home.java מציג את הסמל בעדכון ושואב את מספר הגרסה מ־BuildConfig המופעל ב־app/build.gradle, גם בשיתוף ובדוחות.
 - מזהה החבילה, ההרשאות ומפתח החתימה נשמרו. נבדקו מבנה המשאבים והממדים. בדיקות Android, חתימה והפקת APK בתהליך הבנייה. לא נבדק במכשיר פיזי.
+- בנייה 1362 נתקלה בתשובת HTTP 429 בהורדת סביבת Android 13 של Robolectric. ב־app/build.gradle הופנתה הורדת רכיבי הבדיקה לכתובת החלופית של Maven Central, תוך שמירת כלל הבדיקות.
