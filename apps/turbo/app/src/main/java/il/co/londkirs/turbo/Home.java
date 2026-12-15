@@ -39,8 +39,8 @@ public class Home extends Activity {
  void click(View v,Runnable r){
   v.setFocusable(true);v.setOnClickListener(q->r.run());
   GradientDrawable focus=shape(0x112659ef,13);focus.setStroke(dp(2),blue);
-  StateListDrawable state=new StateListDrawable();state.addState(new int[]{android.R.attr.state_focused},focus);
-  state.addState(new int[]{},new RippleDrawable(ColorStateList.valueOf(0x254c90ff),null,shape(Color.WHITE,15)));v.setForeground(state);
+  RippleDrawable ripple=new RippleDrawable(ColorStateList.valueOf(0x254c90ff),null,shape(Color.WHITE,15));
+  v.setForeground(ripple);v.setOnFocusChangeListener((q,f)->q.setForeground(f?focus:ripple));
  }
  TextView btn(String s,boolean primary,Runnable r){
   TextView v=centered(s,14,primary?Color.WHITE:blue,true);v.setMinHeight(dp(primary?42:44));
@@ -157,9 +157,9 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
 
  String[] tabs={"בית","ניקוי","יישומים","נתונים","הגדרות"};
  void start(String title,Runnable up){
-  if(moveButton!=null){body.removeView(moveButton);moveButton=null;}if(search!=null)search.removeCallbacks(redrawApps);if(batch!=null)body.removeView(batch);appScreen=false;shown.clear();epoch++;if(work!=null)work.cancel(true);back=up;nextPage=null;scroll.setOnScrollChangeListener(null);scroll.removeAllViews();
+  if(moveButton!=null){body.removeView(moveButton);moveButton=null;}if(search!=null)search.removeCallbacks(redrawApps);if(batch!=null)body.removeView(batch);appScreen=false;shown.clear();epoch++;if(work!=null)work.cancel(true);back=up;nextPage=null;scroll.setOnScrollChangeListener(null);scroll.clearFocus();if(page!=null)scroll.removeView(page);
   page=box(false);page.setGravity(Gravity.TOP);page.setPadding(dp(17),dp(5),dp(17),dp(16));scroll.addView(page);scroll.scrollTo(0,0);
-  nav.removeAllViews();nav.setVisibility(step>=0||up!=null?8:0);
+  nav.clearFocus();nav.removeAllViews();nav.setVisibility(step>=0||up!=null?8:0);
   if(nav.getVisibility()==0)for(int i=0;i<5;i++){
    int j=i,co=tab==i?blue:muted;LinearLayout l=box(false);l.setGravity(17);pad(l,0,3);
    Glyph g=new Glyph(new String[]{"home","clean","apps","chart","cfg"}[i],co);
