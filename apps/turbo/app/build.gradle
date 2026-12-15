@@ -5,13 +5,13 @@ android {
     namespace 'il.co.londkirs.turbo'
     compileSdk 35
     testOptions { unitTests.includeAndroidResources = true }
-    buildFeatures { aidl true }
+    buildFeatures { buildConfig true; aidl true }
     defaultConfig {
         applicationId 'il.co.londkirs.turbo'
         minSdk 24
         targetSdk 34
         versionCode 5
-        versionName '2.0'
+        versionName '2.1'
     }
 }
 

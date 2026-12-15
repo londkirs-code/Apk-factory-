@@ -20,3 +20,8 @@
 - SettingsIO.java מטפל בגיבוי, אימות ערכים ובדיקת עדכון ידנית דרך GitHub עם התאמת חתימה. app/src/main/AndroidManifest.xml מוסיף גישה לרשת ומאזין אופציונלי. app/build.gradle מוסיף Media3 ו־ExifInterface ומשמר מזהה ומפתח.
 - נוספו בדיקות ב־app/src/test/java/il/co/londkirs/turbo/SuiteTest.java עבור תצוגה, גיבוי, הערכת סוללה ופעולות. נדרשת בניית CI ואימות חתימה. קידוד, חיישנים ושירותים חיצוניים תלויים במכשיר ולא נבדקו עליו.
 - בנייה 1360 — ההידור ו־12 בדיקות הצליחו. שתי בדיקות יומן נתקלו בשגיאת קישור של מימוש SQLite בסביבת Robolectric. SuiteTest.java משתמש במימוש הבדיקות החלופי עם סגירה בין בדיקות, ללא שינוי מסד המכשיר. Home.java מוסיף שיתוף דרך MediaStore בכרטיסים נשלפים, הגנה על קיצור דרך לניקוי מטמון ורענון אחרי ניתוק כרטיס.
+
+## 2.1 · 2026-12-15
+- החלפת הסמל באיור הברק הכחול שהועלה. app/src/main/res/drawable-xxxhdpi/turbo_mark.webp משמש מקור משותף ל־drawable/logo.xml, ל־mipmap/turbo.xml ול־mipmap-anydpi-v26/turbo.xml עם צבע רקע ב־values/icon.xml. עודכנו app/src/main/AndroidManifest.xml וקיצורי הדרך ב־res/xml/shortcuts.xml.
+- app/src/main/java/il/co/londkirs/turbo/Monitor.java מעגל את פינות הכפתור הצף. Home.java מציג את הסמל בעדכון ושואב את מספר הגרסה מ־BuildConfig המופעל ב־app/build.gradle, גם בשיתוף ובדוחות.
+- מזהה החבילה, ההרשאות ומפתח החתימה נשמרו. נבדקו מבנה המשאבים והממדים. בדיקות Android, חתימה והפקת APK בתהליך הבנייה. לא נבדק במכשיר פיזי.

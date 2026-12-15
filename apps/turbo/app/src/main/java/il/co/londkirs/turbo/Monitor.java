@@ -41,6 +41,7 @@ public class Monitor extends Service {
   if(floatView!=null){w.removeView(floatView);floatView=null;}
   if(!on(this,"float")||!Settings.canDrawOverlays(this))return;
   ImageView v=new ImageView(this);v.setImageResource(R.drawable.logo);v.setContentDescription("תפריט טורבו");int n=(int)(48*getResources().getDisplayMetrics().density);
+  GradientDrawable mask=new GradientDrawable();mask.setColor(0xff0057db);mask.setCornerRadius(n*.24f);v.setBackground(mask);v.setClipToOutline(true);
   WindowManager.LayoutParams lp=new WindowManager.LayoutParams(n,n,SDK_INT>=26?2038:2002,8,PixelFormat.TRANSLUCENT);lp.gravity=Gravity.RIGHT|Gravity.CENTER_VERTICAL;
   v.setOnClickListener(x->startActivity(home(this,"menu")));
   v.setOnTouchListener(new View.OnTouchListener(){float y;int origin;public boolean onTouch(View v,MotionEvent e){if(e.getAction()==0){y=e.getRawY();origin=lp.y;}if(e.getAction()==2){lp.y=origin+(int)(e.getRawY()-y);w.updateViewLayout(v,lp);}if(e.getAction()==1&&Math.abs(y-e.getRawY())<12)v.performClick();return true;}});

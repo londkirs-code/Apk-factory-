@@ -177,7 +177,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   ProgressBar bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);bar.setIndeterminate(true);bar.setIndeterminateTintList(ColorStateList.valueOf(blue));add(page,bar,8,12);note(msg);View t=page.getChildAt(page.getChildCount()-1);int id=epoch;
   work=pool.submit(()->{try{T result=fn.call();runOnUiThread(()->{if(id==epoch){page.removeView(t);page.removeView(bar);ok.accept(result);}});}catch(Exception ex){if(!(ex instanceof CancellationException)&&!Thread.currentThread().isInterrupted())Journal.error(this,msg,ex);runOnUiThread(()->{if(id==epoch){bar.setVisibility(8);((TextView)t).setText("הפעולה הופסקה · "+ex.getClass().getSimpleName());}});}});
  }
- protected void onCreate(Bundle b){super.onCreate(b);p=prefs(this);theme();bind(this);pool.execute(()->expire(this));if(b!=null&&b.getInt("step",-1)>=0){intro(b.getInt("step"));if(b.getBoolean("advanced"))morePermissions();}else if(!on(this,"ready"))intro(0);else if(b!=null)open(b.getInt("tab",0));else{dispatch(getIntent());if(num(this,"seen",0)<2&&Intent.ACTION_MAIN.equals(getIntent().getAction())){p.edit().putInt("seen",2).apply();news();}}}
+ protected void onCreate(Bundle b){super.onCreate(b);p=prefs(this);theme();bind(this);pool.execute(()->expire(this));if(b!=null&&b.getInt("step",-1)>=0){intro(b.getInt("step"));if(b.getBoolean("advanced"))morePermissions();}else if(!on(this,"ready"))intro(0);else if(b!=null)open(b.getInt("tab",0));else{dispatch(getIntent());if(num(this,"seen",0)<BuildConfig.VERSION_CODE&&Intent.ACTION_MAIN.equals(getIntent().getAction())){p.edit().putInt("seen",BuildConfig.VERSION_CODE).apply();news();}}}
  protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);b.putInt("step",step);b.putBoolean("advanced",advanced);b.putInt("tab",tab);}
  protected void onNewIntent(Intent i){super.onNewIntent(i);if(step<0)dispatch(i);}
  void dispatch(Intent i){String s=i.getAction();if("scan".equals(s)){tab=1;scanNow();}else if("menu".equals(s)){open(0);choose("טורבו",new String[]{"בוסט","סריקת אחסון","נתוני המכשיר","היסטוריה","הסתרת הכפתור"},j->{if(j==0)quick();if(j==1){tab=1;scanNow();}if(j==2)open(3);if(j==3)activityLog();if(j==4){set(this,"float",false);monitor();}});}else if("boost".equals(s)){if(on(this,"cacheBoost")){open(0);confirm("להפעיל בוסט וניקוי מטמון?","ניקוי מטמון עלול לדרוש הורדת תוכן מחדש.",this::quick);}else quick();}else open(0);}
@@ -342,7 +342,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   page.setFocusable(true);page.setOnClickListener(q->{if(SystemClock.uptimeMillis()>=guard){guard=SystemClock.uptimeMillis()+300;intro(i+1);}});
  }
  public boolean dispatchTouchEvent(MotionEvent e){if(step>=0&&e.getDownTime()<guard)return true;return super.dispatchTouchEvent(e);}
- void ready(){p.edit().putInt("seen",2).apply();set(this,"ready",true);open(0);}
+ void ready(){p.edit().putInt("seen",BuildConfig.VERSION_CODE).apply();set(this,"ready",true);open(0);}
  void permissions(){advanced=false;step=-1;permissionPage=true;start("הרשאות",()->open(tab));row("מה זמין במכשיר?","מצב היכולות לפי ההרשאות",this::capabilities);permRows();}
  void morePermissions(){advanced=true;start("הרשאות נוספות",this::permissionRoot);permRows();}
  void permissionRoot(){if(step==3)intro(3);else permissions();}
@@ -372,7 +372,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
  void options(){
   start("הגדרות",null);action("חיפוש",this::settingsSearch);row("הרשאות וגישה","",this::permissions);row("פרופילים","",this::profiles);row("אוטומציות והתראות","",this::automate);
   row("תצוגה","ערכת נושא, טקסט ותצוגה קלה",this::display);row("קבצים וסל המחזור","",this::fileSettings);
-  row("מדריך הפעלה","צפייה חוזרת במסכי הפתיחה",()->intro(0));row("כלים ועדכונים","טורבו 2.0 · גיבוי, שיתוף ואיפוס",this::manage);
+  row("מדריך הפעלה","צפייה חוזרת במסכי הפתיחה",()->intro(0));row("כלים ועדכונים","טורבו "+BuildConfig.VERSION_NAME+" · גיבוי, שיתוף ואיפוס",this::manage);
  }
  void display(){
   start("תצוגה",this::options);String[] themes={"לפי המכשיר","בהיר","כהה"};
@@ -921,10 +921,10 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
  }
  void manage(){
   start("כלים ועדכונים",this::options);
-  row("בדיקת עדכונים","טורבו 2.0 · בדיקה ידנית מול GitHub",this::checkUpdate);
+  row("בדיקת עדכונים","טורבו "+BuildConfig.VERSION_NAME+" · בדיקה ידנית מול GitHub",this::checkUpdate);
   row("מה חדש בגרסה","",this::news);
   row("שיתוף האפליקציה","שליחת קובץ התקנה בלבד",()->async("מכין קובץ לשיתוף…",()->{
-   File f=shareFile("טורבו v2.0.apk");try(OutputStream o=new FileOutputStream(f)){copy(getApplicationInfo().sourceDir,o);}return f;
+   File f=shareFile("טורבו v"+BuildConfig.VERSION_NAME+".apk");try(OutputStream o=new FileOutputStream(f)){copy(getApplicationInfo().sourceDir,o);}return f;
   },f->shareOut(f,"application/vnd.android.package-archive",false)));
   section("העדפות");row("גיבוי הגדרות","תצוגה, ספים ורשימות · ללא תוכן אישי מהקבצים",()->saveAs(71,"Turbo-settings.json","application/json"));
   row("שחזור הגדרות","הניטור יישאר כבוי לאחר השחזור",()->goFor(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),72));
@@ -932,7 +932,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   section("אבחון");small("ייצוא דוח",this::exportReport);small("יומן תקלות",this::errors);
  }
  void news(){
-  sheet("חדש בטורבו 2.0",l->{add(l,label("זיכרון RAM בנפרד מאחסון, בוסט חכם והגנה על פעילות חשובה, דחיסת מדיה, מגמות שימוש וגיבוי הגדרות.",15,ink,false),-2,12);
+  sheet("חדש בטורבו "+BuildConfig.VERSION_NAME,l->{ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.logo);mark.setBackground(shape(soft,16));mark.setClipToOutline(true);l.addView(mark,dp(64),dp(64));add(l,label("האייקון החדש של טורבו מופיע במסך הבית, בקיצורי הדרך ובכפתור הצף.",15,ink,false),-2,12);
    line(l,"safe","בדיקת הרשאות","גישה להתראות היא לבחירתך",null,()->{((Dialog)l.getTag()).dismiss();permissions();});
    l.addView(btn("הבנתי",true,()->((Dialog)l.getTag()).dismiss()),-2,-2);
   });
@@ -941,7 +941,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
  void saveAs(int code,String name,String type){goFor(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(type).putExtra(Intent.EXTRA_TITLE,name),code);}
  void exportReport(){confirm("ייצוא דוח מקומי","הדוח מכיל דגם, גרסת Android, מדדי מכשיר ויומן פעולות שעשוי לכלול שמות יישומים.",()->saveAs(73,"Turbo-report.txt","text/plain"));}
  String report(){
-  StringBuilder t=new StringBuilder("Turbo 2.0 · "+Build.MODEL+" · Android "+Build.VERSION.RELEASE+"\nRAM "+Core.size(ram(this).availMem)+" / "+Core.size(ram(this).totalMem)+"\nאחסון פנוי "+Core.size(root().getUsableSpace())+"\nסוללה "+level(battery(this))+"%\n");
+  StringBuilder t=new StringBuilder("Turbo "+BuildConfig.VERSION_NAME+" · "+Build.MODEL+" · Android "+Build.VERSION.RELEASE+"\nRAM "+Core.size(ram(this).availMem)+" / "+Core.size(ram(this).totalMem)+"\nאחסון פנוי "+Core.size(root().getUsableSpace())+"\nסוללה "+level(battery(this))+"%\n");
   for(String[] a:Journal.get(this).events(false))t.append(a[0]+" · "+a[1]+"\n"+a[2]+"\n\n");return t.toString();
  }
  protected void onActivityResult(int request,int result,Intent data){
@@ -985,7 +985,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
  void checkUpdate(){
   start("עדכון טורבו",this::manage);note("בדיקה ידנית בלבד. קובץ העדכון ייבדק מול מזהה החבילה ותעודת החתימה לפני פתיחת מתקין המערכת.");
   async("בודק את גרסת APK Factory…",()->SettingsIO.latest(this),name->{
-   if(name==null){empty("safe","הגרסה עדכנית","טורבו 2.0 מותקנת במכשיר.");return;}
+   if(name==null){empty("safe","הגרסה עדכנית","טורבו "+BuildConfig.VERSION_NAME+" מותקנת במכשיר.");return;}
    row("גרסה זמינה",name,null);
    button("הורדה ובדיקה",()->{
     start("הורדת עדכון",this::manage);
