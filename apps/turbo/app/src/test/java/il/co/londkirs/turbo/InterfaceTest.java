@@ -46,6 +46,8 @@ public class InterfaceTest {
         }
         assertEquals(3,home.step);
         assertEquals(1,count(home.page,"כניסה לטורבו"));
+        assertEquals(1,count(home.page,"שירות נגישות"));
+        layout(320,410);
         assertEquals(0,count(home.page,"סיום"));
         assertFalse(home.page.isClickable());
         home.morePermissions();layout(320,400);
@@ -68,5 +70,24 @@ public class InterfaceTest {
             home.list("קבצים",new java.util.ArrayList<>());layout(320,410);
             assertEquals(View.GONE,home.moveButton.getVisibility());
         }
+    }
+    @Test public void defaultActionAndSavedChoice(){
+        home.p.edit().remove("mode").apply();
+        home.ready();
+        assertEquals(1,count(home.header,"מצב חזק  ⌄"));
+        home.p.edit().putInt("mode",0).apply();
+        home.open(0);
+        assertEquals(1,count(home.header,"מצב עדין  ⌄"));
+        home.permissions();
+        assertEquals(1,count(home.page,"שירות נגישות"));
+    }
+    @Test public void restrictStopLabels(){
+        assertTrue(StopSession.force("אלץ עצירה"));
+        assertTrue(StopSession.force("FORCE STOP"));
+        assertFalse(StopSession.force("OK"));
+        assertFalse(StopSession.force("הסרה"));
+        assertFalse(StopSession.warning("מחיקת נתונים?"));
+        assertTrue(StopSession.warning("Force stop?"));
+        assertTrue(StopSession.warning("אילוץ עצירה של האפליקציה"));
     }
 }

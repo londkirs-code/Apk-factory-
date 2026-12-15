@@ -1,1 +1,1 @@
-<resources><string name="scan">סריקת אחסון</string><string name="boost">בוסט</string><string name="access">פתיחת מסך האחרונים וסגירת כרטיסים לבקשתך והדגשת כפתור העצירה בהגדרות לפי בקשתך בלבד. האישור הסופי בידיך.</string></resources>
+<resources><string name="scan">סריקת אחסון</string><string name="boost">בוסט</string><string name="access">רק אחרי אישור רשימת היישומים, טורבו קוראת את מסך פרטי היישום בהגדרות ולוחצת על אלץ עצירה ועל אישור. היא יכולה גם לסגור כרטיסים אחרונים לפי בקשה. תוכן המסך אינו נשמר או נשלח.</string></resources>

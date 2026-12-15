@@ -18,9 +18,9 @@ import java.text.SimpleDateFormat;
 import static android.os.Build.VERSION.SDK_INT;
 import static il.co.londkirs.turbo.Core.*;
 public class Guide extends android.accessibilityservice.AccessibilityService {
- static volatile Guide active; static long until;
+ static volatile Guide active; private StopSession pending;
  protected void onServiceConnected(){active=this;}
- public void onDestroy(){active=null;super.onDestroy();}
+ public void onDestroy(){onInterrupt();if(active==this)active=null;super.onDestroy();}
  void clearRecentCards(){
   if(!performGlobalAction(GLOBAL_ACTION_RECENTS)){message("מסך האחרונים אינו זמין");return;}
   new Handler(Looper.getMainLooper()).postDelayed(()->{
@@ -41,13 +41,11 @@ public class Guide extends android.accessibilityservice.AccessibilityService {
   },900);
  }
  void message(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
- public void onInterrupt(){until=0;}
+ void arm(StopSession s){onInterrupt();pending=s;s.poll(this);}
+ void disarm(StopSession s){if(pending==s)pending=null;}
+ public void onInterrupt(){if(pending!=null)pending.cancel();}
+ public boolean onUnbind(Intent i){onInterrupt();if(active==this)active=null;return super.onUnbind(i);}
  public void onAccessibilityEvent(android.view.accessibility.AccessibilityEvent e){
-  if(SystemClock.elapsedRealtime()>until)return;
-  android.view.accessibility.AccessibilityNodeInfo root=getRootInActiveWindow();
-  if(root==null)return;
-  for(String label:new String[]{"אלץ עצירה","אילוץ עצירה","כפה עצירה","Force stop"})
-   for(android.view.accessibility.AccessibilityNodeInfo n:root.findAccessibilityNodeInfosByText(label))
-    if(n.isEnabled()&&label.equalsIgnoreCase(String.valueOf(n.getText()))){until=0;n.performAction(64);return;}
+  if(pending!=null)pending.poll(this);
  }
 }
