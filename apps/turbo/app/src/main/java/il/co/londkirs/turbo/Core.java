@@ -26,7 +26,15 @@ class Core {
  static String date(long t){return t<=0?"—":new SimpleDateFormat("dd/MM · HH:mm",Locale.US).format(new Date(t));}
  static String size(long b){if(b<0)return "—";double v=b;int i=0;while(v>=1024&&i<4){v/=1024;i++;}return String.format(Locale.US,i<2?"%.0f %s":"%.1f %s",v,new String[]{"B","KB","MB","GB","TB"}[i]);}
  static File root(){return Environment.getExternalStorageDirectory();}
- static boolean storage(Context c){return SDK_INT>=30?Environment.isExternalStorageManager():c.checkSelfPermission("android.permission.WRITE_EXTERNAL_STORAGE")==0;}
+ static boolean storage(Context c){
+  // A user profile can temporarily have no attached primary volume.
+  try{
+   if(SDK_INT>=30)return Environment.isExternalStorageManager();
+   return c.checkSelfPermission("android.permission.WRITE_EXTERNAL_STORAGE")==PackageManager.PERMISSION_GRANTED;
+  }catch(IndexOutOfBoundsException | SecurityException | IllegalStateException unavailable){
+   return false;
+  }
+ }
  static boolean usage(Context c){return c.getSystemService(AppOpsManager.class).checkOpNoThrow("android:get_usage_stats",android.os.Process.myUid(),c.getPackageName())==0;}
  static ActivityManager.MemoryInfo ram(Context c){ActivityManager.MemoryInfo m=new ActivityManager.MemoryInfo();c.getSystemService(ActivityManager.class).getMemoryInfo(m);return m;}
  static int percent(long free,long total){return total<=0?0:(int)(100-100*free/total);}
