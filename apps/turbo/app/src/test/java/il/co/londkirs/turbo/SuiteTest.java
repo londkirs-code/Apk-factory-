@@ -51,4 +51,12 @@ public class SuiteTest {
   h.scan=new Fileset();h.adjustScan();h.mediaHub();h.exclusions();h.results();h.fileList("test",new ArrayList<>());
   assertEquals(View.GONE,h.moveButton.getVisibility());
  }
+ @Test public void launcherArtwork(){
+  android.graphics.drawable.Drawable mark=h.getDrawable(R.drawable.logo);
+  assertNotNull(mark);
+  assertTrue(mark.getIntrinsicWidth()>0);
+  assertEquals(mark.getIntrinsicWidth(),mark.getIntrinsicHeight());
+  assertEquals(R.mipmap.turbo,h.getApplicationInfo().icon);
+  assertTrue(h.getDrawable(R.mipmap.turbo) instanceof android.graphics.drawable.AdaptiveIconDrawable);
+ }
 }

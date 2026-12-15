@@ -3,7 +3,15 @@ pluginManagement {
 }
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-    repositories { google(); mavenCentral() }
+    repositories {
+        maven {
+            url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+            content { includeModule("org.robolectric", "android-all-instrumented") }
+            metadataSources { artifact() }
+        }
+        google()
+        mavenCentral()
+    }
 }
 rootProject.name = "Turbo"
 include ':app'

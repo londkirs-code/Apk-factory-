@@ -48,8 +48,20 @@ tasks.matching { it.name == 'assembleRelease' }.configureEach {
     dependsOn 'testDebugUnitTest'
 }
 dependencies { testImplementation 'org.robolectric:robolectric:4.14.1' }
+// Resolve test-only Android runtimes through Gradle so CI can cache them.
+configurations { sdk33; sdk35 }
+dependencies {
+    sdk33 'org.robolectric:android-all-instrumented:13-robolectric-9030017-i7@jar'
+    sdk35 'org.robolectric:android-all-instrumented:15-robolectric-12650502-i7@jar'
+}
+def sdkFolder = layout.buildDirectory.dir('test-sdks')
+def prepareTestSdks = tasks.register("prepareTestSdks", Sync) {
+    from configurations.sdk33, configurations.sdk35
+    into sdkFolder
+}
 tasks.withType(Test).configureEach {
-    systemProperty "robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2"
+    dependsOn prepareTestSdks
+    systemProperty "robolectric.dependency.dir", sdkFolder.get().asFile.absolutePath
     testLogging {
         events "passed", "failed", "skipped"
         exceptionFormat "full"
