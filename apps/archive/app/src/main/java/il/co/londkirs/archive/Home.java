@@ -294,7 +294,7 @@ public class Home extends Activity {
         }
     }
     void copy(String s){
-        ((ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("טקסט",s));toast("הועתק");
+        ((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("טקסט",s));toast("הועתק");
     }
     void share(String s){
         startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,s),"שיתוף"));
