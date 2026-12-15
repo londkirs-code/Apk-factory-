@@ -26,7 +26,7 @@ public class Widgets extends AppWidgetProvider {
  public void onUpdate(Context c,AppWidgetManager m,int[] ids){
   if(ids.length==0)return;
   ActivityManager.MemoryInfo info=ram(c);boolean disk=this instanceof Disk;int n=disk?percent(root().getUsableSpace(),root().getTotalSpace()):percent(info.availMem,info.totalMem);
-  Bitmap bitmap=Bitmap.createBitmap(160,160,Bitmap.Config.ARGB_8888);Canvas canvas=new Canvas(bitmap);Paint a=new Paint(3);a.setStrokeWidth(12);a.setStyle(Paint.Style.STROKE);a.setColor(0xff365481);canvas.drawCircle(80,80,68,a);a.setColor(0xff35e7cf);a.setStrokeCap(Paint.Cap.ROUND);canvas.drawArc(12,12,148,148,-90,n*3.6f,false,a);a.setStyle(Paint.Style.FILL);a.setTextSize(38);a.setTextAlign(Paint.Align.CENTER);a.setColor(-1);canvas.drawText(n+"%",80,94,a);
+  Bitmap bitmap=Bitmap.createBitmap(160,160,Bitmap.Config.ARGB_8888);Canvas canvas=new Canvas(bitmap);Paint a=new Paint(3);a.setStrokeWidth(12);a.setStyle(Paint.Style.STROKE);a.setColor(0xff365481);canvas.drawCircle(80,80,68,a);a.setColor(Pulse.tone(n,false,true));a.setStrokeCap(Paint.Cap.ROUND);canvas.drawArc(12,12,148,148,-90,n*3.6f,false,a);a.setStyle(Paint.Style.FILL);a.setTextSize(38);a.setTextAlign(Paint.Align.CENTER);a.setColor(-1);canvas.drawText(n+"%",80,94,a);
   for(int id:ids){
    RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.widget);
    boolean large=m.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,90)>=100;

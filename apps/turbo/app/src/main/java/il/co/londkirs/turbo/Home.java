@@ -119,7 +119,8 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
  }
  LinearLayout row(String t,String d,Runnable r){return line(page,iconFor(t),t,d,null,r);}
  void pair(LinearLayout l,String t,String value){LinearLayout r=box(true);share(r,label(t,13,muted,false));r.addView(label(value,13,ink,true),-2,-2);add(l,r,-2,4);}
- void meter(LinearLayout l,int pct,int color){
+ void meter(LinearLayout l,int pct,boolean battery){
+  int color=Pulse.tone(pct,battery,dark);
   View v=new View(this){protected void onDraw(Canvas c){Paint a=new Paint(3);float h=getHeight();a.setColor(dark?0xff354663:0xffdce6fa);c.drawRoundRect(0,0,getWidth(),h,h/2,h/2,a);a.setColor(color);c.drawRoundRect(getWidth()*(1-Math.min(100,Math.max(0,pct))/100f),0,getWidth(),h,h/2,h/2,a);}};
   add(l,v,on(this,"lite")?4:7,10);
  }
@@ -159,6 +160,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
 
  String[] tabs={"בית","ניקוי","יישומים","נתונים","הגדרות"};
  void start(String title,Runnable up){
+  getWindow().setStatusBarColor(bg);getWindow().getDecorView().setSystemUiVisibility(dark?0:8192|(SDK_INT>=26?16:0));
   media.cancel();if(moveButton!=null){body.removeView(moveButton);moveButton=null;}if(search!=null)search.removeCallbacks(redrawApps);if(batch!=null)body.removeView(batch);appScreen=false;shown.clear();epoch++;if(work!=null)work.cancel(true);back=up;nextPage=null;scroll.setOnScrollChangeListener(null);scroll.clearFocus();if(page!=null)scroll.removeView(page);
   page=box(false);page.setGravity(Gravity.TOP);page.setPadding(dp(17),dp(5),dp(17),dp(16));scroll.addView(page);scroll.scrollTo(0,0);enter(page);
   nav.clearFocus();nav.removeAllViews();nav.setVisibility(step>=0||up!=null?8:0);
@@ -194,9 +196,9 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   ActivityManager.MemoryInfo m=ram(this);File f=root();int pct=percent(m.availMem,m.totalMem);
   LinearLayout l=panel(),top=box(true),texts=box(false);add(l,top,-2,0);share(top,texts);
   add(texts,label("זיכרון RAM פנוי",13,muted,false),-2,0);TextView ramView=label("",on(this,"lite")?20:25,ink,true);add(texts,ramView,-2,0);ramView.setText(size(m.availMem));
-  top.addView(btn("בוסט",true,this::quick),-2,-2);meter(l,pct,blue);pair(l,"RAM בשימוש "+ltr(pct+"%"),"סה״כ "+size(m.totalMem));
+  top.addView(btn("בוסט",true,this::quick),-2,-2);meter(l,pct,false);pair(l,"RAM בשימוש "+ltr(pct+"%"),"סה״כ "+size(m.totalMem));
   LinearLayout stats=box(true);add(page,stats,-2,10);
-  for(int i=0;i<2;i++){int j=i;LinearLayout col=box(false);pad(col,6,9);int n=i==0?percent(f.getUsableSpace(),f.getTotalSpace()):level(battery(this));pair(col,i==0?"אחסון":"סוללה",n<0?"—":ltr(n+"%"));meter(col,n,i==0?blue:0xff10af96);click(col,()->open(j==0?1:3));share(stats,col);}
+  for(int i=0;i<2;i++){int j=i;LinearLayout col=box(false);pad(col,6,9);int n=i==0?percent(f.getUsableSpace(),f.getTotalSpace()):level(battery(this));pair(col,i==0?"אחסון":"סוללה",n<0?"—":ltr(n+"%"));meter(col,n,i==1);click(col,()->open(j==0?1:3));share(stats,col);}
   row("סריקת קבצים","נותרו "+size(f.getUsableSpace())+" פנויים באחסון",()->{tab=1;scanNow();});
   row("אבחון המכשיר",m.lowMemory?"המערכת מדווחת על עומס בזיכרון RAM":"מה עשוי להאט אותו?",this::diagnose);
   if(p.contains("result"))row("היסטוריית פעולות",p.getString("result","").split("\n")[0],this::activityLog);
@@ -214,16 +216,42 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
  }
  void permitHeading(){
   int n=(storage(this)?1:0)+(usage(this)?1:0)+(getSystemService(NotificationManager.class).areNotificationsEnabled()?1:0);
-  LinearLayout lead=box(true);pad(lead,14,13);add(page,lead,-2,11);
-  GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TR_BL,new int[]{dark?0xff213e61:soft,dark?0xff18334a:0xffe5faf6});bg.setCornerRadius(dp(22));lead.setBackground(bg);
-  LinearLayout copy=box(false);share(lead,copy);
-  add(copy,label("הבחירה שלך",22,ink,true),-2,0);
-  add(copy,label(n==3?"כל הגישות הבסיסיות פעילות":n+" מתוך 3 גישות פעילות",13,muted,false),-2,3);
-  LinearLayout stripe=box(true);add(copy,stripe,5,10);
-  for(int i=0;i<3;i++){View v=new View(this);v.setBackground(shape(i<n?green:dark?0xff526581:0xffc5d5e9,6));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,1);lp.leftMargin=dp(4);stripe.addView(v,lp);}
-  ImageView v=new ImageView(this);if(illustrations==null)illustrations=BitmapFactory.decodeResource(getResources(),R.drawable.intro);
-  int w=illustrations.getWidth()/3;v.setImageBitmap(Bitmap.createBitmap(illustrations,2*w,0,w,illustrations.getHeight()));v.setBackground(shape(Color.WHITE,40));v.setClipToOutline(true);lead.addView(v,dp(63),dp(63));enter(lead);
-  note("כל הרשאה לבחירתך. אפשר להמשיך גם בלי לאשר.");
+  LinearLayout outer=page;pad(outer,0,0);
+  getWindow().setStatusBarColor(0xff081947);getWindow().getDecorView().setSystemUiVisibility(dark||SDK_INT<26?0:16);
+  int height=Math.min(218,Math.max(113,getResources().getConfiguration().screenHeightDp*31/100));
+  add(outer,new Pulse(this,n,false),height,0);
+  page=box(false);page.setGravity(Gravity.TOP);page.setPadding(dp(18),dp(13),dp(18),dp(12));
+  GradientDrawable paper=shape(bg,0);float z=dp(23);paper.setCornerRadii(new float[]{z,z,z,z,0,0,0,0});page.setBackground(paper);
+  LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=-dp(19);outer.addView(page,lp);
+  LinearLayout title=box(true);share(title,label("רגע לפני שמתחילים",19,ink,true));
+  TextView badge=centered(n+" מתוך 3",12,blue,true);pad(badge,10,4);badge.setBackground(shape(soft,16));title.addView(badge,-2,-2);add(page,title,-2,0);
+  add(page,label("אפשר להמשיך גם בלי לאשר הרשאות.",13,muted,false),-2,2);
+  permRows();
+  FrameLayout launch=new FrameLayout(this);
+  launch.addView(new Pulse(this,n,true),new FrameLayout.LayoutParams(-1,-1));
+  TextView enter=centered("כניסה לטורבו",17,Color.WHITE,true);pad(enter,54,12);enter.setMinimumHeight(dp(52));launch.addView(enter,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER));
+  launch.setBackground(shape(0xff1454e1,30));launch.setClipToOutline(true);launch.setElevation(dp(5));
+  click(launch,()->{
+   if(!motion()){ready();return;}
+   int token=epoch;launch.setEnabled(false);
+   launch.animate().translationX(-dp(38)).alpha(0).setDuration(190).withEndAction(()->{if(epoch==token)ready();}).start();
+  });
+  add(page,launch,-2,10);
+  if(motion())for(int i=0;i<page.getChildCount();i++){
+   View child=page.getChildAt(i);child.setAlpha(0);child.setTranslationY(dp(10));
+   child.animate().translationY(0).alpha(1).setDuration(260).setStartDelay(50L*i).start();
+  }
+  page=outer;
+ }
+ void onboardingRow(String icon,String title,String desc,boolean granted,boolean extra,Runnable run){
+  LinearLayout l=box(true);pad(l,0,5);l.setMinimumHeight(dp(49));add(page,l,-2,1);
+  FrameLayout circle=new FrameLayout(this);circle.setBackground(shape(granted?(dark?0xff153e39:0xffe5faf5):soft,12));
+  circle.addView(new Glyph(icon,granted?green:blue),new FrameLayout.LayoutParams(dp(19),dp(19),17));l.addView(circle,dp(33),dp(33));
+  LinearLayout texts=box(false);share(l,texts);pad(texts,6,0);
+  add(texts,label(title,14,ink,true),-2,0);add(texts,label(desc,12,muted,false),-2,1);
+  if(extra)l.addView(new Glyph("go",muted),dp(17),dp(17));
+  else l.addView(label(granted?"✓ אושר":"מתן גישה",13,granted?green:blue,true),-2,-2);
+  click(l,run);
  }
  void capabilities(){
   start("מה זמין במכשיר?",this::permissions);
@@ -324,11 +352,10 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
  boolean advanced;long guard;
  void intro(int i){
   step=i;advanced=false;permissionPage=false;start("",i==0?(on(this,"ready")?this::options:null):()->intro(i-1));
+  if(i==3){permitHeading();return;}
   LinearLayout dots=box(true);dots.setGravity(17);add(page,dots,10,12);
   for(int j=0;j<4;j++){View d=new View(this);d.setBackground(shape(j==i?blue:rule,5));LinearLayout.LayoutParams a=new LinearLayout.LayoutParams(dp(j==i?17:6),dp(6));a.setMargins(dp(3),0,dp(3),0);dots.addView(d,a);}
-  if(i==3){
-   permitHeading();permRows();button("כניסה לטורבו",this::ready);return;
-  }
+
   if(illustrations==null)illustrations=BitmapFactory.decodeResource(getResources(),R.drawable.intro);
   LinearLayout middle=box(false);middle.setGravity(17);page.addView(middle,new LinearLayout.LayoutParams(-1,-2,1));
   int side=Math.min(192,Math.max(105,getResources().getConfiguration().screenHeightDp*36/100));
@@ -348,6 +375,10 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
  void permissionRoot(){if(step==3)intro(3);else permissions();}
  void refreshPermissions(){if(advanced)morePermissions();else permissionRoot();}
  void perm(String a,String b,boolean ok,Runnable r){
+  if(step==3&&!advanced){
+   boolean files=a.equals("גישה לקבצים"),usage=a.equals("נתוני שימוש");
+   onboardingRow(files?"file":usage?"chart":"bell",a,files?"סריקה והעברה לסל":usage?"נפח ושימוש אחרון":"התראות חום וסוללה",ok,false,r);return;
+  }
   String d=a.equals("הגנת פעילות חיה")?"נגינה, ניווט והורדות":a.equals("Shizuku")?"עצירה כפויה וניקוי מטמון":a.equals("שירות נגישות")?"סיוע בסגירת כרטיסים אחרונים":b;
   line(page,iconFor(a),a,d,ok?"✓ אושר":advanced?"פרטים":"מתן גישה",()->{if(advanced)confirm(a,b+"\nאפשר לבטל את הגישה בהגדרות השירות.",r);else r.run();});
  }
@@ -357,6 +388,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   perm("גישה לקבצים","סריקת האחסון המשותף והעברה לסל פרטי",storage(this),()->{if(SDK_INT>=30)settings(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,true);else requestPermissions(new String[]{"android.permission.READ_EXTERNAL_STORAGE","android.permission.WRITE_EXTERNAL_STORAGE"},1);});
   perm("נתוני שימוש","זמן פתיחה אחרון ונפח יישומים",usage(this),()->settings(Settings.ACTION_USAGE_ACCESS_SETTINGS,false));
   perm("התראות","התראות חום, סוללה ופעילות רקע",getSystemService(NotificationManager.class).areNotificationsEnabled(),()->{if(SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0)requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},2);else settings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,true);});
+  if(step==3){onboardingRow("safe","הרשאות נוספות","כלים מתקדמים וכפתור צף",false,true,this::morePermissions);return;}
   row("הרשאות נוספות","כפתור צף, התקנה וכלים מתקדמים",this::morePermissions);return;}
   perm("הצגה מעל יישומים","כפתור צף אופציונלי בזמן ניטור",Settings.canDrawOverlays(this),()->settings(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,true));
   if(SDK_INT>=26)perm("התקנת עדכונים","פתיחת קובצי התקנה שבחרת באישור המערכת",getPackageManager().canRequestPackageInstalls(),()->settings(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,true));
@@ -440,7 +472,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   if(!on(this,"watch"))note("הכלל יישאר מושהה עד להפעלת הניטור ברקע.");
  }
 
- void diagnose(){start("אבחון המכשיר",()->open(tab));File disk=root();if(percent(disk.getUsableSpace(),disk.getTotalSpace())>=85){LinearLayout l=panel();add(l,label("האחסון כמעט מלא",16,ink,true),-2,0);meter(l,percent(disk.getUsableSpace(),disk.getTotalSpace()),blue);add(l,label("כדאי לבדוק קבצים גדולים",13,muted,false),-2,6);row("סריקת אחסון","",()->{tab=1;scanNow();});}recommend();row("יישומים שהותקנו לאחרונה","מיון לפי תאריך התקנה",()->{sort=3;open(2);});row("שינוי בנפח הקבצים","השוואה לסריקה קודמת",()->{tab=1;scanNow();});}
+ void diagnose(){start("אבחון המכשיר",()->open(tab));File disk=root();if(percent(disk.getUsableSpace(),disk.getTotalSpace())>=85){LinearLayout l=panel();add(l,label("האחסון כמעט מלא",16,ink,true),-2,0);meter(l,percent(disk.getUsableSpace(),disk.getTotalSpace()),false);add(l,label("כדאי לבדוק קבצים גדולים",13,muted,false),-2,6);row("סריקת אחסון","",()->{tab=1;scanNow();});}recommend();row("יישומים שהותקנו לאחרונה","מיון לפי תאריך התקנה",()->{sort=3;open(2);});row("שינוי בנפח הקבצים","השוואה לסריקה קודמת",()->{tab=1;scanNow();});}
  void recommend(){ActivityManager.MemoryInfo m=ram(this);File f=root();Intent b=battery(this);
   row(m.lowMemory||m.availMem<m.totalMem/10?"זיכרון RAM זמין נמוך":"זיכרון RAM זמין",size(m.availMem)+" · סף המערכת "+size(m.threshold),this::modes);
   row(f.getUsableSpace()<2L*1073741824?"מעט מקום פנוי":"אחסון",size(f.getUsableSpace())+" פנויים",()->open(1));
@@ -452,7 +484,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
  void stats(){
   start("נתוני המכשיר",null);action("יומן",this::activityLog);Intent b=battery(this);int u=getSystemService(BatteryManager.class).getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW);
   int lv=level(b);LinearLayout l=panel();pair(l,"סוללה",lv<0?"—":ltr(lv+"%"));add(l,label(b.getIntExtra("plugged",0)>0?"מחובר לחשמל":"ללא חיבור לחשמל",12,muted,false),-2,3);
-  meter(l,lv,0xff10af96);int mv=b.getIntExtra("voltage",0);pair(l,mv>0?"מתח "+ltr(mv+" mV"):"מתח לא זמין","זרם "+(u==Integer.MIN_VALUE||u==0?"לא זמין":ltr(u/1000+" mA")));
+  meter(l,lv,true);int mv=b.getIntExtra("voltage",0);pair(l,mv>0?"מתח "+ltr(mv+" mV"):"מתח לא זמין","זרם "+(u==Integer.MIN_VALUE||u==0?"לא זמין":ltr(u/1000+" mA")));
   line(page,"bat","טמפרטורת סוללה","קריאת החיישן",ltr(heat(b)),null);
   row("סוללה וטעינה","בריאות, הספק וזמן משוער",this::batteryDetails);
   row("מגמות המכשיר","סוללה, RAM, נפח וחום · יום ושבוע",this::history);
@@ -553,7 +585,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   if(scan!=null){results();return;}
   start("ניקוי אחסון",null);if(!volumes(this).contains(volume))volume=root();if(volumes(this).size()>1)action(volume.equals(root())?"פנימי ⌄":"כרטיס ⌄",this::volumePicker);File f=volume;LinearLayout l=panel(),r=box(true),t=box(false);add(l,r,-2,0);share(r,t);
   add(t,label(size(f.getUsableSpace()),24,ink,true),-2,0);add(t,label("מקום פנוי",13,muted,false),-2,0);
-  r.addView(btn(storage(this)?"סריקה":"מתן גישה",true,this::scanNow),-2,-2);int n=percent(f.getUsableSpace(),f.getTotalSpace());meter(l,n,blue);add(l,label("אחסון בשימוש · "+ltr(n+"%"),12,muted,false),-2,8);
+  r.addView(btn(storage(this)?"סריקה":"מתן גישה",true,this::scanNow),-2,-2);int n=percent(f.getUsableSpace(),f.getTotalSpace());meter(l,n,false);add(l,label("אחסון בשימוש · "+ltr(n+"%"),12,muted,false),-2,8);
   if(savedScan!=null&&storage(this))row("תוצאות אחרונות",date(p.getLong("last",0)),()->{scan=savedScan;results();});
   section("אפשרויות ניקוי");row("סל המחזור","שחזור או מחיקה לצמיתות",this::trash);row("תיקיות מוגנות","הגנה מפני העברה לסל",this::protectedFiles);
   note("הסריקה בודקת קבצים גלויים באחסון הנבחר. תיקיות פרטיות, מוסתרות ומוחרגות אינן נכללות.");
@@ -932,8 +964,8 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   section("אבחון");small("ייצוא דוח",this::exportReport);small("יומן תקלות",this::errors);
  }
  void news(){
-  sheet("חדש בטורבו "+BuildConfig.VERSION_NAME,l->{ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.logo);mark.setBackground(shape(soft,16));mark.setClipToOutline(true);l.addView(mark,dp(64),dp(64));add(l,label("האייקון החדש של טורבו מופיע במסך הבית, בקיצורי הדרך ובכפתור הצף.",15,ink,false),-2,12);
-   line(l,"safe","בדיקת הרשאות","גישה להתראות היא לבחירתך",null,()->{((Dialog)l.getTag()).dismiss();permissions();});
+  sheet("חדש בטורבו "+BuildConfig.VERSION_NAME,l->{ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.logo);mark.setBackground(shape(soft,16));mark.setClipToOutline(true);l.addView(mark,dp(64),dp(64));add(l,label("מדדי ה־RAM והאחסון משנים צבע לפי התפוסה. בסוללה הצבע מתריע כשהטעינה נמוכה. מסך ההרשאות החדש מחכה במדריך.",15,ink,false),-2,12);
+   line(l,"bolt","למסך הכניסה החדש","צפייה בהרשאות ובאפקטים",null,()->{((Dialog)l.getTag()).dismiss();intro(3);});
    l.addView(btn("הבנתי",true,()->((Dialog)l.getTag()).dismiss()),-2,-2);
   });
  }

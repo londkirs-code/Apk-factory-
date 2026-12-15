@@ -59,4 +59,15 @@ public class SuiteTest {
   assertEquals(R.mipmap.turbo,h.getApplicationInfo().icon);
   assertTrue(h.getDrawable(R.mipmap.turbo) instanceof android.graphics.drawable.AdaptiveIconDrawable);
  }
+ @Test public void warningsRespectMetricDirection(){
+  assertEquals(0xffe9a007,Pulse.tone(78,false,false));
+  assertEquals(0xfff36b20,Pulse.tone(89,false,false));
+  assertEquals(0xff00a77c,Pulse.tone(85,true,false));
+  for(boolean dark:new boolean[]{true,false}){
+   assertEquals(Pulse.tone(95,false,dark),Pulse.tone(10,true,dark));
+   assertNotEquals(Pulse.tone(95,false,dark),Pulse.tone(94,false,dark));
+   assertNotEquals(Pulse.tone(10,true,dark),Pulse.tone(11,true,dark));
+   assertNotEquals(Pulse.tone(0,true,dark),Pulse.tone(-1,true,dark));
+  }
+ }
 }
