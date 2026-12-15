@@ -1,0 +1,9 @@
+# ארכיון שיחות
+## 1.0 · 2026-12-15
+גרסה ראשונה לקריאת ארכיון SMS וספר טלפונים מקומיים, Android 7 ומעלה.
+
+- app/src/main/java/il/co/londkirs/archive/ReaderCore.java — xml, vcf, key מפענחים רשומות, מספרים ישראליים ומזהי שולח טקסטואליים. יש לשמור על הפרדה בין מספרים שונים בעלי שם משותף.
+- app/src/main/java/il/co/londkirs/archive/Vault.java — load ו־rebuild מחליפים רק את סוג הגיבוי שנבחר בעסקה אחת ומעדכנים שמות. query מחפש בשיחות ובהודעות.
+- app/src/main/java/il/co/londkirs/archive/Home.java — show, select ו־export מציגים רשימות, שיחה, חיפוש, העתקה ושיתוף.
+- app/src/main/AndroidManifest.xml וכן app/src/main/res/xml/paths.xml — שיתוף קובץ זמני בהרשאת קריאה. יש לשמור על פעולה ללא הרשאות רשת, SMS ואנשי קשר.
+- tests/CheckReader.java — בדיקות JVM על דוגמאות מלאכותיות של XML ו־VCF, קידוד, מספרים, שולחים וקלט פגום. בדיקת מכשיר טרם בוצעה. הבנייה והחתימה נבדקות ב־Actions.
