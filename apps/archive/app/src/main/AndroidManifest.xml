@@ -1,10 +1,64 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
  <application android:label="ארכיון שיחות" android:allowBackup="false" android:supportsRtl="true" android:icon="@drawable/archive" android:theme="@android:style/Theme.Material.Light.NoActionBar">
   <provider android:name="androidx.core.content.FileProvider" android:authorities="il.co.londkirs.archive.share" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/paths"/></provider>
-  <activity android:name=".Home" android:exported="true" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|keyboardHidden|uiMode">
+  <activity android:name=".Home" android:launchMode="singleTop" android:exported="true" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|keyboardHidden|uiMode">
    <intent-filter>
     <action android:name="android.intent.action.MAIN"/>
     <category android:name="android.intent.category.LAUNCHER"/>
+   </intent-filter>
+   <intent-filter>
+    <action android:name="android.intent.action.VIEW"/>
+    <category android:name="android.intent.category.DEFAULT"/>
+    <data android:scheme="content"/>
+    <data android:scheme="file"/>
+    <data android:mimeType="application/xml"/>
+    <data android:mimeType="text/xml"/>
+    <data android:mimeType="text/vcard"/>
+    <data android:mimeType="text/x-vcard"/>
+    <data android:mimeType="application/vcard"/>
+    <data android:mimeType="application/x-vcard"/>
+    <data android:mimeType="text/directory"/>
+    <data android:mimeType="application/vcf"/>
+    <data android:mimeType="text/vcf"/>
+    <data android:mimeType="application/x-extension-vcf"/>
+   </intent-filter>
+   <intent-filter>
+    <action android:name="android.intent.action.VIEW"/>
+    <category android:name="android.intent.category.DEFAULT"/>
+    <data android:scheme="content"/>
+    <data android:scheme="file"/>
+    <data android:host="*"/>
+    <data android:pathPattern=".*\\.xml"/>
+    <data android:pathPattern=".*\\.vcf"/>
+    <data android:pathPattern=".*\\.XML"/>
+    <data android:pathPattern=".*\\.VCF"/>
+   </intent-filter>
+   <intent-filter>
+    <action android:name="android.intent.action.VIEW"/>
+    <category android:name="android.intent.category.DEFAULT"/>
+    <data android:scheme="content"/>
+    <data android:scheme="file"/>
+    <data android:mimeType="application/octet-stream"/>
+    <data android:mimeType="text/plain"/>
+    <data android:host="*"/>
+    <data android:pathPattern=".*\\.xml"/>
+    <data android:pathPattern=".*\\.vcf"/>
+    <data android:pathPattern=".*\\.XML"/>
+    <data android:pathPattern=".*\\.VCF"/>
+   </intent-filter>
+   <intent-filter>
+    <action android:name="android.intent.action.SEND"/>
+    <category android:name="android.intent.category.DEFAULT"/>
+    <data android:mimeType="application/xml"/>
+    <data android:mimeType="text/xml"/>
+    <data android:mimeType="text/vcard"/>
+    <data android:mimeType="text/x-vcard"/>
+    <data android:mimeType="application/vcard"/>
+    <data android:mimeType="application/x-vcard"/>
+    <data android:mimeType="text/directory"/>
+    <data android:mimeType="application/vcf"/>
+    <data android:mimeType="text/vcf"/>
+    <data android:mimeType="application/x-extension-vcf"/>
    </intent-filter>
   </activity>
  </application>

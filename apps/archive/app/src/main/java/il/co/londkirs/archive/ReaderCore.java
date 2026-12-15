@@ -3,19 +3,16 @@ package il.co.londkirs.archive;
 import java.io.*;
 import java.nio.charset.*;
 import java.util.*;
-import javax.xml.parsers.*;
-import org.xml.sax.*;
-import org.xml.sax.helpers.DefaultHandler;
-
 final class ReaderCore {
     interface Sink {
         void sms(String key,String address,String name,long time,int type,String body);
         void card(String name,List<String> phones,List<String> emails,String company);
     }
+    static final java.util.regex.Pattern UNKNOWN=java.util.regex.Pattern.compile("(?i)null|\\(?unknown\\)?|לא ידוע|<unknown>");
     static String clean(String v) {
         if(v==null) return "";
         v=v.trim();
-        return v.matches("(?i)null|\\(?unknown\\)?|לא ידוע|<unknown>")?"":v;
+        return UNKNOWN.matcher(v).matches()?"":v;
     }
     static String key(String address) {
         String a=address.trim().replaceAll("[\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]","");
@@ -27,58 +24,7 @@ final class ReaderCore {
         return "p:"+n;
     }
     static int[] xml(InputStream input,Sink sink) throws Exception {
-        int[] count=new int[3];
-        SAXParserFactory f=SAXParserFactory.newInstance();
-        f.setNamespaceAware(false);
-        XMLReader reader=f.newSAXParser().getXMLReader();
-        DefaultHandler h=new DefaultHandler(){
-            int depth;
-            public InputSource resolveEntity(String pub,String sys)throws SAXException {throw new SAXException("External entity");}
-            public void startElement(String uri,String local,String q,Attributes a)throws SAXException {
-                if(++depth==1 && !"smses".equals(q)) throw new SAXException("smses");
-                if(depth!=2)return;
-                if(q.equals("mms")){count[1]++;return;}
-                if(!q.equals("sms"))return;
-                String addr=clean(a.getValue("address")), name=clean(a.getValue("contact_name"));
-                String body=a.getValue("body");
-                long date;
-                int type;
-                try {
-                    date=Long.parseLong(a.getValue("date"));
-                    type=Integer.parseInt(a.getValue("type"));
-                } catch(NumberFormatException e){count[2]++;return;}
-                if(body==null || date<0){count[2]++;return;}
-                String id=key(addr);
-                if(addr.isEmpty()){
-                    addr=name.isEmpty()?"ללא זיהוי":name;
-                    id=name.isEmpty()?"missing:"+count[0]:"s:"+name.toLowerCase(Locale.ROOT);
-                }
-                sink.sms(id,addr,name,date,type,body);
-                count[0]++;
-            }
-            public void endElement(String u,String l,String q){depth--;}
-        };
-        reader.setContentHandler(h);
-        reader.setEntityResolver(h);
-        reader.setErrorHandler(h);
-        // SMS Backup & Restore exports UTF-8. Reject DTDs before the parser can expand entities.
-        BufferedReader utf=new BufferedReader(new InputStreamReader(input,StandardCharsets.UTF_8.newDecoder()));
-        utf.mark(1); if(utf.read()!=0xfeff)utf.reset();
-        Reader safe=new FilterReader(utf){
-            int matched;
-            void check(int c)throws IOException{
-                if(c=="<!DOCTYPE".charAt(matched))matched++;else matched=c=='<'?1:0;
-                if(matched==9 || c==0)throw new IOException("DTD");
-            }
-            public int read()throws IOException{int c=super.read();check(c);return c;}
-            public int read(char[] b,int s,int n)throws IOException{
-                int len=super.read(b,s,n);
-                for(int i=0;i<len;i++)check(b[s+i]);
-                return len;
-            }
-        };
-        reader.parse(new InputSource(safe));
-        return count;
+        return new SmsXml(input,sink).read();
     }
 
     static String field(String line) {
@@ -132,9 +78,14 @@ final class ReaderCore {
         while(line!=null){
             String next=br.readLine();
             line=line.replace("\ufeff","");
+            if(line.regionMatches(true,0,"PHOTO",0,5)||line.regionMatches(true,0,"LOGO",0,4)){
+                while(next!=null&&(next.startsWith(" ")||next.startsWith("\t")))next=br.readLine();
+                line=next;continue;
+            }
+            boolean qp=line.length()<65536&&line.toUpperCase(Locale.ROOT).contains("QUOTED-PRINTABLE");
             while(next!=null){
                 boolean fold=next.startsWith(" ")||next.startsWith("\t");
-                boolean soft=line.endsWith("=")&&line.toUpperCase(Locale.ROOT).contains("QUOTED-PRINTABLE");
+                boolean soft=qp&&line.endsWith("=");
                 if(!soft&&!fold)break;
                 if(line.length()<65536){
                     if(soft)line=line.substring(0,line.length()-1);

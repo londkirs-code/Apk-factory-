@@ -31,7 +31,7 @@ final class Vault extends SQLiteOpenHelper {
             else db.execSQL("DELETE FROM msg");
             ReaderCore.Sink sink=new ReaderCore.Sink(){
                 int rows;
-                void step(){if(++rows%1000==0)progress.accept(rows);}
+                void step(){if(++rows%250==0)progress.accept(rows);}
                 public void sms(String k,String addr,String n,long t,int kind,String body){
                     sms.bindString(1,k);sms.bindString(2,addr);sms.bindString(3,n);
                     sms.bindLong(4,t);sms.bindLong(5,kind);sms.bindString(6,body);
@@ -52,15 +52,16 @@ final class Vault extends SQLiteOpenHelper {
             String result;
             if(cards){
                 int n=ReaderCore.vcf(in,sink);
-                if(n==0)throw new IOException("empty");
+                if(n==0)throw new SmsXml.FormatError("לא נמצאו כרטיסי VCF תקינים");
                 result="נטענו "+n+" אנשי קשר";
             }else{
                 int[] a=ReaderCore.xml(in,sink);
-                if(a[0]==0)throw new IOException("empty");
+                if(a[0]==0)throw new SmsXml.FormatError("לא נמצאו הודעות SMS תקינות. הודעות MMS: "+a[1]+", רשומות פגומות: "+a[2]);
                 result="נטענו "+a[0]+" הודעות";
                 if(a[1]>0)result+="\nדילגנו על "+a[1]+" הודעות MMS";
                 if(a[2]>0)result+="\nרשומות לא תקינות שדולגו: "+a[2];
             }
+            progress.accept(-1);
             rebuild(db);
             db.setTransactionSuccessful();
             return result;
