@@ -45,13 +45,15 @@ class Fileset {
   try{if(!f.getCanonicalFile().equals(f)||!f.getPath().startsWith(root().getPath()+"/"))return false;}catch(Exception e){return false;}
   for(;f!=null;f=f.getParentFile())if(on(c,"safe:"+f))return false;return true;
  }
- static Fileset scan(Context c){
+ static Fileset scan(Context c,java.util.function.Consumer<String> report){
+  long updated=0;
   Fileset x=new Fileset();ArrayDeque<File> q=new ArrayDeque<>();q.add(root());
   while(!q.isEmpty()){
    if(Thread.currentThread().isInterrupted())throw new CancellationException();
-   File d=q.pop();File[] fs=d.listFiles();if(fs==null){x.skipped++;continue;}
+   File d=q.pop();if(SystemClock.elapsedRealtime()-updated>180){updated=SystemClock.elapsedRealtime();report.accept(d.getName()+" · "+x.all.size()+" פריטים");}File[] fs=d.listFiles();if(fs==null){x.skipped++;continue;}
    if(fs.length==0&&!d.equals(root()))x.all.add(new Entry(d));
    for(File f:fs){
+    if(Thread.currentThread().isInterrupted())throw new CancellationException();
     if(f.getName().startsWith(".")||f.equals(new File(root(),"Android/data"))||f.equals(new File(root(),"Android/obb")))continue;
     try{if(!f.equals(f.getCanonicalFile()))continue;}catch(Exception e){continue;}
     if(f.isDirectory())q.add(f);else if(f.isFile())x.all.add(new Entry(f));
@@ -61,7 +63,7 @@ class Fileset {
   SharedPreferences p=prefs(c);x.prev=p.getLong("last",0);SharedPreferences.Editor ed=p.edit();
   for(Entry e:x.all){x.totals[e.kind]+=e.bytes;x.counts[e.kind]++;}
   for(int i=0;i<12;i++){x.delta[i]=x.totals[i]-p.getLong("total"+i,x.totals[i]);ed.putLong("total"+i,x.totals[i]);}
-  if(storage(c))ed.putLong("last",now()).apply();return x;
+  if(Thread.currentThread().isInterrupted())throw new CancellationException();if(storage(c))ed.putLong("last",now()).apply();return x;
  }
  static String digest(byte[] data)throws Exception{return android.util.Base64.encodeToString(java.security.MessageDigest.getInstance("SHA-256").digest(data),2);}
  static long version(PackageInfo p){return SDK_INT>=28?p.getLongVersionCode():p.versionCode;}

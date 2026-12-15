@@ -4,13 +4,14 @@ plugins {
 android {
     namespace 'il.co.londkirs.turbo'
     compileSdk 35
+    testOptions { unitTests.includeAndroidResources = true }
     buildFeatures { aidl true }
     defaultConfig {
         applicationId 'il.co.londkirs.turbo'
         minSdk 24
         targetSdk 34
         versionCode 3
-        versionName '1.0'
+        versionName '1.1'
     }
 }
 
@@ -43,3 +44,4 @@ dependencies { testImplementation 'junit:junit:4.13.2' }
 tasks.matching { it.name == 'assembleRelease' }.configureEach {
     dependsOn 'testDebugUnitTest'
 }
+dependencies { testImplementation 'org.robolectric:robolectric:4.14.1' }

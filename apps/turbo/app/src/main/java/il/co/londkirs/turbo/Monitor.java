@@ -56,6 +56,10 @@ public class Monitor extends Service {
   Calendar cal=Calendar.getInstance();int minute=cal.get(11)*60+cal.get(12);
   String key="day"+day(0);int samples=num(this,key+"N",0)+1,charging=num(this,key+"C",0)+(plug?1:0);
   SharedPreferences.Editor ed=p.edit().putInt(key+"N",samples).putInt(key+"C",charging).putString(key,charging+" מתוך "+samples+" דגימות בטעינה · אחרונה "+lv+"% · "+date(now()));
+  if(lv>=0&&lv<=100&&now()-p.getLong("sample0",0)>=60000L){
+   for(int j=5;j>0;j--){ed.putLong("sample"+j,p.getLong("sample"+(j-1),0));ed.putInt("pct"+j,num(this,"pct"+(j-1),0));}
+   ed.putLong("sample0",now()).putInt("pct0",lv);
+  }
   for(String old:p.getAll().keySet())if(old.startsWith("day20")&&old.compareTo("day"+day(6))<0)ed.remove(old);
   boolean fast=false;if(last<0||plug||now()<time){last=lv;time=now();}else if(now()-time>=900000){
    double rate=3600000.0*(last-lv)/(now()-time);fast=rate>=15;ed.putString("rate",String.format(Locale.US,"קצב ירידה אחרון · %.1f%% לשעה",Math.max(0,rate)));last=lv;time=now();}
