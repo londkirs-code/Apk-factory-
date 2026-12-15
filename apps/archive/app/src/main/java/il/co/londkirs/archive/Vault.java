@@ -7,7 +7,8 @@ import java.io.*;
 import java.util.*;
 
 final class Vault extends SQLiteOpenHelper {
-    Vault(Context context){super(context,"vault.db",null,1);}
+    Vault(Context context){this(context,"vault.db");}
+    Vault(Context context,String database){super(context,database,null,1);}
     public void onUpgrade(SQLiteDatabase db,int from,int to){}
     public void onCreate(SQLiteDatabase db){
         db.execSQL("CREATE TABLE msg(_id INTEGER PRIMARY KEY,k TEXT,addr TEXT,n TEXT,t INTEGER,kind INTEGER,body TEXT)");
@@ -31,7 +32,7 @@ final class Vault extends SQLiteOpenHelper {
             else db.execSQL("DELETE FROM msg");
             ReaderCore.Sink sink=new ReaderCore.Sink(){
                 int rows;
-                void step(){if(++rows%250==0)progress.accept(rows);}
+                void step(){progress.accept(++rows);}
                 public void sms(String k,String addr,String n,long t,int kind,String body){
                     sms.bindString(1,k);sms.bindString(2,addr);sms.bindString(3,n);
                     sms.bindLong(4,t);sms.bindLong(5,kind);sms.bindString(6,body);

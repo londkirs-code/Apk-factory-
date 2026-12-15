@@ -15,3 +15,8 @@
 - app/src/main/java/il/co/londkirs/archive/SmsXml.java ו־ReaderCore.java באותה תיקייה — קריאה במנות, דילוג על נתוני מדיה, פענוח ישויות ומטמון מוגבל של מזהים. שומרים על הפרדת שולחים ועל חסימת DTD.
 - app/src/main/java/il/co/londkirs/archive/Vault.java — חיווי שלב התאמת שמות ושמירת העסקה האטומית.
 - app/build.gradle — גרסה 1.1. בדיקות tests/CheckReader.java ו־tests/LargeBackup.java עברו ב־JVM עם ‎-Xmx16m, כולל XML בגודל 48,354,625 בתים עם 100,000 הודעות ונתוני MMS ו־VCF בגודל 10,800,000 בתים עם 100,000 כרטיסים. הבדיקות נוגעות לקורא בלבד. פתיחה ממנהל קבצים וקובץ המשתמש טרם נבדקו במכשיר.
+
+## 1.2 · 2026-12-15
+- app/src/main/java/il/co/londkirs/archive/Home.java — loadFile מפריד העתקה ממקור חיצוני, פענוח מקומי ויצירת שיחות. selfTest מייצר 10,000 הודעות מלאכותיות, קורא אותן דרך FileProvider ומשתמש במסד בזיכרון בלבד.
+- באותה תיקייה ImportSource.java — ניסיון חוזר מהתחלה עם מתאר קובץ ומנות קטנות, בדיקת גודל מדווח, מחיקת העותק הזמני בסיום ושמירה על קובץ המקור. Trace.java — דוח שלבים וקודי מערכת ללא נתיבים, שמות קבצים או תוכן אישי. Vault.java — ספירת רשומות מדויקת ותמיכה במסד נפרד לבדיקה.
+- app/build.gradle — גרסה 1.2. בדיקות JVM עם 16MB עברו ב־tests/ProviderTest.java כולל קריאות מקוטעות, EIO זמני ומתמשך, קובץ קצר, ביטול, כשלי פתיחה וכתיבה וסינון פרטים. tests/CheckReader.java ו־tests/LargeBackup.java עברו. בדיקת כרטיס הזיכרון והמכשיר בפועל טרם בוצעה.

@@ -376,88 +376,161 @@ public class Home extends Activity {
         if(status==RESULT_OK&&data!=null&&data.getData()!=null&&(code==100||code==101))
             loadFile(data.getData(),code==101);
     }
-    private class Meter extends FilterInputStream {
-        long bytes,last;
-        int rows;
-        volatile boolean stop;
-        Meter(InputStream input){super(input);}
-        void progress(int n){
-            if(n>0)bytes+=n;
-            long now=SystemClock.elapsedRealtime();
-            if(now-last<160)return;
-            last=now;
-            String msg=String.format(Locale.US,"נקראו %.2f MB  ·  %,d רשומות",bytes/1048576.0,rows);
-            ui.post(()->{if(!isDestroyed()&&!stop)waiting.setMessage(msg);});
+    InputStream provider(Uri uri,int attempt)throws IOException{
+        ContentResolver resolver=getContentResolver();
+        if(attempt==2&&"content".equals(uri.getScheme())){
+            ParcelFileDescriptor fd=resolver.openFileDescriptor(uri,"r");
+            return fd==null?null:new ParcelFileDescriptor.AutoCloseInputStream(fd);
         }
-        public int read(byte[] b,int off,int len)throws IOException{
-            if(stop)throw new InterruptedIOException();
-            int n=in.read(b,off,len);progress(n);return n;
-        }
-        public int read()throws IOException{
-            if(stop)throw new InterruptedIOException();
-            int n=in.read();progress(n<0?0:1);return n;
-        }
+        return resolver.openInputStream(uri);
+    }
+    long declaredSize(Uri uri){
+        if("file".equals(uri.getScheme()))return new File(uri.getPath()).length();
+        try(Cursor c=getContentResolver().query(uri,new String[]{android.provider.OpenableColumns.SIZE},null,null,null)){
+            if(c!=null&&c.moveToFirst()&&!c.isNull(0))return c.getLong(0);
+        }catch(RuntimeException ignored){}
+        return -1;
+    }
+    String lastReport="";
+    void report(String message){
+        lastReport=message;
+        TextView text=label(message,15,INK,false);pad(text,20,12);text.setTextIsSelectable(true);
+        ScrollView view=new ScrollView(this);view.addView(text);
+        new AlertDialog.Builder(this).setTitle("אבחון ייבוא").setView(view)
+            .setPositiveButton("העתקת דוח",(d,i)->copy(message))
+            .setNeutralButton("בדיקה עצמית",(d,i)->selfTest())
+            .setNegativeButton("סגירה",null).show();
     }
     void loadFile(Uri uri,boolean hint){
         hideKeys();
-        waiting=new AlertDialog.Builder(this).setTitle("ייבוא לארכיון").setMessage("פותח את הקובץ…")
+        waiting=new AlertDialog.Builder(this).setTitle("ייבוא לארכיון").setMessage("בודק גישה לקובץ…")
             .setNegativeButton("ביטול",null).setCancelable(false).show();
         android.widget.Button cancel=waiting.getButton(AlertDialog.BUTTON_NEGATIVE);
-        cancel.setEnabled(false);
+        ImportSource src=new ImportSource();
+        cancel.setOnClickListener(v->{
+            src.cancelled=true;cancel.setEnabled(false);waiting.setMessage("מבטל…");
+            InputStream open=src.active;
+            if(open!=null)new Thread(()->{try{open.close();}catch(IOException ignored){}}).start();
+        });
         worker.execute(()->{
+            File file=null;
+            String kind=hint?"VCF":"XML";
+            long[] tick={0};
             try{
                 if("file".equals(uri.getScheme())){
                     String path=new File(uri.getPath()).getCanonicalPath();
                     if(!path.startsWith("/storage/"))throw new SecurityException();
                 }
-                InputStream raw=getContentResolver().openInputStream(uri);
-                if(raw==null)throw new FileNotFoundException();
-                Meter meter=new Meter(raw);
+                src.expected=declaredSize(uri);
+                src.phase=ImportSource.Phase.WRITE;
+                file=File.createTempFile("reading-", ".tmp",getCacheDir());
+                src.copy(file,a->provider(uri,a),s->{
+                    long now=SystemClock.elapsedRealtime();
+                    if(s.bytes!=0&&now-tick[0]<160)return;
+                    tick[0]=now;
+                    String progress=(s.attempt>1?"ניסיון נוסף "+s.attempt+" מתוך 3\n":"")+
+                        String.format(Locale.US,"שלב 1 מתוך 3 · מעתיק לאחסון פנימי\n%.2f MB",s.bytes/1048576.0)+
+                        (s.expected>0?"  ·  "+(100*s.bytes/s.expected)+"%":"");
+                    ui.post(()->{if(!isDestroyed()&&!src.cancelled)waiting.setMessage(progress);});
+                });
+                boolean cards=src.detect(file,hint);
+                kind=cards?"VCF":"XML";
+                src.phase=ImportSource.Phase.PARSE;
+                ui.post(()->{if(!isDestroyed())waiting.setMessage("שלב 2 מתוך 3 · קורא את העותק המקומי");});
+                FileInputStream local=new FileInputStream(file);
+                String msg;
+                try{
+                    msg=vault.load(local,cards,num->{
+                        src.check();
+                        if(num<0){
+                            src.phase=ImportSource.Phase.INDEX;
+                            ui.post(()->{if(!isDestroyed()){
+                                cancel.setEnabled(false);
+                                waiting.setMessage("שלב 3 מתוך 3 · מסדר שיחות ומתאים שמות");
+                            }});
+                        }else{
+                            src.rows=num;
+                            if(num%100!=0)return;
+                            long now=SystemClock.elapsedRealtime();
+                            if(now-tick[0]<160)return;
+                            tick[0]=now;
+                            ui.post(()->{if(!isDestroyed()&&!src.cancelled)waiting.setMessage("שלב 2 מתוך 3 · נקראו "+num+" רשומות");});
+                        }
+                    });
+                }finally{try{local.close();}catch(IOException ignored){}}
+                String summary=msg+"\n"+diagnosis(src,kind,null);
                 ui.post(()->{
                     if(isDestroyed())return;
-                    cancel.setEnabled(true);
-                    cancel.setOnClickListener(v->{meter.stop=true;cancel.setEnabled(false);waiting.setMessage("מבטל…");});
+                    waiting.dismiss();target=0;show(cards?1:0,false);
+                    lastReport=summary;
+                    toast(msg+(src.attempt>1?"\nהקריאה הצליחה בניסיון "+src.attempt:""));
                 });
-                try(BufferedInputStream in=new BufferedInputStream(meter,65536)){
-                    in.mark(4096);
-                    int c=-1;
-                    for(int i=0;i<4095;i++){
-                        c=in.read();
-                        if(c<0||c>32&&c!=239&&c!=187&&c!=191)break;
-                    }
-                    in.reset();
-                    boolean cards=c=='<'?false:c=='B'||c=='b'?true:hint;
-                    String msg=vault.load(in,cards,num->{
-                        if(meter.stop)throw new CancellationException();
-                        if(num<0)ui.post(()->{
-                            if(!isDestroyed()){
-                                cancel.setEnabled(false);
-                                waiting.setMessage("מסדר את השיחות ומתאים שמות…");
-                            }
-                        });
-                        else{meter.rows=num;meter.progress(0);}
-                    });
-                    ui.post(()->{
-                        if(isDestroyed())return;
-                        waiting.dismiss();target=0;show(cards?1:0,false);toast(msg);
-                    });
-                }
             }catch(Exception e){
-                String why;
-                if(e instanceof InterruptedIOException||e instanceof CancellationException)why="הייבוא בוטל";
-                else if(e instanceof SecurityException||e instanceof FileNotFoundException)why="אין גישה לקובץ. נסו לבחור אותו דרך כפתור הייבוא באפליקציה";
-                else if(e instanceof SmsXml.FormatError)why=e.getMessage();
-                else if(e instanceof android.database.sqlite.SQLiteFullException)why="אין מספיק מקום פנוי במכשיר";
-                else if(e instanceof android.database.sqlite.SQLiteException)why="שגיאה בשמירה במסד הנתונים";
-                else if("Incomplete vCard".equals(e.getMessage()))why="כרטיס איש קשר נקטע לפני סוף הקובץ";
-                else why="תקלה בקריאת הקובץ";
-                failure(why+"\nהמידע הקודם נשמר.\n"+e.getClass().getSimpleName());
-            }
+                String info=diagnosis(src,kind,e);
+                ui.post(()->{
+                    if(isDestroyed())return;
+                    waiting.dismiss();
+                    if(src.cancelled||e instanceof CancellationException)toast("הייבוא בוטל. המידע הקודם נשמר");
+                    else report(info);
+                });
+            }finally{if(file!=null)file.delete();}
+        });
+    }
+    String diagnosis(ImportSource src,String kind,Exception e){
+        String headline="";
+        if(e!=null){
+            if(e instanceof SmsXml.FormatError)headline=e.getMessage();
+            else if("Incomplete vCard".equals(e.getMessage()))headline="כרטיס איש קשר נקטע לפני סוף הקובץ";
+            else if(e instanceof android.database.sqlite.SQLiteFullException||Trace.reason(e).contains("ENOSPC"))
+                headline="אין מספיק מקום פנוי באחסון הפנימי.";
+            else if(e instanceof android.database.sqlite.SQLiteException)headline="התקלה בשמירה במסד הנתונים.";
+            else if(e instanceof SecurityException||src.phase==ImportSource.Phase.OPEN)headline="לא ניתן לפתוח את הקובץ. בחרו אותו מחדש דרך ייבוא.";
+            else if(src.phase==ImportSource.Phase.READ)headline="קריאת קובץ המקור לא הושלמה. נסו להעתיק אותו לתיקיית ההורדות באחסון הפנימי ולפתוח משם.";
+            else if(src.phase==ImportSource.Phase.WRITE)headline="כתיבת העותק הזמני לאחסון הפנימי נכשלה.";
+            else headline="ההעתקה הסתיימה. התקלה אירעה בעיבוד העותק הפנימי.";
+            headline+="\nהמידע הקודם נשמר.\n";
+        }
+        return headline+Trace.describe(src,kind,e)+"\nAndroid "+Build.VERSION.SDK_INT+" · גרסה 1.2"+
+            "\nמקום פנוי פנימי (MB) "+getCacheDir().getUsableSpace()/1048576;
+    }
+    void selfTest(){
+        busy("בודק העתקה, פענוח ושמירה של 10,000 הודעות לדוגמה…");
+        String previous=lastReport;
+        worker.execute(()->{
+            File test=null,tmp=null;
+            String result;
+            ImportSource src=new ImportSource();
+            try(Vault isolated=new Vault(this,null)){
+                File dir=new File(getCacheDir(),"share");dir.mkdirs();
+                test=File.createTempFile("demo-", ".xml",dir);
+                tmp=File.createTempFile("check-", ".tmp",getCacheDir());
+                try(Writer out=new BufferedWriter(new OutputStreamWriter(new FileOutputStream(test),"UTF-8"))){
+                    out.write("<smses>");
+                    for(int i=0;i<10000;i++)out.write("<sms address='Test"+(i%100)+"' date='"+(1700000000000L+i)+"' type='1' body='הודעת בדיקה &#10; &amp; שלום'/>");
+                    out.write("</smses>");
+                }
+                Uri demo=androidx.core.content.FileProvider.getUriForFile(this,getPackageName()+".share",test);
+                src.expected=test.length();
+                src.copy(tmp,a->provider(demo,a),s->{});
+                if(src.detect(tmp,false))throw new IOException("Unexpected type");
+                src.phase=ImportSource.Phase.PARSE;
+                try(InputStream in=new FileInputStream(tmp)){
+                    isolated.load(in,false,n->{if(n>=0)src.rows=n;else src.phase=ImportSource.Phase.INDEX;});
+                }
+                try(Cursor c=isolated.query(0,"","")){
+                    if(c.getCount()!=100||src.rows!=10000)throw new IOException("Count mismatch");
+                }
+                result="בדיקה פנימית עברה · 10,000 הודעות ב־100 שיחות.\nהבדיקה משתמשת באחסון הפנימי בלבד.";
+            }catch(Exception e){result="הבדיקה הפנימית נכשלה\n"+Trace.describe(src,"XML",e);}
+            finally{if(test!=null)test.delete();if(tmp!=null)tmp.delete();}
+            String full=result+(previous.isEmpty()?"":"\n\n"+previous);
+            ui.post(()->{if(!isDestroyed()){waiting.dismiss();report(full);lastReport=previous;}});
         });
     }
     void options(){
-        new AlertDialog.Builder(this).setTitle("ארכיון שיחות  ·  1.1")
+        new AlertDialog.Builder(this).setTitle("ארכיון שיחות  ·  1.2")
             .setMessage("המידע נשמר באפליקציה בלבד. אפשר לייבא את הקבצים בכל סדר. שם ב־VCF מקבל עדיפות כשיש התאמה חד־משמעית למספר. לחיצה על הודעה מאפשרת העתקה ושיתוף.")
+            .setNeutralButton("אבחון ייבוא",(d,i)->{if(lastReport.isEmpty())selfTest();else report(lastReport);})
             .setPositiveButton("סגירה",null).setNegativeButton("ניקוי הארכיון",(d,i)->
                 new AlertDialog.Builder(this).setTitle("למחוק את כל הנתונים שיובאו?").setMessage("השיחות, אנשי הקשר וקובצי השיתוף הזמניים יוסרו מהאפליקציה. קובצי המקור יישמרו.")
                 .setNegativeButton("ביטול",null).setPositiveButton("מחיקה",(x,y)->{
