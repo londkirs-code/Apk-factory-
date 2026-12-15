@@ -7,3 +7,4 @@
 - app/src/main/java/il/co/londkirs/archive/Home.java — show, select ו־export מציגים רשימות, שיחה, חיפוש, העתקה ושיתוף.
 - app/src/main/AndroidManifest.xml וכן app/src/main/res/xml/paths.xml — שיתוף קובץ זמני בהרשאת קריאה. יש לשמור על פעולה ללא הרשאות רשת, SMS ואנשי קשר.
 - tests/CheckReader.java — בדיקות JVM על דוגמאות מלאכותיות של XML ו־VCF, קידוד, מספרים, שולחים וקלט פגום. בדיקת מכשיר טרם בוצעה. הבנייה והחתימה נבדקות ב־Actions.
+- תיקון בנייה 15.12.2026 — הוסרו שורות ריקות מסוף build.gradle ו־settings.gradle בעקבות בדיקת המאגר. בדיקות הכותרת של גיבוי Pro ושאילתות SQLite עם 100,000 הודעות מלאכותיות עברו.
