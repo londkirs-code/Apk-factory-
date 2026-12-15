@@ -40,30 +40,49 @@ class Fileset {
   boolean same(){return f.exists()&&time==f.lastModified()&&(kind==10?f.isDirectory()&&f.list()!=null&&f.list().length==0:f.length()==bytes);}
  }
  List<Entry> all=new ArrayList<>();long[] totals=new long[12],delta=new long[12];int[] counts=new int[12];long prev;int skipped;
- static File bin(Context c){return new File(c.getExternalFilesDir(null),"trash");}
+ File base=root();
+ static List<File> volumes(Context c){
+  List<File> out=new ArrayList<>();out.add(root());
+  if(SDK_INT>=30)try{
+   for(android.os.storage.StorageVolume vol:c.getSystemService(android.os.storage.StorageManager.class).getStorageVolumes()){
+    File d=vol.getDirectory();if(vol.isRemovable()&&d!=null&&d.canRead()&&!out.contains(d))out.add(d);
+   }
+  }catch(RuntimeException ignored){}
+  return out;
+ }
+ static File binFor(Context c,File original){
+  for(File dir:c.getExternalFilesDirs(null))if(dir!=null){
+   String p=dir.toString();int at=p.indexOf("/Android/data/");
+   if(at>0&&original.toString().startsWith(p.substring(0,at)+"/"))return new File(dir,"trash");
+  }return null;
+ }
+ static File trashed(Context c,String id){
+  String path=prefs(c).getString("trash:"+id,null);if(path==null)return null;
+  File dir=binFor(c,new File(path));return dir==null?null:new File(dir,id);
+ }
  static boolean safe(Context c,File f){
-  try{if(!f.getCanonicalFile().equals(f)||!f.getPath().startsWith(root().getPath()+"/"))return false;}catch(Exception e){return false;}
+  try{if(!f.getCanonicalFile().equals(f))return false;String path=f.getPath();if(!f.getPath().startsWith(root()+"/")&&volumes(c).stream().noneMatch(dir->dir!=null&&path.startsWith(dir+"/")))return false;}catch(Exception e){return false;}
   for(;f!=null;f=f.getParentFile())if(on(c,"safe:"+f))return false;return true;
  }
- static Fileset scan(Context c,java.util.function.Consumer<String> report){
+ static Fileset scan(Context c,File volume,java.util.function.Consumer<String> report){
   long updated=0;
-  Fileset x=new Fileset();ArrayDeque<File> q=new ArrayDeque<>();q.add(root());
+  Fileset x=new Fileset();ArrayDeque<File> q=new ArrayDeque<>();x.base=volume;q.add(volume);String prefix=volume.equals(root())?"":volume.toString()+":";
   while(!q.isEmpty()){
    if(Thread.currentThread().isInterrupted())throw new CancellationException();
    File d=q.pop();if(SystemClock.elapsedRealtime()-updated>180){updated=SystemClock.elapsedRealtime();report.accept(d.getName()+" · "+x.all.size()+" פריטים");}File[] fs=d.listFiles();if(fs==null){x.skipped++;continue;}
-   if(fs.length==0&&!d.equals(root()))x.all.add(new Entry(d));
+   if(fs.length==0&&!d.equals(volume))x.all.add(new Entry(d));
    for(File f:fs){
     if(Thread.currentThread().isInterrupted())throw new CancellationException();
-    if(f.getName().startsWith(".")||f.equals(new File(root(),"Android/data"))||f.equals(new File(root(),"Android/obb")))continue;
+    if(f.getName().startsWith(".")||f.equals(new File(volume,"Android/data"))||f.equals(new File(volume,"Android/obb")))continue;
     try{if(!f.equals(f.getCanonicalFile()))continue;}catch(Exception e){continue;}
-    if(f.isDirectory())q.add(f);else if(f.isFile())x.all.add(new Entry(f));
+    if(f.isDirectory()){if(!on(c,"exclude:"+f))q.add(f);}else if(f.isFile())x.all.add(new Entry(f));
    }
   }
   x.all.sort((a,b)->Long.compare(b.bytes,a.bytes));
-  SharedPreferences p=prefs(c);x.prev=p.getLong("last",0);SharedPreferences.Editor ed=p.edit();
+  SharedPreferences p=prefs(c);x.prev=p.getLong(prefix+"last",0);SharedPreferences.Editor ed=p.edit();
   for(Entry e:x.all){x.totals[e.kind]+=e.bytes;x.counts[e.kind]++;}
-  for(int i=0;i<12;i++){x.delta[i]=x.totals[i]-p.getLong("total"+i,x.totals[i]);ed.putLong("total"+i,x.totals[i]);}
-  if(Thread.currentThread().isInterrupted())throw new CancellationException();if(storage(c))ed.putLong("last",now()).apply();return x;
+  for(int i=0;i<12;i++){x.delta[i]=x.totals[i]-p.getLong(prefix+"total"+i,x.totals[i]);ed.putLong(prefix+"total"+i,x.totals[i]);}
+  if(Thread.currentThread().isInterrupted())throw new CancellationException();if(storage(c))ed.putLong("last",now()).putLong(prefix+"last",now()).apply();return x;
  }
  static String digest(byte[] data)throws Exception{return android.util.Base64.encodeToString(java.security.MessageDigest.getInstance("SHA-256").digest(data),2);}
  static long version(PackageInfo p){return SDK_INT>=28?p.getLongVersionCode():p.versionCode;}
@@ -95,7 +114,7 @@ class Fileset {
  }
  List<List<Entry>> groups(Context c,boolean similar){
   Map<Long,List<Entry>> buckets=new HashMap<>();Map<String,List<Entry>> out=new LinkedHashMap<>();
-  for(Entry e:all)if(e.bytes>0&&(!similar||e.kind==4||e.kind==5))buckets.computeIfAbsent(similar?e.time/60000:e.bytes,k->new ArrayList<>()).add(e);
+  for(Entry e:all)if(e.bytes>0&&(!similar||e.kind==4||e.kind==5))buckets.computeIfAbsent(similar?0L:e.bytes,k->new ArrayList<>()).add(e);
   for(List<Entry> row:buckets.values())if(row.size()>1){
    Map<Long,String> seen=new HashMap<>();
    for(Entry e:row){
@@ -120,17 +139,17 @@ class Fileset {
  }
  static synchronized boolean move(Context c,Entry e){
   if(!storage(c)||!safe(c,e.f)||!unchanged(e))return false;
-  File dir=bin(c);dir.mkdirs();String id=now()+"-"+UUID.randomUUID();File dest=new File(dir,id);
+  File dir=binFor(c,e.f);if(dir==null)return false;dir.mkdirs();String id=now()+"-"+UUID.randomUUID();File dest=new File(dir,id);
   if(!prefs(c).edit().putString("trash:"+id,e.f.toString()).commit())return false;
   if(!e.f.renameTo(dest)){prefs(c).edit().remove("trash:"+id).apply();return false;}
   android.media.MediaScannerConnection.scanFile(c,new String[]{e.f.toString()},null,null);return true;
  }
  static synchronized boolean finishTrash(Context c,String id,boolean restore){
-  File f=new File(bin(c),id);String path=prefs(c).getString("trash:"+id,null);if(path==null)return false;
+  File f=trashed(c,id);if(f==null||!f.exists())return false;String path=prefs(c).getString("trash:"+id,null);if(path==null)return false;
   File orig=new File(path);long len=f.isDirectory()?0:f.length();
-  if(restore){if(orig.exists())return false;orig.getParentFile().mkdirs();if(!f.renameTo(orig))return false;android.media.MediaScannerConnection.scanFile(c,new String[]{path},null,null);}
+  if(restore){try{if(orig.exists()||!orig.getCanonicalFile().equals(orig))return false;}catch(IOException ex){return false;}orig.getParentFile().mkdirs();if(!f.renameTo(orig))return false;android.media.MediaScannerConnection.scanFile(c,new String[]{path},null,null);}
   else if(!f.delete())return false;
-  SharedPreferences.Editor ed=prefs(c).edit().remove("trash:"+id);if(!restore)ed.putLong("deleted",prefs(c).getLong("deleted",0)+len);ed.apply();return true;
+  SharedPreferences.Editor ed=prefs(c).edit().remove("trash:"+id);if(!restore)ed.putLong("deleted",prefs(c).getLong("deleted",0)+len);ed.apply();Journal.log(c,restore?"שחזור":"מחיקה",size(len),len);return true;
  }
  static void expire(Context c){int days=num(c,"expiry",0);if(days>0)for(String k:prefs(c).getAll().keySet())if(k.startsWith("trash:")&&now()-Long.parseLong(k.substring(6,k.indexOf('-')))>days*86400000L)finishTrash(c,k.substring(6),false);}
 }

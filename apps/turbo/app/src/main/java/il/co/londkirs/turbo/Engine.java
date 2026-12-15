@@ -1,0 +1,74 @@
+package il.co.londkirs.turbo;
+import android.app.*;
+import android.app.usage.*;
+import android.content.*;
+import android.content.pm.*;
+import android.content.res.*;
+import android.graphics.*;
+import android.graphics.drawable.*;
+import android.net.Uri;
+import android.os.*;
+import android.provider.Settings;
+import android.view.*;
+import android.widget.*;
+import java.io.*;
+import java.util.*;
+import java.util.concurrent.*;
+import java.text.SimpleDateFormat;
+import static android.os.Build.VERSION.SDK_INT;
+import static il.co.londkirs.turbo.Core.*;
+final class Engine {
+ static final class Report {
+  long before,after;int stopped,requested,caches,skipped,errors;
+  List<String[]> details=new ArrayList<>();
+  String summary(){return "בקשות פינוי "+requested+" · עצירות שאושרו "+stopped+" · ניקויי מטמון "+caches+"\nדילוגים "+skipped+" · כשלים "+errors;}
+  String text(){return summary()+"\nRAM פנוי לפני ⁦"+size(before)+"⁩ · אחרי ⁦"+size(after)+"⁩";}
+ }
+ static String name(Context c,String id){
+  try{PackageManager pm=c.getPackageManager();return pm.getApplicationLabel(pm.getApplicationInfo(id,0)).toString();}catch(Exception e){return id;}
+ }
+ static List<String> targets(Context c,boolean all){
+  Set<String> ids=new LinkedHashSet<>(selected(c));
+  if(all)for(ApplicationInfo ai:c.getPackageManager().getInstalledApplications(0))if(!locked(c,ai.packageName))ids.add(ai.packageName);
+  for(String k:prefs(c).getAll().keySet())if(k.startsWith("always:")&&on(c,k))ids.add(k.substring(7));
+  return new ArrayList<>(ids);
+ }
+ static synchronized Report run(Context c,Collection<String> ids,boolean hard,boolean cache,boolean onlyCache,String why){
+  Report r=new Report();r.before=ram(c).availMem;
+  Map<String,UsageStats> history=Guard.history(c,DAY);
+  boolean privileged=authorized()&&shell!=null;
+  for(String id:new LinkedHashSet<>(ids)){
+   if(Thread.currentThread().isInterrupted())break;
+   String detail="";
+   if(locked(c,id)||Guard.important(c,id)){detail="דילוג · מוגן או פעילות חשובה";r.skipped++;}
+   else if(Guard.recent(c,history.get(id))){detail="דילוג · שימוש לאחרונה";r.skipped++;}
+   else {
+    if(!onlyCache){
+     try{
+      if(hard){
+       if(privileged&&shell.perform(id,0)==0){detail="פקודת עצירה אושרה";r.stopped++;}
+       else{detail="עצירה לא אושרה";r.errors++;}
+      }else if(SDK_INT<34){c.getSystemService(ActivityManager.class).killBackgroundProcesses(id);r.requested++;detail="נשלחה בקשה בלבד";}
+      else{detail="פינוי רקע אינו נתמך";r.skipped++;}
+     }catch(Exception e){detail="שגיאה בעצירה";r.errors++;}
+    }
+    if(cache){
+     boolean ok=false;
+     try{ok=privileged&&shell.perform(id,1)==0;}catch(Exception ignored){}
+     if(ok)r.caches++;else r.errors++;
+     detail+=(detail.isEmpty()?"":" · ")+(ok?"מטמון נוקה":"מטמון לא נוקה");
+    }
+   }
+   r.details.add(new String[]{name(c,id),detail});
+  }
+  if(r.requested+r.stopped+r.caches>0)SystemClock.sleep(650);
+  r.after=ram(c).availMem;
+  prefs(c).edit().putString("result",date(now())+" · "+why+"\n"+r.text()).apply();
+  StringBuilder detail=new StringBuilder(why+"\n"+r.text());
+  for(String[] row:r.details)detail.append("\n").append(row[0]).append(" · ").append(row[1]);
+  Journal.log(c,"בוסט",detail.toString(),r.stopped);
+  if(r.errors>0)Journal.log(c,"תקלה",why+" · "+r.errors+" פעולות נכשלו",0);
+  return r;
+ }
+ static final long DAY=86400000L;
+}

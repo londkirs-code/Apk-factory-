@@ -27,6 +27,17 @@ public class Widgets extends AppWidgetProvider {
   if(ids.length==0)return;
   ActivityManager.MemoryInfo info=ram(c);boolean disk=this instanceof Disk;int n=disk?percent(root().getUsableSpace(),root().getTotalSpace()):percent(info.availMem,info.totalMem);
   Bitmap bitmap=Bitmap.createBitmap(160,160,Bitmap.Config.ARGB_8888);Canvas canvas=new Canvas(bitmap);Paint a=new Paint(3);a.setStrokeWidth(12);a.setStyle(Paint.Style.STROKE);a.setColor(0xff365481);canvas.drawCircle(80,80,68,a);a.setColor(0xff35e7cf);a.setStrokeCap(Paint.Cap.ROUND);canvas.drawArc(12,12,148,148,-90,n*3.6f,false,a);a.setStyle(Paint.Style.FILL);a.setTextSize(38);a.setTextAlign(Paint.Align.CENTER);a.setColor(-1);canvas.drawText(n+"%",80,94,a);
-  RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.widget);v.setImageViewBitmap(R.id.ring,bitmap);v.setTextViewText(R.id.value,disk?"פנוי "+size(root().getUsableSpace()):this instanceof Ram?"RAM · בוסט":"RAM · אחסון פנוי "+size(root().getUsableSpace())+" · סוללה "+level(battery(c))+"%");v.setOnClickPendingIntent(R.id.widget,tap(c,disk?"scan":"boost"));m.updateAppWidget(ids,v);
+  for(int id:ids){
+   RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.widget);
+   boolean large=m.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,90)>=100;
+   v.setImageViewBitmap(R.id.ring,bitmap);
+   v.setContentDescription(R.id.ring,(disk?"אחסון":"RAM")+" בשימוש "+n+"%");
+   v.setTextViewText(R.id.value,disk?"אחסון":"זיכרון RAM");
+   v.setTextViewText(R.id.detail,this instanceof Both?"אחסון פנוי ⁦"+size(root().getUsableSpace())+"⁩ · סוללה "+level(battery(c))+"%":"פנוי ⁦"+size(disk?root().getUsableSpace():info.availMem)+"⁩");
+   v.setViewVisibility(R.id.detail,large||this instanceof Both?0:8);
+   v.setOnClickPendingIntent(R.id.widget,tap(c,disk?"scan":"boost"));if(this instanceof Both)v.setOnClickPendingIntent(R.id.detail,tap(c,"scan"));
+   m.updateAppWidget(id,v);
+  }
  }
+ public void onAppWidgetOptionsChanged(Context c,AppWidgetManager m,int id,Bundle options){onUpdate(c,m,new int[]{id});}
 }

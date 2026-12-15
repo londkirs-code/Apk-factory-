@@ -61,20 +61,7 @@ class Core {
    return (ime!=null&&ime.startsWith(p+"/"))||(launcher!=null&&launcher.activityInfo.packageName.equals(p))||p.equals(android.provider.Telephony.Sms.getDefaultSmsPackage(c))||p.equals(c.getSystemService(android.telecom.TelecomManager.class).getDefaultDialerPackage());
   }catch(Exception e){return true;}
  }
- static synchronized String boost(Context c,Collection<String> targets,boolean hard){
-  long before=ram(c).availMem;int done=0,attempt=0;
-  for(String p:targets){
-   if(locked(c,p))continue;
-   try{
-    if(hard&&authorized()&&shell!=null){attempt++;if(shell.perform(p,0)==0)done++;}
-    else if(!hard&&SDK_INT<34){c.getSystemService(ActivityManager.class).killBackgroundProcesses(p);attempt++;}
-   }catch(Exception ignored){}
-  }
-  if(attempt>0)SystemClock.sleep(650);
-  long after=ram(c).availMem;
-  String r=(hard?"פקודות עצירה שהצליחו "+done+" מתוך "+attempt:"בקשות פינוי שנשלחו "+attempt)+"\nזיכרון פנוי לפני "+size(before)+"  ←  אחרי "+size(after);
-  prefs(c).edit().putString("result",date(now())+"\n"+r).apply();return r;
- }
+ static String boost(Context c,Collection<String> targets,boolean hard){return Engine.run(c,targets,hard,false,false,"בוסט").text();}
  static List<String> selected(Context c){
   List<String> a=new ArrayList<>();for(String k:prefs(c).getAll().keySet())if(k.startsWith("pick:")&&on(c,k))a.add(k.substring(5));return a;
  }
