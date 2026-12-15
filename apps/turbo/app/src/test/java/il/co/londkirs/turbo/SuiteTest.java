@@ -24,7 +24,7 @@ public class SuiteTest {
   return false;
  }
  @Test public void permissionsAndRam(){
-  h.intro(3);assertTrue(contains(h.page,"מתוך 3")||contains(h.page,"הגישות הבסיסיות"));
+  h.intro(3);assertTrue(contains(h.page,"מתוך 4")&&contains(h.page,"שירות נגישות"));
   h.ready();assertTrue(contains(h.page,"זיכרון RAM פנוי"));assertTrue(contains(h.page,"אחסון"));
   h.boostTools();h.lists();h.limits();h.settingsSearch();h.manage();h.capabilities();h.activityLog();h.saver();
  }
