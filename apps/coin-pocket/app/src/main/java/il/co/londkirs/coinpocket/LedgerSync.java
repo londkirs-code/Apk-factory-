@@ -67,6 +67,7 @@ final class LedgerSync {
     interface SectionSaved {void update(int index);}
     SectionSaved saved;
     boolean reading, openedFrame;
+    long loginSince;
     LedgerSync(Context context,int section,Runnable changed){this.context=context;this.section=section;this.changed=changed;}
     String script(String file)throws IOException{
         try(BufferedReader in=new BufferedReader(new InputStreamReader(context.getAssets().open(file),"UTF-8"))){
@@ -152,7 +153,17 @@ final class LedgerSync {
             if(view==null || generation!=readGeneration)return;
             stalledReads=0;
             if(!reading){
-                if("\"login\"".equals(value)){forget(context);finish(Collector.AUTH);return;}
+                if("\"login\"".equals(value)){
+                    long now=android.os.SystemClock.elapsedRealtime();
+                    if(loginSince==0)loginSince=now;
+                    if(now-loginSince<6500){note("ממתין לסיום ההתחברות");later();return;}
+                    if(Collector.prefs(context).getLong("accountAt",0)<=startedAt){
+                        Collector.prefs(context).edit().putString("account","out").putLong("accountAt",System.currentTimeMillis()).apply();
+                        forget(context);Actions.refresh(context);
+                    }
+                    finish(Collector.AUTH);return;
+                }
+                loginSince=0;
                 if(!openedFrame && value!=null && value.startsWith("\"history-frame:")){
                     try{
                         String route=((String)new JSONTokener(value).nextValue()).substring("history-frame:".length());
@@ -171,7 +182,7 @@ final class LedgerSync {
                     return;
                 }
                 switch(value==null?"null":value){
-                case "\"selected\"":reading=true;note("נמצאו ארבע הלשוניות · נשלחה בחירה ב״"+names[section]+"״");break;
+                case "\"selected\"":Collector.accountOnline(context);reading=true;note("נמצאו ארבע הלשוניות · נשלחה בחירה ב״"+names[section]+"״");break;
                 case "\"pill\"":note("נשלחה לחיצה על מלבן היתרה המלא · מחפש לשוניות");break;
                 case "\"pill-arrow\"":note("ניסיון נוסף · לחיצה בקצה הימני של מלבן היתרה");break;
                 case "\"covered\"":note("מלבן היתרה מוסתר · ממתין לחשיפה");break;

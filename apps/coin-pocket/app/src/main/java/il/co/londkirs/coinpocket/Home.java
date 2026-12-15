@@ -167,7 +167,6 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
                     dashboard();
                     if(Collector.current!=null){showCheckDetails();break;}
                     if(Actions.done(this)){Toast.makeText(this,"האיסוף היומי כבר אושר",Toast.LENGTH_SHORT).show();break;}
-                    if(CollectionState.read(this).needsAccount()){openLogin();break;}
                     Collector daily=new Collector(this,()->{if(!isDestroyed())refresh();});
                     daily.dailyOnly=true;
                     daily.source="איסוף עכשיו";
@@ -184,7 +183,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             history();return;
         }
         if("coins.WALLET".equals(action)){processingNotice=true;dashboard();}
-        if("coins.RECOVER".equals(action)&&login==null)openLogin();
+        if("coins.RECOVER".equals(action)&&login==null)openAccount();
         if("coins.ATTEMPT".equals(action)){dashboard();if(Collector.current!=null)showCheckDetails();}
     }
     @Override protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);handleEntry(i);}
@@ -293,7 +292,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     @Override public void onSaveInstanceState(Bundle state){
         super.onSaveInstanceState(state);state.putInt("slide",guideStep);state.putBoolean("replay",replayGuide);
     }
-    @Override public void onDestroy(){if(accountWindow!=null)accountWindow.dismiss();keyTimer.removeCallbacks(checkAfterSite);parkSite();if(parkedSite!=null)parkedSite.destroy();super.onDestroy();}
+    @Override public void onDestroy(){closingSite=true;if(accountWindow!=null)accountWindow.dismiss();keyTimer.removeCallbacks(checkAfterSite);parkSite();if(parkedSite!=null)parkedSite.destroy();super.onDestroy();}
     public void onResume() { super.onResume();resumedForMotion=true;startMotion();keyTimer.removeCallbacks(liveTick);keyTimer.post(liveTick);armRollover(); prefs().registerOnSharedPreferenceChangeListener(this); Schedule.arm(this,false); Actions.refresh(this); if(screen==Screen.HISTORY)renderHistory();else refresh(); }
     public void onPause() { resumedForMotion=false;stopMotion();keyTimer.removeCallbacks(liveTick);keyTimer.removeCallbacks(rollover);keyTimer.removeCallbacks(longFive);heldFive=false; Collector.prefs(this).unregisterOnSharedPreferenceChangeListener(this); super.onPause(); }
     public void onSharedPreferenceChanged(SharedPreferences prefs,String key) {
@@ -348,7 +347,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             manager.requestPinAppWidget(new ComponentName(this,type),null,null))return;
         Toast.makeText(this,"במסך הבית פתחו את רשימת הווידג׳טים ובחרו מטבעות אקספרס",Toast.LENGTH_LONG).show();
     }
-    static final String NEWS="במשימת ההפתעה האפליקציה חוזרת לרשימת הפריטים כשהטעינה נתקעת, בודקת שוב את המונה ומעדיפה מוצרים שטרם נפתחו בבדיקה הנוכחית.";
+    static final String NEWS="בדיקת חיבור חדשה מול האתר לפני איסוף ורענון. אפשר לפתוח חלון התחברות נפרד דרך כפתור החשבון ולבדוק שוב אחרי הכניסה.";
     final class RefreshScroll extends ScrollView {
         float anchorY,anchorX,pull;
         android.animation.ValueAnimator settle;
@@ -934,13 +933,9 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     }
     void refreshWallet(){
         if(Collector.current!=null){showCheckDetails();return;}
-        CollectionState state=CollectionState.read(this);
-        if(state.needsAccount())openLogin();
-        else manualAction(WALLET_REFRESH);
+        manualAction(WALLET_REFRESH);
     }
     void manualAction(String source){
-        CollectionState state=CollectionState.read(this);
-        if(state.needsAccount()){openLogin();return;}
         run(!DailyTime.collectionDue(System.currentTimeMillis(),prefs().getLong("confirmedAt",0)),source);
     }
     void checkAccountOnly(){
@@ -950,7 +945,12 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     }
     void run(boolean inspect,String source) {
         if(Collector.current!=null){showCheckDetails();return;}
-        Runnable done=()->{if(!isDestroyed())refresh();};
+        Runnable done=()->{
+            if(isDestroyed())return;
+            refresh();
+            if(!isFinishing() && resumedForMotion && screen==Screen.HOME && CollectionState.read(this).needsAccount())
+                accountDetails();
+        };
         Collector task=inspect?Collector.inspect(this,done):new Collector(this,done);
         task.source=source;task.start();refresh();
     }
@@ -1833,7 +1833,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         detailDialog("חשבון AliExpress",status+"\n"+(network==null?"חיבור רשת זמין":network)
                 +"\n"+(due>0?"בדיקה מתוזמנת · "+stamp(due):"התזמון כבוי")
                 +(checked>0?"\nבדיקה אחרונה · "+stamp(checked):""),
-                account.equals("verify")?"השלמת אימות":"פתח חשבון",this::openLogin,
+                account.equals("verify")?"השלמת אימות":"התחברות בחלון חדש",this::openAccount,
                 state.mode==CollectionState.Mode.RUNNING?"פרטי בדיקה":"בדוק חשבון",this::checkAccountOnly);
     }
     private String exportText;
@@ -2063,6 +2063,48 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         dialog.getWindow().setLayout(Math.min(dp(440),getResources().getDisplayMetrics().widthPixels-dp(32)),-2);
     }
     Dialog accountWindow;
+    boolean closingSite;
+    void openAccount(){
+        if(accountWindow!=null)return;
+        if(parkedSite!=null){parkedSite.destroy();parkedSite=null;}
+        openLogin();
+        if(!"verify".equals(prefs().getString("account","unknown"))){
+            WebView child=accountPopup();
+            if(child!=null)child.loadUrl("https://login.aliexpress.com/");
+        }
+    }
+    WebView accountPopup(){
+        if(accountWindow!=null || isFinishing() || isDestroyed())return null;
+        WebView child=new WebView(this);
+        configureAccountWindow(child);
+        child.getSettings().setSupportMultipleWindows(false);
+        child.setWebViewClient(accountClient());
+        Dialog window=new Dialog(this,android.R.style.Theme_Material_Light_NoActionBar);
+        LinearLayout root=new LinearLayout(this);frame(root);
+        LinearLayout bar=strip(root);
+        TextView host=label(bar,"AliExpress",14,ink,true);stretch(host);
+        host.setTextDirection(View.TEXT_DIRECTION_LTR);
+        host.setSingleLine(true);host.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+        child.setTag(host);
+        browserAction(bar,R.drawable.browser_back,"חזרה",()->{if(child.canGoBack())child.goBack();else window.dismiss();});
+        browserAction(bar,R.drawable.browser_refresh,"רענון",child::reload);
+        browserAction(bar,R.drawable.browser_done,"סיום ובדיקת חיבור",()->{window.dismiss();closeLogin();});
+        Button close=quiet(bar,"×",0,window::dismiss);
+        close.setTextSize(23);close.setContentDescription("סגירה");
+        close.setLayoutParams(new LinearLayout.LayoutParams(dp(44),dp(48)));
+        root.addView(child,new LinearLayout.LayoutParams(-1,0,1));
+        window.setContentView(root);
+        window.setOnDismissListener(ignored->{
+            accountWindow=null;
+            CookieManager.getInstance().flush();
+            child.stopLoading();root.removeView(child);child.destroy();
+            if(!closingSite && !isFinishing() && !isDestroyed() && login!=null){
+                login.loadUrl(Collector.PAGE);
+            }
+        });
+        accountWindow=window;window.show();
+        return child;
+    }
 
     void displaySiteHost(String url){
         if(siteHost==null)return;
@@ -2155,27 +2197,14 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
                 if(page==login){loadProgress(value);if(value==100)displaySiteHost(page.getUrl());}
             }
             @Override public boolean onCreateWindow(WebView opener,boolean dialog,boolean userGesture,android.os.Message result){
-                if(!userGesture || accountWindow!=null || isFinishing() || isDestroyed())return false;
-                WebView child=new WebView(Home.this);
-                configureAccountWindow(child);
-                child.setWebViewClient(accountClient());
-                Dialog window=new Dialog(Home.this);
-                window.setTitle("התחברות ל־AliExpress");
-                window.setContentView(child);
-                window.setOnDismissListener(ignored->{
-                    accountWindow=null;
-                    CookieManager.getInstance().flush();
-                    child.stopLoading();
-                    if(child.getParent() instanceof ViewGroup)((ViewGroup)child.getParent()).removeView(child);
-                    child.destroy();
-                });
-                accountWindow=window;window.show();
-                window.getWindow().setLayout(-1,-1);
+                if(!userGesture || opener!=login || !Collector.allowed(opener.getUrl()))return false;
+                WebView child=accountPopup();
+                if(child==null)return false;
                 ((WebView.WebViewTransport)result.obj).setWebView(child);result.sendToTarget();
                 return true;
             }
             @Override public void onCloseWindow(WebView closing){
-                if(closing!=login && accountWindow!=null)accountWindow.dismiss();
+                if(closing!=login && accountWindow!=null && closing.getTag() instanceof TextView)accountWindow.dismiss();
             }
         });
     }
@@ -2218,6 +2247,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
                         (lastSiteCount>=0 && count!=lastSiteCount) || count==prefs().getInt("balance",-1);
                     lastSiteCount=count;
                     if(fresh){
+                        if(count>0 && siteOpened>=prefs().getLong("accountAt",0))Collector.accountOnline(getApplicationContext());
                         Collector running=Collector.current;
                         if(running!=null)running.fromSite(data);
                         else Collector.saveSnapshot(getApplicationContext(),data,count);
@@ -2231,18 +2261,48 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
 
     WebViewClient accountClient(){
         return new Collector.Guard(){
-            boolean failed;
-            boolean blocked(String url){
+            boolean failed, retriedCoins;
+            void accountFallback(WebView view){
+                recordFailure();
+                if(view.getTag() instanceof TextView && !retriedCoins){
+                    retriedCoins=true;
+                    view.post(()->{
+                        if(accountWindow!=null && view.getParent()!=null){
+                            Toast.makeText(Home.this,"עמוד הכניסה לא נטען · פותח את עמוד המטבעות",Toast.LENGTH_SHORT).show();
+                            view.loadUrl(Collector.PAGE);
+                        }
+                    });
+                }
+            }
+            boolean blocked(WebView view,String url){
+                if(url==null)return true;
+                if(url.startsWith("intent:")){
+                    try{
+                        Intent parsed=Intent.parseUri(url,Intent.URI_INTENT_SCHEME);
+                        String fallback=parsed.getStringExtra("browser_fallback_url");
+                        if(!Collector.allowed(fallback))fallback=parsed.getDataString();
+                        if(Collector.allowed(fallback) && !fallback.equals(view.getUrl())){
+                            view.loadUrl(fallback);return true;
+                        }
+                    }catch(java.net.URISyntaxException | RuntimeException ignored){}
+                }
                 if(Collector.allowed(url) || "about:blank".equals(url))return false;
                 String host=android.net.Uri.parse(url).getHost();
+                if(view==login && accountWindow==null && Collector.allowed(view.getUrl()) &&
+                        ("out".equals(prefs().getString("account","")) || "login.aliexpress.com".equals(android.net.Uri.parse(view.getUrl()).getHost()))){
+                    Toast.makeText(Home.this,"הקישור לא נתמך · אפשר לפתוח חלון כניסה דרך כפתור החשבון",Toast.LENGTH_LONG).show();
+                    return true;
+                }
                 Toast.makeText(Home.this,"המעבר מדף ההתחברות נחסם"+(host==null?"":" · "+host),Toast.LENGTH_LONG).show();
                 return true;
             }
-            @Override public boolean shouldOverrideUrlLoading(WebView view,String url){return blocked(url);}
+            @Override public boolean shouldOverrideUrlLoading(WebView view,String url){return blocked(view,url);}
             @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest request){
-                return request.isForMainFrame() && blocked(request.getUrl().toString());
+                return request.isForMainFrame() && blocked(view,request.getUrl().toString());
             }
             @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap icon){failed=false;
+                if(view.getTag() instanceof TextView)((TextView)view.getTag()).setText(
+                    Collector.allowed(url)?android.net.Uri.parse(url).getHost():"…");
                 if(view==login){
                     setBarHidden(false,false);
                     displaySiteHost(url);loadProgress(1);
@@ -2254,10 +2314,10 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
                 }
             }
             @Override public void onReceivedError(WebView view,android.webkit.WebResourceRequest req,android.webkit.WebResourceError error){
-                if(req.isForMainFrame())recordFailure();
+                if(req.isForMainFrame())accountFallback(view);
             }
             @Override public void onReceivedHttpError(WebView view,android.webkit.WebResourceRequest req,android.webkit.WebResourceResponse response){
-                if(req.isForMainFrame() && response.getStatusCode()>=400)recordFailure();
+                if(req.isForMainFrame() && response.getStatusCode()>=400)accountFallback(view);
             }
             void recordFailure(){failed=true;prefs().edit().putBoolean("siteOpenFailed",true).apply();}
             @Override public void doUpdateVisitedHistory(WebView view,String url,boolean reload){browserButtons();}
@@ -2320,6 +2380,9 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         siteProgress.setProgressBackgroundTintList(ColorStateList.valueOf(edge));
         siteHeader.addView(siteProgress,new LinearLayout.LayoutParams(-1,dp(2)));
         loadProgress(1);
+        if(parkedSite!=null && (prefs().getBoolean("siteOpenFailed",false) || CollectionState.read(this).needsAccount())){
+            parkedSite.destroy();parkedSite=null;
+        }
         if(parkedSite!=null){
             login=parkedSite;parkedSite=null;box.addView(login,new LinearLayout.LayoutParams(-1,0,1));
             watchSiteScroll(login);login.onResume();browserButtons();

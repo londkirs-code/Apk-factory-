@@ -60,7 +60,7 @@ final class CollectionState {
     boolean needsAccount() { return mode == Mode.LOGIN || mode == Mode.VERIFY; }
 
     String action() {
-        if (needsAccount()) return mode == Mode.VERIFY ? "השלמת אימות" : "פתיחת החשבון";
+        if (needsAccount()) return "בדוק חיבור ונסה שוב";
         switch (mode) {
             case RUNNING: return "פרטי הבדיקה";
             case BEFORE_OPEN: return "בדוק בונוסים ועדכן יתרה";

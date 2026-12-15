@@ -44,7 +44,7 @@ final class WidgetDisplay {
         available=simulated?0:confirmed && !busy && !uncertain &&
             prefs.getBoolean("offersComplete",false)?BonusJournal.totals(prefs,now).potential:0;
         action=busy?"":status==WidgetStatus.READY?"אסוף עכשיו":available>0?"אסוף בונוסים":
-            status==WidgetStatus.UNKNOWN?(!simulated && state.needsAccount()?"התחברות":"בדוק עכשיו"):"";
+            status==WidgetStatus.UNKNOWN?"בדוק עכשיו":"";
         caption=status.title;
         
         switch(status){
@@ -165,7 +165,7 @@ final class WidgetDisplay {
             if(size==1)v.setTextViewTextSize(R.id.compact_wallet,1,10);
         }
         if(preview)return v;
-        PendingIntent click=busy?open("coins.ATTEMPT",38):state.needsAccount()?Actions.loginIntent(context):
+        PendingIntent click=busy?open("coins.ATTEMPT",38):
             !active?open("coins.WALLET",39):PendingIntent.getBroadcast(context,6,new Intent(context,CoinWidget.class)
                 .setAction(Actions.TAP),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
         v.setOnClickPendingIntent(R.id.panel,click);

@@ -315,6 +315,7 @@ public final class Collector {
         w.getSettings().setAllowFileAccess(false);
         w.getSettings().setAllowContentAccess(false);
         CookieManager.getInstance().setAcceptCookie(true);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(w,true);
     }
     static class Guard extends WebViewClient {
         public boolean shouldOverrideUrlLoading(WebView v, String url) { return !allowed(url); }
@@ -991,6 +992,7 @@ public final class Collector {
         if(snapshot==null)return;
         int count=snapshot.optInt("balance",-1);
         if(count<0)return;
+        if(count>0){connected=true;accountOnline(app);}
         if(liveCount!=count)trace("יתרה מהאתר · "+count+" מטבעות"+
             (snapshot.isNull("worth")?"":" · "+snapshot.optString("worth")));
         journal.wallet(count);
@@ -1142,7 +1144,42 @@ public final class Collector {
         });
     }
 
+    boolean sessionChecked, confirmingLogout;
+    long sessionSince, gateSince;
+    static void accountOnline(Context context){
+        SharedPreferences p=prefs(context);
+        if("in".equals(p.getString("account","unknown")))return;
+        p.edit().putString("account","in").putLong("accountAt",System.currentTimeMillis()).apply();
+        Actions.connection(context,true,null,false);
+        Actions.refresh(context);
+    }
+    private void checkSession(String url){
+        WebView page=web;
+        if(sessionSince==0){sessionSince=SystemClock.elapsedRealtime();trace("בודק חיבור לחשבון מול האתר");}
+        evaluateStep(page,readOnlyScript+"8)",true,value->{
+            if(web!=page || current!=this)return;
+            if(!url.equals(page.getUrl())){gateSince=0;handler.postDelayed(this::check,600);return;}
+            long now=SystemClock.elapsedRealtime();
+            if("\"verify\"".equals(value)){recovery=url;finish(VERIFY,false);return;}
+            if("\"auth\"".equals(value)){
+                if(gateSince==0){gateSince=now;trace("זוהה מסך כניסה · ממתין לסיום ההפניה");}
+                if(now-gateSince<6500){handler.postDelayed(this::check,1000);return;}
+                confirmingLogout=true;
+                finish(AUTH,false);return;
+            }
+            gateSince=0;
+            if("\"connected\"".equals(value)){
+                connected=true;accountOnline(app);trace("החיבור אומת בעמוד המטבעות");
+                if(accountCheck || diagnostic){finish("החשבון מחובר",false);return;}
+            }else if(!"\"ready\"".equals(value) && now-sessionSince<12000){
+                handler.postDelayed(this::check,800);return;
+            }
+            sessionChecked=true;
+            checkLoaded(url);
+        });
+    }
     void checkLoaded(String url){
+        if(!sessionChecked){checkSession(url);return;}
         if(probe || claimSeen)scanResult(stage());
         String checkScript=(claimSeen || pressed)?readOnlyScript:script;
         long clock=System.currentTimeMillis();
@@ -1503,6 +1540,23 @@ public final class Collector {
     }
     void finish(String status, boolean verified) {
         if (current != this) return;
+        // A bonus redirect can briefly show a sign-in prompt. Only re-read the
+        // session here, never replay a submitted claim or a product action.
+        if(AUTH.equals(status) && !confirmingLogout && web!=null){
+            confirmingLogout=true;
+            trace("האתר ביקש התחברות במהלך הבדיקה · מאמת שוב לפני שינוי מצב החשבון");
+            handler.postDelayed(()->{
+                if(current!=this || web==null)return;
+                if(!allowed(web.getUrl())){finish("לא התקבל אישור חיבור",false);return;}
+                evaluateStep(web,readOnlyScript+"8)",true,value->{
+                    if("\"auth\"".equals(value)){finish(AUTH,false);return;}
+                    if("\"verify\"".equals(value)){recovery=web.getUrl();finish(VERIFY,false);return;}
+                    if("\"connected\"".equals(value)){connected=true;accountOnline(app);}
+                    finish(connected?"החשבון מחובר · בדיקת המשימה לא הושלמה":"לא התקבל אישור חיבור",false);
+                });
+            },3500);
+            return;
+        }
         closeSponsoredWindow();
         if(diagnostic){
             SharedPreferences p=prefs(app);

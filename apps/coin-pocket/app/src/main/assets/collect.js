@@ -1,8 +1,8 @@
 (function () {
-  const visible = el => el && el.getBoundingClientRect().width > 0 && getComputedStyle(el).visibility !== 'hidden';
+  const visible = el => el && el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().height > 0 && getComputedStyle(el).visibility !== 'hidden';
   if (/(?:captcha|punish|challenge)/i.test(location.pathname) || visible(document.querySelector('iframe[src*="captcha"], #nocaptcha, #nc_1_wrapper'))) return 'verify';
-  if (location.hostname === 'login.aliexpress.com' || /\/login\b/i.test(location.pathname) || visible(document.querySelector('input[type=password]'))) return 'auth';
-  if (location.protocol !== 'https:' || !/(^|\.)aliexpress\.com$/.test(location.hostname) || !/^\/p\/coin-index\//.test(location.pathname)) return 'wait';
+  if (location.hostname === 'login.aliexpress.com' || /\/login\b/i.test(location.pathname) || Array.from(document.querySelectorAll('input[type=password]')).some(visible)) return 'auth';
+  if (location.protocol !== 'https:' || !/(^|\.)aliexpress\.com$/.test(location.hostname) || !/^\/p\/coin-(?:pc-)?index\//.test(location.pathname)) return 'wait';
   const data=window.coinMetrics||{};
   const firstVisible = selector => Array.from(document.querySelectorAll(selector)).find(visible);
   const confirmed = firstVisible('[class*="aecoin-today-checked-"], [class*="aecoin-isTodayChecked-"]');
@@ -14,7 +14,16 @@
   const loginControl=Array.from(document.querySelectorAll('button,a,[role="button"],input[type="button"],input[type="submit"],[class*="login" i],[class*="sign-in" i]')).some(el=>
     visible(el) && !el.closest('header,nav,footer,[role="navigation"]') &&
     [el.innerText,el.value,el.getAttribute('aria-label')].some(label=>loginLabel.test(normalize(label))));
-  if(shortGate || (loginControl && !confirmed && !firstVisible('#signButton,[class*="aecoin-today-unchecked-"],[class*="aecoin-signButton-"]')))return 'auth';
+  const dailyControl=firstVisible('#signButton,[class*="aecoin-today-unchecked-"],[class*="aecoin-signButton-"]');
+  let walletProof=false;
+  if(loginControl || checkInMode===8){
+    try{const w=readWallet();walletProof=!!w && w.balance>0;}catch(_){}
+  }
+  const signed=!!confirmed || walletProof || data.claimed===true;
+  if(shortGate || (loginControl && !signed && !dailyControl))return 'auth';
+  // Read-only preflight. Do not open a task or touch the claim button here.
+  if(checkInMode===8)return signed?'connected':dailyControl?'ready':'wait';
+  if(!/^\/p\/coin-index\//.test(location.pathname) && !accountOnly)return 'wait';
   const offerToday=gateText.match(/check[ -]?in today for\s*:?\s*(\d{1,5})\s*coins?/i);
   const tomorrowOnly=/get\s+\d+\s+check[ -]?in coins tomorrow/i.test(gateText) && /earn more coins/i.test(gateText);
   const retry=checkInMode===5;

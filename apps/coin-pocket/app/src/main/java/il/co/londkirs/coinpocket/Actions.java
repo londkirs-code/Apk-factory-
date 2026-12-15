@@ -23,9 +23,6 @@ final class Actions {
     }
     static void collect(Context c,String source){
         CollectionState state=CollectionState.read(c);
-        if(state.needsAccount()){
-            c.startActivity(new Intent(c,Home.class).setAction("coins.RECOVER").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP));return;
-        }
         if(state.mode==CollectionState.Mode.RUNNING){
             c.startActivity(new Intent(c,Home.class).setAction("coins.ATTEMPT").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP));
             return;
