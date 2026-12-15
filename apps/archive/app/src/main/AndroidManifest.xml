@@ -1,4 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+ <uses-permission android:name="android.permission.READ_CONTACTS"/>
  <application android:label="ארכיון שיחות" android:allowBackup="false" android:supportsRtl="true" android:icon="@drawable/archive" android:theme="@android:style/Theme.Material.Light.NoActionBar">
   <provider android:name=".SharePipe" android:authorities="il.co.londkirs.archive.share" android:exported="false" android:grantUriPermissions="true"/>
   <activity android:name=".Home" android:launchMode="singleTop" android:exported="true" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|keyboardHidden|uiMode">

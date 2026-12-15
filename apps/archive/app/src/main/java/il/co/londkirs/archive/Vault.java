@@ -17,11 +17,11 @@ final class Vault extends SQLiteOpenHelper {
         db.execSQL("CREATE TABLE person(_id INTEGER PRIMARY KEY,n TEXT,tel TEXT,mail TEXT,org TEXT,keys TEXT)");
         db.execSQL("CREATE TABLE phone(k TEXT,n TEXT)");
         db.execSQL("CREATE INDEX numbers ON phone(k)");
-        db.execSQL("CREATE TABLE thread(k TEXT PRIMARY KEY,addr TEXT,title TEXT,lastid INTEGER,total INTEGER)");
+        db.execSQL("CREATE TABLE thread(k TEXT PRIMARY KEY,addr TEXT,title TEXT,lastid INTEGER,total INTEGER,device TEXT)");
     }
     void rebuild(SQLiteDatabase db){
         db.execSQL("DELETE FROM thread");
-        db.execSQL("INSERT INTO thread SELECT a.k,m.addr,coalesce(p.n,(SELECT n FROM msg WHERE k=a.k AND n<>'' ORDER BY t DESC,_id DESC LIMIT 1),m.addr),m._id,a.total "+
+        db.execSQL("INSERT INTO thread(k,addr,title,lastid,total) SELECT a.k,m.addr,coalesce(p.n,(SELECT n FROM msg WHERE k=a.k AND n<>'' ORDER BY t DESC,_id DESC LIMIT 1),m.addr),m._id,a.total "+
             "FROM (SELECT k,count(*) total FROM msg GROUP BY k) a JOIN msg m ON m._id=(SELECT _id FROM msg WHERE k=a.k ORDER BY t DESC,_id DESC LIMIT 1) "+
             "LEFT JOIN (SELECT k,min(n) n FROM phone WHERE n<>'' GROUP BY k HAVING count(DISTINCT n)=1) p ON p.k=a.k");
     }
@@ -76,33 +76,53 @@ final class Vault extends SQLiteOpenHelper {
             return result;
         }finally{db.endTransaction();}
     }
-    Cursor query(int page,String key,String term){
-        String normal=ReaderCore.key(term);
-        if(normal.startsWith("p:"))normal=normal.substring(2);
-        else normal=term;
-        String sql; String[] args;
-        if(page==1){
-            sql="SELECT _id,n,tel,mail,org FROM person WHERE instr(lower(n||' '||tel||' '||mail||' '||org),lower(?))>0 OR instr(keys,?)>0 ORDER BY coalesce(nullif(n,''),tel) COLLATE NOCASE";
-            args=new String[]{term,normal};
-        }else if(page==2){
-            sql="SELECT _id,body,t,kind FROM msg WHERE k=? AND instr(lower(body),lower(?))>0 ORDER BY t,_id";
-            args=new String[]{key,term};
-        }else{
-            String base="SELECT m._id,h.title,h.addr,m.t,m.kind,substr(m.body,1,160),h.k,h.total FROM thread h JOIN msg m ON ";
-            if(term.isEmpty()){
-                sql=base+"m._id=h.lastid ORDER BY m.t DESC,m._id DESC";args=null;
-            }else{
-                sql=base+"m._id=h.lastid WHERE instr(lower(h.title||' '||h.addr),lower(?))>0 OR instr(h.k,lower(?))>0 "+
-                    "UNION ALL SELECT m._id,h.title,h.addr,m.t,m.kind,substr(m.body,max(1,instr(lower(m.body),lower(?))-35),160),h.k,0 FROM msg m JOIN thread h ON h.k=m.k WHERE instr(lower(m.body),lower(?))>0 ORDER BY 4 DESC,1 DESC";
-                args=new String[]{term,normal,term,term};
+    int matchDevice(Context context,boolean enabled){
+        SQLiteDatabase db=getWritableDatabase();
+        HashSet<String> wanted=new HashSet<>();
+        HashMap<String,String> names=new HashMap<>();
+        boolean failed=false;
+        if(enabled){
+            try(Cursor c=db.rawQuery("SELECT k FROM thread WHERE k LIKE 'p:%'",null)){
+                while(c.moveToNext())wanted.add(c.getString(0));
+            }
+            if(!wanted.isEmpty()){
+                try(Cursor c=context.getContentResolver().query(android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                    new String[]{android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER,
+                        android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME},null,null,null)){
+                    if(c==null)failed=true;
+                    else while(c.moveToNext()){
+                        String number=ReaderCore.clean(c.getString(0));
+                        if(number.isEmpty())continue;
+                        String k=ReaderCore.key(number);
+                        if(wanted.contains(k))Search.remember(names,k,ReaderCore.clean(c.getString(1)));
+                    }
+                }catch(RuntimeException denied){names.clear();failed=true;}
             }
         }
-        Cursor c=getReadableDatabase().rawQuery(sql,args);
+        int count=0;
+        db.beginTransaction();
+        try(SQLiteStatement st=db.compileStatement("UPDATE thread SET device=? WHERE k=?")){
+            db.execSQL("UPDATE thread SET device=NULL WHERE device IS NOT NULL");
+            for(Map.Entry<String,String> name:names.entrySet()){
+                if(name.getValue().isEmpty())continue;
+                st.bindString(1,name.getValue());st.bindString(2,name.getKey());
+                count+=st.executeUpdateDelete();
+            }
+            db.setTransactionSuccessful();
+        }finally{db.endTransaction();}
+        return failed?-1:count;
+    }
+    Cursor query(int page,String key,String term){
+        return query(page,key,term,0,false);
+    }
+    Cursor query(int page,String key,String term,int filter,boolean exact){
+        Search q=new Search(page,key,term,filter,exact);
+        Cursor c=getReadableDatabase().rawQuery(q.sql,q.args);
         c.getCount();
         return c;
     }
     String[] thread(String key){
-        try(Cursor c=getReadableDatabase().rawQuery("SELECT title,addr FROM thread WHERE k=?",new String[]{key})){
+        try(Cursor c=getReadableDatabase().rawQuery("SELECT coalesce(device,title),addr FROM thread WHERE k=?",new String[]{key})){
             return c.moveToFirst()?new String[]{c.getString(0),c.getString(1)}:null;
         }
     }

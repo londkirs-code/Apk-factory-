@@ -27,3 +27,9 @@
 - ImportSource.java ו־Trace.java — קריאה רציפה ומצב התאוששות אופציונלי ל־SMS שלמים אם הקריאה נעצרת. אין לחבר רשומות דרך אזור שלא נקרא.
 - SharePipe.java ו־app/src/main/AndroidManifest.xml — שיתוף שיחה מהזיכרון דרך צינור קריאה עם הרשאה מוגבלת. app/build.gradle — גרסה 1.3.
 - בדיקות JVM ב־tests/ProviderTest.java עם שגיאת EIO מדומה במיקום 495616, דילוג על 512 בתים והצגת 29991 מתוך 30000 הודעות שלמות. נבדקו גם מקור ללא דילוג, ביטול, קלט קצר, CheckReader ו־LargeBackup. טרם נבדקו מכשיר Android וכרטיס המשתמש.
+
+## 1.4 · 2026-12-15
+- app/src/main/AndroidManifest.xml ו־app/src/main/java/il/co/londkirs/archive/Home.java — הרשאה אופציונלית לקריאת שמות אנשי הקשר, רענון ידני, מסנני שולח וחיפוש מדויק.
+- Vault.java באותה תיקייה — matchDevice משייך בזיכרון בלבד שם חד־משמעי מהטלפון למספר קיים, בעדיפות על VCF ושם ה־XML. אין שינוי של רשומות במכשיר או איחוד בין מספרים שונים.
+- Search.java — סינון לפי כתובת השולח גם בתוצאות חיפוש, התאמת מספר מנורמל מלא, מזהה שולח מלא, מילה או ביטוי בגבולות מילים. app/build.gradle גרסה 1.4.
+- tests/SearchTest.java ו־tests/search_sql.py — 216 הרצות שאילתות SQLite ובדיקות סינון, שמות, מילות חיפוש ומספרים. CheckReader, ProviderTest ו־LargeBackup עברו. ההרשאה וקריאת אנשי קשר במכשיר טרם נבדקו בפועל.

@@ -99,6 +99,77 @@ public class Home extends Activity {
         });
         if(state==null)incoming(getIntent());
     }
+    int senderFilter;
+    boolean exact,permissionOffered,matchedWithPermission;
+    TextView deviceAction;
+    boolean allowed(){
+        return checkSelfPermission(android.Manifest.permission.READ_CONTACTS)==android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
+    void deviceNames(){
+        if(allowed()){syncNames();return;}
+        permissionOffered=true;
+        new AlertDialog.Builder(this).setTitle("זיהוי שמות מהטלפון")
+            .setMessage("להציג בשיחות את השמות ששמורים בטלפון? ההתאמה נעשית במכשיר לפי המספר המלא. האפליקציה אינה משנה את אנשי הקשר ואינה שומרת אותם באחסון. גם בלי הרשאה אפשר להשתמש בשמות מהגיבוי.")
+            .setPositiveButton("מתן הרשאה",(d,i)->requestPermissions(new String[]{android.Manifest.permission.READ_CONTACTS},72))
+            .setNegativeButton("כרגע לא",null).show();
+    }
+    public void onRequestPermissionsResult(int request,String[] permissions,int[] results){
+        super.onRequestPermissionsResult(request,permissions,results);
+        if(request!=72)return;
+        if(allowed())syncNames();
+        else new AlertDialog.Builder(this).setMessage("הצגת שמות מהטלפון כבויה. אפשר לאפשר קריאת אנשי קשר בהרשאות האפליקציה.")
+            .setPositiveButton("הגדרות",(d,i)->startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName()))))
+            .setNegativeButton("חזרה",null).show();
+    }
+    protected void onResume(){
+        super.onResume();
+        if(page==0&&allowed()!=matchedWithPermission&&(waiting==null||!waiting.isShowing()))syncNames();
+    }
+    void syncNames(){
+        boolean enable=allowed();matchedWithPermission=enable;
+        int original=page;
+        worker.execute(()->{
+            int count=vault.matchDevice(this,enable);
+            ui.post(()->{
+                if(isDestroyed())return;
+                if(original==0&&page==0){
+                    deviceAction.setText(enable?"רענון שמות":"זיהוי שמות מהטלפון");
+                    if(count<0)toast("לא ניתן לקרוא את אנשי הקשר");
+                    else if(count>0)toast("זוהו "+count+" מספרים מאנשי הקשר");
+                    reload(false);
+                }
+            });
+        });
+    }
+    void filters(int p){
+        LinearLayout row=box(true);pad(row,9,2);
+        if(p==0){
+            String[] labels={"הכול","מספרים","שולחים בשם"};
+            TextView[] chips=new TextView[3];
+            for(int i=0;i<3;i++){
+                final int choice=i;
+                TextView t=action(labels[i],senderFilter==i?TEAL:PAPER,senderFilter==i?WHITE:MUTE,v->{
+                    senderFilter=choice;
+                    for(int j=0;j<3;j++){
+                        chips[j].setTextColor(j==choice?WHITE:MUTE);
+                        chips[j].setBackground(shape(j==choice?TEAL:PAPER,18));
+                    }
+                    ui.removeCallbacks(refresh);reload(false);
+                });
+                pad(t,4,6);t.setMinWidth(0);t.setMinHeight(dp(38));t.setTextSize(14);
+                chips[i]=t;row.addView(t,new LinearLayout.LayoutParams(0,-2,i==2?1.65f:i==1?1.1f:0.85f));
+            }
+        }
+        CheckBox match=new CheckBox(this);
+        match.setText(p==0?"מדויק":"חיפוש מדויק");match.setTextSize(14);match.setTextColor(TEAL);
+        match.setButtonTintList(android.content.res.ColorStateList.valueOf(TEAL));
+        match.setChecked(exact);match.setMinHeight(dp(40));
+        match.setOnCheckedChangeListener((button,on)->{
+            exact=on;ui.removeCallbacks(refresh);reload(false);
+            if(on)toast("חיפוש מילה או ביטוי שלם, מספר מלא או מזהה שולח מלא");
+        });
+        row.addView(match);root.addView(row);
+    }
     void show(int p,boolean restore){
         generation++;ui.removeCallbacks(refresh);
         if(cursor!=null){cursor.close();cursor=null;}
@@ -130,13 +201,21 @@ public class Home extends Activity {
         search.setTextColor(INK);search.setHintTextColor(MUTE);pad(search,12,10);
         search.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
         search.setHint(p==2?"חיפוש בשיחה":p==1?"שם, טלפון או דוא״ל":"חיפוש לפי שם, מספר או הודעה");
+        search.setFilters(new InputFilter[]{new InputFilter.LengthFilter(1024)});
         search.setImeOptions(EditorInfo.IME_ACTION_SEARCH);search.setText(term);
         search.setSelection(term.length());fill(bar,search);
         TextView clear=action("×",WHITE,MUTE,v->{search.setText("");hideKeys();});
         clear.setContentDescription("ניקוי חיפוש");clear.setTextSize(20);bar.addView(clear);
         LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,-2);bp.setMargins(dp(14),0,dp(14),0);root.addView(bar,bp);
         search.setOnEditorActionListener((v,id,e)->{hideKeys();return true;});
-        summary=label("",13,MUTE,true);pad(summary,20,8);root.addView(summary);
+        filters(p);
+        summary=label("",13,MUTE,true);pad(summary,16,4);
+        if(p==0){
+            LinearLayout info=box(true);fill(info,summary);
+            deviceAction=action(allowed()?"רענון שמות":"זיהוי שמות מהטלפון",PAPER,TEAL,v->deviceNames());
+            deviceAction.setTextSize(13);pad(deviceAction,15,3);deviceAction.setMinHeight(dp(34));
+            info.addView(deviceAction);root.addView(info);
+        }else root.addView(summary);
         list=new ListView(this);list.setDivider(null);list.setFastScrollEnabled(true);
         list.setClipToPadding(false);pad(list,p==2?10:12,4);
         list.setSelector(new ColorDrawable(0x1800675e));list.setDrawSelectorOnTop(true);
@@ -172,9 +251,10 @@ public class Home extends Activity {
         int token=++generation,p=page;
         String q=search.getText().toString().trim(),k=key;
         long jump=target;
+        int selected=senderFilter;boolean precise=exact;
         summary.setText("טוען…");
         worker.execute(()->{
-            Cursor c=vault.query(p,k,q);
+            Cursor c=vault.query(p,k,q,selected,precise);
             int pos=-1;
             if(jump!=0){
                 try(Cursor rank=vault.getReadableDatabase().rawQuery("SELECT count(*) FROM msg WHERE k=? AND (t<(SELECT t FROM msg WHERE _id=?) OR (t=(SELECT t FROM msg WHERE _id=?) AND _id<?))",
@@ -200,21 +280,21 @@ public class Home extends Activity {
     }
     void welcome(){
         empty.removeAllViews();
-        boolean find=!term.isEmpty();
+        boolean find=!term.isEmpty()||page==0&&senderFilter!=0;
         ImageView icon=new ImageView(this);icon.setImageResource(R.drawable.archive);
         empty.addView(icon,dp(70),dp(70));
         TextView h=label(find?"לא נמצאו תוצאות":page==0?"כל השיחות במקום אחד":"ספר הטלפונים שלך",22,INK,true);
         pad(h,0,10);h.setGravity(Gravity.CENTER);empty.addView(h);
-        TextView sub=label(find?"כדאי לנסות חלק מהשם או מהמספר":page==0?"בחרו גיבוי XML של SMS Backup & Restore.\nאפשר להוסיף קובץ VCF לזיהוי השמות.":"בחרו קובץ VCF להצגת אנשי קשר ושיוך שמות לשיחות.",15,MUTE,false);
+        TextView sub=label(find?"אפשר לשנות את הסינון או את מילות החיפוש":page==0?"בחרו גיבוי XML של SMS Backup & Restore.\nאפשר להוסיף קובץ VCF לזיהוי השמות.":"בחרו קובץ VCF להצגת אנשי קשר ושיוך שמות לשיחות.",15,MUTE,false);
         sub.setGravity(Gravity.CENTER);pad(sub,0,12);empty.addView(sub);
-        empty.addView(action(find?"ניקוי חיפוש":page==0?"פתיחת גיבוי SMS":"פתיחת קובץ VCF",TEAL,WHITE,v->{if(find)search.setText("");else pick(page);}));
+        empty.addView(action(find?"ניקוי חיפוש וסינון":page==0?"פתיחת גיבוי SMS":"פתיחת קובץ VCF",TEAL,WHITE,v->{if(find){if(page==0)senderFilter=0;exact=false;show(page,false);}else pick(page);}));
         if(!find){TextView t=label("קריאה בלבד · ללא שמירת התוכן",13,TEAL,true);pad(t,0,16);empty.addView(t);}
     }
     CharSequence mark(String s){
         if(term.isEmpty())return s;
         SpannableString span=new SpannableString(s);
         for(int i=0;i<=s.length()-term.length();i++)
-            if(s.regionMatches(true,i,term,0,term.length())){
+            if(s.regionMatches(true,i,term,0,term.length())&&(!exact||Search.boundaries(s,i,term.length()))){
                 span.setSpan(new BackgroundColorSpan(0xffffdf83),i,i+term.length(),33);i+=term.length()-1;
             }
         return span;
@@ -480,15 +560,21 @@ public class Home extends Activity {
                     }
                 }finally{src.active=null;try{raw.close();}catch(IOException ignored){}}
                 boolean contacts=cards;
+                boolean canRead=allowed();
+                int linked=canRead?vault.matchDevice(this,true):0;
                 String detail=msg+"\n"+Trace.describe(src,cards?"VCF":"XML",null);
                 ui.post(()->{
                     if(isDestroyed())return;
                     waiting.dismiss();target=0;if(!contacts)incomplete=partial;
+                    matchedWithPermission=canRead;
                     lastReport=detail;show(contacts?1:0,false);
                     if(partial)new AlertDialog.Builder(this).setTitle(msg)
                         .setMessage("ייתכן שחסרות הודעות. הוצגו רק רשומות שלמות שהצלחנו לקרוא. דולגו "+src.skipped+" בתים במהלך הסריקה. הקובץ המקורי לא השתנה.")
-                        .setPositiveButton("הצגה",null).show();
-                    else toast(msg);
+                        .setPositiveButton("הצגה",(d,i)->{if(!canRead&&!permissionOffered)deviceNames();}).show();
+                    else{
+                        toast(msg+(linked>0?" · "+linked+" מספרים זוהו מהטלפון":linked<0?" · לא ניתן לקרוא את אנשי הקשר":""));
+                        if(!contacts&&!canRead&&!permissionOffered)deviceNames();
+                    }
                 });
             }catch(Exception e){
                 boolean allow=!partial&&!cards&&src.phase==ImportSource.Phase.READ&&src.bytes>0;
@@ -497,7 +583,7 @@ public class Home extends Activity {
                 else if(e instanceof SecurityException||src.phase==ImportSource.Phase.OPEN)reason="אין גישה לקובץ. בחרו אותו מחדש.";
                 else if(src.phase==ImportSource.Phase.READ)reason="קריאת המקור נעצרה אחרי "+src.bytes+" בתים. הקובץ לא שונה.";
                 else reason="לא ניתן לעבד את הקובץ. התצוגה הקודמת נשמרה.";
-                String info=reason+"\n"+Trace.describe(src,cards?"VCF":"XML",e)+"\nAndroid "+Build.VERSION.SDK_INT+" · גרסה 1.3";
+                String info=reason+"\n"+Trace.describe(src,cards?"VCF":"XML",e)+"\nAndroid "+Build.VERSION.SDK_INT+" · גרסה 1.4";
                 ui.post(()->{
                     if(isDestroyed())return;
                     waiting.dismiss();
@@ -541,7 +627,7 @@ public class Home extends Activity {
         });
     }
     void options(){
-        new AlertDialog.Builder(this).setTitle("ארכיון שיחות  ·  1.3")
+        new AlertDialog.Builder(this).setTitle("ארכיון שיחות  ·  1.4")
             .setMessage("הקריאה נעשית בזיכרון העבודה בלבד. נשמרים רק בחירת תיקיית הגיבויים וסדר המיון. כדי לפנות את התוכן מהזיכרון אפשר לסגור את הקבצים.")
             .setNeutralButton("אבחון",(d,i)->{if(lastReport.isEmpty())selfTest();else report(lastReport);})
             .setPositiveButton("חזרה",null).setNegativeButton("סגירת קבצים",(d,i)->{
