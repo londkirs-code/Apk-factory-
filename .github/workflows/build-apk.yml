@@ -580,42 +580,42 @@ jobs:
           BRANCH: ${{ github.ref_name }}
         with:
           script: |
-            const apps = (process.env.BUILT_APPS || "").trim().split(/\r?\n/).filter(Boolean);
+            const fs = require("node:fs");
+            const path = require("node:path");
+            const {owner, repo} = context.repo;
+            const run = process.env.GITHUB_RUN_NUMBER + "." + process.env.GITHUB_RUN_ATTEMPT;
+            const raw = `https://github.com/${owner}/${repo}/raw/refs/heads/${process.env.BRANCH}/downloads`;
+            const apps = [...new Set((process.env.BUILT_APPS || "").split(/\r?\n/).map(x => x.trim()).filter(Boolean))];
             if (!apps.length) {
-              core.warning("No built apps were reported; skipping the GitHub notification.");
+              core.setFailed("No app names received for the build notification");
               return;
             }
-            const fs = require("fs");
-            const base = `https://github.com/${context.repo.owner}/${context.repo.repo}/raw/refs/heads/${process.env.BRANCH}/downloads`;
-            const links = apps.map(app => {
-              // Apps published under a name with the version (The Boss: הבוס-<version>.apk) get that link.
-              if (app === "coin-pocket") {
-                const gradle = fs.readFileSync("apps/coin-pocket/app/build.gradle", "utf8");
-                const version = gradle.match(/^\s*versionName\s+'([^']+)'/m)[1];
-                const name = `מטבעות אקספרס ${version}.apk`;
-                return `- [${name}](${base}/${app}/${encodeURIComponent(name)})`;
-              }
-              let named = null;
-              try {
-                named = fs.readdirSync(`downloads/${app}`).find(f => f.startsWith("הבוס-") && f.endsWith(".apk")) || null;
-              } catch (e) {}
-              return named
-                ? `- **${app}**: [${named}](${base}/${app}/${encodeURIComponent(named)})`
-                : `- **${app}**: ${base}/${app}/app.apk`;
+            const records = apps.map(app => {
+              const dir = path.join("downloads", app);
+              const info = fs.readFileSync(path.join(dir, "README.md"), "utf8");
+              const match = info.match(/versionName (.+?), versionCode (\d+), built from commit ([a-f0-9]+)/i);
+              if (!match) throw new Error("Missing published version for " + app);
+              const [, version, code, sha] = match;
+              const filename = `${app}-v${version}-code${code}.apk`;
+              const bytes = fs.statSync(path.join(dir, "history", filename)).size;
+              if (!bytes) throw new Error("Empty APK for " + app);
+              const label = app === "turbo" ? "טורבו" : app === "coin-pocket" ? "מטבעות אקספרס" : app;
+              const link = `${raw}/${encodeURIComponent(app)}/history/${encodeURIComponent(filename)}`;
+              return {label, version, code, sha, link, size: (bytes / 1048576).toFixed(2)};
             });
+            const summary = records.length === 1 ? `${records[0].label} v${records[0].version} · קוד ${records[0].code}` : `${records.length} אפליקציות`;
             const body = [
-              `✅ @${process.env.ACTOR} APK Factory finished building successfully.`,
+              `✅ בנייה ${run} הצליחה · ${summary} · @${process.env.ACTOR}`,
               "",
-              "Updated APK download links:",
-              ...links,
-              "",
-              `[View this build's logs](${process.env.RUN_URL})`,
-              "",
-              "_This is an automated notification from APK Factory._"
+              ...records.flatMap(r => [
+                `**${r.label} v${r.version}** · APK חתום · קוד ${r.code} · ${r.size} MiB · מקור \`${r.sha.slice(0,8)}\``,
+                "",
+                `הורדה ישירה לגרסה ${r.version} (בנייה ${run}): ${r.link}`,
+                ""
+              ]),
+              `פרטי בנייה ${run} והלוגים: ${process.env.RUN_URL}`
             ].join("\n");
-            await github.rest.issues.createComment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: 1,
-              body
-            });
+            if (!body.trim() || !body.includes(".apk")) throw new Error("Incomplete notification");
+            const {data} = await github.rest.issues.createComment({owner, repo, issue_number: 1, body});
+            if (!data.body || !data.body.includes(records[0].link)) throw new Error("GitHub returned an incomplete notification");
+            core.info(`Notification ${run}: ${data.html_url} (${data.body.length} characters)`);
