@@ -11,12 +11,13 @@ import java.io.*;
 import java.util.*;
 
 @RunWith(RobolectricTestRunner.class)
+@org.robolectric.annotation.SQLiteMode(org.robolectric.annotation.SQLiteMode.Mode.LEGACY)
 @Config(sdk=33, qualifiers="he-rIL-w360dp-h480dp-mdpi")
 public class SuiteTest {
  ActivityController<Home> controller;
  Home h;
  @Before public void setup(){controller=Robolectric.buildActivity(Home.class).setup();h=controller.get();}
- @After public void close(){if(h!=null)controller.pause().stop().destroy();}
+ @After public void close(){if(h!=null)controller.pause().stop().destroy();if(Journal.instance!=null){Journal.instance.close();Journal.instance=null;}}
  boolean contains(View v,String s){
   if(v instanceof TextView)return ((TextView)v).getText().toString().contains(s);
   if(v instanceof ViewGroup)for(int i=0;i<((ViewGroup)v).getChildCount();i++)if(contains(((ViewGroup)v).getChildAt(i),s))return true;
