@@ -1,1 +1,1 @@
-APK for turbo, versionName 3.0, versionCode 9, built from commit 39f090cd332ed174c1d67d13bcd03496ce76d473.
+APK for turbo, versionName 3.1, versionCode 10, built from commit 48424413d8a7be4f2574d88ed01bd80dea87c56d.
