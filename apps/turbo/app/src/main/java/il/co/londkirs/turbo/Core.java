@@ -41,6 +41,13 @@ class Core {
  static Intent battery(Context c){Intent i=c.registerReceiver(null,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));return i==null?new Intent():i;}
  static int level(Intent b){return b.getIntExtra("level",-1)*100/Math.max(1,b.getIntExtra("scale",100));}
  static String heat(Intent b){int t=b.getIntExtra("temperature",0);return t==0?"—":(t/10f)+"°";}
+ static PendingIntent trusted(Context c,String action){
+  SharedPreferences p=prefs(c);
+  synchronized(Core.class){
+   if(!p.contains("localToken"))p.edit().putString("localToken",UUID.randomUUID().toString()).apply();
+  }
+  return PendingIntent.getActivity(c,101,home(c,action).putExtra("localToken",p.getString("localToken","")),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+ }
  static Intent home(Context c,String a){return new Intent(c,Home.class).setAction(a).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP);}
  static PendingIntent tap(Context c,String a){return PendingIntent.getActivity(c,0,home(c,a),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);}
  static volatile IWorker shell;
@@ -56,6 +63,9 @@ class Core {
   if(p.equals(c.getPackageName())||p.equals("moe.shizuku.privileged.api")||on(c,"lock:"+p))return true;
   try{PackageManager pm=c.getPackageManager();ApplicationInfo a=pm.getApplicationInfo(p,0);
    if((a.flags&ApplicationInfo.FLAG_SYSTEM)!=0||a.uid<10000)return true;
+   if(prefs(c).getLong("until:"+p,0)>now())return true;
+   String services=Settings.Secure.getString(c.getContentResolver(),Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+   if(services!=null)for(String service:services.split(":"))if(service.startsWith(p+"/"))return true;
    String ime=Settings.Secure.getString(c.getContentResolver(),"default_input_method");
    ResolveInfo launcher=pm.resolveActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),65536);
    return (ime!=null&&ime.startsWith(p+"/"))||(launcher!=null&&launcher.activityInfo.packageName.equals(p))||p.equals(android.provider.Telephony.Sms.getDefaultSmsPackage(c))||p.equals(c.getSystemService(android.telecom.TelecomManager.class).getDefaultDialerPackage());

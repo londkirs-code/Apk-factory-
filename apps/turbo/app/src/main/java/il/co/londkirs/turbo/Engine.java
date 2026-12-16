@@ -34,19 +34,29 @@ final class Engine {
   return new ArrayList<>(ids);
  }
  static synchronized Report run(Context c,Collection<String> ids,boolean hard,boolean cache,boolean onlyCache,String why){
+  return execute(c,ids,hard,cache,onlyCache,why,false,num(c,"recent",15),null);
+ }
+ interface Progress {void update(int current,String id);}
+ static synchronized Report execute(Context c,Collection<String> ids,boolean hard,boolean cache,boolean onlyCache,String why,boolean rootMode,int minutes,Progress listener){
   Report r=new Report();r.before=ram(c).availMem;
   Map<String,UsageStats> history=Guard.history(c,DAY);
   boolean privileged=authorized()&&shell!=null;
   for(String id:new LinkedHashSet<>(ids)){
    if(Thread.currentThread().isInterrupted())break;
+   if(listener!=null)listener.update(r.details.size()+1,id);
    String detail="";
    if(locked(c,id)||Guard.important(c,id)){detail="דילוג · מוגן או פעילות חשובה";r.skipped++;}
-   else if(Guard.recent(c,history.get(id))){detail="דילוג · שימוש לאחרונה";r.skipped++;}
+   else if(minutes>0&&history.get(id)!=null&&history.get(id).getLastTimeUsed()>now()-minutes*60000L){detail="דילוג · שימוש לאחרונה";r.skipped++;}
    else {
     if(!onlyCache){
      try{
       if(hard){
-       if(privileged&&shell.perform(id,0)==0){detail="פקודת עצירה אושרה";r.stopped++;}
+       if(Plans.stopped(c,id)){detail="כבר נעצר";r.skipped++;}
+       else if(rootMode?Plans.root(c,id):privileged&&shell.perform(id,0)==0){
+        if(!Plans.stopped(c,id))SystemClock.sleep(100);
+        if(Plans.stopped(c,id)){detail="עצירה אומתה";r.stopped++;}
+        else{detail="הפקודה נשלחה · עצירה לא אומתה";r.errors++;}
+       }
        else{detail="עצירה לא אושרה";r.errors++;}
       }else if(SDK_INT<34){c.getSystemService(ActivityManager.class).killBackgroundProcesses(id);r.requested++;detail="נשלחה בקשה בלבד";}
       else{detail="פינוי רקע אינו נתמך";r.skipped++;}

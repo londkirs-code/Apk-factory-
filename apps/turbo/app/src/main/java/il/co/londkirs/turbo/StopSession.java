@@ -13,7 +13,7 @@ import static il.co.londkirs.turbo.Core.*;
 // A foreground, explicitly approved batch. Never resume a batch after process death.
 final class StopSession {
  static final String SETTINGS="com.android.settings";
- final Home h;
+ final Home h; int plan=-1;long started=SystemClock.elapsedRealtime();
  final ArrayDeque<String> todo;
  final Handler handler=new Handler(Looper.getMainLooper());
  final Map<String,Integer> labels=new HashMap<>();
@@ -37,7 +37,7 @@ final class StopSession {
   catch(Exception ex){return false;}
  }
  boolean protectedNow(){
-  return locked(h,id)||Guard.important(h,id)||Guard.recent(h,Guard.history(h,Engine.DAY).get(id));
+  return Plans.protectedFor(h,id,plan<0?num(h,"recent",15):Plans.recent(h,plan),Guard.history(h,Engine.DAY));
  }
  void next(){
   if(h.stops!=this||h.away)return;
@@ -45,6 +45,7 @@ final class StopSession {
    id=todo.remove();name=Engine.name(h,id);phase=0;
    if(protectedNow()||stopped()){result.add(new String[]{name,"דילוג · מוגן, בשימוש לאחרונה או כבר נעצר"});continue;}
    if(labels.getOrDefault(name,0)!=1||name.trim().isEmpty()){result.add(new String[]{name,"דילוג · שם לא ייחודי"});continue;}
+   if(plan>=0)h.planProgress(result.size()+1,result.size()+todo.size()+1,name);
    service=Guide.active;
    if(service==null){finish("שירות הנגישות אינו פעיל");return;}
    Intent intent=new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+id)).setPackage(SETTINGS);
@@ -138,6 +139,7 @@ final class StopSession {
   String summary=reason+" · עצירות שאומתו "+done;
   Journal.log(h,"בוסט",summary,done);
   prefs(h).edit().putString("result",date(now())+" · "+summary).apply();
+  if(plan>=0){h.planFinish(plan,before,ram(h).availMem,done,started,result,phase<0||reason.contains("הופסק")||!reason.contains("הושלמה"));return;}
   h.start("סיכום הפעולה",()->h.open(0));h.note(summary);
   h.pair(h.page,"זיכרון RAM פנוי לפני",size(before));h.pair(h.page,"זיכרון RAM פנוי כעת",size(ram(h).availMem));
   if(on(h,"cacheBoost"))h.note("ניקוי מטמון דורש Shizuku ולא בוצע.");

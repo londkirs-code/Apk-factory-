@@ -1,0 +1,7 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widget" android:layout_width="match_parent" android:layout_height="match_parent" android:layoutDirection="rtl" android:gravity="center" android:padding="5dp">
+ <ImageView android:id="@+id/ring" android:layout_width="48dp" android:layout_height="match_parent"/>
+ <LinearLayout android:orientation="vertical" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:paddingHorizontal="3dp">
+  <TextView android:id="@+id/value" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:textSize="12sp" android:textStyle="bold" android:maxLines="2"/>
+  <TextView android:id="@+id/detail" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:textSize="11sp" android:maxLines="2"/>
+ </LinearLayout>
+</LinearLayout>

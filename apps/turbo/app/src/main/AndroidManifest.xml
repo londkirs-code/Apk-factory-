@@ -16,7 +16,7 @@
 <application android:label="טורבו" android:icon="@mipmap/turbo" android:roundIcon="@mipmap/turbo" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:allowBackup="false" android:supportsRtl="true" android:requestLegacyExternalStorage="true">
 <activity android:name=".Home" android:exported="true" android:launchMode="singleTop">
 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
-<meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+<intent-filter><action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
 </activity>
 <provider android:name="rikka.shizuku.ShizukuProvider" android:authorities="il.co.londkirs.turbo.shizuku" android:enabled="true" android:exported="true" android:multiprocess="false" android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"/>
 <provider android:name="androidx.core.content.FileProvider" android:authorities="il.co.londkirs.turbo.files" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/paths"/></provider>
@@ -26,9 +26,19 @@
 <meta-data android:name="android.accessibilityservice" android:resource="@xml/access"/>
 </service>
 <service android:name=".Monitor" android:exported="false" android:foregroundServiceType="specialUse"><property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User enabled local battery and memory alerts, floating control and automation"/></service>
-<service android:name=".Tile" android:exported="true" android:label="בוסט" android:icon="@drawable/bolt" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"><intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter></service>
+<service android:name=".Tile" android:exported="true" android:label="פינוי RAM" android:icon="@drawable/bolt" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"><intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter></service>
 <receiver android:name=".Boot" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/></intent-filter></receiver>
 <receiver android:name=".Widgets$Ram" android:label="זיכרון" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/ram"/></receiver>
 <receiver android:name=".Widgets$Disk" android:label="אחסון" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/disk"/></receiver>
 <receiver android:name=".Widgets$Both" android:label="טורבו משולב" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/both"/></receiver>
+<receiver android:name=".Status$Cancel" android:exported="false"/>
+<service android:name=".Tile$Max" android:exported="true" android:label="פינוי מרבי" android:icon="@drawable/bolt" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"><intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter></service>
+<service android:name=".Tile$Picker" android:exported="true" android:label="תוכניות פינוי" android:icon="@drawable/bolt" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"><intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter></service>
+<service android:name=".Tile$Scan" android:exported="true" android:label="ניקוי אחסון" android:icon="@drawable/bolt" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"><intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter></service>
+<service android:name=".Tile$Watch" android:exported="true" android:label="ניטור RAM" android:icon="@drawable/bolt" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"><intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter></service>
+<service android:name=".Tile$FloatControl" android:exported="true" android:label="כפתור צף" android:icon="@drawable/bolt" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"><intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter></service>
+<receiver android:name=".Widgets$Mini" android:label="פינוי מהיר" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/mini"/></receiver>
+<receiver android:name=".Widgets$Strip" android:label="זיכרון זמין" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/strip"/></receiver>
+<receiver android:name=".Widgets$Wide" android:label="פס מדדים" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/wide"/></receiver>
+<receiver android:name=".Widgets$Personal" android:label="תוכנית אישית" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/personal"/></receiver>
 </application></manifest>

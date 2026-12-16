@@ -41,7 +41,8 @@ final class Journal extends SQLiteOpenHelper {
  }
  static void error(Context c,String stage,Throwable ex){log(c,"תקלה",stage+" · "+ex.getClass().getSimpleName(),0);}
  static void sample(Context c){
-  Intent b=battery(c);ActivityManager.MemoryInfo m=ram(c);long time=now();
+  sample(c,battery(c),ram(c));}
+ static void sample(Context c,Intent b,ActivityManager.MemoryInfo m){long time=now();
   SQLiteDatabase db=get(c).getWritableDatabase();
   db.execSQL("INSERT INTO samples SELECT ?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM samples WHERE t>?)",new Object[]{time,level(b),percent(m.availMem,m.totalMem),root().getUsableSpace(),b.getIntExtra("temperature",0),b.getIntExtra("plugged",0)>0?1:0,time-55000});
   db.delete("samples","t<? OR t>?",new String[]{""+(time-8*DAY),""+time});

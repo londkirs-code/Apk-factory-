@@ -160,6 +160,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
 
  String[] tabs={"בית","ניקוי","יישומים","נתונים","הגדרות"};
  void start(String title,Runnable up){
+  if(planning){planning=false;Status.clear(this);}
   getWindow().setStatusBarColor(bg);getWindow().getDecorView().setSystemUiVisibility(dark?0:8192|(SDK_INT>=26?16:0));
   media.cancel();if(moveButton!=null){body.removeView(moveButton);moveButton=null;}if(search!=null)search.removeCallbacks(redrawApps);if(batch!=null)body.removeView(batch);appScreen=false;shown.clear();epoch++;if(work!=null)work.cancel(true);back=up;nextPage=null;scroll.setOnScrollChangeListener(null);scroll.clearFocus();if(page!=null)scroll.removeView(page);
   page=box(false);page.setGravity(Gravity.TOP);page.setPadding(dp(17),dp(5),dp(17),dp(16));scroll.addView(page);scroll.scrollTo(0,0);enter(page);
@@ -179,27 +180,48 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   ProgressBar bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);bar.setIndeterminate(true);bar.setIndeterminateTintList(ColorStateList.valueOf(blue));add(page,bar,8,12);note(msg);View t=page.getChildAt(page.getChildCount()-1);int id=epoch;
   work=pool.submit(()->{try{T result=fn.call();runOnUiThread(()->{if(id==epoch){page.removeView(t);page.removeView(bar);ok.accept(result);}});}catch(Exception ex){if(!(ex instanceof CancellationException)&&!Thread.currentThread().isInterrupted())Journal.error(this,msg,ex);runOnUiThread(()->{if(id==epoch){bar.setVisibility(8);((TextView)t).setText("הפעולה הופסקה · "+ex.getClass().getSimpleName());}});}});
  }
- protected void onCreate(Bundle b){super.onCreate(b);p=prefs(this);theme();bind(this);pool.execute(()->expire(this));if(b!=null&&b.getInt("step",-1)>=0){intro(b.getInt("step"));if(b.getBoolean("advanced"))morePermissions();}else if(!on(this,"ready"))intro(0);else if(b!=null)open(b.getInt("tab",0));else{dispatch(getIntent());if(num(this,"seen",0)<BuildConfig.VERSION_CODE&&Intent.ACTION_MAIN.equals(getIntent().getAction())){p.edit().putInt("seen",BuildConfig.VERSION_CODE).apply();news();}}}
+ protected void onCreate(Bundle b){super.onCreate(b);p=prefs(this);theme();if(num(this,"shortcutBuild",0)!=BuildConfig.VERSION_CODE)Shortcuts.install(this);bind(this);pool.execute(()->expire(this));if(b!=null&&b.getInt("step",-1)>=0){intro(b.getInt("step"));if(b.getBoolean("advanced"))morePermissions();}else if(!on(this,"ready"))intro(0);else if(b!=null)open(b.getInt("tab",0));else{dispatch(getIntent());if(num(this,"seen",0)<BuildConfig.VERSION_CODE&&Intent.ACTION_MAIN.equals(getIntent().getAction())){p.edit().putInt("seen",BuildConfig.VERSION_CODE).apply();news();}}}
  protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);b.putInt("step",step);b.putBoolean("advanced",advanced);b.putInt("tab",tab);}
- protected void onNewIntent(Intent i){super.onNewIntent(i);if(step<0&&stops==null)dispatch(i);}
- void dispatch(Intent i){String s=i.getAction();if("scan".equals(s)){tab=1;scanNow();}else if("menu".equals(s)){open(0);choose("טורבו",new String[]{"בוסט","סריקת אחסון","נתוני המכשיר","היסטוריה","הסתרת הכפתור"},j->{if(j==0)quick();if(j==1){tab=1;scanNow();}if(j==2)open(3);if(j==3)activityLog();if(j==4){set(this,"float",false);monitor();}});}else if("boost".equals(s)){if(on(this,"cacheBoost")){open(0);confirm("להפעיל בוסט וניקוי מטמון?","ניקוי מטמון עלול לדרוש הורדת תוכן מחדש.",this::quick);}else quick();}else open(0);}
+ protected void onNewIntent(Intent i){super.onNewIntent(i);if(step<0&&stops==null&&!planning)dispatch(i);}
+ void dispatch(Intent i){
+  String a=i.getAction();boolean local=p.contains("localToken")&&p.getString("localToken","").equals(i.getStringExtra("localToken"));
+  open(0);if(a==null)return;
+  switch(a){
+   case "scan":tab=1;scanNow();return;
+   case "plans":case "menu":plans();return;
+   case "android.service.quicksettings.action.QS_TILE_PREFERENCES":surfaces();return;
+   case "refresh":Widgets.refresh(this);if(on(this,"watch"))monitor();toast("הנתונים רועננו");return;
+   case "watchTile":case "floatTile":
+    if(local){
+     String key=a.equals("watchTile")?"watch":"float";
+     if(key.equals("float")&&!Settings.canDrawOverlays(this)){morePermissions();return;}
+     set(this,key,!on(this,key));if(key.equals("float")&&on(this,key))set(this,"watch",true);
+     monitor();toast(on(this,key)?"הופעל":"כובה");moveTaskToBack(true);
+    }return;
+   case "boost":case "shortcut":case "tile":case "notice":case "float":runPlan(Plans.current(this,a.equals("boost")?"shortcut":a),local);return;
+  }
+  if(a.matches("plan:[0-9]{1,6}"))runPlan(Integer.parseInt(a.substring(5)),false);
+  if(local&&a.matches("widget:[0-9]{1,9}"))runPlan(Widgets.plan(this,Integer.parseInt(a.substring(7))),true);
+ }
  protected void onPause(){super.onPause();away=true;}
- protected void onResume(){super.onResume();bind(this);if(away&&stops!=null){away=false;stops.returned();return;}if(away){if(step==3||permissionPage)refreshPermissions();else if(removing)removeNext();else if(tab==0&&back==null&&step<0)open(0);}away=false;}
- protected void onDestroy(){if(stops!=null){stops.clear();stops=null;}epoch++;generation++;media.cancel();previews.shutdownNow();metadata.shutdownNow();pool.shutdownNow();super.onDestroy();}
+ protected void onResume(){super.onResume();bind(this);if(away&&stops!=null){away=false;stops.returned();return;}if(away&&!planning){if(step==3||permissionPage)refreshPermissions();else if(removing)removeNext();else if(tab==0&&back==null&&step<0)open(0);}away=false;}
+ protected void onDestroy(){if(planning||stops!=null)Status.clear(this);if(stops!=null){stops.clear();stops=null;}epoch++;generation++;media.cancel();previews.shutdownNow();metadata.shutdownNow();pool.shutdownNow();super.onDestroy();}
  public void onBackPressed(){if(back!=null)back.run();else if(appScreen&&choosing){choosing=false;showApps();}else if(tab!=0)open(0);else super.onBackPressed();}
  public boolean onKeyDown(int k,KeyEvent e){if(step>=0&&step<3&&(k==23||k==66)){if(e.getRepeatCount()==0)page.performClick();return true;}if(getCurrentFocus() instanceof EditText)return super.onKeyDown(k,e);if(step<0&&back==null&&(k==10||k==13)){open((tab+(k==10?4:1))%5);return true;}if(k==9||k==15||k==10||k==13){int dir=k==9?33:k==15?130:k==10?66:17;View v=getCurrentFocus(),n=v==null?page.focusSearch(dir):v.focusSearch(dir);if(n!=null)n.requestFocus();else scroll.arrowScroll(dir);return true;}return super.onKeyDown(k,e);}
  boolean permissionPage,removing;
  void open(int i){if(i!=2)choosing=false;permissionPage=false;step=-1;tab=i;switch(i){case 0:main();break;case 1:clean();break;case 2:apps();break;case 3:stats();break;case 4:options();}}
 
  void main(){
-  start("מצב המכשיר",null);action(new String[]{"מצב עדין","מצב חזק","מצב אגרסיבי","מצב חכם"}[num(this,"mode",1)]+"  ⌄",this::modes);
+  start("פינוי זיכרון",null);action(planName(defaultPlan())+"  ⌄",this::plans);
   ActivityManager.MemoryInfo m=ram(this);File f=root();int pct=percent(m.availMem,m.totalMem);
   LinearLayout l=panel(),top=box(true),texts=box(false);add(l,top,-2,0);share(top,texts);
   add(texts,label("זיכרון RAM פנוי",13,muted,false),-2,0);TextView ramView=label("",on(this,"lite")?20:25,ink,true);add(texts,ramView,-2,0);ramView.setText(size(m.availMem));
-  top.addView(btn("בוסט",true,this::quick),-2,-2);meter(l,pct,false);pair(l,"RAM בשימוש "+ltr(pct+"%"),"סה״כ "+size(m.totalMem));
+  TextView clear=btn("פינוי RAM",true,this::quick);clear.setMinHeight(dp(48));clear.setOnLongClickListener(v->{plans();return true;});top.addView(clear,-2,-2);click(texts,this::methods);meter(l,pct,false);pair(l,"RAM בשימוש "+ltr(pct+"%"),"סה״כ "+size(m.totalMem));
+  TextView state=label(Plans.state(this,m)+"  ·  "+methodText(),12,muted,false);add(l,state,-2,6);click(state,this::methods);
   LinearLayout stats=box(true);add(page,stats,-2,10);
   for(int i=0;i<2;i++){int j=i;LinearLayout col=box(false);pad(col,6,9);int n=i==0?percent(f.getUsableSpace(),f.getTotalSpace()):level(battery(this));pair(col,i==0?"אחסון":"סוללה",n<0?"—":ltr(n+"%"));meter(col,n,i==1);click(col,()->open(j==0?1:3));share(stats,col);}
-  row("סריקת קבצים","נותרו "+size(f.getUsableSpace())+" פנויים באחסון",()->{tab=1;scanNow();});
+  row("תוכניות פינוי",planName(defaultPlan())+" · בחירה והתאמה אישית",this::plans);
+  row("גישה מהירה","קיצורים, אריחים, התראות ווידג׳טים",this::surfaces);
   row("אבחון המכשיר",m.lowMemory?"המערכת מדווחת על עומס בזיכרון RAM":"מה עשוי להאט אותו?",this::diagnose);
   if(p.contains("result"))row("היסטוריית פעולות",p.getString("result","").split("\n")[0],this::activityLog);
  }
@@ -225,7 +247,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=-dp(19);outer.addView(page,lp);
   LinearLayout title=box(true);share(title,label("רגע לפני שמתחילים",19,ink,true));
   TextView badge=centered(n+" מתוך 4",12,blue,true);pad(badge,10,4);badge.setBackground(shape(soft,16));title.addView(badge,-2,-2);add(page,title,-2,0);
-  add(page,label("אפשר להמשיך גם בלי לאשר הרשאות.",13,muted,false),-2,2);
+  add(page,label("" + (Plans.shizuku()?"Shizuku מחובר":Guide.active!=null?"נגישות פעילה":on(this,"rootEnabled")?"Root אושר":"מומלץ להפעיל נגישות") + " · כל הרשאה לבחירתך",13,muted,false),-2,2);
   permRows();
   LinearLayout launch=box(true);launch.setGravity(17);launch.setMinimumHeight(dp(48));pad(launch,10,2);
   launch.addView(centered("כניסה לטורבו",15,blue,true),-2,-2);
@@ -264,24 +286,258 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   for(int i=0;i<access.length;i++){int j=i;line(page,iconFor(titles[i]),titles[i],"",access[i]?"✓ זמין":"הגדרה",()->{if(j<2)permissions();else if(j>=5)automate();else morePermissions();});}
   note("בוסט עדין שולח בקשת פינוי בגרסאות עד אנדרואיד 13. פינוי בפועל נקבע במערכת.");
  }
- void quick(){
-  int mode=num(this,"mode",1);
-  if(mode==3){
-   ActivityManager.MemoryInfo m=ram(this);
-   if(!m.lowMemory&&m.availMem>m.totalMem/5&&!on(this,"cacheBoost")){
-    start("בוסט חכם",()->open(0));empty("safe","יש מספיק זיכרון RAM",size(m.availMem)+" פנויים · אין צורך בפינוי כרגע");
-    Journal.log(this,"בדיקה","אין צורך בפינוי RAM",0);small("אפשרויות בוסט",this::modes);return;
-   }
-   start("בוסט חכם",()->open(0));async("בודק פעילות אחרונה…",()->{Set<String> ids=new LinkedHashSet<>(Engine.targets(this,false));ids.addAll(Guard.suggest(this));return new ArrayList<>(ids);},ids->perform(ids,false,on(this,"cacheBoost"),false,"בוסט חכם",null));return;
-  }
-  if(mode>0){runBoost(mode);return;}
-  perform(Engine.targets(this,false),false,on(this,"cacheBoost"),false,"בוסט עדין",null);
+ TextView progressName;
+ ProgressBar planBar;
+ long planStart;
+ boolean planning;
+ int defaultPlan(){return Plans.current(this,"home");}
+ String planName(int i){return Plans.title(this,i);}
+ void saveInt(String key,int value){p.edit().putInt(key,value).apply();}
+ void selectNumber(String title,String key,int initial,int[] values,String suffix,Runnable refresh){
+  row(title,num(this,key,initial)+suffix,()->choose(title,Arrays.stream(values).mapToObj(n->n+suffix).toArray(String[]::new),j->{saveInt(key,values[j]);refresh.run();}));
  }
+ void pickPlan(String source,Runnable after){
+  String[] names=new String[Plans.count(this)+1];names[0]="כמו במסך הבית";
+  for(int i=1;i<names.length;i++)names[i]=planName(i-1);
+  choose("בחירת תוכנית",names,j->{if(j==0)p.edit().remove("plan."+source).apply();else saveInt("plan."+source,j-1);Widgets.refresh(this);after.run();});
+ }
+ void plans(){
+  start("תוכניות פינוי",()->open(0));action("יצירה ＋",()->namePlan(Plans.count(this)));
+  note("בחרו תוכנית לשימוש קבוע או להפעלה חד־פעמית.");
+  for(int j=0;j<Plans.count(this);j++){
+   int i=j;String k=Plans.key(i);
+   LinearLayout r=line(page,Plans.icons[num(this,k+"icon",i%8)],planName(i),i<8?Plans.info[i]:"תוכנית אישית",defaultPlan()==i?"✓ פעילה":null,()->editPlan(i));
+   if(i>=8)r.getChildAt(0).setBackground(shape(0x22000000|(Plans.colors[num(this,k+"color",0)]&0xffffff),8));
+  }
+  section("אפשרויות");
+  row("שיטת פינוי",methodText(),this::methods);
+  row("קיצורים וגישה מהירה","התראה, אריחים, וידג׳טים וכפתור צף",this::surfaces);
+  row("הגנות וכלי בוסט","החרגות, מטמון וכרטיסים אחרונים",this::modes);
+ }
+ void namePlan(int i){
+  boolean fresh=i==Plans.count(this);
+  sheet("שם התוכנית",l->{
+   EditText field=new EditText(this);field.setSingleLine();field.setTextColor(ink);field.setHint("למשל לפני ניווט");field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(22)});
+   if(!fresh)field.setText(planName(i));add(l,field,-2,6);
+   l.addView(btn("שמירה",true,()->{
+    String name=field.getText().toString().trim();if(name.isEmpty())return;
+    p.edit().putString(Plans.key(i)+"name",name).putInt("custom",num(this,"custom",0)+(fresh?1:0)).apply();
+    ((Dialog)l.getTag()).dismiss();editPlan(i);
+   }));
+  });
+ }
+ void editPlan(int i){
+  String k=Plans.key(i);Runnable again=()->editPlan(i);
+  start(planName(i),this::plans);action("הפעלה",()->runPlan(i,true));
+  row(defaultPlan()==i?"✓ תוכנית ברירת המחדל":"הגדרה כברירת מחדל","במסך הבית ובקיצורים שלא הוגדרו בנפרד",()->{saveInt("plan.home",i);Widgets.refresh(this);open(0);});
+  if(i>=8){
+   row("שם התוכנית",planName(i),()->namePlan(i));
+   row("צבע",Plans.palette[num(this,k+"color",0)],()->choose("צבע",Plans.palette,j->{saveInt(k+"color",j);again.run();}));
+   row("סמל","בחירת סמל לתוכנית",()->choose("סמל",new String[]{"ברק","יישומים","נתונים","קופסה","ירח","סוללה","מגן","עין"},j->{saveInt(k+"icon",j);again.run();}));
+   toggle("כל היישומים","בכפוף להגנות ולהחרגות",k+"all");
+  }else note(Plans.info[i]);
+  if(i==0||i==2||i==3||i==4)toggle("רק מה שבחרתי","ללא המלצות מנתוני שימוש",k+"pickedOnly");
+  row("בחירה והחרגה","בחירת יישומים לתוכנית הזאת בלבד",()->planApps(i,false));
+  String target=p.getString(k+"launch","");
+  row(i==3?"בחירת משחק":"פתיחת יישום בסיום",target.isEmpty()?"ללא":Engine.name(this,target),()->planApps(i,true));
+  selectNumber("הגנה על שימוש אחרון",k+"minutes",Plans.recent(this,i),new int[]{0,5,15,30,60,120}," דקות",again);
+  if(i!=2)toggle("רק בלחץ זיכרון","לפי דיווח Android והסף שנבחר",k+"pressure");
+  toggle("חזרה בסיום","חזרה במקום הצגת דוח מפורט",k+"return");
+  toggle("סגירת כרטיסים בסיום","פעולה נפרדת באישור, כולל כרטיסים מוגנים",k+"cards");
+  if(i!=1&&i!=7)toggle("הפעלה מהירה","דילוג על האישור רק ברשימה אישית קבועה, מתוך טורבו או קיצור מערכת מאובטח ובחיבור ישיר",k+"fast");
+  row("הוספה למסך הבית","קיצור אישי לתוכנית",()->pinPlan(i));
+ }
+ void planApps(int i,boolean launch){
+  String k=Plans.key(i);start(launch?"פתיחה בסיום":"יישומים בתוכנית",()->editPlan(i));
+  if(launch)small("ללא פתיחת יישום",()->{p.edit().remove(k+"launch").apply();editPlan(i);});
+  else note("החרגה קודמת לבחירה. הגנות המכשיר חלות גם על יישומים שנוספו.");
+  async("טוען יישומים…",()->{
+   List<String> list=new ArrayList<>();PackageManager pm=getPackageManager();
+   for(ApplicationInfo a:pm.getInstalledApplications(0))if(launch?!a.packageName.equals(getPackageName())&&pm.getLaunchIntentForPackage(a.packageName)!=null:!locked(this,a.packageName))list.add(a.packageName);
+   list.sort(String.CASE_INSENSITIVE_ORDER);return list;
+  },ids->paginate(ids,id->{
+   if(launch){row(Engine.name(this,id),id,()->{p.edit().putString(k+"launch",id).apply();editPlan(i);});return;}
+   String[] values={"לפי התוכנית","לכלול","להחריג"};
+   String name=Engine.name(this,id);LinearLayout item=line(page,"apps",name,id,values[on(this,k+"out:"+id)?2:on(this,k+"in:"+id)?1:0],null);
+   TextView status=(TextView)item.getChildAt(2);click(item,()->choose(name,values,j->{p.edit().putBoolean(k+"in:"+id,j==1).putBoolean(k+"out:"+id,j==2).apply();status.setText(values[j]);}));
+  }));
+ }
+ String methodText(){
+  int i=Plans.route(this,defaultPlan());
+  return i==0?"נדרשת הגדרת נגישות":Plans.methods[i];
+ }
+ void methods(){
+  start("שיטת פינוי",this::plans);
+  note(Build.MODEL+" · Android "+Build.VERSION.RELEASE+" · "+size(ram(this).totalMem)+" RAM");
+  row("בחירה",Plans.methods[num(this,"method",0)],()->choose("שיטת פינוי",Plans.methods,i->{saveInt("method",i);methods();}));
+  note("בחירה אוטומטית מעדיפה Root שאושר, אחריו Shizuku ואז נגישות. ניתן לבחור בקשת מערכת רגילה במכשירים עד Android 13.");
+  row("שירות נגישות",Guide.active!=null?"פעיל":"עצירה דרך הגדרות המכשיר",this::accessPrompt);
+  row("Shizuku",Plans.shizuku()?"מחובר":"הגדרה בהרשאות נוספות",this::morePermissions);
+  row("Root",on(this,"rootEnabled")?"אושר · הקשה לביטול השימוש":Plans.candidate()?"זוהה מנהל הרשאות · בדיקה ואישור":"בדיקת זמינות ואישור",()->{
+   if(on(this,"rootEnabled")){set(this,"rootEnabled",false);methods();return;}
+   confirm("בדיקת הרשאת Root","הרשאה זו מעניקה לטורבו גישה מלאה למכשיר. טורבו תבדוק את זהות המשתמש ותשתמש בגישה לעצירת יישומים בתוכניות שאישרת. ניתן לבטל במנהל הרוט.",()->{
+    start("בודק הרשאה",this::methods);async("ממתין למנהל ההרשאות…",()->Plans.root(this,null),ok->{set(this,"rootEnabled",ok);methods();toast(ok?"הגישה אומתה":"אין הרשאת Root זמינה");});
+   });
+  });
+  row("הגנת פעילות חיה",Guard.connected==null?"הפעלת זיהוי ניווט, נגינה והורדה":"פעילה",this::morePermissions);
+  row("נתוני שימוש",usage(this)?"פעילים":"נדרשים להמלצות ולהגנה לפי זמן",this::permissions);
+  note("זיכרון תהליך טורבו · "+size((long)Debug.getPss()*1024));
+ }
+ void runPlan(int i,boolean local){
+  if(stops!=null||planning||i<0||i>=Plans.count(this))return;
+  String k=Plans.key(i);
+  if(i==3&&!p.contains(k+"launch")){planApps(i,true);return;}
+  if((i==2||on(this,k+"pressure"))&&!Plans.pressure(this,ram(this))){open(0);toast("יש מספיק זיכרון כרגע");return;}
+  start("פינוי RAM",()->open(0));planning=true;
+  async("בודק הגנות והרשאות…",()->{
+   List<String> ids=Plans.targets(this,i);
+   if(authorized()&&shell==null)SystemClock.sleep(450);
+   return ids;
+  },ids->{
+   planning=false;if(away){open(0);return;}
+   int method=Plans.route(this,i);
+   if(method==0||method==3&&Guide.active==null){
+    open(0);accessPrompt();return;
+   }
+   if(method==1&&!on(this,"rootEnabled")||method==2&&!Plans.shizuku()||method==4&&SDK_INT>=34){methods();toast("השיטה שנבחרה אינה זמינה");return;}
+   if(ids.isEmpty()){
+    editPlan(i);note("אין מועמדים לפינוי");toast("בחרו יישומים לתוכנית או הפעילו נתוני שימוש");
+    if(i==3)openTarget(i);return;
+   }
+   if(method==3){open(0);guided(ids,i);return;}
+   boolean fixed=i>=8&&!on(this,k+"all")&&ids.stream().allMatch(id->on(this,k+"in:"+id));
+   Runnable run=()->executePlan(i,method,ids);
+   if(local&&fixed&&on(this,k+"fast")&&!on(this,"cacheBoost"))run.run();
+   else{
+    open(0);
+    StringBuilder body=new StringBuilder(Plans.methods[method]+" · "+ids.size()+" מועמדים לפני הגנות. ");
+    body.append(method==4?"אנדרואיד מחליט אילו תהליכים לפנות.":"עצירה עלולה להשבית התראות ותזכורות עד לפתיחה מחדש.");
+    if(on(this,"cacheBoost")&&Plans.shizuku())body.append(" יבוצע גם ניקוי מטמון.");
+    for(String id:ids)body.append("\n").append(Engine.name(this,id)).append(" · ").append(id);
+    confirm(method==4?"פינוי RAM":"עצירה · "+planName(i),body.toString(),run);
+   }
+  });
+ }
+ void executePlan(int i,int method,List<String> ids){
+  start("פינוי RAM",this::cancelPlan);planning=true;Status.owner=new java.lang.ref.WeakReference<>(this);planStart=SystemClock.elapsedRealtime();
+  LinearLayout card=panel();card.setGravity(17);
+  ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.logo);card.addView(mark,dp(56),dp(56));
+  if(motion()){android.animation.ObjectAnimator pulse=android.animation.ObjectAnimator.ofFloat(mark,"alpha",1,.52f,1);pulse.setDuration(1100);pulse.setRepeatCount(6);pulse.start();}
+  progressName=centered(planName(i),16,ink,true);add(card,progressName,-2,8);
+  planBar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);planBar.setProgressTintList(ColorStateList.valueOf(blue));add(card,planBar,8,10);
+  button("עצירה",this::cancelPlan);
+  int token=epoch;
+  async("בודק את זיכרון ה־RAM…",()->Engine.execute(this,ids,method!=4,on(this,"cacheBoost")&&Plans.shizuku(),false,planName(i),method==1,Plans.recent(this,i),(index,id)->{
+   String name=Engine.name(this,id);runOnUiThread(()->{if(token==epoch)planProgress(index,ids.size(),name);});
+  }),r->{
+   planning=false;
+   if(method==1&&r.errors>0&&r.stopped==0){set(this,"rootEnabled",false);toast("עצירה דרך Root לא אומתה. בדקו הרשאות לפני ניסיון נוסף.");}
+   planFinish(i,r.before,r.after,r.stopped,planStart,r.details,r.errors>0);
+  });
+ }
+ void cancelPlan(){open(0);toast("הופסק · פעולות שכבר נשלחו עשויות להסתיים");}
+ void planProgress(int idx,int count,String name){
+  String text=idx+" מתוך "+count+" · "+name;
+  if(planning&&progressName!=null){progressName.setText(text);planBar.setMax(count);planBar.setProgress(idx);}
+  Status.progress(this,text,idx,count);
+ }
+ void openTarget(int i){
+  String target=p.getString(Plans.key(i)+"launch","");
+  if(!target.isEmpty()){Intent launch=getPackageManager().getLaunchIntentForPackage(target);if(launch!=null)go(launch);else toast("היישום אינו זמין");}
+  else if(on(this,Plans.key(i)+"return"))moveTaskToBack(true);
+ }
+ void planFinish(int i,long before,long after,int done,long since,List<String[]> rows,boolean incomplete){
+  String diff=Plans.delta(before,after),summary=planName(i)+" · "+diff+" זמינים · "+done+" עצירות";
+  p.edit().putString("result",Plans.stamp()+" · "+summary).putString("lastDelta",diff).putLong("lastFinished",now()).apply();
+  start("סיכום הפינוי",()->open(0));Status.result(this,summary);Widgets.refresh(this);
+  LinearLayout l=panel();add(l,label("זיכרון RAM זמין",14,muted,true),-2,0);TextView amount=label("",25,ink,true);add(l,amount,-2,4);counter(amount,before,after);
+  pair(l,"לפני הפינוי",size(before));pair(l,"שינוי במדידה",ltr(diff));pair(l,"עצירות שאומתו",String.valueOf(done));
+  pair(l,"משך הפעולה",String.format(Locale.US,"%.1f שניות",(SystemClock.elapsedRealtime()-since)/1000.0));
+  note(incomplete?"חלק מהפעולות לא הושלמו. ניתן לבדוק את הפירוט.":"כמות הזיכרון משתנה גם עקב פעילות של המערכת.");
+  button("סיום",()->open(0));paginate(rows,r->line(page,"apps",r[0],r[1],"",null));
+  if(!incomplete&&!away){
+   if(on(this,Plans.key(i)+"cards")&&Guide.active!=null)confirm("סגירת כרטיסים אחרונים?","גם כרטיסים של יישומים מוגנים עשויים להיסגר.",()->{if(Guide.active!=null)Guide.active.clearRecentCards();});
+   else openTarget(i);
+  }
+ }
+ void surfaces(){
+  start("גישה מהירה",this::plans);
+  String[] ids={"shortcut","tile","notice","float","widget"},names={"לחיצה ארוכה על הסמל","אריח פינוי RAM","התראה","כפתור צף","וידג׳טים"};
+  for(int j=0;j<ids.length;j++){String key=ids[j];row(names[j],planName(Plans.current(this,key)),()->pickPlan(key,this::surfaces));}
+  section("מסך הבית");
+  row("סדר קיצורים","בחירת עד ארבע פעולות",this::shortcutOrder);
+  row("וידג׳טים","תצוגה מקדימה והתאמה אישית",this::widgetList);
+  row("הוספת אריח","פינוי RAM, פינוי מרבי, תוכניות או סריקה",()->choose("הוספת אריח",Tile.labels,j->{
+   if(SDK_INT>=33)getSystemService(StatusBarManager.class).requestAddTileService(new ComponentName(this,Tile.types[j]),Tile.labels[j],Icon.createWithResource(this,R.drawable.bolt),getMainExecutor(),result->toast(result==0?"האריח לא נוסף":"בדקו את וילון ההגדרות"));
+   else toast("פתחו את עריכת האריחים וגררו את האריח למעלה");
+  }));
+  section("התראה וניטור");
+  toggle("מצב RAM קבוע","ניטור שקט וכללי רקע","watch");
+  toggle("הסתרת סוללה","הצגת זיכרון בלבד","ramOnly");
+  toggle("הסתרת עדכוני פינוי","ללא התראה זמנית בזמן פעולה","noProgress");
+  selectNumber("רענון מצב","interval",60,new int[]{30,60,120,300}," שניות",this::surfaces);
+  row("כללי פינוי","ספים, תזמון ומגבלה יומית",this::automate);
+  section("מעל יישומים");
+  toggle("כפתור צף","נגיעה לפינוי, לחיצה ממושכת לתוכניות","float");
+  toggle("רק בלחץ זיכרון","נבדק בזמן ניטור","floatLow");
+  toggle("לשונית צד","הצמדה דקה לשולי המסך","edge");
+  selectNumber("גודל","floatSize",46,new int[]{32,40,46,56,64}," dp",this::surfaces);
+  selectNumber("אטימות","opacity",85,new int[]{30,50,70,85,100},"% ",this::surfaces);
+  row("הרשאות","התראות והצגה מעל יישומים",this::permissions);
+  action("החלה",()->{monitor();Widgets.refresh(this);open(0);});
+ }
+ void shortcutOrder(){
+  start("קיצורי דרך",this::surfaces);
+  String[] actions=Shortcuts.options(this);
+  for(int i=0;i<4;i++){
+   int index=i;
+   row("מיקום "+(i+1),actions[num(this,"slot"+i,i)],()->choose("פעולה",actions,n->{
+    for(int x=0;x<4;x++)if(x!=index&&num(this,"slot"+x,x)==n)saveInt("slot"+x,num(this,"slot"+index,index));
+    saveInt("slot"+index,n);Shortcuts.install(this);shortcutOrder();
+   }));
+  }
+  note("מספר הקיצורים וסדר התצוגה תלויים במסך הבית. אפשר גם להצמיד תוכנית מתוך מסך העריכה שלה.");
+ }
+ void pinPlan(int id){
+  if(SDK_INT>=26){
+   ShortcutManager sm=getSystemService(ShortcutManager.class);
+   try{if(sm.isRequestPinShortcutSupported()&&sm.requestPinShortcut(Shortcuts.item(this,id+4,0),null))return;}catch(Exception ignored){}
+  }toast("מסך הבית אינו תומך בהצמדה כאן");
+ }
+ void widgetList(){
+  start("וידג׳טים",this::surfaces);
+  android.appwidget.AppWidgetManager manager=android.appwidget.AppWidgetManager.getInstance(this);
+  note("הקישו על דוגמה להוספה. וידג׳טים שכבר הוספתם מופיעים מתחתיה.");
+  for(int i=0;i<Widgets.types.length;i++){
+   Class<?> cls=Widgets.types[i];ComponentName cn=new ComponentName(this,cls);
+   final int index=i;
+   LinearLayout card=panel();card.setGravity(17);
+   TextView title=centered(Widgets.names[i],14,ink,true);add(card,title,-2,0);
+   View preview=Widgets.preview(this,index).apply(this,card);preview.setBackground(shape(0xff122854,16));
+   card.addView(preview,dp(new int[]{64,140,146,245,246,66,145}[i]),dp(new int[]{64,68,146,72,138,66,110}[i]));
+   Runnable pin=()->{if(SDK_INT>=26&&manager.isRequestPinAppWidgetSupported()&&manager.requestPinAppWidget(cn,null,null))return;toast("לחצו לחיצה ארוכה על מסך הבית ובחרו וידג׳טים");};
+   click(card,pin);click(preview,pin);
+   for(int id:manager.getAppWidgetIds(cn))row("התאמה אישית · "+id,cls==Widgets.Disk.class?"אחסון":planName(Widgets.plan(this,id)),()->widgetSettings(id,cls==Widgets.Disk.class));
+  }
+ }
+ void widgetSettings(int id,boolean disk){
+  String k="w"+id;Runnable again=()->{Widgets.refresh(this);widgetSettings(id,disk);};
+  start("וידג׳ט "+id,this::widgetList);
+  if(!disk)row("תוכנית",planName(Widgets.plan(this,id)),()->pickPlan(k,again));
+  String[] modes={"כהה","בהיר","שקוף"};
+  row("רקע",modes[num(this,k+"bg",0)],()->choose("רקע",modes,j->{saveInt(k+"bg",j);again.run();}));
+  selectNumber("אטימות רקע",k+"alpha",100,new int[]{25,50,75,100},"% ",again);
+  toggle("כמות זמינה במד","במקום אחוז תפוסה",k+"free").setOnCheckedChangeListener((v,b)->{set(this,k+"free",b);Widgets.refresh(this);});
+  String[] actions={"הפעלה","תוכניות","פתיחת טורבו","רענון"};
+  row("בלחיצה",actions[num(this,k+"action",0)],()->choose("פעולה",actions,j->{saveInt(k+"action",j);again.run();}));
+ }
+ void quick(){runPlan(defaultPlan(),true);}
  StopSession stops;
  void accessPrompt(){
   confirm("שירות נגישות של טורבו","בהגדרות הנגישות בוחרים בטורבו ומפעילים את השירות. אחרי אישור הרשימה, טורבו תקרא את פרטי היישום בהגדרות ותלחץ על ״אלץ עצירה״ ועל האישור. אפשר גם לבקש סגירת כרטיסים אחרונים. תוכן המסך אינו נשמר או נשלח. אפשר לבטל את השירות בכל עת.",()->settings(Settings.ACTION_ACCESSIBILITY_SETTINGS,false));
  }
- void guided(List<String> ids){
+ void guided(List<String> ids){guided(ids,-1);}
+ void guided(List<String> ids,int plan){
   if(stops!=null)return;
   if(Guide.active==null){accessPrompt();return;}
   if(ids.isEmpty()){confirm("בחירת יישומים לבוסט","סמנו את היישומים שתרצו לעצור. הבחירה תישמר לפעם הבאה.",()->{choosing=true;open(2);});return;}
@@ -291,7 +547,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
    start("עצירת יישומים",()->open(0));
    async("בודק את היישומים שנבחרו…",()->new StopSession(this,ids),session->{
     if(away||isFinishing()||Guide.active==null){note("הפעולה הופסקה. חזרו לבוסט כדי לנסות שוב.");return;}
-    stops=session;session.next();
+    Status.owner=new java.lang.ref.WeakReference<>(this);stops=session;session.plan=plan;session.next();
    });
   });
  }
@@ -317,7 +573,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
     if(SDK_INT>=34&&!hard&&!only)note("מערכת זו מגבילה בקשות פינוי של יישומים אחרים.");
     if(cache&&(!authorized()||shell==null))row("ניקוי המטמון לא זמין","נדרש Shizuku",this::morePermissions);
     if(after!=null)after.run();
-    small("אפשרויות בוסט",this::modes);paginate(report.details,r->line(page,"apps",r[0],r[1],"",null));Widgets.refresh(this);
+    small("תוכניות פינוי",this::plans);paginate(report.details,r->line(page,"apps",r[0],r[1],"",null));Widgets.refresh(this);
    });
   };
   if(hard||only)confirm(only?"ניקוי מטמון בלבד?":"עצירה של יישומים נבחרים",ids.size()+" מועמדים · יישומים מוגנים יוחרגו.\n"+(only?"ייתכן שיידרש להוריד תוכן מחדש.":"התראות ותזכורות עלולות להיפסק.")+"\n"+android.text.TextUtils.join("\n",ids),execute);else execute.run();
@@ -364,8 +620,8 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   row("חיסכון בסוללה","הגדרות המערכת",()->settings(Settings.ACTION_BATTERY_SAVER_SETTINGS,false));
  }
 
- void modes(){start("עוצמת הבוסט",()->open(0));note("עצירה כפויה עלולה להפסיק התראות, הורדות ותזכורות עד לפתיחה מחדש.");String[] labels={"עדין","חזק","אגרסיבי","חכם"};
-  for(int i=0;i<4;i++){int n=i;line(page,"bolt",labels[i],new String[]{"בדיקה ובקשת פינוי ליישומים שסומנו עד Android 13","עצירה כפויה של יישומים שסומנו","כל יישומי המשתמש שאינם מוגנים","בדיקה לפי עומס RAM והמלצות שימוש"}[i],num(this,"mode",1)==i?"✓ נבחר":i==0||i==3?"":authorized()&&shell!=null?"Shizuku":"נגישות",()->{p.edit().putInt("mode",n).apply();modes();});}
+ void modes(){start("כלים מתקדמים",this::plans);note("עצירה כפויה עלולה להפסיק התראות, הורדות ותזכורות עד לפתיחה מחדש.");
+  row("תוכנית פעילה",planName(defaultPlan()),this::plans);
   row("כלי בוסט","המלצות, מטמון, משחקים ורשימות",this::boostTools);small("ניהול הרשאות",this::permissions);
   if(Guide.active!=null)small("סגירת כל הכרטיסים האחרונים",()->confirm("סגירת כל הכרטיסים?","המערכת עשויה להסיר גם כרטיסים של יישומים מוגנים. הפעולה אינה עצירה כפויה. אם כפתור הסגירה אינו גלוי, אפשר להשלים את הפעולה ידנית.",()->{if(Guide.active!=null)Guide.active.clearRecentCards();}));
   button("הפעלת בוסט",this::quick);
@@ -385,8 +641,11 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   v.setImageBitmap(Bitmap.createBitmap(illustrations,i*w,0,w,illustrations.getHeight()));
   if(dark){v.setBackground(shape(Color.WHITE,side));v.setClipToOutline(true);}
   middle.addView(v,dp(side),dp(side));
-  add(middle,centered(new String[]{"נעים להכיר, טורבו","מקום למה שחשוב","שליטה בידיים שלך"}[i],25,ink,true),-2,14);
-  add(middle,centered(new String[]{"זיכרון RAM, אחסון וסוללה במקום אחד.\nהבדיקה מתבצעת במכשיר, בלי חשבון.","מאתרים קבצים גדולים ועותקים כפולים.\nרק מה שבחרת יעבור לסל.","אפשר להגן על יישומים חשובים כדי\nשטורבו לא יעצור אותם בזמן בוסט."}[i],15,muted,false),-2,10);
+  if(i==1&&motion()){android.animation.ObjectAnimator a=android.animation.ObjectAnimator.ofFloat(v,"translationY",0,-dp(5),0);a.setDuration(1600);a.setRepeatCount(3);a.start();}
+  if(i==2){TextView protect=btn("בחירת יישומים מוגנים",false,()->{start("יישומים מוגנים",()->intro(2));async("טוען יישומים…",()->getPackageManager().getInstalledApplications(0),all->paginate(all,a->{if(!locked(this,a.packageName)||on(this,"lock:"+a.packageName))toggle(Engine.name(this,a.packageName),a.packageName,"lock:"+a.packageName);}));});middle.addView(protect,-2,-2);}
+
+  add(middle,centered(new String[]{"פינוי RAM בלחיצה","מכל מקום במכשיר","מה נשאר פתוח?"}[i],25,ink,true),-2,14);
+  add(middle,centered(new String[]{"בחרו תוכנית ולחצו על פינוי RAM.\nבסיום תראו כמה זיכרון זמין כעת.","לחיצה ארוכה על הסמל, אריח או וידג׳ט.\nלכל קיצור אפשר לבחור תוכנית משלו.","יישומי מערכת חיוניים מוגנים תמיד.\nאפשר להוסיף הגנות במסך היישומים."}[i],15,muted,false),-2,10);
   add(page,centered("נגיעה בכל מקום להמשך",13,muted,false),-2,16);
   page.setFocusable(true);page.setOnClickListener(q->{if(SystemClock.uptimeMillis()>=guard){guard=SystemClock.uptimeMillis()+300;intro(i+1);}});
  }
@@ -427,7 +686,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
  public void onRequestPermissionsResult(int r,String[] s,int[] a){super.onRequestPermissionsResult(r,s,a);if(step==3||permissionPage)refreshPermissions();}
 
  void options(){
-  start("הגדרות",null);action("חיפוש",this::settingsSearch);row("הרשאות וגישה","",this::permissions);row("פרופילים","",this::profiles);row("אוטומציות והתראות","",this::automate);
+  start("הגדרות",null);action("חיפוש",this::settingsSearch);row("תוכניות פינוי",planName(defaultPlan()),this::plans);row("גישה מהירה","התראות, קיצורים ואריחים",this::surfaces);row("הרשאות וגישה","",this::permissions);row("פרופילים","",this::profiles);row("אוטומציות והתראות","",this::automate);
   row("תצוגה","ערכת נושא, טקסט ותצוגה קלה",this::display);row("קבצים וסל המחזור","",this::fileSettings);
   row("מדריך הפעלה","צפייה חוזרת במסכי הפתיחה",()->intro(0));row("כלים ועדכונים","טורבו "+BuildConfig.VERSION_NAME+" · גיבוי, שיתוף ואיפוס",this::manage);
  }
@@ -453,7 +712,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
  }
 
  void profiles(){start("פרופילים",this::options);
-  row("ביצועים","בחירת יישומים לבוסט חזק",()->{p.edit().putInt("mode",1).apply();open(2);});
+  row("ביצועים","בחירת יישומים לבוסט חזק",()->{saveInt("plan.home",6);open(2);});
   row("חיסכון","התאמה אישית וחיסכון בסוללה",this::saver);row("משחקים","בוסט ופתיחה",this::games);
   row("לילה","הפעלת בדיקה שקטה בטעינה בלילה",()->{set(this,"night",true);automate();});
   row("ניקיון","סריקת האחסון עכשיו",()->{tab=1;scanNow();});
@@ -470,6 +729,10 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
  void automate(){
   start("אוטומציות",this::options);action("תנאים",this::limits);Switch sw=toggle("ניטור ברקע","התראה קבועה בזמן ניטור","watch");sw.setOnCheckedChangeListener((v,b)->{set(this,"watch",b);monitor();automate();});
   toggle("כפתור צף","דורש ניטור והרשאת הצגה מעל יישומים","float");
+  selectNumber("מקסימום פינויים ביום","dailyCap",4,new int[]{1,2,4,6,12},"",this::automate);
+  selectNumber("סף זיכרון זמין נוסף","ramMB",0,new int[]{0,150,250,300,500,750}," MB",this::automate);
+  selectNumber("משך עומס לפני פעולה","hold",2,new int[]{0,1,2,5,10}," דקות",this::automate);
+  selectNumber("המתנה אחרי אתחול","bootDelay",3,new int[]{0,1,3,5,10}," דקות",this::automate);
   for(boolean active:new boolean[]{true,false}){
    section(active?(on(this,"watch")?"כללים פעילים":"כללים מושהים"):"כללים נוספים");int count=0;
    for(int j=0;j<Monitor.keys.length;j++){int i=j;String k=Monitor.keys[i];if(on(this,k)!=active)continue;count++;
@@ -478,20 +741,21 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
    }
    if(count==0)note("אין כללים בקבוצה");
   }
-  note("הכללים נבדקים מדי דקה בזמן ניטור. הפעולה מתבצעת בכניסה לתנאי בלבד.");
+  note("הכללים נבדקים לפי מרווח הרענון בזמן ניטור. הפעולה מתבצעת בכניסה לתנאי בלבד.");
  }
  void editRule(int i,boolean enabled,int act,int value){
   String k=Monitor.keys[i];start(Monitor.labels[i],this::automate);
   Runnable save=()->{SharedPreferences.Editor ed=p.edit().putBoolean(k,enabled).putInt(k+"Act",act);if(!params[i].isEmpty())ed.putInt(params[i],value);ed.apply();automate();};
   action("שמירה",()->{if(enabled&&act==2){
-   if(!authorized()||selected(this).isEmpty()){toast("נדרש חיבור ל־Shizuku ובחירת יישומים לבוסט");return;}
-   confirm("להפעיל עצירה אוטומטית?","התראות עלולות להיפסק. הכלל יחול על הרשימה העדכנית של המסומנים.\n"+android.text.TextUtils.join("\n",selected(this)),save);
+   if((!authorized()&&!on(this,"rootEnabled"))||selected(this).isEmpty()){toast("נדרש Root או Shizuku ובחירת יישומים");return;}
+   confirm("להפעיל עצירה אוטומטית?","התראות עלולות להיפסק. הכלל יחול רק על מסומנים שנכללים בתוכנית.\n"+android.text.TextUtils.join("\n",selected(this)),save);
   }else save.run();});
   LinearLayout l=row("הפעלת הכלל","",null);Switch s=new Switch(this);styleSwitch(s);s.setChecked(enabled);s.setContentDescription("הפעלת הכלל");l.addView(s);click(l,s::toggle);s.setOnCheckedChangeListener((v,b)->editRule(i,b,act,value));
   section("מתי");
   if(i==5)line(page,"clock","שעה","",amount(i,value),()->new TimePickerDialog(this,(v,h,m)->editRule(i,enabled,act,h*60+m),value/60,value%60,true).show());
   else if(options[i].length>0)line(page,"chart",Monitor.labels[i],"",amount(i,value),()->choose("בחירת סף",Arrays.stream(options[i]).mapToObj(n->amount(i,n)).toArray(String[]::new),j->editRule(i,enabled,act,options[i][j])));
   else note(Monitor.labels[i]);
+  row("תוכנית לכלל ולהתראה",planName(Plans.current(this,"rule"+i)),()->pickPlan("rule"+i,()->editRule(i,enabled,act,value)));
   section("מה יקרה");row("פעולה",Monitor.actions[act],()->choose("פעולה",Monitor.actions,j->editRule(i,enabled,j,value)));
   LinearLayout info=panel();add(info,label(enabled?condition(i,value)+"\n"+Monitor.actions[act]:"הכלל כבוי",14,ink,true),-2,0);
   if(!on(this,"watch"))note("הכלל יישאר מושהה עד להפעלת הניטור ברקע.");
@@ -870,6 +1134,8 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   if(!locked(this,id)||on(this,"lock:"+id))row(on(this,"lock:"+id)?"הסרת הגנה":"הגנה מסגירה והסרה","כולל אוטומציות",()->{set(this,"lock:"+id,!on(this,"lock:"+id));set(this,"pick:"+id,false);set(this,"always:"+id,false);app(a);});
   if(!locked(this,id))toggle("קבוע בבוסט","ייכלל גם כשאינו מסומן, בכפוף להגנות","always:"+id);
   row("הגדרות היישום","ניהול פעילות רקע",info);
+  row("הגנה זמנית",p.getLong("until:"+id,0)>now()?date(p.getLong("until:"+id,0)):"ללא",()->choose("משך ההגנה",new String[]{"ביטול","שעה","עד חצות"},j->{Calendar midnight=Calendar.getInstance();midnight.add(Calendar.DAY_OF_YEAR,1);midnight.set(Calendar.HOUR_OF_DAY,0);midnight.set(Calendar.MINUTE,0);midnight.set(Calendar.SECOND,0);p.edit().putLong("until:"+id,j==0?0:j==1?now()+3600000L:midnight.getTimeInMillis()).apply();app(a);}));
+
   if(!locked(this,id)&&Guard.important(this,id))note("עצירה וניקוי הושהו כדי להגן על פעילות חשובה.");
   if(!locked(this,id)&&!Guard.important(this,id)){
    small("עצירה כפויה",()->{if(shell==null||!authorized())guided(Collections.singletonList(id));else single(a,0);});
@@ -989,8 +1255,8 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   section("אבחון");small("ייצוא דוח",this::exportReport);small("יומן תקלות",this::errors);
  }
  void news(){
-  sheet("חדש בטורבו "+BuildConfig.VERSION_NAME,l->{ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.logo);mark.setBackground(shape(soft,16));mark.setClipToOutline(true);l.addView(mark,dp(64),dp(64));add(l,label("בוסט חזק יכול לעצור יישומים דרך הגדרות המכשיר גם בלי Shizuku. הפעילו נגישות ובחרו יישומים לבוסט.",15,ink,false),-2,12);
-   line(l,"bolt","הרשאות טורבו","שירות נגישות ובדיקת הרשאות",null,()->{((Dialog)l.getTag()).dismiss();intro(3);});
+  sheet("חדש בטורבו "+BuildConfig.VERSION_NAME,l->{ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.logo);mark.setBackground(shape(soft,16));mark.setClipToOutline(true);l.addView(mark,dp(64),dp(64));add(l,label("בחרו תוכנית פינוי RAM לכל קיצור, התראה או וידג׳ט. טורבו בודקת הגנות ומציגה את השינוי שנמדד בזיכרון הזמין.",15,ink,false),-2,12);
+   line(l,"bolt","תוכניות פינוי","בחירה והתאמה אישית",null,()->{((Dialog)l.getTag()).dismiss();plans();});
    l.addView(btn("הבנתי",true,()->((Dialog)l.getTag()).dismiss()),-2,-2);
   });
  }
@@ -1015,7 +1281,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
    Object value=item.getValue();String k=item.getKey();
    if(value instanceof Integer)ed.putInt(k,(Integer)value);else if(!k.startsWith("lock:")||Boolean.TRUE.equals(value))ed.putBoolean(k,(Boolean)value);
   }
-  ed.putBoolean("watch",false).putBoolean("float",false).putBoolean("cacheBoost",false).putInt("expiry",0).putInt("mode",1).apply();
+  ed.remove("plan.home").remove("rootEnabled").remove("method").putBoolean("watch",false).putBoolean("float",false).putBoolean("cacheBoost",false).putInt("expiry",0).putInt("mode",1).apply();
   theme();open(4);toast("ההגדרות עודכנו");
  }
  File shareFile(String name)throws IOException{

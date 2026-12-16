@@ -74,10 +74,10 @@ public class InterfaceTest {
     @Test public void defaultActionAndSavedChoice(){
         home.p.edit().remove("mode").apply();
         home.ready();
-        assertEquals(1,count(home.header,"מצב חזק  ⌄"));
+        assertEquals(1,count(home.header,"מהיר  ⌄"));
         home.p.edit().putInt("mode",0).apply();
         home.open(0);
-        assertEquals(1,count(home.header,"מצב עדין  ⌄"));
+        assertEquals(1,count(home.header,"עדין  ⌄"));
         home.permissions();
         assertEquals(1,count(home.page,"שירות נגישות"));
     }
@@ -89,5 +89,45 @@ public class InterfaceTest {
         assertFalse(StopSession.warning("מחיקת נתונים?"));
         assertTrue(StopSession.warning("Force stop?"));
         assertTrue(StopSession.warning("אילוץ עצירה של האפליקציה"));
+    }
+    @Test public void planRoutingAndIsolation(){
+        assertEquals(1,Plans.route(0,true,true,true));
+        assertEquals(2,Plans.route(0,false,true,true));
+        assertEquals(3,Plans.route(0,false,false,true));
+        assertEquals(0,Plans.route(0,false,false,false));
+        assertEquals(4,Plans.route(4,true,true,true));
+        home.p.edit().putInt("custom",1).putInt("plan.home",8).putInt("plan.tile",3).putInt("plan.widget",1).putInt("plan.w17",4).apply();
+        assertEquals(8,Plans.current(home,"notice"));
+        assertEquals(3,Plans.current(home,"tile"));
+        assertEquals(4,Widgets.plan(home,17));
+        assertEquals(1,Widgets.plan(home,18));
+        assertTrue(Plans.validId("example.test_1"));
+        assertFalse(Plans.validId("example.test; exit"));
+        assertFalse(Plans.validId("name /other"));
+        assertTrue(Core.locked(home,home.getPackageName()));
+    }
+    @Test public void pressureDistinguishesUsage(){
+        android.app.ActivityManager.MemoryInfo m=new android.app.ActivityManager.MemoryInfo();
+        m.totalMem=3000L<<20;m.availMem=400L<<20;m.threshold=200L<<20;
+        assertFalse(Plans.pressure(home,m));
+        home.p.edit().putInt("ramMB",500).apply();assertTrue(Plans.pressure(home,m));
+        m.availMem=900L<<20;m.lowMemory=true;assertTrue(Plans.pressure(home,m));
+    }
+    @Test public void accessibleSurfaces(){
+        home.ready();assertEquals(1,count(home.page,"פינוי RAM"));
+        home.plans();layout(320,430);
+        home.surfaces();layout(320,430);
+        home.shortcutOrder();layout(320,430);
+        home.methods();layout(320,430);
+        home.widgetList();layout(320,430);
+        for(int i=0;i<8;i++){home.editPlan(i);layout(320,430);}
+        home.widgetSettings(4,false);layout(320,430);
+    }
+    @Test public void personalExclusions(){
+        String id="fake.example";home.p.edit().putInt("custom",1).putBoolean("plan:8:in:"+id,true).putBoolean("plan:8:out:"+id,true).apply();
+        assertFalse(Plans.targets(home,8).contains(id));
+        assertFalse(Plans.targets(home,8).contains(home.getPackageName()));
+        assertEquals(60,Plans.recent(home,4));
+        assertEquals(15,Plans.recent(home,0));
     }
 }
