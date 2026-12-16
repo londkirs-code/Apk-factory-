@@ -37,6 +37,7 @@ final class RamDisplay {
  static int percentDone(int finished,int total){return total<=0?0:Math.min(100,Math.max(0,Math.round(100f*finished/total)));}
  RamDisplay(Home owner,boolean demo,boolean guided,long before,int total){
   h=owner;this.demo=demo;this.guided=guided;this.before=before;this.total=total;
+  status=h.label(demo?"הדגמה בלבד":"בודק יישומים",12,h.muted,false);
   root=new FrameLayout(h);root.setBackgroundColor(h.bg);root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);root.setClickable(true);
   ScrollView sc=new ScrollView(h);sc.setFillViewport(true);root.addView(sc,-1,-1);
   screen=h.box(false);screen.setGravity(Gravity.TOP);sc.addView(screen,-1,-2);
@@ -65,7 +66,7 @@ final class RamDisplay {
   LinearLayout.LayoutParams fit=new LinearLayout.LayoutParams(-1,-2,1);fit.topMargin=-h.dp(16);screen.addView(sheet,fit);
   LinearLayout row=h.box(true);icon=new ImageView(h);row.addView(icon,h.dp(43),h.dp(43));
   LinearLayout text=h.box(false);h.pad(text,9,4);h.share(row,text);
-  status=h.label(demo?"הדגמה בלבד":"בודקת יישומים",12,h.muted,false);h.add(text,status,-2,0);
+  h.add(text,status,-2,0);
   title=h.label("טורבו",18,h.ink,true);title.setMaxLines(2);title.setEllipsize(android.text.TextUtils.TruncateAt.END);h.add(text,title,-2,1);
   left=h.centered("",13,h.blue,true);left.setBackground(h.shape(h.soft,18));h.pad(left,9,6);row.addView(left,-2,-2);
   h.add(sheet,row,-2,4);
