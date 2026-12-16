@@ -32,7 +32,7 @@ final class RamDisplay {
  WindowManager wm;
  boolean floating,disabled,disposed;
  int last=-1;
- long lastSample;
+ long lastSample,pausedSince;
  static boolean enabled(Context c){return prefs(c).getBoolean("ramOverlay",true)&&Settings.canDrawOverlays(c);}
  static int percentDone(int finished,int total){return total<=0?0:Math.min(100,Math.max(0,Math.round(100f*finished/total)));}
  RamDisplay(Home owner,boolean demo,boolean guided,long before,int total){
@@ -46,9 +46,17 @@ final class RamDisplay {
   LinearLayout head=h.box(true);h.pad(head,16,1);
   ImageView logo=new ImageView(h);logo.setImageResource(R.drawable.logo);head.addView(logo,h.dp(26),h.dp(26));
   TextView label=h.label(demo?" בדיקת תצוגה":" טורבו · פינוי RAM",14,Color.WHITE,true);h.share(head,label);
-  if(guided||demo){
-   TextView peek=h.centered(demo?"סיום בדיקה":"הצגת ההגדרות",13,0xffdaf4ff,true);h.pad(peek,5,2);
-   h.click(peek,()->{disabled=true;hide();if(demo)close();else h.toast("המסך הצף הוסתר עד סיום הפינוי");});
+  {
+   TextView peek=h.centered(demo?"סיום בדיקה":"השהיה",13,0xffdaf4ff,true);h.pad(peek,5,2);
+   h.click(peek,()->{
+    if(demo){close();return;}
+    boolean paused=!h.runPaused;h.runPaused=paused;
+    if(h.stops!=null)h.stops.pause(paused);
+    peek.setText(paused?"המשך":"השהיה");
+    status.setText(paused?"הפינוי מושהה":"בטיפול כעת");
+    if(paused)timer.postDelayed(()->{if(!disposed&&h.runPaused&&SystemClock.elapsedRealtime()-pausedSince>=90000){if(h.stops!=null)h.stops.cancel();else h.cancelPlan();}},90100);
+    pausedSince=SystemClock.elapsedRealtime();
+   });
    head.addView(peek,-2,h.dp(45));
   }
   hero.addView(head,-1,h.dp(46));h.add(screen,hero,height,0);
@@ -88,8 +96,8 @@ final class RamDisplay {
   left.setText("נותרו "+(total-n));
   if(name!=null&&n!=last){
    title.setText(name);
-   try{icon.setImageDrawable(h.getPackageManager().getApplicationIcon(id));}catch(Exception e){icon.setImageResource(R.drawable.logo);}
-   if(!demo)status.setText(n==total?"מדידה אחרונה":"בטיפול כעת");
+   try{Drawable cached=h.stops==null||id==null?null:h.stops.art.get(id);icon.setImageDrawable(cached==null?h.getPackageManager().getApplicationIcon(id):cached);}catch(Exception e){icon.setImageResource(R.drawable.logo);}
+   if(!demo&&!h.runPaused)status.setText(n==total?"מדידה אחרונה":"בטיפול כעת");
    if(h.motion()&&!on(h,"stillRing")){icon.setScaleX(.76f);icon.setScaleY(.76f);icon.animate().scaleX(1).scaleY(1).setDuration(170).start();h.enter(title);}
   }
   last=n;measure();

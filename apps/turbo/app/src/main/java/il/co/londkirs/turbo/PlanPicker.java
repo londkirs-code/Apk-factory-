@@ -138,11 +138,12 @@ final class PlanPicker {
   filter();dialog.setContentView(root);Window w=dialog.getWindow();w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN|WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);dialog.show();w.setLayout(-1,-1);
  }
  void scopeText(){scope.setText(system?"✓ יישומי מערכת מותרים · כיבוי":"הפעלת בחירת יישומי מערכת");}
- void save(){
+ void persist(){
   SharedPreferences.Editor ed=h.p.edit();
   for(String k:h.p.getAll().keySet())if(k.startsWith(key+"in:")||k.startsWith(key+"out:"))ed.remove(k);
   for(String id:selection)ed.putBoolean(key+"in:"+id,true);
   ed.putBoolean(key+"manual",true).putBoolean(key+"system",system).putBoolean(key+"fast",false).apply();
-  dialog.dismiss();h.editPlan(plan);h.toast("נשמרה רשימה קבועה · "+selection.size()+" יישומים");
+ }
+ void save(){persist();dialog.dismiss();h.editPlan(plan);h.toast("נשמרה רשימה קבועה · "+selection.size()+" יישומים");
  }
 }

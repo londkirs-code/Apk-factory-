@@ -20,7 +20,17 @@ final class StopSession {
  final List<String[]> result=new ArrayList<>();
  final long before;
  String id,name;
- int phase,window,done;long shownAt;
+ int phase,window,done;
+ final Map<String,String> names=new HashMap<>();
+ final android.util.LruCache<String,android.graphics.drawable.Drawable> art=new android.util.LruCache<>(24);
+ boolean paused;
+ long pausedAt;
+ void pause(boolean value){
+  if(value==paused)return;
+  paused=value;
+  if(value)pausedAt=SystemClock.elapsedRealtime();
+  else deadline+=SystemClock.elapsedRealtime()-pausedAt;
+ }
  void reveal(){if(h.displayRun!=null)h.displayRun.hide();}
  void dismiss(){if(h.displayRun!=null)h.closeDisplay();}
 
@@ -30,9 +40,16 @@ final class StopSession {
  StopSession(Home home,List<String> ids){
   h=home;todo=new ArrayDeque<>(new LinkedHashSet<>(ids));before=ram(h).availMem;
   PackageManager pm=h.getPackageManager();
+  Set<String> wanted=new HashSet<>(todo);
   for(ApplicationInfo a:pm.getInstalledApplications(0)){
+   if(Thread.currentThread().isInterrupted())throw new java.util.concurrent.CancellationException();
    String label=Engine.name(h,a.packageName);
+   if(wanted.contains(a.packageName))names.put(a.packageName,label);
    labels.put(label,labels.getOrDefault(label,0)+1);
+  }
+  if(!on(h,"hideApp"))for(String pkg:todo){
+   if(art.size()>=24||Thread.currentThread().isInterrupted())break;
+   try{art.put(pkg,pm.getApplicationIcon(pkg));}catch(Exception ignored){}
   }
  }
  boolean stopped(){
@@ -45,13 +62,28 @@ final class StopSession {
  void next(){
   if(h.stops!=this||h.away)return;
   while(!todo.isEmpty()){
-   id=todo.remove();name=Engine.name(h,id);phase=0;
+   id=todo.remove();name=names.getOrDefault(id,id);phase=0;
    if(protectedNow()||stopped()){result.add(new String[]{name,"דילוג · מוגן, בשימוש לאחרונה או כבר נעצר"});continue;}
    if(labels.getOrDefault(name,0)!=1||name.trim().isEmpty()){result.add(new String[]{name,"דילוג · שם לא ייחודי"});continue;}
-   shownAt=0;
+
    int count=result.size()+todo.size()+1;
    if(h.displayRun==null&&RamDisplay.enabled(h))h.displayRun=new RamDisplay(h,false,true,before,count);
    h.planProgress(result.size(),count,id,name);
+   if(h.displayRun!=null&&!h.displayRun.floating&&!h.displayRun.disabled){
+    h.displayRun.show();
+    if(h.displayRun.floating){
+     handler.postDelayed(this::launch,120);
+     return;
+    }
+   }
+   launch();return;
+  }
+  finish("הבדיקה הושלמה");
+ }
+ void launch(){
+   if(h.stops!=this||phase<0)return;
+   if(h.away){cancel();return;}
+   if(paused){if(SystemClock.elapsedRealtime()-pausedAt>90000){cancel();return;}handler.postDelayed(this::launch,180);return;}
    service=Guide.active;
    if(service==null){finish("שירות הנגישות אינו פעיל");return;}
    Intent intent=new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+id)).setPackage(SETTINGS);
@@ -59,8 +91,6 @@ final class StopSession {
     deadline=SystemClock.elapsedRealtime()+8500;
     h.startActivity(intent);service.arm(this);return;
    }catch(RuntimeException ex){finish("לא ניתן לפתוח את פרטי היישום");return;}
-  }
-  finish("הבדיקה הושלמה");
  }
  static boolean force(String s){
   return Arrays.asList("אלץ עצירה","אילוץ עצירה","כפה עצירה","כפיית עצירה","force stop").contains(s.trim().toLowerCase(Locale.ROOT));
@@ -107,23 +137,19 @@ final class StopSession {
   },175);
  }
  void inspect(Guide g){
-  if(SystemClock.elapsedRealtime()>deadline||Guide.active!=g){cancel();return;}
+  if((!paused&&SystemClock.elapsedRealtime()>deadline)||(paused&&SystemClock.elapsedRealtime()-pausedAt>90000)||Guide.active!=g){cancel();return;}
   AccessibilityNodeInfo root=g.getRootInActiveWindow();
-  if(root==null||!h.away){reveal();return;}
-  if(h.displayRun!=null&&!RamDisplay.enabled(h))reveal();
-  if(!SETTINGS.equals(String.valueOf(root.getPackageName()))){reveal();if(phase!=0||!h.getPackageName().contentEquals(String.valueOf(root.getPackageName())))cancel();return;}
+  if(root==null||!h.away)return;
+  if(h.displayRun!=null){if(!RamDisplay.enabled(h)){reveal();paused=false;}else h.displayRun.measure();}
+  if(!SETTINGS.equals(String.valueOf(root.getPackageName()))){if(phase!=0||!h.getPackageName().contentEquals(String.valueOf(root.getPackageName())))cancel();return;}
+  if(paused)return;
   if(phase==0){
-   if(!header(root,name)){reveal();return;}
-   if(h.displayRun!=null&&!h.displayRun.disabled&&RamDisplay.enabled(h)){
-    if(shownAt==0){shownAt=SystemClock.elapsedRealtime();h.displayRun.show();return;}
-    h.displayRun.measure();
-    if(SystemClock.elapsedRealtime()-shownAt<520)return;
-   }
+   if(!header(root,name))return;
    AccessibilityNodeInfo n=button(root);
    if(n!=null){
     if(protectedNow()||stopped()){cancel();return;}
-    // Always expose the native confirmation and leave protected windows alone.
-    reveal();window=root.getWindowId();phase=1;
+    // Only the verified Settings window may advance this user-requested batch.
+    window=root.getWindowId();phase=1;
     if(!n.performAction(AccessibilityNodeInfo.ACTION_CLICK))cancel();
    }
   }else if(phase==1&&root.getWindowId()!=window){
@@ -133,14 +159,15 @@ final class StopSession {
     phase=2;if(!ok.performAction(AccessibilityNodeInfo.ACTION_CLICK))cancel();
    }
   }else if(phase>=1&&root.getWindowId()==window&&header(root,name)&&stopped()){
-   reveal();phase=3;clear();
-   if(!g.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK))h.toast("יש לחזור לטורבו להמשך");
+   phase=3;clear();
+   if(!g.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)){reveal();h.toast("יש לחזור לטורבו להמשך");}
+   else handler.postDelayed(()->{if(h.stops==this&&h.away&&phase==3)reveal();},1600);
   }
  }
  void clear(){handler.removeCallbacksAndMessages(null);scheduled=false;if(service!=null)service.disarm(this);service=null;}
- void cancel(){dismiss();Status.clear(h);clear();phase=-1;todo.clear();h.toast("הפעולה הופסקה. אפשר להשלים ידנית ולחזור לטורבו");}
+ void cancel(){dismiss();Status.clear(h);clear();phase=-1;todo.clear();if(!h.away){finish("הפינוי הופסק");return;}h.toast("הפעולה הופסקה. אפשר להשלים ידנית ולחזור לטורבו");}
  void returned(){
-  reveal();clear();
+  clear();
   boolean ok=stopped();
   if(ok)done++;
   result.add(new String[]{name,ok?"עצירה אומתה":"עצירה לא אומתה"});
@@ -148,7 +175,7 @@ final class StopSession {
   next();
  }
  void finish(String reason){
-  dismiss();Status.clear(h);clear();h.stops=null;
+  Status.clear(h);clear();h.stops=null;
   String summary=reason+" · עצירות שאומתו "+done;
   Journal.log(h,"בוסט",summary,done);
   prefs(h).edit().putString("result",date(now())+" · "+summary).apply();

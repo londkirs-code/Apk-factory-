@@ -29,7 +29,8 @@ final class Shortcuts {
   Bitmap b=Bitmap.createBitmap(144,144,Bitmap.Config.ARGB_8888);Canvas canvas=new Canvas(b);Paint p=new Paint(3);
   p.setColor(color);canvas.drawCircle(72,72,69,p);p.setColor(Color.WHITE);p.setTextAlign(Paint.Align.CENTER);p.setTextSize(64);p.setFakeBoldText(true);
   canvas.drawText(n<4?new String[]{"ϟ","»","≡","⌕"}[n]:options(c)[n].substring(0,1),72,94,p);
-  return new ShortcutInfo.Builder(c,"turbo3_"+n).setRank(rank).setShortLabel(options(c)[n]).setIcon(Icon.createWithBitmap(b)).setIntent(home(c,act)).build();
+  trusted(c,act);
+  return new ShortcutInfo.Builder(c,"turbo3_"+n).setRank(rank).setShortLabel(options(c)[n]).setIcon(Icon.createWithBitmap(b)).setIntent(home(c,act).putExtra("localToken",prefs(c).getString("localToken",""))).build();
  }
  static void install(Context c){
   if(SDK_INT<25)return;

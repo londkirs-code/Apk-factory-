@@ -188,4 +188,43 @@ public class InterfaceTest {
         picker.show();picker.search.setText("שני");assertEquals(1,picker.shown.size());
         picker.dialog.dismiss();
     }
+
+    @Test public void ramBoardInlineAndFooter(){
+        home.ready();home.ramBoard();layout(320,420);
+        assertEquals(1,count(home.page,"יישומי מערכת"));
+        assertEquals(1,count(home.page,"יישומי משתמש"));
+        assertEquals(1,count(home.page,"מסך פינוי צף"));
+        assertEquals(home.body,home.ramFooter.getParent());
+        RamBoard b=home.board;
+        PlanPicker p=new PlanPicker(home,b.plan);
+        p.all.add(new PlanPicker.Entry("demo.user","יישום",false,false,10));
+        p.all.add(new PlanPicker.Entry("demo.other","אחר",false,false,10));
+        p.all.add(new PlanPicker.Entry("demo.system","מחשבון",true,false,10));
+        p.all.add(new PlanPicker.Entry("demo.protected","מוגן",true,true,10));
+        p.selection.add("demo.user");b.data=p;b.refresh();
+        b.toggle(1,true);assertEquals(2,p.selection.size());
+        assertFalse(p.selection.contains("demo.protected"));
+        b.toggle(0,false);assertEquals(1,p.selection.size());
+        b.toggle(0,true);assertEquals(2,p.selection.size());
+        assertFalse(p.selection.contains("demo.other"));
+        b.expand(1);assertEquals(1,count(home.page,"היפוך בחירה"));
+        b.search.setText("מחשבון");assertEquals(1,p.shown.size());
+        home.open(0);assertNull(home.ramFooter);
+    }
+    @Test public void permissionOrderAndDirectRoutes(){
+        assertEquals(Home.ACCESS,Home.permissionNeeded(0,false,true,false));
+        assertEquals(Home.FLOATING,Home.permissionNeeded(3,true,true,false));
+        assertEquals(0,Home.permissionNeeded(3,true,false,false));
+        assertEquals(0,Home.permissionNeeded(3,true,true,true));
+        for(int route:new int[]{1,2,4})assertEquals(0,Home.permissionNeeded(route,false,true,false));
+    }
+    @Test public void noImplicitRunAndNoStaleResume(){
+        home.ready();home.dispatch(new android.content.Intent("plan:1"));
+        assertFalse(home.planning);assertNull(home.stops);
+        android.os.Bundle r=new android.os.Bundle();
+        r.putLong("since",android.os.SystemClock.elapsedRealtime()-310000);
+        r.putStringArrayList("ids",new java.util.ArrayList<>(java.util.Collections.singletonList("demo.app")));
+        home.continueRun(r);assertNull(home.waiting);assertFalse(home.planning);
+        home.waiting=r;home.onBackPressed();assertNull(home.waiting);
+    }
 }
