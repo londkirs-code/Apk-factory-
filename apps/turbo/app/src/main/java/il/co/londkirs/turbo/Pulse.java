@@ -50,9 +50,9 @@ final class Pulse extends View {
     paint(0xffbdfaff,0);p.setAlpha((int)(115+88*Math.sin(j+time*2)));c.drawCircle(x,y,0.7f+j%3*.32f,p);
    }
    r.set(-51,-51,51,51);float t=Math.min(1,time/.86f);
-   for(int i=0;i<4;i++){
-    paint(0x49d5edff,3.5f);c.drawArc(r,-86+90*i,82,false,p);
-    if(i<active){paint(0xff51ffe4,3.5f);c.drawArc(r,-86+90*i,82*Math.max(0,Math.min(1,4*t-i)),false,p);}
+   for(int i=0;i<5;i++){
+    paint(0x49d5edff,3.5f);c.drawArc(r,-86+72*i,64,false,p);
+    if(i<active){paint(0xff51ffe4,3.5f);c.drawArc(r,-86+72*i,64*Math.max(0,Math.min(1,5*t-i)),false,p);}
    }
    c.save();c.rotate(time*50);paint(0x99a3efff,1);c.drawArc(-60,-60,60,60,0,52,false,p);c.drawArc(-60,-60,60,60,180,52,false,p);paint(0xffffffff,0);c.drawCircle(60,0,2.4f,p);c.restore();
    c.translate(0,(float)Math.sin(time*2.5)*2);float z=1-.2f*(1-t)*(1-t);c.scale(z,z);r.set(-37,-37,37,37);

@@ -130,4 +130,62 @@ public class InterfaceTest {
         assertEquals(60,Plans.recent(home,4));
         assertEquals(15,Plans.recent(home,0));
     }
+    @Test public void ramScreenAndPermissions(){
+        home.intro(3);layout(320,420);
+        assertEquals(1,count(home.page,"הצגה מעל יישומים"));
+        home.ready();home.ramOptions();layout(320,420);
+        assertEquals(1,count(home.page,"מסך פינוי צף"));
+        assertEquals(1,count(home.page,"שמירה וייצוא"));
+        home.p.edit().putBoolean("ramOverlay",false).apply();
+        assertFalse(RamDisplay.enabled(home));
+        home.start("",home::cancelPlan);
+        RamDisplay d=new RamDisplay(home,false,false,100000000L,8);
+        home.displayRun=d;d.attach();d.update(5,home.getPackageName(),"דפדפן");
+        layout(320,420);
+        assertEquals("נותרו 3",d.left.getText().toString());
+        assertEquals(63,RamDisplay.percentDone(5,8));
+        assertEquals(100,RamDisplay.percentDone(8,8));
+        assertEquals(0,RamDisplay.percentDone(0,0));
+        home.open(0);assertTrue(d.disposed);
+    }
+    @Test public void scopedMassSelection(){
+        java.util.List<PlanPicker.Entry> list=java.util.Arrays.asList(
+          new PlanPicker.Entry("demo.user","u",false,false,10),
+          new PlanPicker.Entry("demo.system","s",true,false,10),
+          new PlanPicker.Entry("demo.protected","p",true,true,10));
+        java.util.Set<String> set=new java.util.HashSet<>();
+        set.add("other.app");PlanPicker.bulk(list,set,false,1);
+        assertTrue(set.contains("demo.user"));assertEquals(2,set.size());
+        PlanPicker.bulk(list,set,true,2);
+        assertTrue(set.contains("demo.system"));assertFalse(set.contains("demo.user"));
+        assertFalse(set.contains("demo.protected"));PlanPicker.bulk(list,set,true,0);
+        assertEquals(java.util.Collections.singleton("other.app"),set);
+        assertFalse(Core.optionalApp("com.android.systemui"));
+        assertFalse(Core.optionalApp("com.android.settings"));
+        assertTrue(Core.optionalApp("com.android.calculator2"));
+    }
+    @Test public void portablePlanDoesNotGrantPrivileges()throws Exception{
+        home.p.edit().putBoolean("plan:6:manual",true).putBoolean("plan:6:fast",true).putBoolean("rootEnabled",true).apply();
+        PlanFile original=PlanFile.from(home,6);original.included.add("absent.example");
+        original.included.add(home.getPackageName());
+        byte[] raw=original.bytes();
+        String json=new String(raw,"UTF-8");
+        assertFalse(json.contains("rootEnabled"));assertFalse(json.contains("fast"));
+        PlanFile read=PlanFile.parse(home,new java.io.ByteArrayInputStream(raw));
+        assertEquals(1,read.missing);assertEquals(1,read.blocked);
+        int id=read.insert(home,false);assertEquals(8,id);
+        assertTrue(Plans.targets(home,8).isEmpty());assertFalse(Core.on(home,"plan:8:fast"));
+        assertTrue(Core.on(home,"plan:8:manual"));
+    }
+    @Test(expected=java.io.IOException.class) public void rejectInvalidPackageInPlan()throws Exception{
+        PlanFile f=PlanFile.from(home,6);f.included.add("invalid data");
+        PlanFile.parse(home,new java.io.ByteArrayInputStream(f.bytes()));
+    }
+    @Test public void selectionDialog(){
+        home.ready();PlanPicker picker=new PlanPicker(home,0);
+        picker.all.add(new PlanPicker.Entry("test.a","דוגמה",false,false,100));
+        picker.all.add(new PlanPicker.Entry("test.b","שני",false,false,90));
+        picker.show();picker.search.setText("שני");assertEquals(1,picker.shown.size());
+        picker.dialog.dismiss();
+    }
 }

@@ -20,7 +20,10 @@ final class StopSession {
  final List<String[]> result=new ArrayList<>();
  final long before;
  String id,name;
- int phase,window,done;
+ int phase,window,done;long shownAt;
+ void reveal(){if(h.displayRun!=null)h.displayRun.hide();}
+ void dismiss(){if(h.displayRun!=null)h.closeDisplay();}
+
  long deadline;
  boolean scheduled;
  Guide service;
@@ -37,7 +40,7 @@ final class StopSession {
   catch(Exception ex){return false;}
  }
  boolean protectedNow(){
-  return Plans.protectedFor(h,id,plan<0?num(h,"recent",15):Plans.recent(h,plan),Guard.history(h,Engine.DAY));
+  return Plans.protectedFor(h,id,plan<0?num(h,"recent",15):Plans.recent(h,plan),Guard.history(h,Engine.DAY),plan);
  }
  void next(){
   if(h.stops!=this||h.away)return;
@@ -45,7 +48,10 @@ final class StopSession {
    id=todo.remove();name=Engine.name(h,id);phase=0;
    if(protectedNow()||stopped()){result.add(new String[]{name,"דילוג · מוגן, בשימוש לאחרונה או כבר נעצר"});continue;}
    if(labels.getOrDefault(name,0)!=1||name.trim().isEmpty()){result.add(new String[]{name,"דילוג · שם לא ייחודי"});continue;}
-   if(plan>=0)h.planProgress(result.size()+1,result.size()+todo.size()+1,name);
+   shownAt=0;
+   int count=result.size()+todo.size()+1;
+   if(h.displayRun==null&&RamDisplay.enabled(h))h.displayRun=new RamDisplay(h,false,true,before,count);
+   h.planProgress(result.size(),count,id,name);
    service=Guide.active;
    if(service==null){finish("שירות הנגישות אינו פעיל");return;}
    Intent intent=new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+id)).setPackage(SETTINGS);
@@ -103,14 +109,21 @@ final class StopSession {
  void inspect(Guide g){
   if(SystemClock.elapsedRealtime()>deadline||Guide.active!=g){cancel();return;}
   AccessibilityNodeInfo root=g.getRootInActiveWindow();
-  if(root==null||!h.away)return;
-  if(!SETTINGS.equals(String.valueOf(root.getPackageName()))){if(phase!=0||!h.getPackageName().contentEquals(String.valueOf(root.getPackageName())))cancel();return;}
+  if(root==null||!h.away){reveal();return;}
+  if(h.displayRun!=null&&!RamDisplay.enabled(h))reveal();
+  if(!SETTINGS.equals(String.valueOf(root.getPackageName()))){reveal();if(phase!=0||!h.getPackageName().contentEquals(String.valueOf(root.getPackageName())))cancel();return;}
   if(phase==0){
-   if(!header(root,name))return;
+   if(!header(root,name)){reveal();return;}
+   if(h.displayRun!=null&&!h.displayRun.disabled&&RamDisplay.enabled(h)){
+    if(shownAt==0){shownAt=SystemClock.elapsedRealtime();h.displayRun.show();return;}
+    h.displayRun.measure();
+    if(SystemClock.elapsedRealtime()-shownAt<520)return;
+   }
    AccessibilityNodeInfo n=button(root);
    if(n!=null){
     if(protectedNow()||stopped()){cancel();return;}
-    window=root.getWindowId();phase=1;
+    // Always expose the native confirmation and leave protected windows alone.
+    reveal();window=root.getWindowId();phase=1;
     if(!n.performAction(AccessibilityNodeInfo.ACTION_CLICK))cancel();
    }
   }else if(phase==1&&root.getWindowId()!=window){
@@ -120,14 +133,14 @@ final class StopSession {
     phase=2;if(!ok.performAction(AccessibilityNodeInfo.ACTION_CLICK))cancel();
    }
   }else if(phase>=1&&root.getWindowId()==window&&header(root,name)&&stopped()){
-   phase=3;clear();
+   reveal();phase=3;clear();
    if(!g.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK))h.toast("יש לחזור לטורבו להמשך");
   }
  }
  void clear(){handler.removeCallbacksAndMessages(null);scheduled=false;if(service!=null)service.disarm(this);service=null;}
- void cancel(){clear();phase=-1;todo.clear();h.toast("הפעולה הופסקה. אפשר להשלים ידנית ולחזור לטורבו");}
+ void cancel(){dismiss();Status.clear(h);clear();phase=-1;todo.clear();h.toast("הפעולה הופסקה. אפשר להשלים ידנית ולחזור לטורבו");}
  void returned(){
-  clear();
+  reveal();clear();
   boolean ok=stopped();
   if(ok)done++;
   result.add(new String[]{name,ok?"עצירה אומתה":"עצירה לא אומתה"});
@@ -135,7 +148,7 @@ final class StopSession {
   next();
  }
  void finish(String reason){
-  clear();h.stops=null;
+  dismiss();Status.clear(h);clear();h.stops=null;
   String summary=reason+" · עצירות שאומתו "+done;
   Journal.log(h,"בוסט",summary,done);
   prefs(h).edit().putString("result",date(now())+" · "+summary).apply();

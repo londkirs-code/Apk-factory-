@@ -59,10 +59,25 @@ class Core {
  static final ServiceConnection connection=new ServiceConnection(){
  public void onServiceConnected(ComponentName c,IBinder b){shell=IWorker.Stub.asInterface(b);}
  public void onServiceDisconnected(ComponentName c){shell=null;}};
- static boolean locked(Context c,String p){
+ static boolean locked(Context c,String p){return locked(c,p,false);}
+ static boolean systemApp(ApplicationInfo a){return (a.flags&(ApplicationInfo.FLAG_SYSTEM|ApplicationInfo.FLAG_UPDATED_SYSTEM_APP))!=0;}
+ static boolean optionalApp(String id){
+  switch(id){
+   case "com.android.calculator2":case "com.google.android.calculator":case "com.android.calculator":
+   case "com.android.gallery3d":case "com.google.android.apps.photos":case "com.android.fmradio":
+   case "com.android.music":case "com.google.android.apps.youtube.music":case "com.google.android.youtube":
+   case "com.android.soundrecorder":case "com.google.android.apps.books":case "com.android.dreams.basic":
+   case "com.android.browser":case "com.android.chrome":case "com.android.email":case "com.google.android.gm":
+   case "com.android.calendar":case "com.google.android.calendar":case "com.google.android.apps.maps":return true;
+   default:return false;
+  }
+ }
+ static boolean locked(Context c,String p,boolean allowOptional){
   if(p.equals(c.getPackageName())||p.equals("moe.shizuku.privileged.api")||on(c,"lock:"+p))return true;
   try{PackageManager pm=c.getPackageManager();ApplicationInfo a=pm.getApplicationInfo(p,0);
-   if((a.flags&ApplicationInfo.FLAG_SYSTEM)!=0||a.uid<10000)return true;
+   if(a.uid%100000<10000||(a.flags&ApplicationInfo.FLAG_PERSISTENT)!=0)return true;
+   if(systemApp(a)&&(!allowOptional||!optionalApp(p)||pm.getLaunchIntentForPackage(p)==null))return true;
+   if(c.getSystemService(android.app.admin.DevicePolicyManager.class).isDeviceOwnerApp(p)||c.getSystemService(android.app.admin.DevicePolicyManager.class).isProfileOwnerApp(p))return true;
    if(prefs(c).getLong("until:"+p,0)>now())return true;
    String services=Settings.Secure.getString(c.getContentResolver(),Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
    if(services!=null)for(String service:services.split(":"))if(service.startsWith(p+"/"))return true;

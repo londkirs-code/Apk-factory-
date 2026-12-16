@@ -43,15 +43,23 @@ final class Plans {
  }
  static List<String> targets(Context c,int i){
   String k=key(i);Set<String> ids=new LinkedHashSet<>();
-  if(i<8||on(c,k+"all"))ids.addAll(Engine.targets(c,i==1||on(c,k+"all")));
-  if(i<5&&i!=1&&!on(c,k+"pickedOnly")){
+  boolean manual=on(c,k+"manual");
+  if(!manual&&(i<8||on(c,k+"all")))ids.addAll(Engine.targets(c,i==1||on(c,k+"all")));
+  if(!manual&&i<5&&i!=1&&!on(c,k+"pickedOnly")){
    for(UsageStats u:Guard.history(c,7*Engine.DAY).values())if(u.getLastTimeUsed()>0&&!locked(c,u.getPackageName()))ids.add(u.getPackageName());
   }
-  if(i==5&&SDK_INT>=29)for(UsageStats u:Guard.history(c,Engine.DAY).values())
+  if(!manual&&i==5&&SDK_INT>=29)for(UsageStats u:Guard.history(c,Engine.DAY).values())
    if(u.getTotalTimeForegroundServiceUsed()>0&&!locked(c,u.getPackageName()))ids.add(u.getPackageName());
   for(String s:prefs(c).getAll().keySet())if(s.startsWith(k+"in:")&&on(c,s))ids.add(s.substring((k+"in:").length()));
-  ids.removeIf(x->on(c,k+"out:"+x)||x.equals(prefs(c).getString(k+"launch",""))||locked(c,x));
+  ids.removeIf(x->on(c,k+"out:"+x)||x.equals(prefs(c).getString(k+"launch",""))||locked(c,x,allowed(c,i,x)));
   return new ArrayList<>(ids);
+ }
+ static boolean allowed(Context c,int i,String id){
+  return i>=0&&on(c,key(i)+"system")&&on(c,key(i)+"in:"+id)&&optionalApp(id);
+ }
+ static boolean hasSystem(Context c,List<String> list){
+  for(String id:list)try{if(systemApp(c.getPackageManager().getApplicationInfo(id,0)))return true;}catch(Exception e){return true;}
+  return false;
  }
  static boolean shizuku(){return authorized()&&shell!=null&&shell.asBinder().isBinderAlive();}
  static int route(int choice,boolean root,boolean shizuku,boolean guide){
@@ -65,8 +73,9 @@ final class Plans {
  }
  static boolean validId(String id){return id!=null&&id.matches("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+");}
  // Only two operations are possible. Never accept shell text from an intent or profile.
- static boolean root(Context c,String id){
-  if(id!=null&&(!validId(id)||!on(c,"rootEnabled")||locked(c,id)||Guard.important(c,id)))return false;
+ static boolean root(Context c,String id){return root(c,id,-1);}
+ static boolean root(Context c,String id,int plan){
+  if(id!=null&&(!validId(id)||!on(c,"rootEnabled")||locked(c,id,allowed(c,plan,id))||Guard.important(c,id)))return false;
   java.lang.Process proc=null;
   try{
    proc=new ProcessBuilder("su","-c",id==null?"id -u":"/system/bin/am force-stop --user current "+id).redirectErrorStream(true).start();
@@ -82,9 +91,9 @@ final class Plans {
  static boolean stopped(Context c,String id){
   try{return (c.getPackageManager().getApplicationInfo(id,0).flags&ApplicationInfo.FLAG_STOPPED)!=0;}catch(Exception ex){return false;}
  }
- static boolean protectedFor(Context c,String id,int minutes,Map<String,UsageStats> hist){
+ static boolean protectedFor(Context c,String id,int minutes,Map<String,UsageStats> hist,int plan){
   UsageStats u=hist.get(id);
-  return locked(c,id)||Guard.important(c,id)||minutes>0&&u!=null&&u.getLastTimeUsed()>now()-minutes*60000L;
+  return locked(c,id,allowed(c,plan,id))||Guard.important(c,id)||minutes>0&&u!=null&&u.getLastTimeUsed()>now()-minutes*60000L;
  }
  static String delta(long a,long b){return (b>=a?"+":"−")+size(Math.abs(b-a));}
  static String stamp(){return new SimpleDateFormat("HH:mm",Locale.US).format(new Date());}

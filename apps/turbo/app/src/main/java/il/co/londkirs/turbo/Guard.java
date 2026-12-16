@@ -37,6 +37,7 @@ public class Guard extends NotificationListenerService {
    active.put(s.getKey(),s.getPackageName());
   else active.remove(s.getKey());
  }
+ static boolean detected(String id){Guard g=connected;return g!=null&&g.active.containsValue(id);}
  static boolean important(Context c,String id){
   Guard g=connected;if(g!=null&&g.active.containsValue(id))return true;
   try{
