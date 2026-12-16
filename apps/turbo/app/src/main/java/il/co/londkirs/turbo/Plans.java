@@ -46,10 +46,10 @@ final class Plans {
   boolean manual=on(c,k+"manual");
   if(!manual&&(i<8||on(c,k+"all")))ids.addAll(Engine.targets(c,i==1||on(c,k+"all")));
   if(!manual&&i<5&&i!=1&&!on(c,k+"pickedOnly")){
-   for(UsageStats u:Guard.history(c,7*Engine.DAY).values())if(u.getLastTimeUsed()>0&&!locked(c,u.getPackageName()))ids.add(u.getPackageName());
+   for(UsageStats u:Guard.history(c,7*Engine.DAY).values())if(u.getLastTimeUsed()>0)ids.add(u.getPackageName());
   }
   if(!manual&&i==5&&SDK_INT>=29)for(UsageStats u:Guard.history(c,Engine.DAY).values())
-   if(u.getTotalTimeForegroundServiceUsed()>0&&!locked(c,u.getPackageName()))ids.add(u.getPackageName());
+   if(u.getTotalTimeForegroundServiceUsed()>0)ids.add(u.getPackageName());
   for(String s:prefs(c).getAll().keySet())if(s.startsWith(k+"in:")&&on(c,s))ids.add(s.substring((k+"in:").length()));
   ids.removeIf(x->on(c,k+"out:"+x)||x.equals(prefs(c).getString(k+"launch",""))||locked(c,x,allowed(c,i,x)));
   return new ArrayList<>(ids);

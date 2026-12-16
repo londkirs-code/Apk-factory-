@@ -1,8 +1,6 @@
 package il.co.londkirs.turbo;
 
 import android.app.ActivityManager;
-import android.graphics.Color;
-import android.graphics.drawable.GradientDrawable;
 import android.provider.Settings;
 import android.text.*;
 import android.view.*;
@@ -17,6 +15,8 @@ final class RamBoard {
  final LinearLayout[] slots=new LinearLayout[2];
  final Switch[] switches=new Switch[2];
  final TextView[] subtitles=new TextView[2];
+ final LinearLayout[] icons=new LinearLayout[2];
+ final View[] arrows=new View[2];
  final Set<String> parked=new HashSet<>();
  PlanPicker data;
  TextView count,run;
@@ -37,32 +37,35 @@ final class RamBoard {
   menu.setMaxWidth(h.dp(132));menu.setSingleLine();menu.setEllipsize(TextUtils.TruncateAt.END);h.header.addView(menu);
   ActivityManager.MemoryInfo m=ram(h);int pct=percent(m.availMem,m.totalMem);
   LinearLayout card=h.box(false),top=h.box(true);
-  GradientDrawable gradient=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{0xff0979c6,0xff164cc0,0xff092567});
-  gradient.setCornerRadius(h.dp(18));card.setBackground(gradient);h.pad(card,14,10);h.add(h.page,card,-2,2);h.add(card,top,-2,0);
-  ImageView logo=new ImageView(h);logo.setImageResource(R.drawable.logo);logo.setBackground(h.shape(h.blue,11));logo.setClipToOutline(true);top.addView(logo,h.dp(39),h.dp(39));
-  LinearLayout words=h.box(false);h.pad(words,8,0);h.share(top,words);
-  h.add(words,h.label("זיכרון RAM פנוי",12,Color.WHITE,false),-2,0);
-  h.add(words,h.label(h.size(m.availMem),21,Color.WHITE,true),-2,0);
-  top.addView(h.label(h.ltr(pct+"%")+" בשימוש",13,Color.WHITE,true));h.meter(card,pct,false);
-  section("מה לסגור?","שמירה וייצוא",()->h.filesMenu(plan));
+  card.setBackground(h.shape(h.soft,15));h.pad(card,14,7);h.add(h.page,card,-2,2);h.add(card,top,-2,0);
+  LinearLayout words=h.box(false);h.share(top,words);
+  h.add(words,h.label("זיכרון RAM פנוי",12,h.muted,false),-2,0);
+  h.add(words,h.label(h.size(m.availMem),18,h.ink,true),-2,0);
+  top.addView(h.label(h.ltr(pct+"%")+" בשימוש",13,h.ink,true));h.meter(card,pct,false);
+  section("יישומים לפינוי","שמירה וייצוא",()->h.filesMenu(plan));
   for(int n=0;n<2;n++){
    int i=n;String title=i==0?"יישומי משתמש":"יישומי מערכת";
-   LinearLayout row=h.line(h.page,i==0?"apps":"cfg",title,"טוען…","⌄",()->expand(i));
-   subtitles[i]=(TextView)((LinearLayout)row.getChildAt(1)).getChildAt(1);
-   Switch sw=switches[i]=new Switch(h);sw.setContentDescription(title);h.styleSwitch(sw);sw.setEnabled(false);row.addView(sw);
+   LinearLayout row=h.box(true),area=h.box(true);row.setMinimumHeight(h.dp(51));h.add(h.page,row,-2,0);
+   h.share(row,area);area.setMinimumHeight(h.dp(48));h.click(area,()->expand(i));
+   h.share(area,h.label(title,14,h.ink,true));
+   subtitles[i]=h.label("…",12,h.muted,false);area.addView(subtitles[i]);
+   icons[i]=h.box(true);icons[i].setGravity(Gravity.CENTER);area.addView(icons[i],h.dp(62),h.dp(28));
+   arrows[i]=h.new Glyph("down",h.muted);area.addView(arrows[i],h.dp(18),h.dp(18));
+   Switch sw=switches[i]=new Switch(h);sw.setContentDescription(title);sw.setMinHeight(h.dp(48));h.styleSwitch(sw);sw.setEnabled(false);row.addView(sw);
+   View divider=new View(h);divider.setBackgroundColor(h.rule);h.add(h.page,divider,1,0);
    sw.setOnCheckedChangeListener((v,on)->{if(!refreshing&&data!=null)toggle(i,on);});
    slots[i]=h.box(false);h.add(h.page,slots[i],-2,0);
   }
-  section("שיטת הפינוי","בדיקת תצוגה",this::test);
+  section("בזמן הפינוי","בדיקת תצוגה",this::test);
   int route=Plans.route(h,plan);
-  if(route==0||route==3)h.line(h.page,"safe","שירות נגישות","עצירה דרך הגדרות המכשיר",Guide.active==null?"הפעלה":"✓ פעיל",Guide.active==null?h::accessPrompt:h::methods);
+  if(route==0||route==3)h.line(h.page,"safe","שירות נגישות","",Guide.active==null?"הפעלה":"✓ פעיל",Guide.active==null?h::accessPrompt:h::methods);
   else h.line(h.page,"safe",Plans.methods[route],"פינוי ישיר בתוך טורבו","שינוי",h::methods);
   boolean on=h.p.getBoolean("ramOverlay",true);
-  String status=!on?"כבוי":Settings.canDrawOverlays(h)?"הרשאת תצוגה פעילה":"נדרשת הרשאת תצוגה";
+  String status=!on?"כבוי":Settings.canDrawOverlays(h)?"✓ פעיל":"נדרשת הרשאת תצוגה";
   LinearLayout line=h.line(h.page,"eye","מסך פינוי צף",status,"",()->{if(!Settings.canDrawOverlays(h))h.overlayInfo();else test();});
   Switch overlay=new Switch(h);overlay.setContentDescription("מסך פינוי צף");h.styleSwitch(overlay);overlay.setChecked(on);line.addView(overlay);
   overlay.setOnCheckedChangeListener((v,b)->{
-   set(h,"ramOverlay",b);((TextView)((LinearLayout)line.getChildAt(1)).getChildAt(1)).setText(!b?"כבוי":Settings.canDrawOverlays(h)?"הרשאת תצוגה פעילה":"נדרשת הרשאת תצוגה");
+   set(h,"ramOverlay",b);((TextView)((LinearLayout)line.getChildAt(1)).getChildAt(1)).setText(!b?"כבוי":Settings.canDrawOverlays(h)?"✓ פעיל":"נדרשת הרשאת תצוגה");
    if(b&&!Settings.canDrawOverlays(h))h.overlayInfo();
   });
   h.row("שיטה, הגנות והרשאות","בחירת מנוע פינוי ובדיקת הרשאות",h::methods);
@@ -73,7 +76,7 @@ final class RamBoard {
   LinearLayout info=h.box(false);h.share(foot,info);count=h.label("בודק יישומים…",14,h.ink,true);h.add(info,count,-2,0);
   h.add(info,h.label("רכיבים חיוניים מוגנים",12,h.muted,false),-2,0);
   run=h.btn("ϟ  פינוי RAM",true,()->h.startWithAccess(plan,true));run.setMinHeight(h.dp(46));foot.addView(run);
-  h.async("בודק בחירות והגנות…",()->new PlanPicker(h,plan).scan(),p->{data=p;refresh();});
+  h.async("בודק בחירות והגנות…",()->new PlanPicker(h,plan).scan(true),p->{data=p;refresh();});
  }
  void test(){
   if(!h.p.getBoolean("ramOverlay",true)){h.toast("יש להפעיל את המסך הצף");return;}
@@ -81,14 +84,27 @@ final class RamBoard {
   h.closeDisplay();h.displayRun=new RamDisplay(h,true,true,ram(h).availMem,5);h.displayRun.test();
  }
  void section(String title,String link,Runnable action){
-  LinearLayout l=h.box(true);h.share(l,h.label(title,15,h.ink,true));TextView t=h.btn(link,false,action);t.setTextSize(13);t.setMinHeight(h.dp(39));l.addView(t);h.add(h.page,l,-2,0);
+  LinearLayout l=h.box(true);h.share(l,h.label(title,13,h.muted,true));TextView t=h.btn(link,false,action);t.setTextSize(12);t.setMinHeight(h.dp(39));l.addView(t);h.add(h.page,l,-2,0);
  }
  void refresh(){
   refreshing=true;
   for(int i=0;i<2;i++){
    int n=0,total=0;
    for(PlanPicker.Entry e:data.all)if(!e.blocked&&e.sys==(i==1)){total++;if(data.selection.contains(e.id))n++;}
-   subtitles[i].setText(total==0?"אין יישומים זמינים":n==0?"כבוי · "+total+" זמינים":"נבחרו "+n+" מתוך "+total);
+   subtitles[i].setText(n==0?"כבוי":n+" מתוך "+total);
+   LinearLayout preview=icons[i];preview.removeAllViews();
+   boolean narrow=h.getResources().getConfiguration().screenWidthDp<350||h.getResources().getConfiguration().fontScale>1.16f||num(h,"font",100)>110;
+   preview.setVisibility(narrow?View.GONE:View.VISIBLE);
+   if(!narrow){
+    if(n==0)preview.addView(h.new Glyph(i==1?"safe":"apps",h.muted),h.dp(17),h.dp(17));
+    else for(PlanPicker.Entry e:data.all)if(!e.blocked&&e.sys==(i==1)&&data.selection.contains(e.id)){
+     ImageView image=new ImageView(h);image.setBackground(h.shape(h.bg,7));h.pad(image,1,1);
+     LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(h.dp(21),h.dp(21));
+     if(preview.getChildCount()>0)lp.setMarginStart(-h.dp(5));
+     preview.addView(image,lp);AppIndex.bind(image,e.id);
+     if(preview.getChildCount()==3)break;
+    }
+   }
    switches[i].setEnabled(total>0);switches[i].setChecked(n>0);
   }
   count.setText(data.selection.size()+" יישומים");run.setEnabled(!data.selection.isEmpty());run.setAlpha(run.isEnabled()?1f:.52f);refreshing=false;
@@ -112,9 +128,11 @@ final class RamBoard {
  int limit;
  void expand(int i){
   if(data==null){h.toast("טוען את הרשימה…");return;}
+  if(search!=null)h.getSystemService(android.view.inputmethod.InputMethodManager.class).hideSoftInputFromWindow(search.getWindowToken(),0);
   for(LinearLayout slot:slots)slot.removeAllViews();
-  if(expanded==i){expanded=-1;return;}
-  expanded=i;limit=12;LinearLayout area=slots[i];
+  for(View arrow:arrows)arrow.setRotation(0);
+  if(expanded==i){expanded=-1;h.scroll.smoothScrollTo(0,0);return;}
+  expanded=i;arrows[i].setRotation(180);limit=12;LinearLayout area=slots[i];
   search=new EditText(h);search.setSingleLine();search.setHint("חיפוש לפי שם או חבילה");search.setTextSize(14);search.setTextColor(h.ink);search.setHintTextColor(h.muted);search.setBackground(h.shape(h.soft,12));h.pad(search,12,5);h.add(area,search,42,5);
   LinearLayout bulk=h.box(true);h.add(area,bulk,-2,0);
   for(int k:new int[]{1,0,2})h.share(bulk,data.link(new String[]{"ביטול הכול","בחירת הכול","היפוך בחירה"}[k],h.blue,()->{
@@ -136,10 +154,10 @@ final class RamBoard {
    if(++n>limit){h.add(rows,data.link("הצגת יישומים נוספים",h.blue,()->{limit+=12;render();}),-2,0);break;}
    LinearLayout row=h.box(true);row.setMinimumHeight(h.dp(48));h.add(rows,row,-2,0);
    ImageView image=new ImageView(h);row.addView(image,h.dp(29),h.dp(29));
-   try{if(data.art.get(e.id)==null)data.art.put(e.id,h.getPackageManager().getApplicationIcon(e.id));image.setImageDrawable(data.art.get(e.id));}catch(Exception ignored){}
+   AppIndex.bind(image,e.id);
    TextView name=h.label(e.name,14,e.blocked?h.muted:h.ink,true);h.pad(name,8,0);h.share(row,name);
    if(e.blocked){row.addView(h.label("מוגן",12,h.muted,false));continue;}
-   CheckBox cb=new CheckBox(h);cb.setChecked(data.selection.contains(e.id));cb.setContentDescription(e.name);row.addView(cb);
+   RadioButton cb=new RadioButton(h){public void toggle(){setChecked(!isChecked());}};cb.setButtonTintList(android.content.res.ColorStateList.valueOf(h.blue));cb.setChecked(data.selection.contains(e.id));cb.setContentDescription(e.name);row.addView(cb);
    cb.setOnCheckedChangeListener((v,b)->{if(b)data.selection.add(e.id);else data.selection.remove(e.id);persist();});h.click(row,cb::toggle);
   }
   if(data.shown.isEmpty())h.add(rows,h.centered("אין תוצאות",14,h.muted,false),44,0);

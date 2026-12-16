@@ -31,6 +31,7 @@ final class RamDisplay {
  final Handler timer=new Handler(Looper.getMainLooper());
  WindowManager wm;
  boolean floating,disabled,disposed;
+ String currentId;
  int last=-1;
  long lastSample,pausedSince;
  static boolean enabled(Context c){return prefs(c).getBoolean("ramOverlay",true)&&Settings.canDrawOverlays(c);}
@@ -95,9 +96,10 @@ final class RamDisplay {
   if(disposed)return;
   int n=Math.max(0,Math.min(total,completed));ring.setProgress(n,total);
   left.setText("נותרו "+(total-n));
-  if(name!=null&&n!=last){
+  if(name!=null&&(n!=last||!Objects.equals(currentId,id))){
+   currentId=id;
    title.setText(name);
-   try{Drawable cached=h.stops==null||id==null?null:h.stops.art.get(id);icon.setImageDrawable(cached==null?h.getPackageManager().getApplicationIcon(id):cached);}catch(Exception e){icon.setImageResource(R.drawable.logo);}
+   if(id!=null)AppIndex.bind(icon,id);
    if(!demo&&!h.runPaused)status.setText(n==total?"מדידה אחרונה":"בטיפול כעת");
    if(h.motion()&&!on(h,"stillRing")){icon.setScaleX(.76f);icon.setScaleY(.76f);icon.animate().scaleX(1).scaleY(1).setDuration(170).start();h.enter(title);}
   }
@@ -108,6 +110,15 @@ final class RamDisplay {
   long at=SystemClock.elapsedRealtime();if(lastSample!=0&&last<total&&at-lastSample<650)return;lastSample=at;
   long current=ram(h).availMem;ramValue.setText(h.size(current));delta.setText(h.ltr(Plans.delta(before,current)));delta.setTextColor(current>=before?h.green:h.muted);
  }
+ long retryAfter;
+ void recover(){
+  if(disposed||demo)return;
+  if(!enabled(h)){if(floating)hide();return;}
+  if(floating&&root.isAttachedToWindow())return;
+  if(SystemClock.elapsedRealtime()<retryAfter)return;
+  if(floating)hide();
+  disabled=false;show();
+ }
  void show(){
   if(floating||disposed||disabled||!enabled(h))return;
   try{
@@ -116,7 +127,7 @@ final class RamDisplay {
    if(!on(h,"screenOffAllowed"))flags|=WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON;
    WindowManager.LayoutParams params=new WindowManager.LayoutParams(-1,-1,SDK_INT>=26?WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY:WindowManager.LayoutParams.TYPE_PHONE,flags,PixelFormat.OPAQUE);
    params.setTitle("טורבו · פינוי RAM");wm.addView(root,params);floating=true;
-  }catch(RuntimeException denied){disabled=true;hide();h.toast("המסך הצף אינו זמין. אפשר להמשיך בלעדיו.");}
+  }catch(RuntimeException denied){disabled=true;hide();if(retryAfter==0)h.toast("הפינוי ממשיך בלי מסך צף");retryAfter=SystemClock.elapsedRealtime()+4000;}
  }
  void hide(){
   if(wm!=null&&root.getParent()!=null)try{wm.removeViewImmediate(root);}catch(RuntimeException ignored){}

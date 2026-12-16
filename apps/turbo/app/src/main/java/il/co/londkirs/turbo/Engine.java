@@ -20,6 +20,7 @@ import static il.co.londkirs.turbo.Core.*;
 final class Engine {
  static final class Report {
   long before,after;int stopped,requested,caches,skipped,errors;
+  final List<String> failed=new ArrayList<>();
   List<String[]> details=new ArrayList<>();
   String summary(){return "בקשות פינוי "+requested+" · עצירות שאושרו "+stopped+" · ניקויי מטמון "+caches+"\nדילוגים "+skipped+" · כשלים "+errors;}
   String text(){return summary()+"\nRAM פנוי לפני ⁦"+size(before)+"⁩ · אחרי ⁦"+size(after)+"⁩";}
@@ -29,7 +30,12 @@ final class Engine {
  }
  static List<String> targets(Context c,boolean all){
   Set<String> ids=new LinkedHashSet<>(selected(c));
-  if(all)for(ApplicationInfo ai:c.getPackageManager().getInstalledApplications(0))if(!locked(c,ai.packageName))ids.add(ai.packageName);
+  if(all){
+   AppIndex index=AppIndex.current;
+   if(index!=null&&index.valid(c)){
+    for(String id:index.labels.keySet())if(!index.system.contains(id)&&!locked(c,id))ids.add(id);
+   }else for(ApplicationInfo ai:c.getPackageManager().getInstalledApplications(0))if(!locked(c,ai.packageName))ids.add(ai.packageName);
+  }
   for(String k:prefs(c).getAll().keySet())if(k.startsWith("always:")&&on(c,k))ids.add(k.substring(7));
   return new ArrayList<>(ids);
  }
@@ -42,19 +48,20 @@ final class Engine {
  }
  static synchronized Report execute(Context c,Collection<String> ids,boolean hard,boolean cache,boolean onlyCache,String why,boolean rootMode,int minutes,Progress listener,int plan){
   Report r=new Report();r.before=ram(c).availMem;
-  Map<String,UsageStats> history=Guard.history(c,DAY);
+  Map<String,UsageStats> history=minutes>0?Guard.history(c,DAY):Collections.emptyMap();
   boolean privileged=authorized()&&shell!=null;
-  for(String id:new LinkedHashSet<>(ids)){
+  RetryQueue q=new RetryQueue(ids);
+  String id;while((id=q.take())!=null){
    if(Thread.currentThread().isInterrupted())break;
    if(listener!=null)listener.update(r.details.size()+1,id);
-   String detail="";
+   String detail="";int previousErrors=r.errors;
    if(locked(c,id,Plans.allowed(c,plan,id))||Guard.important(c,id)){detail="דילוג · מוגן או פעילות חשובה";r.skipped++;}
    else if(minutes>0&&history.get(id)!=null&&history.get(id).getLastTimeUsed()>now()-minutes*60000L){detail="דילוג · שימוש לאחרונה";r.skipped++;}
    else {
     if(!onlyCache){
      try{
       if(hard){
-       if(Plans.stopped(c,id)){detail="כבר נעצר";r.skipped++;}
+       if(Plans.stopped(c,id)){if(q.retry(id)){detail="עצירה אומתה בבדיקה חוזרת";r.stopped++;}else{detail="כבר נעצר";r.skipped++;}}
        else if(rootMode?Plans.root(c,id,plan):privileged&&shell.perform(id,0)==0){
         if(!Plans.stopped(c,id))SystemClock.sleep(100);
         if(Plans.stopped(c,id)){detail="עצירה אומתה";r.stopped++;}
@@ -65,6 +72,11 @@ final class Engine {
       else{detail="פינוי רקע אינו נתמך";r.skipped++;}
      }catch(Exception e){detail="שגיאה בעצירה";r.errors++;}
     }
+    if(hard&&!onlyCache&&plan>=0&&r.errors>previousErrors){
+     Journal.log(c,"אבחון פינוי",(on(c,"hideApp")?"יישום":id)+" · "+detail,0);
+     if(q.defer(id)){r.errors--;continue;}
+     r.failed.add(id);
+    }
     if(cache&&!locked(c,id)){
      boolean ok=false;
      try{ok=privileged&&shell.perform(id,1)==0;}catch(Exception ignored){}
@@ -72,7 +84,7 @@ final class Engine {
      detail+=(detail.isEmpty()?"":" · ")+(ok?"מטמון נוקה":"מטמון לא נוקה");
     }
    }
-   r.details.add(new String[]{name(c,id),detail});
+   q.complete(id);r.details.add(new String[]{AppIndex.title(c,id),detail,id});
   }
   if(r.requested+r.stopped+r.caches>0)SystemClock.sleep(650);
   r.after=ram(c).availMem;

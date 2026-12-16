@@ -28,7 +28,6 @@ final class PlanPicker {
  final Set<String> selection=new LinkedHashSet<>();
  final Map<String,Long> recent=new HashMap<>();
  final Map<String,Boolean> live=new HashMap<>();
- final android.util.LruCache<String,Drawable> art=new android.util.LruCache<>(32);
  final TextView[] tabs=new TextView[3];
  TextView count,scope;
  EditText search;
@@ -44,17 +43,20 @@ final class PlanPicker {
   }
  }
  PlanPicker(Home h,int id){this.h=h;plan=id;key=Plans.key(id);system=on(h,key+"system");}
- PlanPicker scan(){
+ PlanPicker scan(){return scan(false);}
+ PlanPicker scan(boolean inline){
   PackageManager pm=h.getPackageManager();
   Set<String> initial=new HashSet<>(Plans.targets(h,plan));
-  for(UsageStats u:Guard.history(h,30*Engine.DAY).values())recent.put(u.getPackageName(),u.getLastTimeUsed());
-  for(ApplicationInfo ai:pm.getInstalledApplications(0)){
+  if(!inline)for(UsageStats u:Guard.history(h,30*Engine.DAY).values())recent.put(u.getPackageName(),u.getLastTimeUsed());
+  AppIndex index=AppIndex.get(h);
+  for(String id:index.labels.keySet()){
    if(Thread.currentThread().isInterrupted())throw new CancellationException();
-   String id=ai.packageName;boolean sys=systemApp(ai);
-   boolean blocked=locked(h,id,true);
+   boolean sys=index.system.contains(id);
+   boolean blocked=sys&&!optionalApp(id)||locked(h,id,true);
    if(initial.contains(id)&&!blocked)selection.add(id);
-   String label=Engine.name(h,id);if(label==null||label.isEmpty())label=id;
-   all.add(new Entry(id,label,sys,blocked,ai.sourceDir==null?0:new File(ai.sourceDir).length()));
+   String label=index.labels.get(id);long bytes=0;
+   if(!inline)try{bytes=new File(pm.getApplicationInfo(id,0).sourceDir).length();}catch(Exception ignored){}
+   all.add(new Entry(id,label,sys,blocked,bytes));
    if(Guard.detected(id))live.put(id,true);
   }
   order();return this;
@@ -114,9 +116,7 @@ final class PlanPicker {
     Entry e=shown.get(i);boolean disabled=e.blocked||e.sys&&!system;
     LinearLayout row=h.box(true);h.pad(row,3,4);row.setMinimumHeight(h.dp(51));
     ImageView image=new ImageView(h);row.addView(image,h.dp(32),h.dp(32));
-    Drawable d=art.get(e.id);
-    if(d==null)try{d=h.getPackageManager().getApplicationIcon(e.id);art.put(e.id,d);}catch(Exception ignored){}
-    image.setImageDrawable(d);
+    AppIndex.bind(image,e.id);
     LinearLayout words=h.box(false);h.pad(words,9,0);h.share(row,words);
     TextView label=h.label(e.name,14,disabled?h.muted:h.ink,true);label.setMaxLines(2);h.add(words,label,-2,0);
     String desc=e.blocked?"מוגן · לא ניתן לסמן":live.containsKey(e.id)?"פעילות מזוהה":e.sys?"יישום מערכת אופציונלי":e.id;

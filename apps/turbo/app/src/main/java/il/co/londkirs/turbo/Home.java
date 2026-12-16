@@ -183,7 +183,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   if(displayRun!=null){t.setVisibility(8);bar.setVisibility(8);}
   work=pool.submit(()->{try{T result=fn.call();runOnUiThread(()->{if(id==epoch){page.removeView(t);page.removeView(bar);ok.accept(result);}});}catch(Exception ex){if(!(ex instanceof CancellationException)&&!Thread.currentThread().isInterrupted())Journal.error(this,msg,ex);runOnUiThread(()->{if(id==epoch){if(planning){closeDisplay();planning=false;Status.clear(this);}bar.setVisibility(8);t.setVisibility(0);((TextView)t).setText("הפעולה הופסקה · "+ex.getClass().getSimpleName());}});}});
  }
- protected void onCreate(Bundle b){super.onCreate(b);if(b!=null)exporting=b.getInt("exporting",-1);p=prefs(this);theme();if(num(this,"shortcutBuild",0)!=BuildConfig.VERSION_CODE)Shortcuts.install(this);bind(this);pool.execute(()->expire(this));if(b!=null&&b.getInt("step",-1)>=0){intro(b.getInt("step"));if(b.getBoolean("advanced"))morePermissions();}else if(!on(this,"ready"))intro(0);else if(b!=null){open(b.getInt("tab",0));waiting=b.getBundle("runPermission");if(waiting==null&&b.getBoolean("ramBoard"))ramBoard();}else{dispatch(getIntent());if(num(this,"seen",0)<BuildConfig.VERSION_CODE&&Intent.ACTION_MAIN.equals(getIntent().getAction())){p.edit().putInt("seen",BuildConfig.VERSION_CODE).apply();news();}}}
+ protected void onCreate(Bundle b){super.onCreate(b);AppIndex.warm(this);if(b!=null)exporting=b.getInt("exporting",-1);p=prefs(this);theme();if(num(this,"shortcutBuild",0)!=BuildConfig.VERSION_CODE)Shortcuts.install(this);bind(this);pool.execute(()->expire(this));if(b!=null&&b.getInt("step",-1)>=0){intro(b.getInt("step"));if(b.getBoolean("advanced"))morePermissions();}else if(!on(this,"ready"))intro(0);else if(b!=null){open(b.getInt("tab",0));waiting=b.getBundle("runPermission");if(waiting==null&&b.getBoolean("ramBoard"))ramBoard();}else{dispatch(getIntent());if(num(this,"seen",0)<BuildConfig.VERSION_CODE&&Intent.ACTION_MAIN.equals(getIntent().getAction())){p.edit().putInt("seen",BuildConfig.VERSION_CODE).apply();news();}}}
  protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);b.putInt("exporting",exporting);b.putBoolean("ramBoard",board!=null);if(waiting!=null)b.putBundle("runPermission",waiting);b.putInt("step",step);b.putBoolean("advanced",advanced);b.putInt("tab",tab);}
  protected void onNewIntent(Intent i){super.onNewIntent(i);if(step<0&&stops==null&&!planning&&waiting==null){away=false;dispatch(i);}}
  void dispatch(Intent i){
@@ -502,16 +502,22 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   String k=Plans.key(i);
   if(i==3&&!p.contains(k+"launch")){planApps(i,true);return;}
   if((i==2||on(this,k+"pressure"))&&!Plans.pressure(this,ram(this))){toast("יש מספיק זיכרון כרגע");return;}
+  List<String> snapshot=board!=null&&board.plan==i&&board.data!=null?new ArrayList<>(board.data.selection):null;
   start("פינוי RAM",this::ramBoard);planning=true;
-  async("בודק בחירה והגנות…",()->{
-   List<String> ids=Plans.targets(this,i);
-   if(authorized()&&shell==null)SystemClock.sleep(450);
+  async("בודק הגנות…",()->{
+   List<String> ids=snapshot==null?Plans.targets(this,i):snapshot;
+   ids.removeIf(id->id.equals(p.getString(k+"launch","")));
+   if(Guide.active==null&&authorized()&&shell==null)for(int j=0;j<9&&shell==null;j++)SystemClock.sleep(50);
    return ids;
   },ids->{
    planning=false;
    if(away){ramBoard();return;}
    if(ids.isEmpty()){ramBoard();toast("אין יישומים לפינוי. אפשר לבחור ידנית או להפעיל נתוני שימוש");return;}
-   requestRun(i,ids,Plans.route(this,i));
+   int route=Plans.route(this,i);
+   if(route==3&&Guide.active!=null&&(!p.getBoolean("ramOverlay",true)||Settings.canDrawOverlays(this))){
+    prepareGuided(ids,i);return;
+   }
+   requestRun(i,ids,route);
   });
  }
  void requestRun(int i,List<String> ids,int method){
@@ -565,11 +571,11 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   async("בודק את זיכרון ה־RAM…",()->Engine.execute(this,ids,method!=4,on(this,"cacheBoost")&&Plans.shizuku(),false,planName(i),method==1,Plans.recent(this,i),(index,id)->{
    while(runPaused&&!Thread.currentThread().isInterrupted())SystemClock.sleep(100);
    if(Thread.currentThread().isInterrupted()||epoch!=token)throw new CancellationException();
-   String name=Engine.name(this,id);runOnUiThread(()->{if(token==epoch)planProgress(index-1,ids.size(),id,name);});
+   String name=AppIndex.title(this,id);runOnUiThread(()->{if(token==epoch)planProgress(index-1,ids.size(),id,name);});
   },i),r->{
    planning=false;
    if(method==1&&r.errors>0&&r.stopped==0){set(this,"rootEnabled",false);toast("עצירה דרך Root לא אומתה. בדקו הרשאות לפני ניסיון נוסף.");}
-   planFinish(i,r.before,r.after,r.stopped,planStart,r.details,r.errors>0);
+   planFinish(i,r.before,r.after,r.stopped,planStart,r.details,r.errors>0,ids.size(),r.failed,method);
   });
  }
  void cancelPlan(){open(0);toast("הופסק · פעולות שכבר נשלחו עשויות להסתיים");}
@@ -584,7 +590,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   if(!target.isEmpty()){Intent launch=getPackageManager().getLaunchIntentForPackage(target);if(launch!=null)go(launch);else toast("היישום אינו זמין");}
   else if(on(this,Plans.key(i)+"return"))moveTaskToBack(true);
  }
- void planFinish(int i,long before,long after,int done,long since,List<String[]> rows,boolean incomplete){
+ void planFinish(int i,long before,long after,int done,long since,List<String[]> rows,boolean incomplete,int total,List<String> failures,int method){
   String diff=Plans.delta(before,after),summary=planName(i)+" · "+diff+" זמינים · "+done+" עצירות";
   p.edit().putString("result",Plans.stamp()+" · "+summary).putString("lastDelta",diff).putLong("lastFinished",now()).apply();
   if(displayRun!=null&&!incomplete)displayRun.update(displayRun.total,null,null);
@@ -595,7 +601,11 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   add(l,centered(ltr(diff),30,after>=before?green:muted,true),-2,2);
   add(l,centered("שינוי בזיכרון RAM הזמין",13,muted,false),-2,1);enter(l);
   pair(l,"אחרי הפינוי",size(after));
-  long skips=rows.stream().filter(a->a[1].startsWith("דילוג")||a[1].startsWith("כבר")).count();
+  pair(l,"יישומים שנבחרו",String.valueOf(total));
+  long already=rows.stream().filter(a->a[1].startsWith("כבר")).count();
+  if(already>0)pair(l,"כבר נעצרו",String.valueOf(already));
+  if(rows.size()<total)pair(l,"טרם טופלו",String.valueOf(total-rows.size()));
+  long skips=rows.stream().filter(a->a[1].startsWith("דילוג")).count();
   if(skips>0)pair(l,"דילוגים",String.valueOf(skips));
   long failed=rows.stream().filter(a->a[1].contains("לא אומתה")||a[1].contains("לא אושרה")||a[1].contains("שגיאה")).count();
   if(failed>0)pair(l,"עצירות שלא אומתו",String.valueOf(failed));
@@ -604,6 +614,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   pair(l,"לפני הפינוי",size(before));pair(l,"עצירות שאומתו",String.valueOf(done));
   pair(l,"משך הפעולה",String.format(Locale.US,"%.1f שניות",(SystemClock.elapsedRealtime()-since)/1000.0));
   note(incomplete?"חלק מהפעולות לא הושלמו. ניתן לבדוק את הפירוט.":"כמות הזיכרון משתנה גם עקב פעילות של המערכת.");
+  if(!failures.isEmpty())line(page,"clock","ניסיון חוזר לנכשלים בלבד",failures.size()+" יישומים",null,()->requestRun(i,failures,method));
   button("סיום",()->open(0));paginate(rows,r->line(page,"apps",r[0],r[1],"",null));
   if(!incomplete&&!away){
    if(on(this,Plans.key(i)+"cards")&&Guide.active!=null)confirm("סגירת כרטיסים אחרונים?","גם כרטיסים של יישומים מוגנים עשויים להיסגר.",()->{if(Guide.active!=null)Guide.active.clearRecentCards();});
@@ -693,11 +704,15 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   requestRun(-1,ids,3);
  }
  void startGuided(List<String> ids,int plan){
-  start("פינוי RAM",this::ramBoard);planning=true;
-  async("מכין שמות, סמלים והגנות…",()->new StopSession(this,ids),session->{
+  start("פינוי RAM",this::ramBoard);
+  prepareGuided(ids,plan);
+ }
+ void prepareGuided(List<String> ids,int plan){
+  planning=true;
+  async("בודק הגנות…",()->new StopSession(this,ids,plan),session->{
    planning=false;
-   if(away||isFinishing()||Guide.active==null){note("הפעולה הופסקה. יש לבדוק את שירות הנגישות.");return;}
-   Status.owner=new java.lang.ref.WeakReference<>(this);stops=session;session.plan=plan;session.next();
+   if(away||isFinishing()){note("הפעולה הופסקה.");return;}
+   Status.owner=new java.lang.ref.WeakReference<>(this);stops=session;session.next();
   });
  }
  void runBoost(int mode){
@@ -1407,7 +1422,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   section("אבחון");small("ייצוא דוח",this::exportReport);small("יומן תקלות",this::errors);
  }
  void news(){
-  sheet("חדש בטורבו "+BuildConfig.VERSION_NAME,l->{ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.logo);mark.setBackground(shape(soft,16));mark.setClipToOutline(true);l.addView(mark,dp(64),dp(64));add(l,label("בחרו יישומי משתמש ומערכת במסך הפינוי. לחיצה מפעילה מיד את התוכנית, גם מקיצור. אם חסרה הרשאה, הפינוי ממשיך אחרי האישור. עצירה עשויה להפסיק התראות.",15,ink,false),-2,12);
+  sheet("חדש בטורבו "+BuildConfig.VERSION_NAME,l->{ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.logo);mark.setBackground(shape(soft,16));mark.setClipToOutline(true);l.addView(mark,dp(64),dp(64));add(l,label("רשימת יישומים קומפקטית עם סמלים שמורים במכשיר. אם עצירה לא אומתה, טורבו תנסה שוב בסוף התור. אפשר לעצור בכל רגע.",15,ink,false),-2,12);
    line(l,"bolt","הגדרות פינוי RAM","בדיקת תצוגה והרשאות",null,()->{((Dialog)l.getTag()).dismiss();ramBoard();});
    l.addView(btn("הבנתי",true,()->((Dialog)l.getTag()).dismiss()),-2,-2);
   });

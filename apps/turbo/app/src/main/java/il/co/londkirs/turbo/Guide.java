@@ -20,7 +20,7 @@ import static il.co.londkirs.turbo.Core.*;
 public class Guide extends android.accessibilityservice.AccessibilityService {
  static volatile Guide active; private StopSession pending;
  protected void onServiceConnected(){active=this;}
- public void onDestroy(){onInterrupt();if(active==this)active=null;super.onDestroy();}
+ public void onDestroy(){disconnect();super.onDestroy();}
  void clearRecentCards(){
   if(!performGlobalAction(GLOBAL_ACTION_RECENTS)){message("מסך האחרונים אינו זמין");return;}
   new Handler(Looper.getMainLooper()).postDelayed(()->{
@@ -41,10 +41,14 @@ public class Guide extends android.accessibilityservice.AccessibilityService {
   },900);
  }
  void message(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
- void arm(StopSession s){onInterrupt();pending=s;s.poll(this);}
+ void disconnect(){
+  if(active==this)active=null;
+  StopSession s=pending;pending=null;if(s!=null)s.detached(this);
+ }
+ void arm(StopSession s){if(pending!=null&&pending!=s)pending.cancel();pending=s;s.poll(this);}
  void disarm(StopSession s){if(pending==s)pending=null;}
  public void onInterrupt(){if(pending!=null)pending.cancel();}
- public boolean onUnbind(Intent i){onInterrupt();if(active==this)active=null;return super.onUnbind(i);}
+ public boolean onUnbind(Intent i){disconnect();return super.onUnbind(i);}
  public void onAccessibilityEvent(android.view.accessibility.AccessibilityEvent e){
   if(pending!=null)pending.poll(this);
  }

@@ -227,4 +227,41 @@ public class InterfaceTest {
         home.continueRun(r);assertNull(home.waiting);assertFalse(home.planning);
         home.waiting=r;home.onBackPressed();assertNull(home.waiting);
     }
+
+    @Test public void failedThirdAppIsRetriedLast(){
+        RetryQueue q=new RetryQueue(java.util.Arrays.asList("one","two","three","four","one"));
+        q.complete(q.take());q.complete(q.take());
+        assertEquals(4,q.total);
+        String third=q.take();assertEquals("three",third);
+        assertTrue(q.defer(third));assertEquals(2,q.completed());
+        assertEquals("four",q.take());q.complete("four");
+        assertEquals(third,q.take());assertTrue(q.retry(third));
+        assertFalse(q.defer(third));assertNull(q.take());
+        assertEquals(4,q.completed());assertEquals(java.util.Collections.singletonList("three"),q.failed);
+    }
+    @Test public void retrySuccessAndExplicitStop(){
+        RetryQueue q=new RetryQueue(java.util.Arrays.asList("x","y"));
+        assertTrue(q.defer(q.take()));q.complete(q.take());q.complete(q.take());
+        assertTrue(q.failed.isEmpty());assertEquals(2,q.completed());
+        q=new RetryQueue(java.util.Arrays.asList("x","y"));q.defer(q.take());
+        q.stop();assertNull(q.take());assertEquals(0,q.completed());
+    }
+    @Test public void indexKeysAndDiskBudget()throws Exception{
+        String a=AppIndex.token("demo.user",11,"he");
+        assertEquals(a,AppIndex.token("demo.user",11,"he"));
+        assertNotEquals(a,AppIndex.token("demo.user",12,"he"));
+        assertNotEquals(a,AppIndex.token("demo.user",11,"en"));
+        java.io.File dir=AppIndex.folder(home);dir.mkdirs();
+        java.io.File f=new java.io.File(dir,"oversize");
+        try(java.io.RandomAccessFile out=new java.io.RandomAccessFile(f,"rw")){out.setLength(AppIndex.LIMIT+1);}
+        AppIndex.trim(home,null);assertFalse(f.exists());
+    }
+    @Test public void summaryRetryOnlyForFailures(){
+        home.ready();
+        java.util.List<String[]> rows=java.util.Arrays.asList(new String[]{"A","עצירה אומתה"},new String[]{"B","עצירה לא אומתה"});
+        home.planFinish(0,100,200,1,android.os.SystemClock.elapsedRealtime(),rows,true,2,java.util.Collections.singletonList("demo.b"),3);
+        layout(320,420);
+        assertEquals(1,count(home.page,"ניסיון חוזר לנכשלים בלבד"));
+        assertEquals(1,count(home.page,"יישומים שנבחרו"));
+    }
 }
