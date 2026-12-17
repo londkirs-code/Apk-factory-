@@ -264,4 +264,37 @@ public class InterfaceTest {
         assertEquals(1,count(home.page,"ניסיון חוזר לנכשלים בלבד"));
         assertEquals(1,count(home.page,"יישומים שנבחרו"));
     }
+
+    @Test public void overlayRouteAndLegacyPermission(){
+        for(int sdk:new int[]{24,26,29,33,34,35}){
+            assertEquals(2032,RamDisplay.windowType(true,false,true,false,sdk));
+            assertEquals(2032,RamDisplay.windowType(true,false,true,true,sdk));
+            assertEquals(0,RamDisplay.windowType(false,false,true,true,sdk));
+            assertEquals(0,RamDisplay.windowType(true,true,true,false,sdk));
+            assertEquals(sdk>=26?2038:2002,RamDisplay.windowType(true,true,true,true,sdk));
+            assertEquals(0,RamDisplay.windowType(true,false,false,false,sdk));
+        }
+    }
+    @Test public void overlaySettingsAndPreview(){
+        home.ready();home.ramOptions();layout(320,420);
+        assertEquals(1,count(home.page,"סוג החלון"));
+        assertEquals(1,count(home.page,"חלון נגישות · ברירת מחדל"));
+        home.p.edit().putBoolean("ramCompat",true).apply();
+        home.ramOptions();layout(320,420);
+        assertEquals(1,count(home.page,"מצב תאימות · חלון רגיל"));
+        RamDisplay d=new RamDisplay(home,true,true,100000000L,5);
+        d.makeBar();d.update(3,null,"טורבו");
+        assertTrue(d.barTitle.getText().toString().contains("60%"));
+        assertNull(home.stops);d.close();assertTrue(d.disposed);
+    }
+    @Test public void progressBarControlsAndPrivacy(){
+        home.ready();home.p.edit().putBoolean("hideRam",true).apply();
+        RamDisplay d=new RamDisplay(home,false,true,100000000L,8);
+        d.makeBar();d.update(5,null,"יישום לדוגמה");
+        assertTrue(d.barTitle.getText().toString().contains("63%"));
+        assertTrue(d.barDetail.getText().toString().contains("נותרו 3"));
+        d.barPause.performClick();assertTrue(home.runPaused);
+        d.barPause.performClick();assertFalse(home.runPaused);
+        d.close();d.barPause.performClick();assertFalse(home.runPaused);
+    }
 }

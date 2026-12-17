@@ -61,15 +61,15 @@ final class RamBoard {
   if(route==0||route==3)h.line(h.page,"safe","שירות נגישות","",Guide.active==null?"הפעלה":"✓ פעיל",Guide.active==null?h::accessPrompt:h::methods);
   else h.line(h.page,"safe",Plans.methods[route],"פינוי ישיר בתוך טורבו","שינוי",h::methods);
   boolean on=h.p.getBoolean("ramOverlay",true);
-  String status=!on?"כבוי":Settings.canDrawOverlays(h)?"✓ פעיל":"נדרשת הרשאת תצוגה";
-  LinearLayout line=h.line(h.page,"eye","מסך פינוי צף",status,"",()->{if(!Settings.canDrawOverlays(h))h.overlayInfo();else test();});
+  String status=RamDisplay.description(h);
+  LinearLayout line=h.line(h.page,"eye","מסך פינוי צף",status,"",h::ramOptions);
   Switch overlay=new Switch(h);overlay.setContentDescription("מסך פינוי צף");h.styleSwitch(overlay);overlay.setChecked(on);line.addView(overlay);
   overlay.setOnCheckedChangeListener((v,b)->{
-   set(h,"ramOverlay",b);((TextView)((LinearLayout)line.getChildAt(1)).getChildAt(1)).setText(!b?"כבוי":Settings.canDrawOverlays(h)?"✓ פעיל":"נדרשת הרשאת תצוגה");
-   if(b&&!Settings.canDrawOverlays(h))h.overlayInfo();
+   set(h,"ramOverlay",b);((TextView)((LinearLayout)line.getChildAt(1)).getChildAt(1)).setText(RamDisplay.description(h));
+   if(b&&!RamDisplay.ready(h))h.displayPermission();
   });
   h.row("שיטה, הגנות והרשאות","בחירת מנוע פינוי ובדיקת הרשאות",h::methods);
-  h.row("אפשרויות תצוגה","התראות, אנימציות וסיכום",h::ramOptions);
+  h.row("אפשרויות תצוגה","חלון נגישות, תאימות ואנימציות",h::ramOptions);
   h.note("הבחירה נשמרת בתוכנית. עצירה עלולה להפסיק התראות וסנכרון עד לפתיחה מחדש.");
   LinearLayout foot=h.box(true);h.pad(foot,16,7);foot.setBackgroundColor(h.bg);foot.setElevation(h.dp(5));
   h.body.addView(foot,1,new LinearLayout.LayoutParams(-1,-2));h.ramFooter=foot;
@@ -78,11 +78,7 @@ final class RamBoard {
   run=h.btn("ϟ  פינוי RAM",true,()->h.startWithAccess(plan,true));run.setMinHeight(h.dp(46));foot.addView(run);
   h.async("בודק בחירות והגנות…",()->new PlanPicker(h,plan).scan(true),p->{data=p;refresh();});
  }
- void test(){
-  if(!h.p.getBoolean("ramOverlay",true)){h.toast("יש להפעיל את המסך הצף");return;}
-  if(!Settings.canDrawOverlays(h)){h.overlayInfo();return;}
-  h.closeDisplay();h.displayRun=new RamDisplay(h,true,true,ram(h).availMem,5);h.displayRun.test();
- }
+ void test(){h.testRamDisplay();}
  void section(String title,String link,Runnable action){
   LinearLayout l=h.box(true);h.share(l,h.label(title,13,h.muted,true));TextView t=h.btn(link,false,action);t.setTextSize(12);t.setMinHeight(h.dp(39));l.addView(t);h.add(h.page,l,-2,0);
  }

@@ -18,6 +18,7 @@ import java.text.SimpleDateFormat;
 import static android.os.Build.VERSION.SDK_INT;
 import static il.co.londkirs.turbo.Core.*;
 public class Guide extends android.accessibilityservice.AccessibilityService {
+ RamDisplay overlay;
  static volatile Guide active; private StopSession pending;
  protected void onServiceConnected(){active=this;}
  public void onDestroy(){disconnect();super.onDestroy();}
@@ -43,6 +44,7 @@ public class Guide extends android.accessibilityservice.AccessibilityService {
  void message(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
  void disconnect(){
   if(active==this)active=null;
+  if(overlay!=null){if(overlay.demo)overlay.close();else overlay.hide();}
   StopSession s=pending;pending=null;if(s!=null)s.detached(this);
  }
  void arm(StopSession s){if(pending!=null&&pending!=s)pending.cancel();pending=s;s.poll(this);}

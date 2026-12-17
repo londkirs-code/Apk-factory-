@@ -66,7 +66,10 @@ final class StopSession {
   }else if(protectedNow())record("דילוג · מוגן או בשימוש לאחרונה");
   else if(index.counts.getOrDefault(name,0)!=1||name.trim().isEmpty())record("דילוג · שם לא ייחודי");
   else{
-   if(h.displayRun==null&&RamDisplay.enabled(h))h.displayRun=new RamDisplay(h,false,true,before,queue.total);
+   if(h.displayRun==null){
+    h.displayRun=new RamDisplay(h,false,true,before,queue.total);
+    h.displayRun.attach();
+   }
    h.planProgress(queue.completed(),queue.total,id,name);
    RamDisplay d=h.displayRun;
    if(d!=null){
@@ -168,7 +171,7 @@ final class StopSession {
   }
   if(h.displayRun!=null){
    h.displayRun.recover();h.displayRun.measure();
-   if(!h.displayRun.floating&&paused){pause(false);h.runPaused=false;}
+   if(!h.displayRun.floating&&paused){cancel();return;}
   }
   if(paused)return;
   if(stopped()){returnHome(g,phase==0?"כבר נעצר":null);return;}

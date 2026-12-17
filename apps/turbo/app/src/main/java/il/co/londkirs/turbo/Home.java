@@ -209,7 +209,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
  protected void onPause(){super.onPause();away=true;if(displayRun!=null&&displayRun.demo)closeDisplay();}
  protected void onResume(){super.onResume();bind(this);if(waiting!=null){away=false;returnedFromPermission(0);return;}if(away&&stops!=null){away=false;stops.returned();return;}if(away&&!planning){if(board!=null)ramBoard();else if(ramPage)ramOptions();else if(step==3||permissionPage)refreshPermissions();else if(removing)removeNext();else if(tab==0&&back==null&&step<0)open(0);}away=false;}
  protected void onDestroy(){closeDisplay();if(planning||stops!=null)Status.clear(this);if(stops!=null){stops.clear();stops=null;}epoch++;generation++;media.cancel();previews.shutdownNow();metadata.shutdownNow();pool.shutdownNow();super.onDestroy();}
- public void onBackPressed(){if(back!=null)back.run();else if(appScreen&&choosing){choosing=false;showApps();}else if(tab!=0)open(0);else super.onBackPressed();}
+ public void onBackPressed(){if(stops!=null){stops.cancel();return;}if(back!=null)back.run();else if(appScreen&&choosing){choosing=false;showApps();}else if(tab!=0)open(0);else super.onBackPressed();}
  public boolean onKeyDown(int k,KeyEvent e){if(step>=0&&step<3&&(k==23||k==66)){if(e.getRepeatCount()==0)page.performClick();return true;}if(getCurrentFocus() instanceof EditText)return super.onKeyDown(k,e);if(step<0&&back==null&&(k==10||k==13)){open((tab+(k==10?4:1))%5);return true;}if(k==9||k==15||k==10||k==13){int dir=k==9?33:k==15?130:k==10?66:17;View v=getCurrentFocus(),n=v==null?page.focusSearch(dir):v.focusSearch(dir);if(n!=null)n.requestFocus();else scroll.arrowScroll(dir);return true;}return super.onKeyDown(k,e);}
  boolean permissionPage,removing;
  void open(int i){if(i!=2)choosing=false;permissionPage=false;step=-1;tab=i;switch(i){case 0:main();break;case 1:clean();break;case 2:apps();break;case 3:stats();break;case 4:options();}}
@@ -251,7 +251,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   LinearLayout title=box(true);share(title,label("רגע לפני שמתחילים",19,ink,true));
   TextView badge=centered(n+" מתוך 5",12,blue,true);pad(badge,10,4);badge.setBackground(shape(soft,16));title.addView(badge,-2,-2);add(page,title,-2,0);
   add(page,label("" + (Plans.shizuku()?"Shizuku מחובר":Guide.active!=null?"נגישות פעילה":on(this,"rootEnabled")?"Root אושר":"מומלץ להפעיל נגישות") + " · כל הרשאה לבחירתך",13,muted,false),-2,2);
-  add(page,label("לפינוי דרך ההגדרות הפעילו נגישות. המסך הצף הוא בחירה אישית.",13,blue,true),-2,5);
+  add(page,label("נגישות מאפשרת עצירה ופס התקדמות. הרשאת הצגה נוספת מיועדת למצב תאימות ולכפתור הצף.",13,blue,true),-2,5);
   permRows();
   LinearLayout launch=box(true);launch.setGravity(17);launch.setMinimumHeight(dp(48));pad(launch,10,2);
   launch.addView(centered("כניסה לטורבו",15,blue,true),-2,-2);
@@ -404,8 +404,8 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
  boolean ramPage;
  void closeDisplay(){if(displayRun!=null)displayRun.close();}
  void overlayInfo(){
-  confirm("הצגה מעל אפליקציות אחרות","הרשאה זו מאפשרת לטורבו להציג התקדמות מעל הגדרות המכשיר בזמן פינוי בנגישות. הפעילו אותה עבור טורבו וחזרו לכאן. אפשר לפנות גם בלעדיה. אם המסך מפריע, כבו אותו בהגדרות פינוי RAM.",()->{
-   set(this,"ramOverlay",true);settings(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,true);
+  confirm("הצגה מעל אפליקציות אחרות","הרשאה אופציונלית לחלון התאימות ולכפתור הצף. בתצוגת הנגישות הרגילה אין צורך בהרשאה זו. אפשר להחליף מצב באפשרויות התצוגה.",()->{
+   settings(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,SDK_INT<30);
   });
  }
  void notificationInfo(){
@@ -420,18 +420,27 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
  void usageInfo(){
   confirm("גישה לנתוני שימוש","טורבו נעזרת בזמן הפתיחה האחרון כדי להציע יישומים לפינוי ולהגן על יישומים שנפתחו לאחרונה. בלי גישה ניתן לבחור רשימה ידנית, אך הגנת זמן השימוש לא תהיה זמינה.",()->settings(Settings.ACTION_USAGE_ACCESS_SETTINGS,false));
  }
+ void displayPermission(){
+  if(RamDisplay.compatibility(this))overlayInfo();else accessPrompt();
+ }
+ void testRamDisplay(){
+  closeDisplay();
+  if(!p.getBoolean("ramOverlay",true)){toast("הפעילו את המסך הצף כדי לבדוק אותו");return;}
+  if(!RamDisplay.ready(this)){displayPermission();return;}
+  displayRun=new RamDisplay(this,true,true,ram(this).availMem,5);displayRun.test();
+ }
  void ramOptions(){
   start("תצוגת הפינוי",this::ramBoard);ramPage=true;
   LinearLayout l=panel(),top=box(true);share(top,label("מסך פינוי צף",17,ink,true));
   Switch sw=new Switch(this);sw.setContentDescription("מסך פינוי צף");styleSwitch(sw);sw.setChecked(p.getBoolean("ramOverlay",true));top.addView(sw);click(top,sw::toggle);add(l,top,-2,0);
-  sw.setOnCheckedChangeListener((v,b)->{set(this,"ramOverlay",b);ramOptions();if(b&&!Settings.canDrawOverlays(this))overlayInfo();});
-  add(l,label(!sw.isChecked()?"הגדרות המכשיר יישארו גלויות בזמן הפינוי בנגישות.":Settings.canDrawOverlays(this)?"התקדמות מעל ההגדרות בזמן פינוי בנגישות. אישורי מערכת עשויים להופיע.":"לתצוגה מעל ההגדרות יש לאפשר הצגה מעל אפליקציות אחרות.",13,muted,false),-2,6);
-  TextView test=btn(sw.isChecked()&&!Settings.canDrawOverlays(this)?"מתן הרשאת הצגה":"בדיקת תצוגה · 5 שניות",false,()->{
-   closeDisplay();
-   if(sw.isChecked()&&!Settings.canDrawOverlays(this)){overlayInfo();return;}
-   RamDisplay d=new RamDisplay(this,true,true,ram(this).availMem,5);displayRun=d;
-   if(sw.isChecked())d.test();else{d.close();toast("הפעילו את המתג לבדיקת התצוגה הצפה");}
-  });l.addView(test,-2,-2);
+  sw.setOnCheckedChangeListener((v,b)->{set(this,"ramOverlay",b);ramOptions();if(b&&!RamDisplay.ready(this))displayPermission();});
+  add(l,label(RamDisplay.description(this),13,muted,false),-2,6);
+  l.addView(btn("בדיקת תצוגה · 5 שניות",false,this::testRamDisplay),-2,-2);
+  row("סוג החלון",RamDisplay.compatibility(this)?"מצב תאימות · חלון רגיל":"חלון נגישות · ברירת מחדל",()->choose("תצוגה בזמן הפינוי",new String[]{"חלון נגישות","מצב תאימות · חלון רגיל"},i->{
+   set(this,"ramCompat",i==1);ramOptions();
+   if(p.getBoolean("ramOverlay",true)&&!RamDisplay.ready(this))displayPermission();
+  }));
+  note("פס ההתקדמות מופיע בראש המסך בזמן עבודה בהגדרות. במצב תאימות נדרשת הרשאת הצגה מעל יישומים. אפשר להשהות ולעצור בכל שלב.");
   row("בחירת יישומים",planName(defaultPlan())+" · בחירה, סינון והיפוך",()->picker(defaultPlan()));
   row("שמירה וייצוא","שכפול, שיתוף וייבוא תוכנית",()->filesMenu(defaultPlan()));
   row("שיטת פינוי והרשאות",methodText(),this::methods);
@@ -514,7 +523,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
    if(away){ramBoard();return;}
    if(ids.isEmpty()){ramBoard();toast("אין יישומים לפינוי. אפשר לבחור ידנית או להפעיל נתוני שימוש");return;}
    int route=Plans.route(this,i);
-   if(route==3&&Guide.active!=null&&(!p.getBoolean("ramOverlay",true)||Settings.canDrawOverlays(this))){
+   if(route==3&&Guide.active!=null&&(!p.getBoolean("ramOverlay",true)||RamDisplay.ready(this))){
     prepareGuided(ids,i);return;
    }
    requestRun(i,ids,route);
@@ -530,7 +539,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   ArrayList<String> ids=r.getStringArrayList("ids");
   long age=SystemClock.elapsedRealtime()-r.getLong("since");
   if(age<0||age>300000||ids==null||ids.isEmpty()||i>=Plans.count(this)){ramBoard();toast("בקשת הפינוי פגה");return;}
-  int need=permissionNeeded(method,Guide.active!=null,p.getBoolean("ramOverlay",true),Settings.canDrawOverlays(this));
+  int need=permissionNeeded(method,Guide.active!=null,p.getBoolean("ramOverlay",true),RamDisplay.ready(this));
   if(need!=0){permissionForRun(r,need);return;}
   if(method==1&&!on(this,"rootEnabled")||method==2&&!Plans.shizuku()||method==4&&SDK_INT>=34){methods();toast("השיטה שנבחרה אינה זמינה");return;}
   if(method==3)startGuided(ids,i);else executePlan(i,method,ids);
@@ -712,7 +721,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   async("בודק הגנות…",()->new StopSession(this,ids,plan),session->{
    planning=false;
    if(away||isFinishing()){note("הפעולה הופסקה.");return;}
-   Status.owner=new java.lang.ref.WeakReference<>(this);stops=session;session.next();
+   start("",()->{if(stops!=null)stops.cancel();});Status.owner=new java.lang.ref.WeakReference<>(this);stops=session;session.next();
   });
  }
  void runBoost(int mode){
@@ -831,11 +840,11 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
  void permRows(){
   if(!advanced){
   boolean enabled=Guide.active!=null;
-  String assist="לעצירה דרך הגדרות המכשיר";
+  String assist="לעצירה דרך ההגדרות ולהצגת ההתקדמות";
   if(step==3)onboardingRow("bolt","שירות נגישות",assist,enabled,false,this::accessPrompt);
   else line(page,"bolt","שירות נגישות",assist,enabled?"✓ אושר":"הפעלה",this::accessPrompt);
-  if(step==3)onboardingRow("eye","הצגה מעל יישומים","נדרשת להצגת ההתקדמות מעל ההגדרות",Settings.canDrawOverlays(this),false,this::overlayInfo);
-  else line(page,"eye","הצגה מעל יישומים","נדרשת להצגת ההתקדמות מעל ההגדרות",Settings.canDrawOverlays(this)?"✓ אושר":"הפעלה",this::overlayInfo);
+  if(step==3)onboardingRow("eye","הצגה מעל יישומים","רק למצב תאימות ולכפתור הצף",Settings.canDrawOverlays(this),false,this::overlayInfo);
+  else line(page,"eye","הצגה מעל יישומים","רק למצב תאימות ולכפתור הצף",Settings.canDrawOverlays(this)?"✓ אושר":"הפעלה",this::overlayInfo);
   perm("גישה לקבצים","לסריקת אחסון בלבד · לא נדרשת לפינוי RAM",storage(this),()->confirm("גישה לקבצים","רק לסריקת קבצים והעברה לסל. אין צורך בגישה זו לפינוי RAM.",()->{if(SDK_INT>=30)settings(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,true);else requestPermissions(new String[]{"android.permission.READ_EXTERNAL_STORAGE","android.permission.WRITE_EXTERNAL_STORAGE"},1);}));
 
   perm("נתוני שימוש","להמלצות ולהגנה על שימוש אחרון",usage(this),this::usageInfo);
@@ -1422,7 +1431,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   section("אבחון");small("ייצוא דוח",this::exportReport);small("יומן תקלות",this::errors);
  }
  void news(){
-  sheet("חדש בטורבו "+BuildConfig.VERSION_NAME,l->{ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.logo);mark.setBackground(shape(soft,16));mark.setClipToOutline(true);l.addView(mark,dp(64),dp(64));add(l,label("רשימת יישומים קומפקטית עם סמלים שמורים במכשיר. אם עצירה לא אומתה, טורבו תנסה שוב בסוף התור. אפשר לעצור בכל רגע.",15,ink,false),-2,12);
+  sheet("חדש בטורבו "+BuildConfig.VERSION_NAME,l->{ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.logo);mark.setBackground(shape(soft,16));mark.setClipToOutline(true);l.addView(mark,dp(64),dp(64));add(l,label("פס התקדמות דרך שירות הנגישות, עם השהיה ועצירה. אין צורך בהרשאת הצגה נפרדת במצב הרגיל. אפשר לבחור מצב תאימות באפשרויות התצוגה.",15,ink,false),-2,12);
    line(l,"bolt","הגדרות פינוי RAM","בדיקת תצוגה והרשאות",null,()->{((Dialog)l.getTag()).dismiss();ramBoard();});
    l.addView(btn("הבנתי",true,()->((Dialog)l.getTag()).dismiss()),-2,-2);
   });
