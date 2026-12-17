@@ -1,1 +1,28 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/panel" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:orientation="vertical" android:padding="4dp" android:background="@drawable/widget_bg"><ImageView android:id="@+id/symbol" android:layout_width="26dp" android:layout_height="26dp" android:src="@drawable/collect_ready" android:contentDescription="@null"/><TextView android:id="@+id/caption" android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center" android:textColor="#86182D" android:textSize="12sp" android:textStyle="bold" android:text="אסוף עכשיו"/><TextView android:id="@+id/next_time" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="11sp" android:textColor="#86182D"/><Chronometer android:id="@+id/countdown" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="11sp" android:textColor="#86182D"/></LinearLayout>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/panel"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:layoutDirection="rtl" android:orientation="vertical"
+    android:gravity="center" android:padding="3dp" android:background="@drawable/panel_unknown">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="4" android:gravity="center" android:orientation="vertical" android:id="@+id/hero_block">
+        <TextView android:id="@+id/caption" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+            android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end"
+            android:textSize="14sp" android:textStyle="bold" android:textColor="#FFF9F0" android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="14sp" android:autoSizeStepGranularity="1sp" android:text="האיסוף הבא ב־10:00"/>
+        <Chronometer android:id="@+id/countdown" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1.95"
+            android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end"
+            android:textSize="22sp" android:textStyle="bold" android:textColor="#FFDB84" android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="22sp" android:autoSizeStepGranularity="1sp" android:textDirection="ltr"/>
+        <TextView android:id="@+id/fallback_time" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1.95"
+            android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end"
+            android:textSize="16sp" android:textStyle="bold" android:textColor="#FFDB84" android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="16sp" android:autoSizeStepGranularity="1sp" android:visibility="gone"/>
+        <FrameLayout android:id="@+id/action_slot" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1.42">
+            <TextView android:id="@+id/points" android:layout_width="wrap_content" android:layout_height="match_parent"
+            android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end"
+            android:textSize="14sp" android:textStyle="bold" android:textColor="#FFDB84" android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="14sp" android:autoSizeStepGranularity="1sp" android:layout_gravity="center"/>
+            <TextView android:id="@+id/widget_action" android:layout_width="wrap_content" android:layout_height="match_parent"
+            android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end"
+            android:textSize="13sp" android:textStyle="bold" android:textColor="#FFF9F0" android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="13sp" android:autoSizeStepGranularity="1sp" android:background="@drawable/widget_button" android:layout_gravity="center" android:visibility="gone"/>
+        </FrameLayout>
+    </LinearLayout>
+</LinearLayout>

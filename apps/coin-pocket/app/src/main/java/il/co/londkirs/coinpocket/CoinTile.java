@@ -11,10 +11,15 @@ public class CoinTile extends TileService implements SharedPreferences.OnSharedP
     public void onClick(){super.onClick();Actions.collect(this,"אריח");draw();}
     void draw(){
         Tile tile=getQsTile();if(tile==null)return;
-        boolean done=Actions.done(this);
-        tile.setLabel(Actions.label(this));
-        tile.setState(done?Tile.STATE_ACTIVE:Tile.STATE_INACTIVE);
-        if(Build.VERSION.SDK_INT>=29)tile.setSubtitle("מטבעות אקספרס");
+        WidgetDisplay display=new WidgetDisplay(this);
+        android.text.SpannableString label=new android.text.SpannableString(display.caption);
+        if(display.status==WidgetStatus.UNKNOWN)label.setSpan(new android.text.style.ForegroundColorSpan(0xffef7600),
+            0,label.length(),android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        tile.setLabel(label);
+        tile.setIcon(android.graphics.drawable.Icon.createWithResource(this,
+            display.status==WidgetStatus.UNKNOWN?R.drawable.quick_warning:R.drawable.collect_glyph));
+        tile.setState(display.status==WidgetStatus.DONE?Tile.STATE_ACTIVE:Tile.STATE_INACTIVE);
+        if(Build.VERSION.SDK_INT>=29)tile.setSubtitle(null);
         tile.updateTile();
     }
 }

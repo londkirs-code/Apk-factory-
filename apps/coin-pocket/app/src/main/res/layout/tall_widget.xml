@@ -1,0 +1,97 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/panel"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:layoutDirection="rtl" android:orientation="vertical"
+    android:gravity="center" android:padding="5dp" android:background="@drawable/panel_unknown">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="5" android:gravity="center" android:orientation="vertical" android:id="@+id/hero_block">
+        <TextView android:id="@+id/caption" android:layout_width="wrap_content" android:drawableRight="@drawable/widget_clock" android:drawablePadding="5dp" android:layout_height="0dp" android:layout_weight="1"
+            android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end"
+            android:textSize="19sp" android:textStyle="bold" android:textColor="#FFF9F0" android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="19sp" android:autoSizeStepGranularity="1sp" android:text="האיסוף הבא ב־10:00"/>
+        <Chronometer android:id="@+id/countdown" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1.95"
+            android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end"
+            android:textSize="46sp" android:textStyle="bold" android:textColor="#FFDB84" android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="46sp" android:autoSizeStepGranularity="1sp" android:textDirection="ltr"/>
+        <TextView android:id="@+id/fallback_time" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1.95"
+            android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end"
+            android:textSize="24sp" android:textStyle="bold" android:textColor="#FFDB84" android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="24sp" android:autoSizeStepGranularity="1sp" android:visibility="gone"/>
+        <FrameLayout android:id="@+id/action_slot" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1.42">
+            <TextView android:id="@+id/points" android:layout_width="wrap_content" android:layout_height="match_parent"
+            android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end"
+            android:textSize="17sp" android:textStyle="bold" android:textColor="#FFDB84" android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="17sp" android:autoSizeStepGranularity="1sp" android:layout_gravity="center" android:drawableRight="@drawable/widget_coins" android:drawablePadding="5dp"/>
+            <TextView android:id="@+id/widget_action" android:layout_width="wrap_content" android:layout_height="match_parent"
+            android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end"
+            android:textSize="16sp" android:textStyle="bold" android:textColor="#FFF9F0" android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="16sp" android:autoSizeStepGranularity="1sp" android:background="@drawable/widget_button" android:layout_gravity="center" android:visibility="gone"/>
+        </FrameLayout>
+    </LinearLayout>
+    <TextView android:id="@+id/rule0" android:layout_width="match_parent" android:layout_height="1dp" android:background="#70FFDA92" android:layout_marginHorizontal="5dp"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="3.45" android:orientation="horizontal" android:gravity="center" android:baselineAligned="false" android:id="@+id/stats0">
+        <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:id="@+id/stat0" android:paddingHorizontal="2dp">
+            <TextView android:id="@+id/val0" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1.45"
+            android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end"
+            android:textSize="22sp" android:textStyle="bold" android:textColor="#FFF9F0" android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="22sp" android:autoSizeStepGranularity="1sp" android:textDirection="ltr"/>
+            <TextView android:id="@+id/unit0" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+            android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end"
+            android:textSize="14sp" android:textStyle="bold" android:textColor="#FFF9F0" android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="14sp" android:autoSizeStepGranularity="1sp" android:text="מטבעות"/>
+            <TextView android:id="@+id/delta0" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1.1"
+            android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end"
+            android:textSize="15sp" android:textStyle="bold" android:textColor="#A2FFD7" android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="15sp" android:autoSizeStepGranularity="1sp" android:textDirection="ltr"/>
+        </LinearLayout>
+        <TextView android:layout_width="1dp" android:layout_height="match_parent" android:background="#65FFDA92" android:layout_marginTop="5dp" android:layout_marginBottom="5dp"/>
+        <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:id="@+id/stat1" android:paddingHorizontal="2dp">
+            <TextView android:id="@+id/val1" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1.45"
+            android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end"
+            android:textSize="22sp" android:textStyle="bold" android:textColor="#FFF9F0" android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="22sp" android:autoSizeStepGranularity="1sp" android:textDirection="ltr"/>
+            <TextView android:id="@+id/unit1" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+            android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end"
+            android:textSize="14sp" android:textStyle="bold" android:textColor="#FFF9F0" android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="14sp" android:autoSizeStepGranularity="1sp" android:text="שקלים"/>
+            <TextView android:id="@+id/delta1" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1.1"
+            android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end"
+            android:textSize="15sp" android:textStyle="bold" android:textColor="#A2FFD7" android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="15sp" android:autoSizeStepGranularity="1sp" android:textDirection="ltr"/>
+        </LinearLayout>
+    </LinearLayout>
+    <TextView android:id="@+id/rule1" android:layout_width="match_parent" android:layout_height="1dp" android:background="#70FFDA92" android:layout_marginHorizontal="5dp"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="3.45" android:orientation="horizontal" android:gravity="center" android:baselineAligned="false" android:id="@+id/stats1">
+        <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:id="@+id/stat2" android:paddingHorizontal="2dp">
+            <TextView android:id="@+id/val2" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1.45"
+            android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end"
+            android:textSize="22sp" android:textStyle="bold" android:textColor="#FFF9F0" android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="22sp" android:autoSizeStepGranularity="1sp" android:textDirection="ltr"/>
+            <TextView android:id="@+id/unit2" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+            android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end"
+            android:textSize="14sp" android:textStyle="bold" android:textColor="#FFF9F0" android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="14sp" android:autoSizeStepGranularity="1sp" android:text="דולרים"/>
+            <TextView android:id="@+id/delta2" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1.1"
+            android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end"
+            android:textSize="15sp" android:textStyle="bold" android:textColor="#A2FFD7" android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="15sp" android:autoSizeStepGranularity="1sp" android:textDirection="ltr"/>
+        </LinearLayout>
+        <TextView android:layout_width="1dp" android:layout_height="match_parent" android:background="#65FFDA92" android:layout_marginTop="5dp" android:layout_marginBottom="5dp"/>
+        <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:id="@+id/stat3" android:paddingHorizontal="2dp">
+            <TextView android:id="@+id/val3" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1.45"
+            android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end"
+            android:textSize="22sp" android:textStyle="bold" android:textColor="#FFF9F0" android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="22sp" android:autoSizeStepGranularity="1sp" android:textDirection="ltr"/>
+            <TextView android:id="@+id/unit3" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+            android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end"
+            android:textSize="14sp" android:textStyle="bold" android:textColor="#FFF9F0" android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="14sp" android:autoSizeStepGranularity="1sp" android:text="ימי רצף"/>
+            <TextView android:id="@+id/delta3" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1.1"
+            android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end"
+            android:textSize="15sp" android:textStyle="bold" android:textColor="#A2FFD7" android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="15sp" android:autoSizeStepGranularity="1sp" android:textDirection="ltr"/>
+        </LinearLayout>
+    </LinearLayout>
+    <TextView android:id="@+id/footer_rule" android:layout_width="match_parent" android:layout_height="1dp" android:background="#70FFDA92" android:layout_marginHorizontal="5dp"/>
+    <TextView android:id="@+id/freshness" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1.46"
+            android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end"
+            android:textSize="15sp" android:textStyle="bold" android:textColor="#FFF9F0" android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="15sp" android:autoSizeStepGranularity="1sp" android:visibility="gone"/>
+</LinearLayout>
