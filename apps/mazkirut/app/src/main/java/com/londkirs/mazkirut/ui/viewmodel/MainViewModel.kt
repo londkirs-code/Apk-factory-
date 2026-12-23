@@ -19,6 +19,9 @@ import com.londkirs.mazkirut.data.model.Task
 import com.londkirs.mazkirut.util.QuickParse
 import com.londkirs.mazkirut.util.withRule
 import com.londkirs.mazkirut.data.model.TaskList
+import androidx.room.withTransaction
+import com.londkirs.mazkirut.data.local.DailyEntry
+import com.londkirs.mazkirut.util.DayClock
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -34,6 +37,27 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
+    private val database = application.app.database
+    private val dailyDao = database.dailyDao()
+    val dailyEntries = dailyDao.observe().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    fun setDailyDone(id: Long, done: Boolean) = viewModelScope.launch { dailyDao.setDone(id, done) }
+
+    suspend fun addDaily(title: String, alsoGeneral: Boolean) {
+        val now = LocalDateTime.now()
+        val day = DayClock.logicalToday(now, settings.value.dayEndsHour).toEpochDay()
+        val entry = DailyEntry(day = day, createdAt = System.currentTimeMillis(), title = title.trim())
+        val saved = database.withTransaction {
+            dailyDao.insert(entry)
+            if (alsoGeneral) {
+                val parsed = QuickParse.task(title, now)
+                repo.save(newTask(false, null).copy(title = parsed.title, dueDate = parsed.dueDate ?: day,
+                    dueTime = parsed.dueTime, reminderOn = parsed.dueTime != null))
+            } else null
+        }
+        if (saved?.remindAt != null) askFor(Permissions.missingFor(getApplication(), AlertType.from(saved.alertType)))
+    }
+
     private val repo = application.app.repository
     private val settingsStore = application.app.settings
     private val goals = application.app.goals

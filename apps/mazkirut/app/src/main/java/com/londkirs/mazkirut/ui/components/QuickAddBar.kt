@@ -44,6 +44,7 @@ fun QuickAddBar(
     onMic: () -> Unit,
     focusRequester: FocusRequester,
     modifier: Modifier = Modifier,
+    onAddGeneral: (() -> Unit)? = null,
 ) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
@@ -85,12 +86,17 @@ fun QuickAddBar(
                         .focusRequester(focusRequester)
                         .submitOnEnter(onSubmit),
                 )
+                if (onAddGeneral != null) {
+                    androidx.compose.material3.TextButton(onClick = onAddGeneral, enabled = text.isNotBlank()) {
+                        Text("גם לכלליות")
+                    }
+                }
                 FilledIconButton(
                     onClick = onSubmit,
                     enabled = text.isNotBlank(),
                     modifier = Modifier.padding(start = 4.dp),
                 ) {
-                    Icon(Icons.Outlined.Add, contentDescription = "הוספה")
+                    Icon(Icons.Outlined.Add, contentDescription = if (onAddGeneral == null) "הוספה" else "הוספה לרשימה היומית")
                 }
             }
         }

@@ -18,8 +18,9 @@ import com.londkirs.mazkirut.data.model.Task
 import com.londkirs.mazkirut.data.model.TaskEvent
 import com.londkirs.mazkirut.data.model.TaskList
 
-@Database(entities = [Task::class, TaskList::class, ShoppingHistory::class, Series::class, TaskEvent::class, Habit::class, HabitLog::class, Track::class, DayBlock::class, Project::class, DrawerItem::class, com.londkirs.mazkirut.data.model.Draft::class, com.londkirs.mazkirut.data.model.Miss::class, com.londkirs.mazkirut.data.model.Tombstone::class, com.londkirs.mazkirut.data.model.Person::class, com.londkirs.mazkirut.data.model.Activity::class, com.londkirs.mazkirut.data.model.Handoff::class, com.londkirs.mazkirut.data.model.SharedRef::class], version = 11, exportSchema = false)
+@Database(entities = [DailyEntry::class, Task::class, TaskList::class, ShoppingHistory::class, Series::class, TaskEvent::class, Habit::class, HabitLog::class, Track::class, DayBlock::class, Project::class, DrawerItem::class, com.londkirs.mazkirut.data.model.Draft::class, com.londkirs.mazkirut.data.model.Miss::class, com.londkirs.mazkirut.data.model.Tombstone::class, com.londkirs.mazkirut.data.model.Person::class, com.londkirs.mazkirut.data.model.Activity::class, com.londkirs.mazkirut.data.model.Handoff::class, com.londkirs.mazkirut.data.model.SharedRef::class], version = 12, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
+    abstract fun dailyDao(): DailyDao
     abstract fun taskDao(): TaskDao
     abstract fun goalsDao(): GoalsDao
     abstract fun drawerDao(): DrawerDao
@@ -250,9 +251,15 @@ abstract class AppDatabase : RoomDatabase() {
             )
         }
 
+        val MIGRATION_11_12 = object : Migration(11, 12) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS daily_entries (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, day INTEGER NOT NULL, createdAt INTEGER NOT NULL, title TEXT NOT NULL, done INTEGER NOT NULL)")
+            }
+        }
+
         fun build(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "mazkirut.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12)
                 .addCallback(object : Callback() {
                     // New installs (onCreate) and restored backups from before 0.15 (onOpen): triggers are idempotent.
                     override fun onOpen(db: SupportSQLiteDatabase) = createSyncTriggers(db)

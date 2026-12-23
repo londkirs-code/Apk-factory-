@@ -215,7 +215,25 @@ fun MainScreen(vm: MainViewModel) {
         }
     }
 
-    fun submitQuickAdd() {
+    var savingDaily by remember { mutableStateOf(false) }
+    fun submitQuickAdd(alsoGeneral: Boolean = false) {
+        if (tab == Tab.TODAY) {
+            val input = quickText
+            if (input.isBlank() || savingDaily) return
+            savingDaily = true
+            scope.launch {
+                try {
+                    vm.addDaily(input, alsoGeneral)
+                    if (quickText == input) quickText = ""
+                    toast(if (alsoGeneral) "נשמר ברשימה היומית ובמשימות הכלליות" else "נשמר ברשימה היומית")
+                } catch (e: android.database.sqlite.SQLiteException) {
+                    toast("השמירה נכשלה. אפשר לנסות שוב")
+                } finally {
+                    savingDaily = false
+                }
+            }
+            return
+        }
         if (tab == Tab.DRAWER) {
             val landed = vm.addDrawer(quickText, drawerSection ?: com.londkirs.mazkirut.data.model.DrawerSection.IDEA) ?: return
             if (drawerSection != landed) drawerSection = landed
@@ -409,7 +427,8 @@ fun MainScreen(vm: MainViewModel) {
                                 openListId != null -> "פריט חדש…"
                                 else -> "משימה חדשה…"
                             },
-                            hint = quickHint(quickText, kind, now),
+                            hint = if (tab == Tab.TODAY) null else quickHint(quickText, kind, now),
+                            onAddGeneral = if (tab == Tab.TODAY) ({ submitQuickAdd(true) }) else null,
                             onSubmit = { submitQuickAdd() },
                             onMic = { voiceOpen = true },
                             focusRequester = quickFocus,
@@ -479,6 +498,7 @@ fun MainScreen(vm: MainViewModel) {
             } else when (tab) {
                 Tab.TODAY -> TodayScreen(
                     tasks, listMap, now, callbacks, padding, settings.dayEndsHour,
+                    vm.dailyEntries.collectAsStateWithLifecycle().value, { id, done -> vm.setDailyDone(id, done) },
                     HomeExtras(
                         hebrewDates = settings.hebrewDates,
                         place = com.londkirs.mazkirut.util.Places.byName(settings.placeName),

@@ -64,6 +64,9 @@ import com.londkirs.mazkirut.util.HabitLogic
 import com.londkirs.mazkirut.util.RepeatRule
 import com.londkirs.mazkirut.util.TaskTime
 import com.londkirs.mazkirut.util.Zmanim
+import com.londkirs.mazkirut.data.local.DailyEntry
+import com.londkirs.mazkirut.util.HebrewCalendar
+import java.time.LocalDate
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -178,6 +181,8 @@ fun TodayScreen(
     callbacks: TaskRowCallbacks,
     contentPadding: PaddingValues,
     dayEndsHour: Int = 0,
+    dailyEntries: List<DailyEntry>,
+    setDailyDone: (Long, Boolean) -> Unit,
     extras: HomeExtras,
 ) {
     // After midnight, until the chosen hour, it is still "today".
@@ -197,6 +202,7 @@ fun TodayScreen(
     val followUps = open.filter {
         it.remindAt != null && it.remindAt < nowMs - 15 * 60_000L && it.dueDate != null && it.dueDate >= todayDay - 1 && it.id !in hiddenFollowUps
     }.take(3)
+    var showArchive by rememberSaveable { mutableStateOf(false) }
     var showDone by rememberSaveable { mutableStateOf(false) }
 
     LazyColumn(
@@ -205,6 +211,26 @@ fun TodayScreen(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item(key = "header") { Header(now, today, extras, nextUp, callbacks) }
+
+        val groups = dailyEntries.groupBy { it.day }
+        val cutoff = nowMs - java.time.Duration.ofDays(7).toMillis()
+        val (archived, active) = groups.entries.partition { group -> group.value.minOf { it.createdAt } <= cutoff }
+        item(key = "daily-today") {
+            DailyChecklist(todayDay, groups[todayDay].orEmpty(), true, setDailyDone)
+        }
+        for ((day, entries) in active.filter { it.key != todayDay }) {
+            item(key = "daily-$day") { DailyChecklist(day, entries, false, setDailyDone) }
+        }
+        if (archived.isNotEmpty()) {
+            item(key = "daily-archive") {
+                TextButton(onClick = { showArchive = !showArchive }) {
+                    Text("ארכיון הרשימות היומיות (${archived.size}) " + if (showArchive) "▴" else "▾")
+                }
+            }
+            if (showArchive) for ((day, entries) in archived) {
+                item(key = "archive-$day") { DailyChecklist(day, entries, false, setDailyDone) }
+            }
+        }
 
         if (followUps.isNotEmpty()) {
             items(followUps, key = { "f-${it.id}" }) { t ->
@@ -252,7 +278,7 @@ fun TodayScreen(
         if (overdue.isEmpty() && dueToday.isEmpty() && doneToday.isEmpty()) {
             item(key = "empty") {
                 Text(
-                    "אין משימות להיום. כתבו למטה מה צריך לעשות ולחצו אנטר. אפשר גם \"מחר 17:00\".",
+                    "אין משימות כלליות להיום.",
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -459,6 +485,26 @@ private fun ListCard(title: String, tasks: List<Task>, now: LocalDateTime, callb
                     onActions = { callbacks.onActions(t) },
                     onSaveTarget = callbacks.onSaveTarget,
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DailyChecklist(day: Long, entries: List<DailyEntry>, today: Boolean, onDone: (Long, Boolean) -> Unit) {
+    var expanded by rememberSaveable(day, today) { mutableStateOf(today) }
+    val date = HebrewCalendar.format(HebrewCalendar.fromGregorian(LocalDate.ofEpochDay(day)))
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            TextButton(onClick = { expanded = !expanded }) {
+                Text((if (today) "הרשימה להיום · " else "") + date + " (${entries.size}) " + if (expanded) "▴" else "▾")
+            }
+            if (expanded && entries.isEmpty()) Text("הוסיפו פריט בשדה למטה")
+            if (expanded) for (entry in entries) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.Checkbox(checked = entry.done, onCheckedChange = { onDone(entry.id, it) })
+                    Text(entry.title)
+                }
             }
         }
     }
