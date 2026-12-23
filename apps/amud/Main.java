@@ -12,10 +12,9 @@ import java.util.*;
 import java.io.*;
 import static il.co.londkirs.amud.Study.*;
 
-public class Main extends Activity{
+public class Main extends AmudViews{
  Study s; SharedPreferences pref; int b,p,tab,chapter,loaded=-1,filter,menuFrom,backPos;
- JSONArray titles; String query=""; LinearLayout root; LinearLayout controls;TextView bookBadge; GridView list; TextView title,sub,foot; Rows adapter;
- int bg,ink,muted,card,green,active,gold,scale;boolean tiny;
+ String query="";
  static final String[] orders={"הכול","זרעים","מועד","נשים","נזיקין","קדשים","טהרות"};
  static final String[] eng={"","Zeraim","Moed","Nashim","Nezikin","Kodashim","Tahorot"};
  static final String[] modes={"גמרא, רש״י ותוספות","גמרא ורש״י","גמרא בלבד"};
@@ -28,9 +27,6 @@ public class Main extends Activity{
  void add(String a,String d,Runnable r){rows.add(new Row(a,d,r,false,-1));}
  void mark(String a,String d,boolean m,Runnable r){rows.add(new Row((m?"✓  ":"○  ")+a,d,r,m,-1));}
  void meter(String a,String d,int yes,int total,Runnable r){rows.add(new Row(a,d,r,yes==total,100*yes/Math.max(1,total)));}
- int dp(int v){return (int)(v*getResources().getDisplayMetrics().density+0.5);}
- TextView text(int sz,int color,boolean bold){TextView t=new TextView(this);t.setTextSize(sz);t.setTextColor(color);t.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);if(bold)t.setTypeface(Typeface.DEFAULT_BOLD);return t;}
- LinearLayout box(){LinearLayout x=new LinearLayout(this);x.setOrientation(LinearLayout.VERTICAL);return x;}
  void toast(String m){Toast.makeText(this,m,Toast.LENGTH_SHORT).show();}
  public void onCreate(Bundle state){
   super.onCreate(state);pref=getSharedPreferences("amud",0);
@@ -42,7 +38,7 @@ public class Main extends Activity{
     if(state.containsKey("draft")){draft=new JSONObject(state.getString("draft"));editing=state.getInt("editing");}
     chapter=state.getInt("chapter");menuFrom=state.getInt("from");show(state.getInt("tab"),state.getInt("pos"));}
    else if(hasDaily())show(DAILY,0);else if(s.state.has("book"))open(b);else show(LIB,0);
-  }catch(Exception e){new AlertDialog.Builder(this).setMessage("טעינת הנתונים נכשלה. הנתונים השמורים לא נמחקו.").setPositiveButton("סגירה",(d,i)->finish()).show();}
+  }catch(Exception e){android.util.Log.e("Amud","Startup",e);new AlertDialog.Builder(this).setMessage("טעינת הנתונים נכשלה. הנתונים השמורים לא נמחקו.").setPositiveButton("סגירה",(d,i)->finish()).show();}
  }
  protected void onSaveInstanceState(Bundle x){super.onSaveInstanceState(x);
   x.putInt("track",activeTrack);x.putBoolean("routeOpen",routeOpen);
@@ -247,262 +243,636 @@ public class Main extends Activity{
 
  protected void onResume(){
   super.onResume();
-  if(s!=null&&list!=null&&shownDay!=today()&&tab!=EDIT)refresh();
+  if(s!=null&&scroll!=null&&shownDay!=today()&&tab!=EDIT)refresh();
  }
- void init(){
-  tiny=getResources().getDisplayMetrics().heightPixels<dp(420)||getResources().getDisplayMetrics().widthPixels<dp(300);
-  boolean dark=s.state.optBoolean("dark");scale=s.state.optInt("large",0)==3?3:0;
-  setTheme(dark?android.R.style.Theme_Holo_NoActionBar:android.R.style.Theme_Holo_Light_NoActionBar);
-  bg=dark?0xff0f172a:0xfff8fafc;ink=dark?0xfff8fafc:0xff0f172a;muted=dark?0xffcbd5e1:0xff475569;card=dark?0xff1e293b:0xffffffff;
-  green=dark?0xff96e4cb:0xff136857;active=0xff245ad4;gold=0xffbae6fd;
-  root=box();root.setBackgroundColor(bg);
-  LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);header.setBackgroundColor(card);root.addView(header,-1,-2);
-  header.addView(headerAction("⚙","הגדרות",SET));
-  header.addView(headerAction("☰","ספריית מסכתות",LIB));
-
-  LinearLayout top=box();top.setPadding(dp(8),dp(tiny?4:10),dp(12),dp(tiny?4:10));header.addView(top,new LinearLayout.LayoutParams(0,-2,1));
-  title=text(tiny?16:22,ink,true);sub=text(tiny?11:14,muted,false);top.addView(title);top.addView(sub);
-  bookBadge=text(tiny?15:20,-1,true);bookBadge.setGravity(Gravity.CENTER);bookBadge.setContentDescription("הלימוד היום והמסלולים");bookBadge.setOnClickListener(v->go(DAILY));bookBadge.setBackgroundDrawable(surface(active,active,12));LinearLayout.LayoutParams badgeSize=new LinearLayout.LayoutParams(dp(tiny?28:38),dp(tiny?28:38));badgeSize.setMargins(0,0,dp(8),0);header.addView(bookBadge,badgeSize);focusable(bookBadge);
-  if(Build.VERSION.SDK_INT>=17)header.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-  controls=box();controls.setPadding(dp(6),dp(4),dp(6),dp(3));root.addView(controls,-1,-2);
-  list=new GridView(this);list.setNumColumns(1);list.setCacheColorHint(0);list.setHorizontalSpacing(dp(5));list.setVerticalSpacing(dp(tiny?3:7));if(Build.VERSION.SDK_INT>=17)list.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-  list.setPadding(dp(tiny?4:10),dp(6),dp(tiny?4:10),dp(6));list.setSelector(new ColorDrawable(0));list.setVerticalScrollBarEnabled(true);
-  adapter=new Rows();list.setAdapter(adapter);
-  list.setOnFocusChangeListener((v,focused)->paint());
-  list.setOnItemLongClickListener((parent,v,i,id)->{
-   Runnable extra=rows.get(i).extra;
-   if(extra!=null)extra.run();else if(tab==LEARN)quick();else return false;
-   return true;
-  });
-  list.setOnItemClickListener((v,w,i,l)->run(i));
-  list.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){public void onItemSelected(AdapterView<?> a,View v,int i,long id){paint();}public void onNothingSelected(AdapterView<?> a){paint();}});
-  list.setOnScrollListener(new AbsListView.OnScrollListener(){public void onScrollStateChanged(AbsListView l,int st){}public void onScroll(AbsListView l,int f,int n,int c){paint();}});
-  root.addView(list,new LinearLayout.LayoutParams(-1,0,1));
-  LinearLayout bar=new LinearLayout(this);bar.setBackgroundColor(card);
-  int[] ids={CHAPS,BOARD,LEARN};String[] labels={"פרקים","לוח מתכלל","הלימוד"};
-  if(Build.VERSION.SDK_INT>=17)bar.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);for(int j=0;j<ids.length;j++){int id=ids[j];TextView t=text(tiny?11:14,-1,true);t.setGravity(Gravity.CENTER);t.setText((tiny?"":new String[]{"📑","🗺","📖"}[j]+"\n")+labels[j]);focusable(t);t.setOnClickListener(v->go(id==LEARN&&hasDaily()?DAILY:id));bar.addView(t,new LinearLayout.LayoutParams(0,dp(tiny?31:56),1));}
-  root.addView(bar,-1,-2);setContentView(root);
+ static final int GOALS=11,DISPLAY=12,BACKUP=13,ABOUT=14,ORDERS=15,SEARCH=16,GAPS=17,FOCUS=18;
+ final int[] positions=new int[19];
+ int expanded=-1,boardFilter=0,chapterFilter=0,gapType=0,searchLimit=24;
+ boolean favoritesOnly,globalGoals,searchHere;
+ String term="";
+ int pendingScroll=-1;
+ View boardCursor;
+ final List<View> boardCells=new ArrayList<>();
+ final Map<Integer,JSONArray> cache=new LinkedHashMap<Integer,JSONArray>(){
+  protected boolean removeEldestEntry(Map.Entry<Integer,JSONArray> entry){return size()>4;}
+ };
+ JSONArray headings(int book,int page){
+  try{
+   if(!cache.containsKey(book))cache.put(book,new JSONArray(read(getAssets().open(book+".json"))));
+   return cache.get(book).getJSONArray(page);
+  }catch(Exception e){throw new IllegalStateException("Missing page "+book+"/"+page,e);}
  }
- GradientDrawable surface(int fill,int border,int radius){
-  GradientDrawable d=new GradientDrawable();d.setColor(fill);d.setCornerRadius(dp(radius));d.setStroke(dp(1),border);return d;
- }
- LinearLayout controlRow(){
-  LinearLayout row=new LinearLayout(this);if(Build.VERSION.SDK_INT>=17)row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);controls.addView(row,-1,-2);return row;
- }
- void control(LinearLayout row,String caption,String value,int color,Runnable action){
-  LinearLayout tile=box();tile.setGravity(Gravity.CENTER);tile.setPadding(dp(2),dp(tiny?3:7),dp(2),dp(tiny?3:7));
-  tile.setBackgroundDrawable(surface(card,s.state.optBoolean("dark")?0xff475569:0xffdbe3ea,14));
-  TextView heading=text(tiny?11:13,muted,true);heading.setGravity(Gravity.CENTER);heading.setText(caption);tile.addView(heading);
-  TextView number=text(tiny?14:17,color,true);number.setGravity(Gravity.CENTER);number.setText(value);tile.addView(number);
-  if(action!=null){focusable(tile);tile.setOnClickListener(v->{
-   boolean keyboard=tile.hasFocus()&&!tile.isInTouchMode();
-   int rowIndex=controls.indexOfChild(row),column=row.indexOfChild(tile);
-   action.run();
-   if(keyboard&&rowIndex>=0&&controls.getChildAt(rowIndex) instanceof LinearLayout)
-    ((LinearLayout)controls.getChildAt(rowIndex)).getChildAt(column).requestFocus();
-  });tile.setContentDescription(caption+" "+value);}
-  LinearLayout.LayoutParams cell=new LinearLayout.LayoutParams(0,-1,1);cell.setMargins(dp(3),dp(2),dp(3),dp(2));row.addView(tile,cell);
- }
- TextView headerAction(String label,String name,int screen){
-  TextView button=text(tiny?19:24,active,true);button.setText(label);button.setBackgroundDrawable(surface(card,card,10));focusable(button);button.setContentDescription(name);button.setGravity(Gravity.CENTER);button.setOnClickListener(v->go(screen));button.setLayoutParams(new LinearLayout.LayoutParams(dp(tiny?34:48),dp(tiny?36:48)));return button;
- }
- void paint(){if(list==null)return;for(int j=0;j<list.getChildCount();j++){View v=list.getChildAt(j);int idx=list.getFirstVisiblePosition()+j;if(idx>=0&&idx<rows.size()&&v instanceof LinearLayout)style((LinearLayout)v,idx);}}
- void focusable(View v){
-  v.setFocusable(true);
-  v.setOnFocusChangeListener((target,focused)->{
-   if(focused&&!target.isInTouchMode()){
-    target.setTag(0x7f010001,target.getBackground());
-    GradientDrawable frame=surface(s.state.optBoolean("dark")?0xff20365d:0xffeaf1ff,active,12);
-    frame.setStroke(dp(3),s.state.optBoolean("dark")?gold:active);
-    target.setBackgroundDrawable(frame);if(target==bookBadge)bookBadge.setTextColor(ink);
-   }else if(target.getTag(0x7f010001)!=null){
-    target.setBackgroundDrawable((Drawable)target.getTag(0x7f010001));
-    target.setTag(0x7f010001,null);if(target==bookBadge)bookBadge.setTextColor(-1);
-   }
-  });
- }
- void style(LinearLayout l,int i){
-  boolean selected=list.hasFocus()&&i==list.getSelectedItemPosition()&&!list.isInTouchMode();
-  Row r=rows.get(i);
-  boolean dark=s.state.optBoolean("dark");
-  int key=(selected?2:0)+(r.mark?1:0)+(r.accent?4:0);
-  if(Integer.valueOf(key).equals(l.getTag()))return;
-  l.setTag(key);
-  int accent=dark?0xff92bcff:active;
-  int fill=r.accent?(dark?0xff20365d:0xffedf3ff):card;
-  int border=r.mark?green:r.accent?accent:dark?0xff475569:0xffdbe3ea;
-  GradientDrawable shape=surface(selected?active:fill,border,tiny?10:18);
-  if(selected)shape.setStroke(dp(3),gold);
-  l.setBackgroundDrawable(shape);
-  ((TextView)l.getChildAt(0)).setTextColor(selected?-1:r.mark?green:r.accent?accent:ink);
-  ((TextView)l.getChildAt(1)).setTextColor(selected?gold:muted);
- }
- void selectRow(int i){
-  list.requestFocus();
-  list.setSelection(Math.max(0,Math.min(rows.size()-1,i)));
- }
- boolean moveFocus(int k){
-  if(!list.hasFocus()||list.isInTouchMode())return false;
-  int index=pos(),cols=tab==BOARD?(tiny?3:5):1;
-  if(k==KeyEvent.KEYCODE_DPAD_DOWN&&index+cols>=rows.size()){
-   if(index/cols<(rows.size()-1)/cols)selectRow(rows.size()-1);
-   else ((LinearLayout)root.getChildAt(3)).getChildAt(2).requestFocus();
-   return true;
-  }
-  if(k==KeyEvent.KEYCODE_DPAD_UP&&index<cols){
-   if(controls.getVisibility()==View.VISIBLE&&tab==LEARN){
-    for(int j=controls.getChildCount()-1;j>=0;j--){
-     View child=controls.getChildAt(j);
-     if(child instanceof LinearLayout&&((LinearLayout)child).getChildAt(1).requestFocus())return true;
-    }
-   }
-   ((LinearLayout)root.getChildAt(0)).getChildAt(0).requestFocus();
-   return true;
-  }
-  if(k!=KeyEvent.KEYCODE_DPAD_LEFT&&k!=KeyEvent.KEYCODE_DPAD_RIGHT)return false;
-  boolean left=k==KeyEvent.KEYCODE_DPAD_LEFT;
-  if(tab==BOARD){
-   boolean rtl=Build.VERSION.SDK_INT>=17;
-   int next=index+(left==rtl?1:-1);
-   if(next>=0&&next<rows.size()&&next/cols==index/cols)selectRow(next);
-   return true;
-  }
-  if(tab==LEARN){move(left?1:-1);return true;}
-  return false;
- }
- class Rows extends BaseAdapter{
-  public int getCount(){return rows.size();}public Row getItem(int i){return rows.get(i);}public long getItemId(int i){return i;}
-  public View getView(int i,View old,ViewGroup parent){
-   LinearLayout l=(LinearLayout)old;
-   if(l==null){l=box();l.setGravity(Gravity.CENTER_VERTICAL);l.setMinimumHeight(dp(tiny?38:55));l.addView(text((tiny?15:18)+scale,ink,true));l.addView(text((tiny?12:14)+scale,muted,false));ProgressBar m=new ProgressBar(Main.this,null,android.R.attr.progressBarStyleHorizontal);m.setMax(100);l.addView(m,-1,dp(7));}
-   Row r=rows.get(i);TextView t=(TextView)l.getChildAt(0),d=(TextView)l.getChildAt(1);t.setGravity(tab==BOARD?Gravity.CENTER:Gravity.RIGHT|Gravity.CENTER_VERTICAL);t.setText("\u200f"+r.name);d.setGravity(tab==BOARD?Gravity.CENTER:Gravity.RIGHT);d.setText("\u200f"+r.desc);d.setVisibility(r.desc.length()==0?8:0);
-   ProgressBar m=(ProgressBar)l.getChildAt(2);m.setVisibility(r.pct<0?8:0);m.setProgress(Math.max(0,r.pct));
-   if(Build.VERSION.SDK_INT>=21)m.setProgressTintList(android.content.res.ColorStateList.valueOf(r.mark?green:s.state.optBoolean("dark")?gold:active));
-   l.setTag(null);style(l,i);int h=dp(tiny?6:11),side=dp(tab==BOARD?3:12);l.setPadding(side,h,side,h);return l;
-  }
- }
- void run(int i){if(i>=0&&i<rows.size())rows.get(i).action.run();}
+ void init(){palette(s.state);}
  void save(){pref.edit().putString("db",s.state.toString()).apply();}
- int pos(){return Math.max(0,list.getSelectedItemPosition()<0?list.getFirstVisiblePosition():list.getSelectedItemPosition());}
- void head(String a,String d){title.setText("\u200f"+a);sub.setText("\u200f"+d);}
- void show(int screen,int at){
-  tab=screen;shownDay=today();currentPlan=currentSchedule();
-  bookBadge.setText(screen==LIB||screen==DAILY?"ע":s.name(b).substring(0,1));controls.removeAllViews();controls.setVisibility(screen==BOARD||screen==LEARN&&!tiny?View.VISIBLE:View.GONE);list.setNumColumns(screen==BOARD?(tiny?3:5):1);rows.clear();
-  switch(screen){case DAILY:daily();break;case EDIT:editor();break;case LIB:library();break;case LEARN:learn();break;case BOARD:board(false);break;case CHAP:board(true);break;case CHAPS:chapters();break;case SET:settings();break;case HELP:help();break;case ROUTE:route();break;case STATS:stats();break;}
-  LinearLayout bar=(LinearLayout)root.getChildAt(3);
-  for(int i=0;i<3;i++){TextView v=(TextView)bar.getChildAt(i);boolean on=CHAPS-i==(tab==CHAP?CHAPS:tab==DAILY?LEARN:tab);v.setTag(0x7f010001,null);v.setTextColor(on?(s.state.optBoolean("dark")?gold:active):muted);v.setBackgroundDrawable(surface(card,on?active:card,6));}
-  adapter.notifyDataSetChanged();list.requestFocus();list.setSelection(Math.min(Math.max(at,0),rows.size()-1));
+ void locate(){
+  put(s.state,"book",b);s.config(b,"last",p);
+  JSONArray recent=new JSONArray().put(b),old=s.state.optJSONArray("recent");
+  if(old!=null)for(int i=0;i<old.length()&&recent.length()<6;i++)if(old.optInt(i)!=b)recent.put(old.optInt(i));
+  put(s.state,"recent",recent);save();
  }
- void go(int t){if(tab==EDIT&&t!=EDIT){confirm("לצאת בלי לשמור את השינויים במסלול?",()->{draft=null;tab=DAILY;go(t);});return;}if(t==SET&&tab!=SET)menuFrom=tab==HELP?LEARN:tab;if(t==LEARN)locate();show(t,t==BOARD?p:0);}
- void refresh(){show(tab,pos());}
- void locate(){put(s.state,"book",b);s.config(b,"last",p);save();}
- void open(int book){routeOpen=false;activeTrack=-1;b=book;p=Math.max(0,Math.min(s.size(b)-1,s.planned(b)));jump(p);}
- void jump(int page){p=page;locate();show(LEARN,0);}
+ void open(int book){
+  routeOpen=false;activeTrack=-1;b=book;boardFilter=0;expanded=-1;
+  int page=s.planned(b);jump(page);
+ }
+ void jump(int page){
+  p=Math.max(0,Math.min(page,s.size(b)-1));locate();
+  show(tab==FOCUS?FOCUS:LEARN,pref.getInt("scroll-"+b+"-"+p,0));
+ }
+ void head(String label,String description){title.setText(label);sub.setText(description);}
+ int pos(){return scroll==null?0:scroll.getScrollY();}
+ void remember(){
+  positions[tab]=pos();
+  if(tab==LEARN)pref.edit().putInt("scroll-"+b+"-"+p,pos()).apply();
+ }
+ protected void onPause(){if(scroll!=null)remember();super.onPause();}
+ public void onConfigurationChanged(android.content.res.Configuration cfg){
+  super.onConfigurationChanged(cfg);init();refresh();
+ }
+ void go(int screen){
+  if(tab==EDIT&&screen!=EDIT){confirm("לצאת בלי לשמור את המסלול?",()->{draft=null;tab=DAILY;go(screen);});return;}
+  remember();
+  if(screen==SET&&tab!=SET)menuFrom=tab;
+  if(screen==BOARD&&tab==BOARD){centerPage();return;}
+  if(screen==tab){scroll.smoothScrollTo(0,0);return;}
+  show(screen,positions[screen]);
+ }
+ void centerPage(){
+  if(boardCursor==null)return;
+  Rect bounds=new Rect();boardCursor.getDrawingRect(bounds);body.offsetDescendantRectToMyCoords(boardCursor,bounds);
+  scroll.scrollTo(0,Math.max(0,bounds.centerY()-scroll.getHeight()/2));
+ }
+ void refresh(){
+  View v=getCurrentFocus();int id=v==null?-1:v.getId();
+  show(tab,pos());
+  if(id>0&&!root.isInTouchMode()){View next=root.findViewById(id);if(next!=null)next.requestFocus();}
+ }
+ void identify(View v,int[] counter){
+  if(v.isFocusable()&&v!=scroll)v.setId(++counter[0]);
+  if(v instanceof ViewGroup){
+   ViewGroup parent=(ViewGroup)v;
+   for(int i=0;i<parent.getChildCount();i++)identify(parent.getChildAt(i),counter);
+  }
+ }
+ void show(int screen,int at){
+  int old=tab;tab=screen;shownDay=today();currentPlan=currentSchedule();rows.clear();boardCursor=null;boardCells.clear();
+  root=box();root.setBackgroundColor(bg);
+  LinearLayout header=row();header.setBackgroundColor(card);pad(header,tiny?2:8,tiny?2:6);
+  boolean main=screen==LEARN||screen==BOARD||screen==CHAPS||screen==DAILY;
+  if(main){
+   header.addView(tool("gear","הגדרות",ink,()->go(SET)));
+   header.addView(tool("lib","ספריית מסכתות",ink,()->go(LIB)));
+  }
+  header.addView(tool("more","פעולות מהירות",muted,this::menu));
+  LinearLayout heading=box();
+  title=serif("",tiny?19:22,ink);sub=detail("");full(heading,title);full(heading,sub);weight(header,heading);
+  if(main){
+   action(title,this::switchBook);action(sub,this::picker);
+   gap(header,7);TextView badge=center(screen==DAILY?"ע":s.name(b).substring(0,1),21,WHITE);
+   heroColor(badge);badge.setContentDescription("הלימוד היום והמסלולים");action(badge,()->go(DAILY));
+   header.addView(badge,dp(tiny?32:41),dp(tiny?32:41));
+  }else header.addView(tool("right","חזרה",ink,this::onBackPressed));
+  full(root,header);divider(root);
+  scroll=new ScrollView(this);scroll.setFillViewport(false);
+  body=box();pad(body,tiny?5:12,spacing);scroll.addView(body);
+  root.addView(scroll,new LinearLayout.LayoutParams(MATCH,0,1));
+  switch(screen){
+   case LIB:library();break;
+   case LEARN:case FOCUS:learn();break;
+   case BOARD:board();break;
+   case CHAPS:chapters();break;
+   case SET:settings();break;
+   case HELP:help();break;
+   case ROUTE:route();break;
+   case STATS:stats();break;
+   case DAILY:daily();break;
+   case EDIT:editor();break;
+   case GOALS:goals();break;
+   case DISPLAY:display();break;
+   case BACKUP:backup();break;
+   case ABOUT:about();break;
+   case ORDERS:ordersScreen();break;
+   case GAPS:gaps();break;
+   case SEARCH:searchScreen();break;
+  }
+  if(!rows.isEmpty())renderRows();
+  if(screen==LEARN&&s.state.optBoolean("hints",tiny))full(root,center("1 גמרא   2 רש״י   4 הבא   5 דף   6 קודם",12,muted));
+  if(main)navigation();
+  identify(root,new int[]{1000});
+  setContentView(root);
+  ScrollView current=scroll;
+  scroll.post(()->{
+   if(current!=scroll)return;
+   if(tab==BOARD&&old!=BOARD&&at==0){centerPage();if(boardCursor!=null&&!root.isInTouchMode())boardCursor.requestFocus();}
+   else scroll.scrollTo(0,at);
+  });
+  if(old!=tab&&animate){body.setAlpha(.6f);body.animate().alpha(1f).setDuration(150);}
+ }
+ void navigation(){
+  divider(root);
+  LinearLayout nav=row();nav.setBackgroundColor(card);pad(nav,4,tiny?1:5);
+  String[] labels={"פרקים","לוח מתכלל","הלימוד"},glyphs={"list","grid","book"};
+  for(int i=0;i<3;i++){
+   int screen=CHAPS-i;
+   boolean selected=tab==screen||screen==LEARN&&tab==DAILY;
+   LinearLayout cell=box();cell.setGravity(Gravity.CENTER);
+   if(!tiny){
+    ImageView symbol=icon(glyphs[i],selected?blue:muted,30);
+    if(selected)symbol.setBackgroundDrawable(surface(tint,0,17));
+    pad(symbol,13,4);cell.addView(symbol,dp(57),dp(31));
+   }
+   TextView text=center(labels[i],14,selected?blue:muted);pad(text,1,tiny?7:2);full(cell,text);
+   action(cell,()->go(screen==LEARN&&hasDaily()?DAILY:screen));weight(nav,cell);
+  }
+  full(root,nav);
+ }
+ void renderRows(){
+  for(int i=0;i<rows.size();i++){
+   Row r=rows.get(i);LinearLayout wrap=panel();
+   if(r.accent){
+    heroColor(wrap);pad(wrap,14,14);
+    full(wrap,serif(r.name,19,WHITE));gap(wrap,4);full(wrap,labelView(r.desc,14,0xffe1edff));
+    if(r.pct>=0){gap(wrap,6);bar(wrap,r.pct,100,0,0xff43caa8);}
+    if(r.extra!=null){
+     LinearLayout actions=row();gap(wrap,6);weight(actions,button("עריכה",false,r.extra));gap(actions,8);
+     weight(actions,button("ללימוד",true,r.action));full(wrap,actions);hold(wrap,r.extra);
+    }
+    action(wrap,r.action);
+   }else{
+    if(r.pct>=0)bar(wrap,r.pct,100,0,green);
+    item(wrap,r.name.startsWith("＋")?"add":tab==ROUTE?"flag":"book",r.name,r.desc,r.action);
+   }
+  }
+ }
+ void switchBook(){
+  JSONArray recent=s.state.optJSONArray("recent");
+  Dialog dialog=sheet("מעבר מהיר למסכת");LinearLayout l=sheetContent;
+  full(l,button("חיפוש מסכת",false,()->{dialog.dismiss();search();}));
+  if(recent!=null)for(int i=0;i<recent.length();i++){
+   int book=recent.optInt(i,-1);if(book<0||book>=N)continue;
+   item(l,"book",s.name(book),label(s.ref(book,s.loc(book))),()->{dialog.dismiss();open(book);});
+  }
+  full(l,button("לכל המסכתות",true,()->{dialog.dismiss();go(LIB);}));dialog.show();
+ }
  void library(){
-  head("עמוד יומי  ·  ספרייה","37 מסכתות  ·  "+jewish(today()));
-  if(s.state.has("book"))add("המשך  ·  "+s.name(b)+" "+label(s.ref(b,p)),"חזרה לעמוד האחרון",()->jump(p));
-  add("חיפוש מסכת"+(query.isEmpty()?"":"  ·  "+query),"לפי שם או מספר  •  מקש 0",this::search);
-  add("סדר  ·  "+orders[filter],"בחירת סדר",()->choose("סדר",orders,i->{filter=i;query="";show(LIB,0);}));
-  add("הלימוד היום","יצירה וניהול של מסלולים במקביל",()->go(DAILY));add("סיכום הלימוד","התקדמות לפי סדר ומסכת",()->go(STATS));
-  int n=0;
-  for(int j=0;j<N;j++){int k=j;
-   if(filter>0&&!eng[filter].equals(s.book(k).optString(2)))continue;
-   if(!s.name(k).contains(query)&&!s.book(k).optString(1).toLowerCase(Locale.US).contains(query.toLowerCase(Locale.US))&&!query.equals(""+(k+1)))continue;
-   int v=s.total(k),all=s.size(k);n++;meter((k+1)+"   "+s.name(k),v+" מתוך "+all+" עמודים   ·   "+s.book(k).optJSONArray(4).length()+" פרקים",v,all,()->open(k));}
-  if(n==0)add("אין תוצאות","איפוס החיפוש",()->{filter=0;query="";show(LIB,0);});
+  head("ספריית המסכתות","37 מסכתות  ·  שישה סדרים");
+  LinearLayout top=row();
+  top.addView(tool("filter","ששת הסדרים",blue,()->go(ORDERS)));
+  weight(top,button(query.isEmpty()?"חיפוש מסכת":query,false,this::search));
+  top.addView(tool("search","חיפוש בדיבורים המתחילים",blue,()->go(SEARCH)));
+  full(body,top);gap(body,spacing);
+  if(s.state.has("book")&&query.isEmpty())hero("המשך הלימוד",s.name(b)+"  ·  "+label(s.ref(b,p)),chapterText(p),()->jump(p));
+  LinearLayout options=row();
+  boolean grid=!s.state.optBoolean("list")&&!tiny;
+  options.addView(tool(grid?"list":"grid","שינוי תצוגה",blue,()->prefChange("list",grid)));
+  options.addView(tool("star","מועדפים",favoritesOnly?gold:muted,()->{favoritesOnly=!favoritesOnly;refresh();}));
+  weight(options,button("סדר  ·  "+orders[filter],false,()->choose("בחירת סדר",orders,i->{query="";filter=i;refresh();})));
+  full(body,options);gap(body,spacing);
+  ArrayList<Integer> matches=new ArrayList<>();
+  for(int book=0;book<N;book++){
+   if(filter>0&&!eng[filter].equals(s.book(book).optString(2)))continue;
+   if(favoritesOnly&&!s.state.optBoolean("fav"+book))continue;
+   if(!s.name(book).contains(query)&&!s.book(book).optString(1).toLowerCase(Locale.US).contains(query.toLowerCase(Locale.US))&&!query.equals(""+(book+1)))continue;
+   matches.add(book);
+  }
+  if(matches.isEmpty())full(body,button("אין תוצאות  ·  איפוס הסינון",false,()->{query="";filter=0;favoritesOnly=false;refresh();}));
+  for(int i=0;i<matches.size();i+=grid?2:1){
+   LinearLayout pair=row();
+   if(grid){weight(pair,i+1<matches.size()?libraryCard(matches.get(i+1)):new View(this));gap(pair,8);}
+   weight(pair,libraryCard(matches.get(i)));full(body,pair);gap(body,spacing);
+  }
+  full(body,button("הלימוד היום והמסלולים",true,()->go(DAILY)));
+ }
+ LinearLayout libraryCard(int book){
+  LinearLayout l=box();pad(l,10,9);l.setBackgroundDrawable(surface(card,line,17));
+  int total=s.size(book),count=s.total(book);
+  LinearLayout header=row();String key="fav"+book;
+  header.addView(tool("star","מועדפת  ·  "+s.name(book),s.state.optBoolean(key)?gold:muted,()->prefChange(key,!s.state.optBoolean(key))));
+  weight(header,serif(s.name(book),18,ink));full(l,header);
+  full(l,detail(count+" מתוך "+total+" עמ׳"));gap(l,4);bar(l,count,total,0,count==total?green:blue);
+  action(l,()->open(book));return l;
+ }
+ void ordersScreen(){
+  head("ששת סדרי הש״ס","ספריית המסכתות");
+  LinearLayout l=panel();
+  for(int i=1;i<orders.length;i++){
+   int f=i,count=0;for(int k=0;k<N;k++)if(eng[i].equals(s.book(k).optString(2)))count++;
+   item(l,"lib",orders[i],count==1?"מסכת אחת":count+" מסכתות",()->{filter=f;query="";favoritesOnly=false;show(LIB,0);});
+  }
+  full(body,button("כל המסכתות",true,()->{filter=0;favoritesOnly=false;query="";show(LIB,0);}));
  }
  void search(){input("שם מסכת או מספר",query,false,t->{query=t.trim();filter=0;show(LIB,0);});}
  String chapterText(int idx){JSONArray a=s.page(b,idx).optJSONArray(2);String out="";for(int i=0;i<a.length();i++){int c=a.optInt(i);out+=(i==0?"":"  ·  ")+s.book(b).optJSONArray(4).optString(c-1);}return out;}
  String status(int i){JSONObject r=s.data(b,i);int n=s.reviews(b,i,r);return n>0?(s.count(b,i)>0&&s.checked(r)==s.count(b,i)?"מהדרין":"הושלם")+" ×"+n:r.optBoolean("g")||r.optBoolean("r")||s.checked(r)>0?"בלימוד":"טרם נלמד";}
- void learn(){
-  JSONObject r=s.data(b,p);int total=s.count(b,p),v=s.reviews(b,p,r),done=s.checked(r),need=s.goal(b,p);
-  head(s.name(b)+" • עמוד יומי",label(s.ref(b,p))+"  ·  "+chapterText(p));
-  if(tiny){mark("גמרא","1",r.optBoolean("g"),()->flip("g"));
-  mark("רש״י"+(s.mode(b)==2?"  ·  רשות":""),"2",r.optBoolean("r"),()->flip("r"));}
-  else{
-   LinearLayout flags=controlRow();
-   control(flags,"רש״י",r.optBoolean("r")?"✓ נלמד":"○ לסימון",r.optBoolean("r")?green:ink,()->flip("r"));
-   control(flags,"גמרא",r.optBoolean("g")?"✓ נלמדה":"○ לסימון",r.optBoolean("g")?green:ink,()->flip("g"));
-   TextView summary=text(16,ink,true);summary.setPadding(dp(10),dp(6),dp(10),0);summary.setText("תוספות בעמוד   "+done+" מתוך "+total+"   •   יעד "+need);controls.addView(summary);
-   if(total>0){LinearLayout actions=controlRow();control(actions,"סימון הכול","100%",active,()->change("t",bits(total,total)));
-    control(actions,"המחצית הראשונה","50% ("+((total+1)/2)+")",ink,()->change("t",bits(total,(total+1)/2)));}
-  }
-  if(currentPlan.enabled){
-   Study.Schedule plan=currentPlan;
-   add("היום  ·  "+progressLine(plan),"סיום צפוי  ·  "+date(plan.finish),()->launchPlan(plan,activeTrack,routeOpen));
-   rows.get(rows.size()-1).accent=true;
-  }
-  int mask=currentPlan.mask(b,p);
-  if(mask==1||mask==2||r.has("halves")||currentPlan.rate%2!=0){
-   for(int i=1;i<=2;i++){
-    int half=i;
-    mark((i==1?"מחצית ראשונה":"מחצית שנייה")+(mask==i?"  ·  היום":""),"גמרא",(s.halves(r)&i)!=0,()->change("halves",s.halves(r)^half));
-   }
-  }
-  if(tiny||total==0)add("תוספות  ·  "+done+" מתוך "+total,total==0?"לפי בדיקת המאגר לא זוהתה פתיחה חדשה בדפוס וילנא":(need>0?"יעד "+need+"  ·  ":"רשות  ·  ")+"סימון מהיר",this::quick);
-  try{
-   if(loaded!=b){titles=new JSONArray(read(getAssets().open(b+".json")));loaded=b;}
-   JSONArray a=titles.getJSONArray(p);String bits=r.optString("t","");
-   for(int i=0;i<total;i++){int j=i;mark((i+1)+".  "+a.getString(i),"",bits.length()>i&&bits.charAt(i)=='1',()->toggle(j));}
-  }catch(Exception e){add("שגיאה בקריאת הכותרות","ניסיון חוזר",this::refresh);}
-  add("חזרות  ·  "+Math.max(0,v-1),v==0?"לאחר השלמת העמוד":"הוספה או הפחתה  ·  עד 10",()->choose("חזרות",new String[]{"הוספת חזרה","הפחתת חזרה"},i->review(i==0?1:-1)));
-  add("הערות וציונים",r.optString("note","").isEmpty()?"כתיבת הערה":r.optString("note",""),this::note);
-  add("פרק  ·  "+chapterText(p),"מעבר לפרקים",()->go(CHAPS));
-  add("בחירת דף","0  ·  הקלדת מספר הדף",this::picker);
-  add("העמוד הבא  ‹","חץ שמאלה  ·  4",()->move(1));add("העמוד הקודם  ›","חץ ימינה  ·  6",()->move(-1));
-  add("ספרייה ותפריט","* ספרייה   # הגדרות",()->go(LIB));
+ String shortPage(int page){
+  String ref=s.ref(b,page);
+  return heb(Integer.parseInt(ref.substring(0,ref.length()-1)))+(ref.endsWith("a")?".":":");
  }
- void change(String k,Object val){JSONObject r=s.data(b,p);boolean was=s.done(b,p,r);put(r,k,val);
-  if(k.equals("halves"))put(r,"g",r.optInt("halves")==3);
-  if(k.equals("g"))r.remove("halves");
-  boolean ok=s.done(b,p,r);
-  if(was&&!ok)put(r,"v",0);if(!was&&ok){put(r,"v",1);toast("העמוד הושלם");try{((Vibrator)getSystemService(VIBRATOR_SERVICE)).vibrate(50);}catch(Exception ignored){}}
-  s.config(b,s.ref(b,p),r);save();refresh();}
- void flip(String k){change(k,!s.data(b,p).optBoolean(k));}
- void toggle(int j){String bits=s.data(b,p).optString("t","");if(bits.isEmpty())bits=bits(s.count(b,p),0);char[] a=bits.toCharArray();a[j]=a[j]=='1'?'0':'1';change("t",new String(a));}
- void quick(){int n=s.count(b,p);if(n==0){toast("אין דיבורים חדשים בעמוד");return;}
-  choose("תוספות",new String[]{"השלמה ליעד","סימון הכול","ניקוי הסימונים"},i->{if(i==2)confirm("לנקות את סימוני התוספות בעמוד?",()->change("t",bits(n,0)));else if(i==1)change("t",bits(n,n));else{
-   String t=s.data(b,p).optString("t","");if(t.isEmpty())t=bits(n,0);int missing=(n*s.pct(b)+99)/100-s.checked(s.data(b,p));while(missing-->0)t=t.replaceFirst("0","1");change("t",t);}});}
- void note(){input("הערה  ·  "+label(s.ref(b,p)),s.data(b,p).optString("note",""),false,t->change("note",t));}
- void review(int delta){int v=s.reviews(b,p,s.data(b,p));if(v==0)toast("יש להשלים תחילה את העמוד");else change("v",Math.min(10,Math.max(1,v+delta)));}
- boolean in(int j,int c){JSONArray a=s.page(b,j).optJSONArray(2);for(int i=0;i<a.length();i++)if(a.optInt(i)==c)return true;return false;}
- void board(boolean one){
-  head(s.name(b)+"  ·  "+(one?s.book(b).optJSONArray(4).optString(chapter-1):"לוח"),s.total(b)+" מתוך "+s.size(b)+" עמודים הושלמו");
-  if(!one){int headings=0,checked=0,reviews=0;
-   for(int j=0;j<s.size(b);j++){JSONObject r=s.data(b,j);headings+=s.count(b,j);checked+=s.checked(r);reviews+=Math.max(0,s.reviews(b,j,r)-1);}
-   LinearLayout stats=controlRow();control(stats,"חזרות",""+reviews,s.state.optBoolean("dark")?0xffd8b4fe:0xff7e22ce,null);
-   control(stats,"תוספות",checked+" / "+headings,s.state.optBoolean("dark")?gold:active,null);control(stats,"עמודים",s.total(b)+" / "+s.size(b),green,null);
-  }
-  for(int j=0;j<s.size(b);j++){int k=j;if(one&&!in(j,chapter))continue;JSONObject r=s.data(b,k);
-   if(!one){
-    String ref=s.ref(b,k);String shortName=heb(Integer.parseInt(ref.substring(0,ref.length()-1)))+(ref.endsWith("a")?".":":");
-    int reviews=s.reviews(b,k,r);rows.add(new Row(shortName,reviews>0?"✓ "+reviews:(r.optBoolean("g")||r.optBoolean("r")?"בלימוד":""),()->jump(k),reviews>0,s.count(b,k)>0?100*s.checked(r)/s.count(b,k):-1));
-    Row cell=rows.get(rows.size()-1);
-    cell.accent=currentPlan.mask(b,k)!=0;
-    if(cell.accent)cell.desc="היום";
-    cell.extra=()->choose(label(s.ref(b,k)),new String[]{"פתיחה","הערה","סימון תוספות"},i->{jump(k);if(i==1)note();if(i==2)quick();});
-    continue;
+ String chapterName(int idx){
+  int c=s.page(b,idx).optJSONArray(2).optInt(0);
+  return "פרק "+heb(c)+"׳  ·  "+chapterText(idx);
+ }
+ String hint(int page){
+  JSONObject r=s.data(b,page);
+  if(s.done(b,page,r))return s.count(b,page)>0&&s.checked(r)==s.count(b,page)?"כל הדיבורים נלמדו":"העמוד הושלם";
+  if(!r.optBoolean("g"))return "גמרא להשלמה";
+  if(s.mode(b)!=2&&!r.optBoolean("r"))return "רש״י להשלמה";
+  int left=s.goal(b,page)-s.checked(r);
+  return left==1?"נשאר דיבור אחד להשלמת היעד":"נשארו עוד "+left+" דיבורים ליעד";
+ }
+ LinearLayout flag(int page,String key,String name){
+  boolean checked=s.data(b,page).optBoolean(key);
+  LinearLayout l=row();l.setBackgroundDrawable(surface(checked?mint:card,checked?green:line,15));pad(l,9,tiny?6:10);
+  l.setMinimumHeight(dp(tiny?37:49));
+  l.addView(icon(key.equals("g")?"book":"file",checked?green:muted,18));
+  weight(l,serif(name,18,checked?green:ink));gap(l,7);l.addView(check(checked));
+  action(l,()->update(page,key,!checked));return l;
+ }
+ View check(boolean on){
+  ImageView v=icon("tick",on?WHITE:card,tiny?17:22);pad(v,3,3);
+  v.setBackgroundDrawable(surface(on?0xff07866b:card,on?0xff07866b:muted,25));
+  v.setContentDescription(on?"מסומן":"לא מסומן");return v;
+ }
+ void learn(){
+  boolean focus=tab==FOCUS;
+  head(focus?s.name(b)+"  ·  "+label(s.ref(b,p)):s.name(b),focus?"לימוד ממוקד":chapterName(p));
+  JSONObject r=s.data(b,p);
+  if(!focus){
+   LinearLayout page=box();heroColor(page);pad(page,7,tiny?3:9);LinearLayout top=row();
+   top.addView(tool("left","העמוד הבא",WHITE,()->move(1)));
+   LinearLayout middle=box();
+   if(!tiny)full(middle,center(currentPlan.mask(b,p)>0?"העמוד של היום":"עמוד "+(p+1)+" מתוך "+s.size(b),13,0xffd3e4ff));
+   TextView name=serif("דף "+label(s.ref(b,p)),25,WHITE);name.setGravity(Gravity.CENTER);full(middle,name);
+   action(middle,this::picker);weight(top,middle);top.addView(tool("right","העמוד הקודם",WHITE,()->move(-1)));full(page,top);
+   if(!tiny){
+    LinearLayout stat=row();int completed=s.total(b);
+    stat.addView(labelView(Math.round(100f*completed/s.size(b))+"%",13,WHITE));gap(stat,8);
+    stat.addView(new Gauge(completed,s.size(b),0,0xff4cd9b0,false),new LinearLayout.LayoutParams(0,dp(11),1));
+    gap(stat,8);stat.addView(labelView("הושלמו "+completed+" מתוך "+s.size(b),13,WHITE));pad(stat,8,2);full(page,stat);
    }
-   mark(label(s.ref(b,k))+"  ·  "+status(k)+(r.optString("note","").trim().isEmpty()?"":"  • הערה"),"גמרא "+(r.optBoolean("g")?"✓":"–")+"   רש״י "+(r.optBoolean("r")?"✓":"–")+"   תוס׳ "+s.checked(r)+"/"+s.count(b,k),s.done(b,k,r),()->jump(k));}
+   full(body,page);gap(body,spacing);
+   LinearLayout flags=row();weight(flags,flag(p,"r","רש״י"));gap(flags,8);weight(flags,flag(p,"g","גמרא"));full(body,flags);gap(body,spacing);
+   if(currentPlan.enabled){
+    String todayText="היום  ·  "+progressLine(currentPlan);
+    TextView plan=center(todayText,14,blue);pad(plan,5,6);plan.setBackgroundDrawable(surface(tint,0,12));
+    action(plan,()->launchPlan(currentPlan,activeTrack,routeOpen));full(body,plan);gap(body,spacing);
+   }
+   int mask=currentPlan.mask(b,p);
+   if(mask==1||mask==2||r.has("halves")||currentPlan.rate%2!=0){
+    LinearLayout halves=row();
+    for(int i=2;i>=1;i--){
+     int half=i;boolean selected=(s.halves(r)&i)!=0;
+     weight(halves,button((selected?"✓ ":"")+(i==1?"מחצית ראשונה":"מחצית שנייה")+(mask==i?" · היום":""),selected,()->change("halves",s.halves(r)^half)));
+     if(i==2)gap(halves,6);
+    }
+    full(body,halves);gap(body,spacing);
+   }
+  }
+  if(s.count(b,p)>0)tosCard(panel(),p,null);
+  else{
+   TextView empty=detail("אין דיבור מתחיל חדש בעמוד הזה");pad(empty,8,10);full(body,empty);
+  }
+  if(focus){full(body,button("יציאה ממצב ממוקד",false,()->go(LEARN)));return;}
+  LinearLayout actions=row();weight(actions,button(r.optString("note","").isEmpty()?"הוספת הערה":"הערות  ·  1",false,this::note));gap(actions,8);
+  weight(actions,button("חזרות  ·  "+Math.max(0,s.reviews(b,p,r)-1),false,this::reviewSheet));full(body,actions);
+  String note=r.optString("note","");if(!note.isEmpty()){gap(body,spacing);TextView t=detail(note);t.setMaxLines(3);pad(t,6,6);action(t,this::note);full(body,t);}
+  gap(body,spacing);
+  full(body,button("מעבר לפרק  ·  "+chapterText(p),false,()->{expanded=s.page(b,p).optJSONArray(2).optInt(0);show(CHAPS,0);}));
+  if(currentPlan.enabled){gap(body,spacing);full(body,button("חזרה ללימוד היום",false,()->go(DAILY)));}
+ }
+ void tosCard(LinearLayout l,int page,Runnable after){
+  int total=s.count(b,page),goal=s.goal(b,page);
+  if(total==0){full(l,detail("אין דיבור מתחיל חדש בעמוד"));return;}
+  JSONObject r=s.data(b,page);String flags=r.optString("t","");
+  int checked=s.checked(r);
+  LinearLayout heading=row();heading.addView(labelView(checked+" מתוך "+total,16,blue));weight(heading,labelView("תוספות בעמוד",18,ink));full(l,heading);
+  gap(l,6);bar(l,checked,total,goal,checked==total?0xffdb9a24:checked>=goal&&goal>0?green:blue);
+  LinearLayout status=row();status.addView(labelView(goal>0?"יעד "+s.pct(b)+"%":"רשות",13,muted));gap(status,6);weight(status,labelView(hint(page),13,s.done(b,page,r)?green:muted));full(l,status);
+  gap(l,7);LinearLayout quick=row();
+  quick.addView(tool("trash","ניקוי הסימונים",muted,()->confirm("לנקות את סימוני התוספות בעמוד?",()->bulk(page,0,after))));
+  weight(quick,button("סימון הכול",false,()->bulk(page,total,after)));gap(quick,5);
+  weight(quick,button("השלמה ליעד",false,()->bulk(page,(total*s.pct(b)+99)/100,after)));
+  full(l,quick);gap(l,5);
+  JSONArray names=headings(b,page);
+  for(int i=0;i<total;i++){
+   int index=i;boolean on=flags.length()>i&&flags.charAt(i)=='1';
+   if(i>0)divider(l);
+   LinearLayout entry=row();entry.setMinimumHeight(dp(tiny?37:tab==FOCUS?58:46));
+   pad(entry,5,Math.max(4,spacing-4));
+   if(on)entry.setBackgroundDrawable(surface(mint,0,10));
+   entry.addView(center(""+(i+1),13,muted),dp(23),WRAP);gap(entry,4);
+   TextView opening=serif(names.optString(i),Math.min(22,Math.max(16,s.state.optInt("titleSize",19))),on?green:ink);weight(entry,opening);
+   gap(entry,8);entry.addView(check(on));
+   action(entry,()->{
+    String old=s.data(b,page).optString("t","");
+    char[] values=(old.isEmpty()?bits(total,0):old).toCharArray();
+    values[index]=values[index]=='0'?'1':'0';
+    update(page,"t",new String(values));
+    if(after!=null)after.run();
+   });
+   full(l,entry);
+  }
+ }
+ void bulk(int page,int desired,Runnable after){
+  int count=s.count(b,page);String old=s.data(b,page).optString("t","");
+  String value=old.isEmpty()?bits(count,0):old;
+  if(desired==0)value=bits(count,0);
+  else for(int i=s.checked(s.data(b,page));i<desired;i++)value=value.replaceFirst("0","1");
+  if(value.equals(old))return;
+  update(page,"t",value);if(after!=null)after.run();
+  if(after==null){
+   int book=b;
+   TextView undo=button("ביטול הסימון האחרון",false,()->{if(b==book)update(page,"t",old);});
+   LinearLayout parent=root;parent.addView(undo,parent.getChildCount()-1,new LinearLayout.LayoutParams(MATCH,WRAP));
+   undo.postDelayed(()->parent.removeView(undo),4500);
+  }
+ }
+ void editTos(int page){
+  Dialog dialog=sheet("תוספות  ·  "+label(s.ref(b,page)));
+  LinearLayout content=sheetContent;
+  Runnable render=new Runnable(){public void run(){
+   content.removeAllViews();tosCard(content,page,this);
+   full(content,button("סיום העריכה",true,dialog::dismiss));
+  }};
+  render.run();dialog.show();
+ }
+ void update(int page,String key,Object value){
+  JSONObject r=s.data(b,page);boolean was=s.done(b,page,r);put(r,key,value);
+  if(key.equals("halves"))put(r,"g",r.optInt("halves")==3);
+  if(key.equals("g"))r.remove("halves");
+  boolean complete=s.done(b,page,r);
+  if(was&&!complete)put(r,"v",0);
+  if(!was&&complete){
+   put(r,"v",1);put(r,"learned",today());
+   if(s.state.optBoolean("vibrate",true))root.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+  }
+  s.config(b,s.ref(b,page),r);save();refresh();
+  if(!was&&complete)celebrate(page);
+ }
+ void celebrate(int page){
+  int number=s.page(b,page).optJSONArray(2).optInt(0);
+  for(int i=0;i<s.size(b);i++)if(in(i,number)&&!s.done(b,i,s.data(b,i))){toast("העמוד הושלם");return;}
+  boolean all=s.total(b)==s.size(b);
+  String name=all?"מסכת "+s.name(b):s.book(b).optJSONArray(4).optString(number-1);
+  put(s.state,"finished-"+s.id(b)+"-"+number,today());save();
+  Dialog dialog=sheet(all?"סיום מסכת":"סיום פרק");LinearLayout l=sheetContent;
+  ImageView image=new ImageView(this);image.setImageBitmap(volume);l.addView(image,MATCH,dp(tiny?82:148));
+  TextView h=serif("הדרן עלך "+name,24,ink);h.setGravity(Gravity.CENTER);full(l,h);
+  full(l,center(jewish(today()),15,gold));gap(l,16);
+  full(l,button(all?"לסיכום הלימוד":"לפרקי המסכת",true,()->{dialog.dismiss();go(all?STATS:CHAPS);}));
+  dialog.show();
+ }
+ void change(String key,Object value){update(p,key,value);}
+ void flip(String key){change(key,!s.data(b,p).optBoolean(key));}
+ void note(){noteAt(p);}
+ void noteAt(int page){
+  String key=s.ref(b,page);int book=b;
+  String original=s.data(book,page).optString("note","");
+  if(useKeypad()){input("הערה  ·  "+label(key),original,false,t->update(page,"note",t));return;}
+  Dialog dialog=sheet("הערה  ·  "+s.name(book)+" "+label(key));LinearLayout l=sheetContent;
+  EditText e=new EditText(this);e.setMinLines(4);e.setGravity(Gravity.TOP|Gravity.RIGHT);
+  e.setTextColor(ink);e.setText(original);e.setSelection(original.length());e.setBackgroundDrawable(surface(bg,line,14));pad(e,12,12);full(l,e);
+  Runnable persist=()->{JSONObject data=s.data(book,page);put(data,"note",e.getText().toString());s.config(book,key,data);save();};
+  e.addTextChangedListener(new TextWatcher(){
+   public void onTextChanged(CharSequence c,int a,int z,int k){}
+   public void beforeTextChanged(CharSequence c,int a,int z,int k){}
+   public void afterTextChanged(Editable value){e.removeCallbacks(persist);e.postDelayed(persist,300);}
+  });
+  dialog.setOnDismissListener(d->{e.removeCallbacks(persist);persist.run();refresh();});
+  full(l,detail("השינויים נשמרים אוטומטית"));gap(l,8);
+  full(l,button("סיום העריכה",true,dialog::dismiss));
+  item(l,"trash","מחיקת ההערה","",()->confirm("למחוק את ההערה?",()->{e.setText("");dialog.dismiss();}));
+  dialog.show();
+ }
+ void review(int delta){reviewAt(p,delta);}
+ void reviewAt(int page,int delta){
+  JSONObject r=s.data(b,page);int n=s.reviews(b,page,r);
+  if(n==0){toast("יש להשלים תחילה את העמוד");return;}
+  if(n+delta<1||n+delta>10){toast(n==1?"אין חזרות להפחתה":"עד תשע חזרות");return;}
+  put(r,"review"+(delta>0?n:n-1),delta>0?Long.valueOf(today()):null);update(page,"v",n+delta);
+ }
+ void reviewSheet(){
+  Dialog dialog=sheet("חזרות  ·  "+label(s.ref(b,p)));LinearLayout l=sheetContent;
+  JSONObject r=s.data(b,p);int n=s.reviews(b,p,r);
+  LinearLayout controls=row();
+  controls.addView(tool("minus","הפחתת חזרה",blue,()->{dialog.dismiss();review(-1);reviewSheet();}));
+  weight(controls,center(""+Math.max(0,n-1),30,purple));
+  controls.addView(tool("add","הוספת חזרה",blue,()->{dialog.dismiss();review(1);reviewSheet();}));full(l,controls);
+  full(l,center("היסטוריית הלימוד",17,ink));
+  for(int i=n-1;i>=0;i--){
+   String key=i==0?"learned":"review"+i;
+   item(l,"tick",i==0?"לימוד ראשון":"חזרה "+i,r.has(key)?date(r.optLong(key)):"תאריך לא תועד",null);
+  }
+  full(l,button("סגירה",true,dialog::dismiss));dialog.show();
+ }
+ boolean in(int j,int c){JSONArray a=s.page(b,j).optJSONArray(2);for(int i=0;i<a.length();i++)if(a.optInt(i)==c)return true;return false;}
+ final String[] filters={"כל העמודים","טרם נלמדו","לימוד חלקי","חסר ליעד התוספות","יש הערה","נלמד ללא חזרה","השלמה מלאה","חזרה אחת","שתי חזרות","שלוש חזרות ומעלה","עמודים שמורים"};
+ boolean matches(int i,int filter){
+  JSONObject r=s.data(b,i);int count=s.checked(r),learned=s.reviews(b,i,r);
+  boolean started=r.optBoolean("r")||s.halves(r)>0||count>0;
+  switch(filter){
+   case 1:return !started;
+   case 2:return started&&learned==0;
+   case 3:return count<s.goal(b,i);
+   case 4:return !r.optString("note","").trim().isEmpty();
+   case 5:return learned==1;
+   case 6:return learned>0&&count==s.count(b,i);
+   case 7:return learned==2;
+   case 8:return learned==3;
+   case 9:return learned>=4;
+   case 10:return r.optBoolean("saved");
+   default:return true;
+  }
+ }
+ void filterBoard(){
+  String[] labels=new String[filters.length];
+  for(int f=0;f<labels.length;f++){
+   int count=0;for(int i=0;i<s.size(b);i++)if(matches(i,f))count++;
+   labels[f]=filters[f]+"  ·  "+count;
+  }
+  choose("סינון עמודים",labels,f->{boardFilter=f;show(BOARD,0);});
+ }
+ void statTile(LinearLayout parent,String name,int number,int total,int color){
+  LinearLayout block=box();block.setBackgroundDrawable(surface(card,line,15));pad(block,3,spacing);
+  full(block,center(name,14,muted));full(block,center(""+number,tiny?17:23,color));
+  if(total>0){full(block,center("מתוך "+total,13,muted));bar(block,number,total,0,color);}
+  else if(!tiny)full(block,center("מצטברות",13,muted));
+  weight(parent,block);
+ }
+ void board(){
+  head(s.name(b),"לוח מתכלל  ·  "+s.size(b)+" עמודים");
+  int count=0,total=0,reviews=0;
+  for(int i=0;i<s.size(b);i++){
+   JSONObject r=s.data(b,i);count+=s.checked(r);total+=s.count(b,i);reviews+=Math.max(0,s.reviews(b,i,r)-1);
+  }
+  LinearLayout stats=row();statTile(stats,"חזרות",reviews,0,purple);gap(stats,6);
+  statTile(stats,"תוספות",count,total,blue);gap(stats,6);statTile(stats,"עמודים",s.total(b),s.size(b),green);full(body,stats);gap(body,spacing);
+  int[] colors={muted,green,blue,purple,gold},fills={card,mint,tint,dark?0xff33294f:0xfff3ecff,dark?0xff463621:0xfffff5da};
+  int[] levels={1,5,7,8,9};
+  LinearLayout legend=panel(),keys=row();
+  for(int i=4;i>=0;i--){
+   int f=levels[i];TextView t=center(new String[]{"טרם","נלמד","1","2","3+"}[i],13,colors[i]);
+   t.setBackgroundDrawable(surface(fills[i],colors[i],10));pad(t,1,8);
+   action(t,()->{boardFilter=boardFilter==f?0:f;show(BOARD,0);});weight(keys,t);if(i>0)gap(keys,5);
+  }
+  full(legend,keys);gap(legend,6);
+  full(legend,center("צבע לפי חזרות  ·  פס תוספות  ·  נקודה להערה",12,muted));
+  boolean split=s.state.optBoolean("split");
+  tabs(body,new String[]{"לוח רציף","לפי פרקים"},split?1:0,i->prefChange("split",i==1));
+  LinearLayout options=row();options.addView(tool("target","לעמוד הנוכחי",blue,this::centerPage));
+  weight(options,button(boardFilter==0?"סינון עמודים":filters[boardFilter],false,this::filterBoard));
+  options.addView(tool("list","השלמת חוסרים",blue,()->go(GAPS)));full(body,options);gap(body,spacing);
+  int cols=Math.max(3,Math.min(12,(width-20)/(scale>0?74:60))),used=0,section=0;
+  LinearLayout grid=null;
+  for(int i=0;i<s.size(b);i++){
+   if(!matches(i,boardFilter))continue;
+   int page=i;JSONArray chapters=s.page(b,i).optJSONArray(2);int current=chapters.optInt(chapters.length()-1);
+   if(split&&current!=section){
+    section=current;section(chapterName(i));used=0;
+   }
+   if(used==0){
+    grid=row();full(body,grid);gap(body,6);
+    for(int j=0;j<cols;j++){weight(grid,new View(this));if(j+1<cols)gap(grid,5);}
+   }
+   JSONObject r=s.data(b,i);
+   int level=Math.min(4,s.reviews(b,i,r));
+   int color=colors[level];
+   boolean today=currentPlan.mask(b,i)>0;
+   LinearLayout cell=box();GradientDrawable g=surface(fills[level],r.optBoolean("r")?green:level>0?color:line,13);
+   if(i==p||today)g.setStroke(dp(2),i==p?blue:gold);cell.setBackgroundDrawable(g);
+   pad(cell,2,3);
+   String markers=(r.optString("note","").isEmpty()?"":"•")+(r.optBoolean("saved")?" ★":"")+(today?" היום":"");
+   if(level==0&&(r.optBoolean("g")||s.halves(r)>0))markers+=" ג";
+   full(cell,center(markers,11,today?gold:purple));
+   full(cell,center(shortPage(i),16,color));
+   bar(cell,s.checked(r),s.count(b,i),0,s.count(b,i)==s.checked(r)?0xffe5ac39:blue);
+   cell.setContentDescription(label(s.ref(b,i))+" "+status(i)+markers);
+   action(cell,()->jump(page));hold(cell,()->quickPage(page));
+   int index=(cols-1-used)*2;grid.removeViewAt(index);
+   grid.addView(cell,index,new LinearLayout.LayoutParams(0,WRAP,1));
+   boardCells.add(cell);if(i==p)boardCursor=cell;
+   used=(used+1)%cols;
+  }
+  if(grid==null)full(body,button("אין עמודים מתאימים  ·  הצגת הכול",false,()->{boardFilter=0;show(BOARD,0);}));
+ }
+ void quickPage(int page){
+  Dialog d=sheet(s.name(b)+"  ·  "+label(s.ref(b,page)));LinearLayout l=sheetContent;
+  JSONObject r=s.data(b,page);
+  for(String key:new String[]{"g","r"}){
+   item(l,r.optBoolean(key)?"tick":"book",key.equals("g")?"גמרא":"רש״י",r.optBoolean(key)?"נלמד":"לסימון",()->{
+    d.dismiss();update(page,key,!r.optBoolean(key));quickPage(page);
+   });
+  }
+  item(l,"file","תוספות",s.checked(r)+" מתוך "+s.count(b,page),()->{d.dismiss();editTos(page);});
+  item(l,"note","הערות",r.optString("note",""),()->{d.dismiss();noteAt(page);});
+  item(l,"repeat","הוספת חזרה","",()->{d.dismiss();reviewAt(page,1);});
+  item(l,"mark",r.optBoolean("saved")?"הסרה מהשמורים":"שמירת העמוד","",()->{d.dismiss();update(page,"saved",!r.optBoolean("saved"));});
+  full(l,button("פתיחה במסך הלימוד",true,()->{d.dismiss();jump(page);}));d.show();
  }
  void chapters(){
-  JSONArray a=s.book(b).optJSONArray(4);head(s.name(b)+"  ·  פרקים","עמוד משותף נספר פעם אחת במסכת");
-  for(int j=0;j<a.length();j++){int c=j+1,n=0,v=0,first=-1,last=0,tos=0,checked=0,g=0,r=0;
-   for(int i=0;i<s.size(b);i++)if(in(i,c)){if(first<0)first=i;last=i;n++;JSONObject row=s.data(b,i);tos+=s.count(b,i);checked+=s.checked(row);if(row.optBoolean("g"))g++;if(row.optBoolean("r"))r++;if(s.done(b,i,row))v++;}
-   if(n>0)meter(heb(c)+"  ·  "+a.optString(j),label(s.ref(b,first))+" – "+label(s.ref(b,last))+"   ·   "+v+" מתוך "+n+"\nגמרא "+g+"/"+n+"   רש״י "+r+"/"+n+"   תוספות "+checked+"/"+tos,v,n,()->{chapter=c;go(CHAP);});}
+  head(s.name(b),"פרקים  ·  "+orders[Arrays.asList(eng).indexOf(s.book(b).optString(2))]);
+  LinearLayout summary=panel(),summaryRow=row();int learned=0,tos=0,finished=0;
+  for(int i=0;i<s.size(b);i++){learned+=s.checked(s.data(b,i));tos+=s.count(b,i);}
+  int pages=s.total(b);summaryRow.addView(new Gauge(pages,s.size(b),0,blue,true),dp(tiny?57:76),dp(tiny?57:76));
+  gap(summaryRow,9);LinearLayout info=lines("התקדמות במסכת",pages+" עמודים  ·  "+learned+" מתוך "+tos+" תוספות");weight(summaryRow,info);full(summary,summaryRow);
+  JSONArray names=s.book(b).optJSONArray(4);
+  for(int i=0;i<names.length();i++){
+   int c=i+1,n=0,v=0,g=0,r=0,checked=0,total=0,first=-1,last=0;
+   for(int k=0;k<s.size(b);k++)if(in(k,c)){
+    if(first==-1)first=k;last=k;n++;JSONObject data=s.data(b,k);
+    if(s.done(b,k,data))v++;if(data.optBoolean("g"))g++;if(data.optBoolean("r"))r++;
+    checked+=s.checked(data);total+=s.count(b,k);
+   }
+   if(n==0)continue;
+   if(n==v)finished++;
+   int color=n==v?green:blue;
+   LinearLayout l=panel(),top=box(),name=row();
+   name.addView(icon(expanded==c?"up":"down",color,17));gap(name,5);
+   name.addView(labelView(Math.round(100f*v/n)+"%",15,color));
+   weight(name,serif(heb(c)+"  ·  "+names.optString(i),18,ink));full(top,name);
+   full(top,detail(shortPage(first)+" – "+shortPage(last)+"    ·    "+v+" מתוך "+n+" עמודים"));
+   gap(top,5);bar(top,v,n,0,color);gap(top,5);
+   full(top,labelView("גמרא "+g+"/"+n+"    רש״י "+r+"/"+n+"    תוספות "+checked+"/"+total,13,muted));
+   String key="finished-"+s.id(b)+"-"+c;
+   if(n==v&&s.state.has(key))full(top,labelView("הושלם  ·  "+jewish(s.state.optLong(key)),13,green));
+   action(top,()->{expanded=expanded==c?-1:c;chapterFilter=0;refresh();});full(l,top);
+   if(expanded!=c)continue;
+   gap(l,spacing);tabs(l,new String[]{"הכול","חסרים","הערות","תוספות"},chapterFilter,j->{chapterFilter=j;refresh();});
+   for(int j=first;j<=last;j++){
+    int page=j;JSONObject data=s.data(b,j);
+    if(chapterFilter==1&&s.done(b,j,data)||chapterFilter==2&&!matches(j,4)||chapterFilter==3&&!matches(j,3))continue;
+    divider(l);LinearLayout lineRow=row();
+    lineRow.addView(tool("left","ללימוד "+shortPage(j),blue,()->jump(page)));
+    weight(lineRow,button("תוס׳ "+s.checked(data)+"/"+s.count(b,j),false,()->editTos(page)));
+    for(String key2:new String[]{"r","g"}){
+     boolean on=data.optBoolean(key2);
+     TextView toggle=center((on?"✓ ":"○ ")+(key2.equals("g")?"גמרא":"רש״י"),13,on?green:muted);
+     toggle.setMinimumHeight(dp(47));action(toggle,()->update(page,key2,!on));weight(lineRow,toggle);
+    }
+    TextView label=serif(shortPage(j),16,ink);action(label,()->jump(page));lineRow.addView(label);
+    full(l,lineRow);
+   }
+  }
+  full(info,labelView(finished+" מתוך "+names.length()+" פרקים הושלמו",13,green));
+ }
+ void gaps(){
+  head("השלמת חוסרים",s.name(b));
+  tabs(body,new String[]{"הכול","גמרא","רש״י","תוספות","חזרה"},gapType,i->{gapType=i;refresh();});
+  ArrayList<Integer> found=new ArrayList<>();
+  for(int i=0;i<s.size(b);i++){
+   JSONObject r=s.data(b,i);
+   if(gapType==0&&!s.done(b,i,r)||gapType==1&&!r.optBoolean("g")||gapType==2&&!r.optBoolean("r")||gapType==3&&matches(i,3)||gapType==4&&matches(i,5))found.add(i);
+  }
+  if(found.isEmpty()){section("אין חוסרים בסינון הזה");return;}
+  full(body,button("לחוסר הראשון  ·  "+found.size()+" עמודים",true,()->jump(found.get(0))));gap(body,spacing);
+  LinearLayout l=panel();
+  for(int i:found)item(l,"book","דף "+label(s.ref(b,i)),gapType==4?"נלמד פעם אחת":gapType==0?hint(i):"להשלמה",()->jump(i));
+ }
+ void searchScreen(){
+  head("חיפוש בדיבורים המתחילים","25,255 דיבורים  ·  37 מסכתות");
+  full(body,button(term.isEmpty()?"הקלדת מילות חיפוש":term,false,()->input("חיפוש בדיבורים",term,false,t->{term=t.trim();searchLimit=24;show(SEARCH,0);})));
+  gap(body,spacing);tabs(body,new String[]{"כל המסכתות",s.name(b)+" בלבד"},searchHere?1:0,i->{searchHere=i==1;searchLimit=24;show(SEARCH,0);});
+  if(term.isEmpty())return;
+  LinearLayout results=panel();full(results,detail("מחפש…"));
+  String needle=term;boolean here=searchHere;int current=b,limit=searchLimit;
+  new Thread(()->{
+   ArrayList<int[]> hits=new ArrayList<>();ArrayList<String> texts=new ArrayList<>();
+   try{
+    outer:for(int book=0;book<N;book++){
+     if(here&&current!=book)continue;
+     JSONArray docs=new JSONArray(read(getAssets().open(book+".json")));
+     for(int j=0;j<docs.length();j++){
+      JSONArray names=docs.getJSONArray(j);
+      for(int k=0;k<names.length();k++)if(names.getString(k).contains(needle)){
+       hits.add(new int[]{book,j});texts.add(names.getString(k));if(hits.size()>limit)break outer;
+      }
+     }
+    }
+   }catch(Exception e){runOnUiThread(()->toast("קריאת המאגר נכשלה"));return;}
+   runOnUiThread(()->{
+    if(results.getParent()!=body||isFinishing())return;
+    results.removeAllViews();
+    if(hits.isEmpty())full(results,detail("לא נמצאו דיבורים מתאימים"));
+    for(int j=0;j<Math.min(limit,hits.size());j++){
+     int[] hit=hits.get(j);item(results,"book",texts.get(j),s.name(hit[0])+" · "+label(s.ref(hit[0],hit[1])),()->{
+      activeTrack=-1;routeOpen=false;b=hit[0];jump(hit[1]);
+     });
+    }
+    if(hits.size()>limit)full(results,button("תוצאות נוספות",false,()->{searchLimit+=24;refresh();}));
+   });
+  }).start();
  }
  void stats(){
   int[] n=new int[7],v=new int[7];int ts=0,tt=0,rev=0;
   for(int i=0;i<N;i++){int j=Arrays.asList(eng).indexOf(s.book(i).optString(2));int m=s.total(i);n[0]+=s.size(i);v[0]+=m;n[j]+=s.size(i);v[j]+=m;
-   for(int k=0;k<s.size(i);k++){JSONObject r=s.data(i,k);ts+=s.checked(r);tt+=s.count(i,k);rev+=s.reviews(i,k,r);}}
+   for(int k=0;k<s.size(i);k++){JSONObject r=s.data(i,k);ts+=s.checked(r);tt+=s.count(i,k);rev+=Math.max(0,s.reviews(i,k,r)-1);}}
   head("סיכום הלימוד",v[0]+" הושלמו  ·  "+(n[0]-v[0])+" נותרו");
-  add("תוספות  ·  "+ts+" מתוך "+tt,"סך לימודים וחזרות  ·  "+rev,()->go(LIB));
+  add("תוספות  ·  "+ts+" מתוך "+tt,"חזרות נוספות  ·  "+rev,()->go(LIB));
   for(int i=0;i<7;i++){int k=i;meter(orders[i],v[i]+" מתוך "+n[i]+" עמודים",v[i],n[i],()->{filter=k;query="";go(LIB);});}
  }
  JSONArray routeList(){JSONArray q=s.state.optJSONArray("route");return q==null?new JSONArray():q;}
  int routeIndex(){JSONArray q=routeList();for(int i=0;i<q.length();i++)if(q.optInt(i)==b)return i;return -1;}
  String routeInfo(){JSONArray q=routeList();int n=0,v=0;for(int i=0;i<q.length();i++){int book=q.optInt(i);n+=s.size(book);v+=s.total(book);}return n==0?"בחירת מסכתות וסדר לימוד":q.length()+" מסכתות  ·  "+v+" מתוך "+n+" עמודים";}
- void move(int d){if(p+d>=0&&p+d<s.size(b)){jump(p+d);return;}JSONArray q=routeList();int i=routeIndex();if(i>=0&&i+d>=0&&i+d<q.length()){b=q.optInt(i+d);jump(d>0?0:s.size(b)-1);}else toast(d>0?"סוף המסכת":"תחילת המסכת");}
+ void move(int d){remember();if(p+d>=0&&p+d<s.size(b)){jump(p+d);return;}JSONArray q=routeList();int i=routeIndex();if(i>=0&&i+d>=0&&i+d<q.length()){b=q.optInt(i+d);jump(d>0?0:s.size(b)-1);}else toast(d>0?"סוף המסכת":"תחילת המסכת");}
  void plan(JSONArray q){clearAnchor(s.state);routeOpen=false;put(s.state,"route",q);save();show(ROUTE,0);}
  void route(){
   JSONArray q=routeList();head("המסלול שלי",routeInfo());
@@ -543,38 +913,119 @@ public class Main extends Activity{
   if(!route)put(s.state,s.id(b),options);
   save();refresh();
  }
+ boolean useKeypad(){return s.state.optBoolean("keypad",!getPackageManager().hasSystemFeature("android.hardware.touchscreen"));}
+ void prefChange(String key,Object value){put(s.state,key,value);save();init();refresh();}
  void settings(){
-  head("הגדרות  ·  "+s.name(b),"עמוד יומי  1.3   ·   מאגר 4");
-  mark("מצב לילה","",s.state.optBoolean("dark"),()->look("dark",!s.state.optBoolean("dark")));
-  add("הלימוד היום","הוספה ועריכה של מסלולים במקביל",()->go(DAILY));
-  add("קצב יומי  ·  "+s.name(b),paceName(s.cfg(b).optInt("rate",2))+" ביום",()->pacePicker(b,false,s.cfg(b)));
-  add("עזרה ומקשי הטלפון","כל קיצורי הדרך",()->go(HELP));
-  add("רכיבי חובה",modes[s.mode(b)],()->choose("רכיבי חובה",modes,i->set("mode",i)));
-  add("יעד תוספות  ·  "+s.pct(b)+"%","אחוז לכל עמוד, בעיגול כלפי מעלה",()->choose("יעד תוספות",new String[]{"25%","50%","75%","100%","אחוז אחר"},i->{if(i<4){set("pct",25*(i+1));return;}input("אחוז בין 1 ל־100",""+s.pct(b),true,t->{int x=num(t);if(x<1||x>100)toast("אחוז לא תקין");else set("pct",x);});}));
-  add("ברירת מחדל לכל המסכתות","אימוץ היעד והרכיבים של מסכת זו",()->confirm("להחיל על מסכתות ללא הגדרה אישית?",()->{put(s.state,"mode",s.mode(b));put(s.state,"pct",s.pct(b));save();refresh();}));
-  add("חזרה לברירת המחדל",s.name(b),()->{s.config(b,"mode",null);s.config(b,"pct",null);save();refresh();});
-  long day=s.cfg(b).optLong("start",today());add("תחילת הלימוד במסכת",s.cfg(b).has("start")?date(day)+"  ·  "+jewish(day):"ללא תאריך",()->datePick(false));
-  add("המסלול שלי",routeInfo(),()->go(ROUTE));
-  mark("הקלדה עברית במקשים","בחירת קבוצת אותיות ומספר האות",s.state.optBoolean("keypad",!getPackageManager().hasSystemFeature("android.hardware.touchscreen")),()->look("keypad",!s.state.optBoolean("keypad",!getPackageManager().hasSystemFeature("android.hardware.touchscreen"))));
-  mark("אותיות גדולות","",scale>0,()->look("large",scale==0?3:0));
-  add("ייצוא מסכת כ־HTML","עותק עצמאי עם כל הדיבורים המתחילים",()->choose("ייצוא "+s.name(b),new String[]{"מאגר נקי","עם סימונים והערות"},i->exportHtml(i==1)));
-  add("שמירת גיבוי","כל המסכתות בקובץ JSON",()->files(true));
-  add("שחזור מגיבוי","כל המסכתות מקובץ JSON",()->files(false));
-  if(pref.contains("previous"))add("ביטול השחזור האחרון","חזרה למצב השמור לפני השחזור",()->confirm("להחליף את הנתונים בגיבוי הקודם?",()->load(pref.getString("previous",""))));
-  add("איפוס "+s.name(b),"מחיקת סימונים, הערות והגדרות של מסכת זו",()->confirm("למחוק את נתוני "+s.name(b)+"?",()->{pref.edit().putString("previous",s.state.toString()).apply();s.state.remove(s.id(b));p=0;save();refresh();}));
+  head("הגדרות","עמוד יומי  ·  2.0");
+  LinearLayout a=panel();
+  item(a,"cal","הלימוד היום","ניהול מסלולים מקבילים",()->go(DAILY));
+  item(a,"target","יעדי הלימוד",modes[s.mode(b)]+(s.mode(b)==0?"  ·  "+s.pct(b)+"%":""),()->go(GOALS));
+  item(a,"moon","תצוגה והתאמה אישית",dark?"מצב לילה":"מצב יום",()->go(DISPLAY));
+  section("תכנון  ·  "+s.name(b));
+  LinearLayout l=panel();long start=s.cfg(b).optLong("start",today());
+  item(l,"cal","תחילת הלימוד",s.cfg(b).has("start")?jewish(start)+"  ·  "+date(start):"ללא תאריך",()->datePick(false));
+  item(l,"clock","קצב יומי",paceName(s.cfg(b).optInt("rate",2)),()->pacePicker(b,false,s.cfg(b)));
+  item(l,"flag","מסלול בין מסכתות",routeInfo(),()->go(ROUTE));
+  LinearLayout m=panel();
+  item(m,"key","מקשים ועזרה","ניווט, סימון והקלדה",()->go(HELP));
+  item(m,"cloud","גיבוי ושחזור","ייצוא, שחזור ואיפוס",()->go(BACKUP));
+  item(m,"info","אודות","גרסה ומקורות",()->go(ABOUT));
  }
- void set(String key,int v){s.config(b,key,v);save();refresh();}
- void look(String key,Object v){int i=pos();put(s.state,key,v);save();init();show(SET,i);}
+ void goalChange(String k,int value){
+  if(globalGoals)put(s.state,k,value);else s.config(b,k,value);save();refresh();
+ }
+ void goals(){
+  head("יעדי הלימוד","מתי עמוד נחשב שהושלם");
+  tabs(body,new String[]{s.name(b),"ברירת מחדל"},globalGoals?1:0,i->{globalGoals=i==1;refresh();});
+  int mode=globalGoals?s.state.optInt("mode"):s.mode(b),pct=globalGoals?s.state.optInt("pct",50):s.pct(b);
+  LinearLayout l=panel();
+  for(int i=0;i<modes.length;i++){
+   int j=i;item(l,i==mode?"tick":"book",modes[i],i==mode?"נבחר":"",()->goalChange("mode",j));
+  }
+  if(mode==0){
+   LinearLayout t=panel();full(t,labelView("יעד תוספות בעמוד",17,ink));
+   LinearLayout n=row();n.addView(tool("minus","הפחתת אחוז",blue,()->goalChange("pct",Math.max(1,pct-1))));
+   TextView value=center(pct+"%",26,blue);action(value,()->input("אחוז בין 1 ל־100",""+pct,true,a->{
+    int v=num(a);if(v>=1&&v<=100)goalChange("pct",v);else toast("אחוז לא תקין");
+   }));weight(n,value);n.addView(tool("add","הוספת אחוז",blue,()->goalChange("pct",Math.min(100,pct+1))));full(t,n);
+   tabs(t,new String[]{"25%","50%","75%","100%"},pct%25==0?pct/25-1:-1,i->goalChange("pct",25*(i+1)));
+   full(t,detail("מעגלים כלפי מעלה. בעמוד הנוכחי נדרשים "+((s.count(b,p)*pct+99)/100)+" מתוך "+s.count(b,p)+" דיבורים."));
+  }
+  if(globalGoals)full(body,detail("חל על כל מסכת ללא יעד אישי."));
+  else full(body,button("שימוש בברירת המחדל",false,()->{s.config(b,"mode",null);s.config(b,"pct",null);save();refresh();}));
+ }
+ void togglePref(LinearLayout l,String name,String key,boolean value){
+  item(l,value?"tick":"minus",name,value?"מופעל":"כבוי",()->{if(key.equals("large"))prefChange(key,value?0:3);else prefChange(key,!value);});
+ }
+ void display(){
+  head("תצוגה והתאמה אישית","התצוגה מתעדכנת מיד");
+  section("מראה");
+  tabs(body,new String[]{"יום","לילה","מערכת"},s.state.optBoolean("autoTheme")?2:dark?1:0,i->{put(s.state,"autoTheme",i==2);prefChange("dark",i==1);});
+  LinearLayout l=panel();int size=Math.min(22,Math.max(16,s.state.optInt("titleSize",19)));
+  full(l,serif("מתני׳ הכל שוחטין",size,ink));gap(l,8);
+  tabs(l,new String[]{"קטן","רגיל","גדול"},(size-16)/3,i->prefChange("titleSize",16+i*3));
+  togglePref(l,"הגדלת כיתוב בממשק","large",scale>0);
+  section("מרווחים");
+  tabs(body,new String[]{"מרווח","רגיל","צפוף"},s.state.optInt("density",1),i->prefChange("density",i));
+  LinearLayout options=panel();
+  togglePref(options,"הנפשות","animate",animate);
+  togglePref(options,"רטט בסיום עמוד","vibrate",s.state.optBoolean("vibrate",true));
+  togglePref(options,"הקלדה עברית במקשים","keypad",useKeypad());
+  togglePref(options,"שורת קיצורי מקשים","hints",s.state.optBoolean("hints",tiny));
+ }
+ void backup(){
+  head("גיבוי ושחזור","נתוני הלימוד נשמרים במכשיר");
+  LinearLayout l=panel();
+  item(l,"cloud","שמירת גיבוי JSON",pref.contains("backupDay")?"ייצוא אחרון  ·  "+date(pref.getLong("backupDay",0)):"כל המסכתות, ההערות והמסלולים",()->files(true));
+  item(l,"repeat","שחזור מקובץ","לאחר בדיקה ואישור",()->files(false));
+  if(pref.contains("previous"))item(l,"repeat","שחזור המצב הקודם","לפני השחזור או האיפוס האחרון",()->load(pref.getString("previous","")));
+  section("קובץ HTML עצמאי  ·  "+s.name(b));
+  LinearLayout html=panel();
+  item(html,"book","מאגר נקי","דיבורים מתחילים בלבד",()->exportHtml(false));
+  item(html,"file","עותק מלא","כולל סימונים והערות",()->exportHtml(true));
+  item(panel(),"trash","איפוס נתונים","בחירת היקף האיפוס",()->choose("מה לאפס?",new String[]{"סימוני העמוד הנוכחי","סימוני מסכת "+s.name(b),"כל הנתונים וההגדרות"},i->{
+   String scope=i==0?label(s.ref(b,p)):i==1?s.name(b):"כל הנתונים כולל הערות ומסלולים";
+   confirm("לאפס את "+scope+"? יישמר עותק מקומי של המצב הקודם.",()->{
+    if(!pref.edit().putString("previous",s.state.toString()).commit()){toast("שמירה נכשלה");return;}
+    if(i==2){s.state=new JSONObject();put(s.state,"schema","amud-1-v4");activeTrack=-1;routeOpen=false;b=p=filter=0;query="";favoritesOnly=false;init();}
+    else for(int j=0;j<s.size(b);j++)if(i==1||j==p){
+     JSONObject data=s.data(b,j);for(String k:new String[]{"g","r","t","halves","v","learned"})data.remove(k);
+     s.config(b,s.ref(b,j),data.length()==0?null:data);
+    }
+    save();show(i==2?LIB:BACKUP,0);
+   });
+  }));
+ }
+ void about(){
+  head("אודות","גרסה 2.0");
+  hero("עמוד יומי","לימוד הש״ס","37 מסכתות  ·  מאגר 4",()->go(LIB));
+  LinearLayout l=panel();
+  item(l,"lib","תלמוד בבלי ותוספות","מקור הנתונים בספריא. מוצגים דיבורים מתחילים, חלקם מקוצרים. סימוני גמרא ורש״י מיועדים למעקב אישי.",null);
+  item(l,"clock","לוח הלימוד","היום מתחלף בחצות לפי שעון המכשיר. סימוני עמוד משותפים למסלולים חופפים.",null);
+  item(l,"info","Noto Serif Hebrew","SIL Open Font License 1.1",()->{try{choose("רישיון הגופן",new String[]{read(getAssets().open("font-license.txt"))},i->{});}catch(Exception e){toast("לא ניתן להציג את הרישיון");}});
+ }
+ void picker(){
+  choose("בחירת דף  ·  "+s.name(b),new String[]{"לפי אותיות","לפי מספר","לפי פרק","לוח העמודים"},i->{
+   if(i==1){numericPicker();return;}if(i==2){go(CHAPS);return;}if(i==3){go(BOARD);return;}
+   ArrayList<String> names=new ArrayList<>();ArrayList<Integer> pages=new ArrayList<>();
+   for(int j=0;j<s.size(b);j++){
+    String a=shortPage(j);a=a.substring(0,a.length()-1);
+    if(names.isEmpty()||!names.get(names.size()-1).equals(a)){names.add(a);pages.add(j);}
+   }
+   choose("דף",names.toArray(new String[0]),j->{
+    int a=pages.get(j),z=j+1<pages.size()?pages.get(j+1):s.size(b);
+    if(z-a==1)jump(a);else choose("דף "+names.get(j),new String[]{"עמוד א","עמוד ב"},v->jump(a+v));
+   });
+  });
+ }
  void help(){
   head("מקשים ועזרה","בחירת שורה בחיצים ואישור במקש המרכזי");
-  String[] lines={"למעלה ולמטה  ·  בחירת שורה","מקש מרכזי  ·  בחירה וסימון","לחיצה ארוכה  ·  פעולות נוספות","בלוח  ·  ארבעת החיצים לניווט בין העמודים","ימינה או 6  ·  עמוד קודם","שמאלה או 4  ·  עמוד הבא","1  ·  גמרא     2  ·  רש״י","3  ·  סימון המחצית הראשונה או ניקוי","7  ·  הוספת חזרה     8  ·  הפחתה","9  ·  לוח     0 או 5 בלימוד  ·  בחירת דף","כוכבית  ·  ספרייה     סולמית  ·  תפריט","בלוח ובספרייה  ·  4 ו־6 לדפדוף","בספרייה  ·  0 לחיפוש","חזרה  ·  מסך קודם"};
+  String[] lines={"ארבעת החיצים  ·  מעבר בין פקדים","מקש מרכזי  ·  בחירה וסימון","לחיצה ארוכה  ·  פעולות נוספות","בלוח  ·  ארבעת החיצים לניווט בין העמודים","6  ·  עמוד קודם","4  ·  עמוד הבא","1  ·  גמרא     2  ·  רש״י","3  ·  סימון המחצית הראשונה או ניקוי","7  ·  הוספת חזרה     8  ·  הפחתה","9  ·  לוח     0 או 5 בלימוד  ·  בחירת דף","כוכבית  ·  ספרייה     סולמית  ·  תפריט","בלוח ובספרייה  ·  4 ו־6 לדפדוף","בספרייה  ·  0 לחיפוש","חזרה  ·  מסך קודם"};
   for(String a:lines)add(a,"",()->go(LEARN));
   add("הקלדה במקשים","בהגדרות אפשר להפעיל מקלדת עברית. לדוגמה, להקלדת ב לוחצים 1 ואז 2. מקש האישור שומר את הטקסט.",()->go(SET));
   add("מקורות","ספריא • תלמוד בבלי ותוספות, קטלוג גרסה 4. מוצגים דיבורים מתחילים בלבד, חלקם מקוצרים. סימון רש״י הוא מעקב אישי. התאריך מתחלף בחצות.",()->go(LEARN));
  }
- interface Pick{void hit(int i);}interface Answer{void hit(String t);}
- void choose(String h,String[] a,Pick f){new AlertDialog.Builder(this).setTitle(h).setItems(a,(d,i)->f.hit(i)).setNegativeButton("ביטול",null).show();}
- void confirm(String h,Runnable yes){new AlertDialog.Builder(this).setMessage(h).setNegativeButton("ביטול",null).setPositiveButton("אישור",(d,i)->yes.run()).show();}
+ interface Answer{void hit(String t);}
  void keypad(String h,String initial,Answer result){
   LinearLayout panel=box();panel.setPadding(dp(8),0,dp(8),0);
   TextView content=text(16,ink,true),guide=text(tiny?12:15,muted,false);
@@ -609,7 +1060,7 @@ public class Main extends Activity{
   e.setOnKeyListener((v,k,ev)->{if(k==23||k==66&&number){if(ev.getAction()==1){a.dismiss();f.hit(e.getText().toString());}return true;}return false;});a.show();e.requestFocus();
  }
  int num(String t){try{return Integer.parseInt(t.trim());}catch(Exception e){return -1;}}
- void picker(){input("מספר דף  ·  "+s.name(b),"",true,t->{int d=num(t),a=s.find(b,d+"a"),z=s.find(b,d+"b");if(a<0&&z<0)toast("הדף אינו במסכת");else if(a<0||z<0)jump(Math.max(a,z));else choose("דף "+heb(d),new String[]{"עמוד א","עמוד ב"},i->jump(i==0?a:z));});}
+ void numericPicker(){input("מספר דף  ·  "+s.name(b),"",true,t->{int d=num(t),a=s.find(b,d+"a"),z=s.find(b,d+"b");if(a<0&&z<0)toast("הדף אינו במסכת");else if(a<0||z<0)jump(Math.max(a,z));else choose("דף "+heb(d),new String[]{"עמוד א","עמוד ב"},i->jump(i==0?a:z));});}
  void exportHtml(boolean withProgress){
   int request=withProgress?13:12;
   if(Build.VERSION.SDK_INT>=19){
@@ -640,7 +1091,7 @@ public class Main extends Activity{
   if(output){try{dir.mkdirs();File f=new File(dir,"Amud-"+System.currentTimeMillis()+".json");write(new FileOutputStream(f));toast("נשמר בהורדות  "+f.getName());}catch(Exception e){toast("לא ניתן לשמור בהורדות");}}
   else{String[] names=dir.list((f,n)->n.endsWith(".json"));if(names==null||names.length==0){toast("לא נמצאו גיבויים בהורדות");return;}choose("הורדות",names,i->{try{load(read(new FileInputStream(new File(dir,names[i]))));}catch(Exception e){toast("קריאת הקובץ נכשלה");}});}
  }
- void write(OutputStream o)throws Exception{try{o.write(s.state.toString().getBytes("UTF-8"));}finally{o.close();}}
+ void write(OutputStream o)throws Exception{try{o.write(s.state.toString().getBytes("UTF-8"));}finally{o.close();}pref.edit().putLong("backupDay",today()).apply();}
  protected void onActivityResult(int req,int result,Intent i){super.onActivityResult(req,result,i);if(result!=RESULT_OK||i==null||i.getData()==null)return;
   try{if(req==10){write(getContentResolver().openOutputStream(i.getData(),"wt"));toast("הגיבוי נשמר");}else if(req==12||req==13){writeHtml(getContentResolver().openOutputStream(i.getData(),"wt"),req==13);toast("קובץ המסכת נשמר");}else if(req==11)load(read(getContentResolver().openInputStream(i.getData())));}catch(Exception e){toast("פעולת הקובץ נכשלה");}
  }
@@ -657,24 +1108,83 @@ public class Main extends Activity{
  public void onBackPressed(){
   if(tab==EDIT){confirm("לצאת ללא שמירה?",()->{draft=null;show(DAILY,0);});return;}
   if(tab==DAILY){finish();return;}
-  if(tab==LIB){if(filter>0||!query.isEmpty()){query="";filter=0;go(LIB);}else if(hasDaily())go(DAILY);else finish();}
-  else if(tab==HELP)show(SET,0);else if(tab==SET)show(menuFrom,menuFrom==BOARD?p:0);else if(tab==CHAP)show(CHAPS,chapter-1);else if(tab==LEARN||tab==ROUTE||tab==STATS)go(hasDaily()?DAILY:LIB);else go(LEARN);
+  if(tab==LIB){
+   if(filter>0||favoritesOnly||!query.isEmpty()){query="";filter=0;favoritesOnly=false;show(LIB,0);}
+   else if(hasDaily())go(DAILY);else finish();return;
+  }
+  switch(tab){
+   case ABOUT:case DISPLAY:case BACKUP:case GOALS:case HELP:show(SET,positions[SET]);break;
+   case SET:show(menuFrom,positions[menuFrom]);break;
+   case ORDERS:go(LIB);break;
+   case CHAPS:if(expanded!=-1){expanded=-1;refresh();break;}go(LEARN);break;
+   case LEARN:case ROUTE:case STATS:go(hasDaily()?DAILY:LIB);break;
+   default:go(LEARN);
+  }
  }
- void menu(){choose("עמוד יומי",new String[]{"הלימוד היום","לימוד","לוח","פרקים","ספרייה","המסלול שלי","הגדרות","עזרת מקשים"},i->{int t=new int[]{DAILY,LEARN,BOARD,CHAPS,LIB,ROUTE,SET,HELP}[i];if(t==HELP)menuFrom=tab==HELP||tab==SET?LEARN:tab;go(t);});}
+ void menu(){
+  if(tab==EDIT){onBackPressed();return;}
+  Dialog d=sheet("פעולות מהירות");LinearLayout l=sheetContent;
+  String[] names={"הלימוד היום","לימוד ממוקד","לוח מתכלל","פרקים","חיפוש בתוספות","השלמת חוסרים","ספריית מסכתות","סיכום הלימוד","המסלול שלי","הגדרות","מקשים ועזרה"};
+  String[] glyphs={"cal","expand","grid","list","search","target","lib","chart","flag","gear","key"};
+  int[] screens={DAILY,FOCUS,BOARD,CHAPS,SEARCH,GAPS,LIB,STATS,ROUTE,SET,HELP};
+  if(tab==LEARN||tab==FOCUS){
+   boolean saved=s.data(b,p).optBoolean("saved");
+   item(l,"mark",saved?"הסרת סימנייה":"שמירת סימנייה",label(s.ref(b,p)),()->{d.dismiss();change("saved",!saved);});
+  }
+  for(int i=0;i<screens.length;i++){
+   int dest=screens[i];item(l,glyphs[i],names[i],"",()->{d.dismiss();go(dest);});
+  }
+  d.show();
+ }
  public boolean dispatchKeyEvent(KeyEvent e){
-  int k=e.getKeyCode();if(k>=KeyEvent.KEYCODE_NUMPAD_0&&k<=KeyEvent.KEYCODE_NUMPAD_9)k=k-KeyEvent.KEYCODE_NUMPAD_0+7;
-  if(list!=null&&k>=19&&k<=22){
-   if(e.getAction()==KeyEvent.ACTION_DOWN&&moveFocus(k))return true;
+  int k=e.getKeyCode();
+  if(s==null||scroll==null)return super.dispatchKeyEvent(e);
+  if(k>=144&&k<=153)k=k-144+7;
+  if(k>=19&&k<=22){
+   if(tab==BOARD&&e.getAction()==0&&!boardCells.isEmpty()){
+    View current=getCurrentFocus();
+    if((root.isInTouchMode()&&!boardCells.contains(current))||current==null){
+     View first=boardCursor==null?boardCells.get(0):boardCursor;
+     first.setFocusableInTouchMode(true);first.requestFocus();return true;
+    }
+    if(boardCells.contains(current)){
+     View next=current.focusSearch(k);
+     if(next!=null&&boardCells.contains(next)){next.setFocusableInTouchMode(true);next.requestFocus();return true;}
+    }
+   }
    return super.dispatchKeyEvent(e);
   }
-  if(tab==EDIT&&(k==7||k==84||k==17||k==18||k==82))return super.dispatchKeyEvent(e);
-  boolean digit=k>=7&&k<=16,ok=k==12,menu=k==82||k==18||k==1,back=k==2||k==67;
-  if(s==null||list==null||!(digit||ok||menu||back||k==17||k==84||k==92||k==93))return super.dispatchKeyEvent(e);
-  if(e.getAction()!=0||e.getRepeatCount()>0&&k!=21&&k!=22)return true;
-  if(menu)menu();else if(back)onBackPressed();else if(k==12&&tab==LEARN)picker();else if(ok)run(pos());else if(k==17)go(LIB);
-  else if(k==7||k==84){if(tab==LIB)search();else picker();}
-  else if(k==11||k==13||k==92||k==93){int d=k==13||k==93?1:-1;if(tab==LEARN)move(k==11?1:k==13?-1:d);else list.setSelection(Math.max(0,Math.min(rows.size()-1,pos()+d*Math.max(1,list.getChildCount()-1))));}
-  else if(tab==LEARN){switch(k-7){case 1:flip("g");break;case 2:flip("r");break;case 3:int goal=(s.count(b,p)+1)/2;String preset=bits(s.count(b,p),goal);change("t",preset.equals(s.data(b,p).optString("t"))?bits(s.count(b,p),0):preset);break;case 7:review(1);break;case 8:review(-1);break;case 9:go(BOARD);break;}}
+  if(k==160||k==66||k==23){
+   View target=getCurrentFocus();
+   if(target!=null&&target.isClickable()){
+    if(e.getAction()==0){
+     if(e.getRepeatCount()==0)longPress=false;
+     if(e.getRepeatCount()>0&&!longPress&&target.isLongClickable())longPress=target.performLongClick();
+    }else if(!longPress&&!e.isCanceled())target.performClick();
+    return true;
+   }
+  }
+  if(k==2||k==67){if(e.getAction()==0&&e.getRepeatCount()==0)onBackPressed();return true;}
+  if(tab==EDIT)return super.dispatchKeyEvent(e);
+  if(!(k>=7&&k<=18||k==82||k==1||k==84||k==92||k==93))return super.dispatchKeyEvent(e);
+  if(e.getAction()!=0||e.getRepeatCount()>0)return true;
+  boolean studying=tab==LEARN||tab==FOCUS;
+  if(k==18||k==82||k==1)menu();
+  else if(k==17)go(LIB);
+  else if(k==7||k==84||k==12&&studying){if(tab==LIB)search();else picker();}
+  else if(k==12){View v=getCurrentFocus();if(v!=null)v.performClick();}
+  else if(k==11||k==13||k==92||k==93){
+   boolean next=k==11||k==93;
+   if(studying)move(next?1:-1);else scroll.pageScroll(next?View.FOCUS_DOWN:View.FOCUS_UP);
+  }else if(studying)switch(k-7){
+   case 1:flip("g");break;
+   case 2:flip("r");break;
+   case 3:int n=s.count(b,p);String preset=bits(n,(n+1)/2);change("t",preset.equals(s.data(b,p).optString("t"))?bits(n,0):preset);break;
+   case 7:review(1);break;
+   case 8:review(-1);break;
+   case 9:go(BOARD);break;
+  }
   return true;
  }
+ boolean longPress;
 }

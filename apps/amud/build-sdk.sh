@@ -9,7 +9,7 @@ API="$ANDROID_HOME/platforms/android-34/android.jar"
 OUT=$(mktemp -d)
 trap 'rm -rf "$OUT"' EXIT
 mkdir -p "$OUT/classes"
-javac -encoding UTF-8 -source 8 -target 8 -cp "$API" -d "$OUT/classes" Main.java Study.java
+javac -encoding UTF-8 -source 8 -target 8 -cp "$API" -d "$OUT/classes" Main.java Study.java AmudViews.java
 "$BT/d8" --lib "$API" --min-api 14 --output "$OUT" "$OUT"/classes/il/co/londkirs/amud/*.class
 "$BT/aapt2" compile --dir res -o "$OUT/res.zip"
 "$BT/aapt2" link -I "$API" --manifest AndroidManifest.xml -A assets -o "$OUT/base.apk" "$OUT/res.zip"

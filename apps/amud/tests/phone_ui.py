@@ -17,36 +17,40 @@ def items():
 
 def tap(part):
     for attempt in range(10):
-        for node in items():
+        for node in sorted(items(), key=lambda n: part not in [n.get(a,"").strip("\u200f ") for a in ("text","content-desc")]):
             if any(part in node.get(attr, "") for attr in ("text", "content-desc")):
                 x, y, xx, yy = map(int, re.findall(r"\d+", node.get("bounds")))
                 adb("shell", "input", "tap", str((x+xx)//2), str((y+yy)//2))
                 time.sleep(.4)
                 return
         adb("shell", "input", "swipe", "360", "1070", "360", "560", "400")
+    print(adb("shell","logcat","-d","-s","Amud:E","AndroidRuntime:E")[-3000:].decode(errors="ignore"))
     raise AssertionError((part, [node.get("text") for node in items()]))
 
 def screen(name, expected):
     tree = items()
     for label in expected:
-        assert any(label in n.get("text", "") for n in tree), (label, [node.get("text") for node in tree])
+        assert any(label in n.get("text", "") or label == n.get("content-desc") for n in tree), (label, [node.get("text") for node in tree])
     (out / (name + ".png")).write_bytes(adb("exec-out", "screencap", "-p"))
 
-adb("shell", "wm", "size", "720x1280")
+adb("shell", "wm", "size", "720x1600")
 adb("shell", "wm", "density", "320")
-adb("install", "-r", "Amud-v1.3.apk")
+adb("install", "-r", "Amud-v2.0.apk")
 adb("shell", "am", "start", "-W", "-n", "il.co.londkirs.amud/.Main")
+screen("library", ["ברכות"])
 tap("ברכות")
 screen("study", ["גמרא", "רש״י", "תוספות בעמוד", "מאימתי קורין"])
 tap("גמרא")
-screen("marked", ["✓ נלמדה"])
+screen("marked", ["מסומן"])
 adb("shell", "input", "keyevent", "16")
 screen("board", ["עמודים", "חזרות", "תוספות"])
 tap("פרקים")
 screen("chapters", ["מאימתי", "היה קורא"])
 tap("הגדרות")
-tap("מצב לילה")
-screen("settings-dark", ["מצב לילה"])
+tap("תצוגה והתאמה אישית")
+tap("לילה")
+screen("settings-dark", ["לילה", "הנפשות"])
+adb("shell", "input", "keyevent", "4")
 adb("shell", "input", "keyevent", "4")
 
 def key(code):
@@ -74,6 +78,5 @@ key(16)
 key(20)
 key(21)
 key(22)
-key(19)
 key(23)
 screen("keypad", ["תוספות בעמוד"])
