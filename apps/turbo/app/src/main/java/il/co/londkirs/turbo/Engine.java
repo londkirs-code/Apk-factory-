@@ -28,7 +28,8 @@ final class Engine {
  static String name(Context c,String id){
   try{PackageManager pm=c.getPackageManager();return pm.getApplicationLabel(pm.getApplicationInfo(id,0)).toString();}catch(Exception e){return id;}
  }
- static List<String> targets(Context c,boolean all){
+ static List<String> targets(Context c,boolean all){return targets(c,all,true);}
+ static List<String> targets(Context c,boolean all,boolean rules){
   Set<String> ids=new LinkedHashSet<>(selected(c));
   if(all){
    AppIndex index=AppIndex.current;
@@ -36,7 +37,7 @@ final class Engine {
     for(String id:index.labels.keySet())if(!index.system.contains(id)&&!locked(c,id))ids.add(id);
    }else for(ApplicationInfo ai:c.getPackageManager().getInstalledApplications(0))if(!locked(c,ai.packageName))ids.add(ai.packageName);
   }
-  for(String k:prefs(c).getAll().keySet())if(k.startsWith("always:")&&on(c,k))ids.add(k.substring(7));
+  if(rules)for(String k:prefs(c).getAll().keySet())if(k.startsWith("always:")&&on(c,k))ids.add(k.substring(7));
   return new ArrayList<>(ids);
  }
  static synchronized Report run(Context c,Collection<String> ids,boolean hard,boolean cache,boolean onlyCache,String why){
@@ -55,8 +56,9 @@ final class Engine {
    if(Thread.currentThread().isInterrupted())break;
    if(listener!=null)listener.update(r.details.size()+1,id);
    String detail="";int previousErrors=r.errors;
-   if(locked(c,id,Plans.allowed(c,plan,id))||Guard.important(c,id)){detail="דילוג · מוגן או פעילות חשובה";r.skipped++;}
-   else if(minutes>0&&history.get(id)!=null&&history.get(id).getLastTimeUsed()>now()-minutes*60000L){detail="דילוג · שימוש לאחרונה";r.skipped++;}
+   int rule=RamRules.resolve(c,plan,id);
+   if(rule==RamRules.KEEP||locked(c,id,Plans.allowed(c,plan,id))||Guard.important(c,id)){detail="דילוג · מוגן או פעילות חשובה";r.skipped++;}
+   else if(rule!=RamRules.INCLUDE&&minutes>0&&history.get(id)!=null&&history.get(id).getLastTimeUsed()>now()-minutes*60000L){detail="דילוג · שימוש לאחרונה";r.skipped++;}
    else {
     if(!onlyCache){
      try{

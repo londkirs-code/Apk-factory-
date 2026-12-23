@@ -357,4 +357,54 @@ public class InterfaceTest {
         assertEquals(1,count(home.page,"פרופיל פינוי"));
         assertEquals(1,count(home.page,"＋ וידג׳ט"));
     }
+    @Test public void inlineProfilesBeforeRun(){
+        home.ready();home.ramBoard();layout(320,420);
+        assertEquals(1,count(home.page,"יום רגיל"));
+        assertEquals(1,count(home.page,"לילה וטיסה"));
+        assertEquals(1,count(home.page,"צריכת RAM גבוהה"));
+        assertEquals(3,count(home.page,"!  נדרש Shizuku או Root"));
+        assertEquals(Core.usage(home)?0:3,count(home.page,"!  נדרשים נתוני שימוש"));
+        assertEquals(0,count(home.page,"החלפה  ⌄"));
+        assertEquals(1,count(home.page,"עריכה"));
+        home.board.quick(RamProfiles.DAY);
+        int day=home.defaultPlan();
+        assertEquals(RamProfiles.DAY,RamProfiles.kind(home,day));
+        home.board.quick(RamProfiles.NIGHT);home.board.quick(RamProfiles.DAY);
+        assertEquals(day,home.defaultPlan());assertEquals(10,Plans.count(home));
+    }
+    @Test public void dependencyLabelsMatchMethod(){
+        assertEquals(RamBoard.STATS,RamBoard.requirement(9,3,true,false,false,true,true,33));
+        assertEquals(RamBoard.OK,RamBoard.requirement(9,1,true,true,false,false,false,33));
+        assertEquals(RamBoard.OK,RamBoard.requirement(8,2,true,false,true,false,false,33));
+        assertEquals(RamBoard.USAGE,RamBoard.requirement(5,3,false,false,false,true,true,33));
+        assertEquals(RamBoard.OS,RamBoard.requirement(1,4,true,false,false,true,true,34));
+        assertEquals(RamBoard.ACCESS,RamBoard.requirement(2,0,true,false,false,false,true,33));
+        assertEquals(RamBoard.OVERLAY,RamBoard.requirement(2,3,true,false,false,true,false,33));
+        assertEquals(RamBoard.SHIZUKU,RamBoard.requirement(1,2,true,false,false,true,true,33));
+    }
+    @Test public void rulePrecedenceIsIndependentOfProfileSelection(){
+        String id="app.example";
+        java.util.Set<String> ids=new java.util.LinkedHashSet<>();
+        RamRules.put(home,1,id,RamRules.INCLUDE);RamRules.apply(home,1,ids);
+        assertTrue(ids.contains(id));assertEquals(0,RamRules.resolve(home,2,id));
+        RamRules.put(home,-1,id,RamRules.KEEP);RamRules.apply(home,1,ids);
+        assertTrue(ids.isEmpty());assertEquals(-1,RamRules.resolve(home,2,id));
+        RamRules.put(home,1,id,RamRules.KEEP);RamRules.put(home,-1,id,RamRules.INCLUDE);
+        RamRules.apply(home,1,ids);assertTrue(ids.contains(id));
+        RamRules.put(home,-1,id,RamRules.DEFAULT);RamRules.apply(home,1,ids);
+        assertTrue(ids.isEmpty());assertEquals(0,RamRules.resolve(home,2,id));
+        RamRules.put(home,-1,home.getPackageName(),RamRules.INCLUDE);
+        assertFalse(Plans.targets(home,6).contains(home.getPackageName()));
+    }
+    @Test public void rulesExportIsScoped()throws Exception{
+        int id=RamProfiles.create(home,RamProfiles.ONLY,"אישי");
+        RamRules.put(home,id,"demo.protected",RamRules.KEEP);
+        RamRules.put(home,-1,"demo.private",RamRules.INCLUDE);
+        PlanFile file=PlanFile.from(home,id);
+        assertFalse(file.included.contains("demo.private"));
+        assertFalse(file.force.contains("demo.private"));
+        int copy=PlanFile.parse(home,new java.io.ByteArrayInputStream(file.bytes())).insert(home,false);
+        assertEquals(RamRules.KEEP,RamRules.local(home,copy,"demo.protected"));
+        assertEquals(RamRules.DEFAULT,RamRules.local(home,copy,"demo.private"));
+    }
 }

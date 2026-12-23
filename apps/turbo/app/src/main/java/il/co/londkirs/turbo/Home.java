@@ -215,7 +215,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
  void open(int i){if(i!=2)choosing=false;permissionPage=false;step=-1;tab=i;switch(i){case 0:main();break;case 1:clean();break;case 2:apps();break;case 3:stats();break;case 4:options();}}
 
  void main(){
-  start("פינוי זיכרון",null);action(planName(defaultPlan())+"  ⌄",this::plans);
+  start("פינוי זיכרון",null);action(planName(defaultPlan())+"  ⌄",this::ramBoard);
   ActivityManager.MemoryInfo m=ram(this);File f=root();int pct=percent(m.availMem,m.totalMem);
   LinearLayout l=panel(),top=box(true),texts=box(false);add(l,top,-2,0);share(top,texts);
   add(texts,label("זיכרון RAM פנוי",13,muted,false),-2,0);TextView ramView=label("",on(this,"lite")?20:25,ink,true);add(texts,ramView,-2,0);ramView.setText(size(m.availMem));
@@ -329,16 +329,18 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
    l.addView(btn("שמירה",true,()->{
     String name=field.getText().toString().trim();if(name.isEmpty())return;
     p.edit().putString(Plans.key(i)+"name",name).putInt("custom",num(this,"custom",0)+(fresh?1:0)).apply();
-    ((Dialog)l.getTag()).dismiss();editPlan(i);
+    ((Dialog)l.getTag()).dismiss();Widgets.refresh(this);editPlan(i);
    }));
   });
  }
  void editPlan(int i){
   String k=Plans.key(i);Runnable again=()->editPlan(i);
-  start(planName(i),this::plans);action("הפעלה",()->startWithAccess(i,true));
+  start(planName(i),defaultPlan()==i?this::ramBoard:this::plans);action("הפעלה",()->startWithAccess(i,true));
+  row("מוגנים ותמיד לסגור",RamRules.counts(this,i),()->new RamRules(this,i,again).open());
+  row("כללים לכל הפרופילים",RamRules.counts(this,-1),()->new RamRules(this,-1,again).open());
   row(defaultPlan()==i?"✓ תוכנית ברירת המחדל":"הגדרה כברירת מחדל","במסך הבית ובקיצורים שלא הוגדרו בנפרד",()->{saveInt("plan.home",i);Widgets.refresh(this);open(0);});
+  row("שם התוכנית",planName(i),()->namePlan(i));
   if(i>=8){
-   row("שם התוכנית",planName(i),()->namePlan(i));
    row("צבע",Plans.palette[num(this,k+"color",0)],()->choose("צבע",Plans.palette,j->{saveInt(k+"color",j);again.run();}));
    row("סמל","בחירת סמל לתוכנית",()->choose("סמל",new String[]{"ברק","יישומים","נתונים","קופסה","ירח","סוללה","מגן","עין"},j->{saveInt(k+"icon",j);again.run();}));
    if(RamProfiles.kind(this,i)==0&&!on(this,k+"manual"))toggle("כל היישומים","בכפוף להגנות ולהחרגות",k+"all");
@@ -390,7 +392,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   return i==0?"נדרשת הגדרת נגישות":Plans.methods[i];
  }
  void methods(){
-  start("שיטת פינוי",this::plans);
+  start("שיטת פינוי",this::ramBoard);
   note(Build.MODEL+" · Android "+Build.VERSION.RELEASE+" · "+size(ram(this).totalMem)+" RAM");
   row("בחירה",Plans.methods[num(this,"method",0)],()->choose("שיטת פינוי",Plans.methods,i->{saveInt("method",i);methods();}));
   note("בחירה אוטומטית מעדיפה Root שאושר, אחריו Shizuku ואז נגישות. ניתן לבחור בקשת מערכת רגילה במכשירים עד Android 13.");
@@ -525,6 +527,10 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   beginRamRun();
   async("בודק הגנות…",()->{
    List<String> ids=snapshot==null?Plans.targets(this,i):snapshot;
+   if(snapshot!=null){
+    Set<String> effective=new LinkedHashSet<>(ids);RamRules.apply(this,i,effective);
+    ids=new ArrayList<>(effective);ids.removeIf(id->locked(this,id,Plans.allowed(this,i,id)));
+   }
    ids.removeIf(id->id.equals(p.getString(k+"launch","")));
    if(Guide.active==null&&authorized()&&shell==null)for(int j=0;j<9&&shell==null;j++)SystemClock.sleep(50);
    return ids;
@@ -1447,7 +1453,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   section("אבחון");small("ייצוא דוח",this::exportReport);small("יומן תקלות",this::errors);
  }
  void news(){
-  sheet("חדש בטורבו "+BuildConfig.VERSION_NAME,l->{ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.logo);mark.setBackground(shape(soft,16));mark.setClipToOutline(true);l.addView(mark,dp(64),dp(64));add(l,label("במסך פינוי RAM אפשר לעבור בין פרופילים, ליצור כללי בחירה ולהוסיף וידג׳ט לכל פרופיל. פס ההתקדמות רחב יותר והרשימה נגללת ברצף.",15,ink,false),-2,12);
+  sheet("חדש בטורבו "+BuildConfig.VERSION_NAME,l->{ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.logo);mark.setBackground(shape(soft,16));mark.setClipToOutline(true);l.addView(mark,dp(64),dp(64));add(l,label("כל הפרופילים מופיעים ישירות במסך פינוי RAM עם סימון זמינות וההרשאות החסרות. אפשר להגן על יישומים או לכלול אותם תמיד בפרופיל אחד או בכולם.",15,ink,false),-2,12);
    line(l,"bolt","הגדרות פינוי RAM","בדיקת תצוגה והרשאות",null,()->{((Dialog)l.getTag()).dismiss();ramBoard();});
    l.addView(btn("הבנתי",true,()->((Dialog)l.getTag()).dismiss()),-2,-2);
   });

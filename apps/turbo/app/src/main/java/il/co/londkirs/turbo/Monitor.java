@@ -130,7 +130,7 @@ public class Monitor extends Service {
       List<String> list=plan<0?selected(this):Plans.targets(this,plan);
       list.retainAll(selected(this));
       if(list.isEmpty()){active[n]=true;continue;}
-      Engine.Report r=Engine.execute(this,list,act==2,false,false,labels[n],act==2&&rootMode,plan<0?num(this,"recent",15):Plans.recent(this,plan),null);
+      Engine.Report r=Engine.execute(this,list,act==2,false,false,labels[n],act==2&&rootMode,plan<0?num(this,"recent",15):Plans.recent(this,plan),null,plan);
       msg=r.text();p.edit().putLong("lastAuto",now()).putString("autoDay",day(0)).putInt("autoCount",count+1).putLong("restUntil",r.after<=r.before?now()+3600000L:0).apply();
      }
     }

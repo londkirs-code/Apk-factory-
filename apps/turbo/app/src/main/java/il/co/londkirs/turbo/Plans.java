@@ -41,23 +41,26 @@ final class Plans {
   int used=percent(m.availMem,m.totalMem);
   return pressure(c,m)?"מעט זיכרון זמין":used>=85?"שימוש גבוה":used>=75?"שימוש מוגבר":used>=60?"מצב תקין":"יש מספיק זיכרון";
  }
- static List<String> targets(Context c,int i){
+ static List<String> targets(Context c,int i){return targets(c,i,true);}
+ static List<String> targets(Context c,int i,boolean rules){
   String k=key(i);Set<String> ids=new LinkedHashSet<>();
   int kind=RamProfiles.kind(c,i);
   if(kind!=0)ids.addAll(RamProfiles.automatic(c,i,kind));
   boolean manual=kind!=0||on(c,k+"manual");
-  if(!manual&&(i<8||on(c,k+"all")))ids.addAll(Engine.targets(c,i==1||on(c,k+"all")));
+  if(!manual&&(i<8||on(c,k+"all")))ids.addAll(Engine.targets(c,i==1||on(c,k+"all"),rules));
   if(!manual&&i<5&&i!=1&&!on(c,k+"pickedOnly")){
    for(UsageStats u:Guard.history(c,7*Engine.DAY).values())if(u.getLastTimeUsed()>0)ids.add(u.getPackageName());
   }
   if(!manual&&i==5&&SDK_INT>=29)for(UsageStats u:Guard.history(c,Engine.DAY).values())
    if(u.getTotalTimeForegroundServiceUsed()>0)ids.add(u.getPackageName());
   for(String s:prefs(c).getAll().keySet())if(s.startsWith(k+"in:")&&on(c,s))ids.add(s.substring((k+"in:").length()));
-  ids.removeIf(x->on(c,k+"out:"+x)||x.equals(prefs(c).getString(k+"launch",""))||locked(c,x,allowed(c,i,x)));
+  ids.removeIf(x->on(c,k+"out:"+x));
+  if(rules)RamRules.apply(c,i,ids);
+  ids.removeIf(x->x.equals(prefs(c).getString(k+"launch",""))||locked(c,x,allowed(c,i,x)));
   return new ArrayList<>(ids);
  }
  static boolean allowed(Context c,int i,String id){
-  return i>=0&&on(c,key(i)+"system")&&on(c,key(i)+"in:"+id)&&optionalApp(id);
+  return i>=0&&optionalApp(id)&&(on(c,key(i)+"system")&&on(c,key(i)+"in:"+id)||RamRules.resolve(c,i,id)==RamRules.INCLUDE);
  }
  static boolean hasSystem(Context c,List<String> list){
   for(String id:list)try{if(systemApp(c.getPackageManager().getApplicationInfo(id,0)))return true;}catch(Exception e){return true;}
@@ -95,7 +98,8 @@ final class Plans {
  }
  static boolean protectedFor(Context c,String id,int minutes,Map<String,UsageStats> hist,int plan){
   UsageStats u=hist.get(id);
-  return locked(c,id,allowed(c,plan,id))||Guard.important(c,id)||minutes>0&&u!=null&&u.getLastTimeUsed()>now()-minutes*60000L;
+  int rule=RamRules.resolve(c,plan,id);
+  return rule==RamRules.KEEP||locked(c,id,allowed(c,plan,id))||Guard.important(c,id)||rule!=RamRules.INCLUDE&&minutes>0&&u!=null&&u.getLastTimeUsed()>now()-minutes*60000L;
  }
  static String delta(long a,long b){return (b>=a?"+":"−")+size(Math.abs(b-a));}
  static String stamp(){return new SimpleDateFormat("HH:mm",Locale.US).format(new Date());}

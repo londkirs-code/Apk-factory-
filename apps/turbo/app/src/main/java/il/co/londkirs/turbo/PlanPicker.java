@@ -26,6 +26,7 @@ final class PlanPicker {
  final String key;
  final ArrayList<Entry> all=new ArrayList<>(),shown=new ArrayList<>();
  final Set<String> selection=new LinkedHashSet<>();
+ final Set<String> fixed=new HashSet<>(),forced=new HashSet<>();
  final Set<String> prior=new HashSet<>();
  final Map<String,Long> recent=new HashMap<>();
  final Map<String,Boolean> live=new HashMap<>();
@@ -54,6 +55,12 @@ final class PlanPicker {
    if(Thread.currentThread().isInterrupted())throw new CancellationException();
    boolean sys=index.system.contains(id);
    boolean blocked=sys&&!optionalApp(id)||locked(h,id,true);
+   int rule=RamRules.resolve(h,plan,id);
+   if(rule!=RamRules.DEFAULT){
+    fixed.add(id);
+    if(!blocked&&rule==RamRules.INCLUDE&&initial.contains(id)){selection.add(id);forced.add(id);}
+    blocked=true;
+   }
    if(initial.contains(id)&&!blocked)selection.add(id);
    String label=index.labels.get(id);long bytes=0;
    if(!inline)try{bytes=new File(pm.getApplicationInfo(id,0).sourceDir).length();}catch(Exception ignored){}
@@ -100,7 +107,7 @@ final class PlanPicker {
   LinearLayout group=h.box(true);group.setBackground(h.shape(h.soft,12));h.pad(group,3,3);h.add(root,group,-2,7);
   for(int i=0;i<3;i++){int n=i;tabs[i]=link(new String[]{"משתמש","מערכת","נבחרו"}[i],h.blue,()->{tab=n;scope.setVisibility(tab==1?0:8);filter();list.setSelection(0);});tabs[i].setMinimumHeight(h.dp(35));h.share(group,tabs[i]);}
   scope=link("",h.blue,()->{
-   if(system){system=false;for(Entry e:all)if(e.sys)selection.remove(e.id);scopeText();filter();}
+   if(system){system=false;for(Entry e:all)if(e.sys&&!fixed.contains(e.id))selection.remove(e.id);scopeText();filter();}
    else h.confirm("לכלול יישומי מערכת?","ניתן לסמן יישומים אופציונליים בלבד. עצירה עשויה לשבש התראות וסנכרון. רכיבי מערכת חיוניים נשארים מוגנים.",()->{system=true;scopeText();filter();});
   });scopeText();scope.setVisibility(8);h.add(root,scope,-2,0);
   LinearLayout bulk=h.box(true);h.add(root,bulk,-2,0);
@@ -120,7 +127,7 @@ final class PlanPicker {
     AppIndex.bind(image,e.id);
     LinearLayout words=h.box(false);h.pad(words,9,0);h.share(row,words);
     TextView label=h.label(e.name,14,disabled?h.muted:h.ink,true);label.setMaxLines(2);h.add(words,label,-2,0);
-    String desc=e.blocked?"מוגן · לא ניתן לסמן":live.containsKey(e.id)?"פעילות מזוהה":e.sys?"יישום מערכת אופציונלי":e.id;
+    String desc=forced.contains(e.id)?"תמיד לסגור":e.blocked?"מוגן · לא ניתן לסמן":live.containsKey(e.id)?"פעילות מזוהה":e.sys?"יישום מערכת אופציונלי":e.id;
     if(sort==1&&!e.blocked)desc=recent.containsKey(e.id)?h.date(recent.get(e.id)):"אין נתוני שימוש";
     if(sort==2&&!e.blocked)desc=h.size(e.bytes);
     TextView detail=h.label(desc,11,h.muted,false);detail.setSingleLine();detail.setEllipsize(TextUtils.TruncateAt.END);h.add(words,detail,-2,0);
@@ -131,7 +138,7 @@ final class PlanPicker {
     row.setContentDescription(e.name+" · "+desc+(e.blocked?"":selection.contains(e.id)?" · נבחר":" · לא נבחר"));return row;
    }
   };
-  list.setAdapter(adapter);list.setOnItemClickListener((p,v,i,id)->{Entry e=shown.get(i);if(e.blocked){h.toast("יישום מוגן");return;}if(e.sys&&!system){h.toast("יש להפעיל בחירת יישומי מערכת");return;}if(!selection.add(e.id))selection.remove(e.id);filter();});
+  list.setAdapter(adapter);list.setOnItemClickListener((p,v,i,id)->{Entry e=shown.get(i);if(e.blocked){h.toast(forced.contains(e.id)?"תמיד לסגור · ניתן לשנות בכללים":"יישום מוגן");return;}if(e.sys&&!system){h.toast("יש להפעיל בחירת יישומי מערכת");return;}if(!selection.add(e.id))selection.remove(e.id);filter();});
   root.addView(list,new LinearLayout.LayoutParams(-1,0,1));
   TextView empty=h.centered("אין יישומים להצגה",14,h.muted,false);root.addView(empty,new LinearLayout.LayoutParams(-1,0,1));list.setEmptyView(empty);
   LinearLayout foot=h.box(true);count=h.label("",14,h.ink,true);h.share(foot,count);foot.addView(h.btn("שמירת הבחירה",true,this::save));h.add(root,foot,-2,4);
@@ -147,8 +154,8 @@ final class PlanPicker {
    prior.clear();prior.addAll(selection);
    ed.putBoolean(key+"system",system).putBoolean(key+"fast",false).apply();return;
   }
-  for(String k:h.p.getAll().keySet())if(k.startsWith(key+"in:")||k.startsWith(key+"out:"))ed.remove(k);
-  for(String id:selection)ed.putBoolean(key+"in:"+id,true);
+  for(String k:h.p.getAll().keySet())if((k.startsWith(key+"in:")||k.startsWith(key+"out:"))&&!fixed.contains(k.substring(k.lastIndexOf(':')+1)))ed.remove(k);
+  for(String id:selection)if(!fixed.contains(id))ed.putBoolean(key+"in:"+id,true);
   ed.putBoolean(key+"manual",true).putBoolean(key+"system",system).putBoolean(key+"fast",false).apply();
  }
  void save(){persist();dialog.dismiss();h.editPlan(plan);h.toast("נשמרה הבחירה · "+selection.size()+" יישומים");
