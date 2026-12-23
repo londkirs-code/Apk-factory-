@@ -14,7 +14,7 @@ import static il.co.londkirs.amud.Study.*;
 
 public class Main extends Activity{
  Study s; SharedPreferences pref; int b,p,tab,chapter,loaded=-1,filter,menuFrom,backPos;
- JSONArray titles; String query=""; LinearLayout root; TextView totals; GridView list; TextView title,sub,foot; Rows adapter;
+ JSONArray titles; String query=""; LinearLayout root; LinearLayout controls;TextView bookBadge; GridView list; TextView title,sub,foot; Rows adapter;
  int bg,ink,muted,card,green,active,gold,scale;boolean tiny;
  static final String[] orders={"הכול","זרעים","מועד","נשים","נזיקין","קדשים","טהרות"};
  static final String[] eng={"","Zeraim","Moed","Nashim","Nezikin","Kodashim","Tahorot"};
@@ -45,6 +45,7 @@ public class Main extends Activity{
  void init(){
   tiny=getResources().getDisplayMetrics().heightPixels<dp(420)||getResources().getDisplayMetrics().widthPixels<dp(300);
   boolean dark=s.state.optBoolean("dark");scale=s.state.optInt("large",0)==3?3:0;
+  setTheme(dark?android.R.style.Theme_Holo_NoActionBar:android.R.style.Theme_Holo_Light_NoActionBar);
   bg=dark?0xff0f172a:0xfff8fafc;ink=dark?0xfff8fafc:0xff0f172a;muted=dark?0xffcbd5e1:0xff475569;card=dark?0xff1e293b:0xffffffff;
   green=dark?0xff96e4cb:0xff136857;active=0xff245ad4;gold=0xffbae6fd;
   root=box();root.setBackgroundColor(bg);
@@ -53,7 +54,9 @@ public class Main extends Activity{
   header.addView(headerAction("☰","ספריית מסכתות",LIB));
   LinearLayout top=box();top.setPadding(dp(8),dp(tiny?4:10),dp(12),dp(tiny?4:10));header.addView(top,new LinearLayout.LayoutParams(0,-2,1));
   title=text(tiny?16:22,ink,true);sub=text(tiny?11:14,muted,false);top.addView(title);top.addView(sub);
-  totals=text(tiny?12:15,ink,true);totals.setGravity(Gravity.CENTER);totals.setPadding(dp(6),dp(8),dp(6),dp(8));root.addView(totals,-1,-2);
+  bookBadge=text(tiny?15:20,-1,true);bookBadge.setGravity(Gravity.CENTER);bookBadge.setBackgroundDrawable(surface(active,active,12));LinearLayout.LayoutParams badgeSize=new LinearLayout.LayoutParams(dp(tiny?28:38),dp(tiny?28:38));badgeSize.setMargins(0,0,dp(8),0);header.addView(bookBadge,badgeSize);
+  if(Build.VERSION.SDK_INT>=17)header.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+  controls=box();controls.setPadding(dp(6),dp(4),dp(6),dp(3));root.addView(controls,-1,-2);
   list=new GridView(this);list.setNumColumns(1);list.setCacheColorHint(0);list.setHorizontalSpacing(dp(5));list.setVerticalSpacing(dp(tiny?3:7));if(Build.VERSION.SDK_INT>=17)list.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
   list.setPadding(dp(tiny?4:10),dp(6),dp(tiny?4:10),dp(6));list.setSelector(new ColorDrawable(0));list.setVerticalScrollBarEnabled(true);
   adapter=new Rows();list.setAdapter(adapter);
@@ -61,10 +64,24 @@ public class Main extends Activity{
   list.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){public void onItemSelected(AdapterView<?> a,View v,int i,long id){paint();}public void onNothingSelected(AdapterView<?> a){paint();}});
   list.setOnScrollListener(new AbsListView.OnScrollListener(){public void onScrollStateChanged(AbsListView l,int st){}public void onScroll(AbsListView l,int f,int n,int c){paint();}});
   root.addView(list,new LinearLayout.LayoutParams(-1,0,1));
-  LinearLayout bar=new LinearLayout(this);bar.setBackgroundColor(0xff133e3b);
+  LinearLayout bar=new LinearLayout(this);bar.setBackgroundColor(card);
   int[] ids={CHAPS,BOARD,LEARN};String[] labels={"פרקים","לוח מתכלל","הלימוד"};
-  if(Build.VERSION.SDK_INT>=17)bar.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);for(int j=0;j<ids.length;j++){int id=ids[j];TextView t=text(tiny?11:14,-1,true);t.setGravity(Gravity.CENTER);t.setText(labels[j]);t.setOnClickListener(v->go(id));bar.addView(t,new LinearLayout.LayoutParams(0,dp(tiny?31:48),1));}
+  if(Build.VERSION.SDK_INT>=17)bar.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);for(int j=0;j<ids.length;j++){int id=ids[j];TextView t=text(tiny?11:14,-1,true);t.setGravity(Gravity.CENTER);t.setText((tiny?"":new String[]{"📑","🗺","📖"}[j]+"\n")+labels[j]);t.setOnClickListener(v->go(id));bar.addView(t,new LinearLayout.LayoutParams(0,dp(tiny?31:56),1));}
   root.addView(bar,-1,-2);setContentView(root);
+ }
+ GradientDrawable surface(int fill,int border,int radius){
+  GradientDrawable d=new GradientDrawable();d.setColor(fill);d.setCornerRadius(dp(radius));d.setStroke(dp(1),border);return d;
+ }
+ LinearLayout controlRow(){
+  LinearLayout row=new LinearLayout(this);if(Build.VERSION.SDK_INT>=17)row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);controls.addView(row,-1,-2);return row;
+ }
+ void control(LinearLayout row,String caption,String value,int color,Runnable action){
+  LinearLayout tile=box();tile.setGravity(Gravity.CENTER);tile.setPadding(dp(2),dp(tiny?3:7),dp(2),dp(tiny?3:7));
+  tile.setBackgroundDrawable(surface(card,s.state.optBoolean("dark")?0xff475569:0xffdbe3ea,14));
+  TextView heading=text(tiny?11:13,muted,true);heading.setGravity(Gravity.CENTER);heading.setText(caption);tile.addView(heading);
+  TextView number=text(tiny?14:17,color,true);number.setGravity(Gravity.CENTER);number.setText(value);tile.addView(number);
+  if(action!=null){tile.setOnClickListener(v->action.run());tile.setContentDescription(caption+" "+value);}
+  LinearLayout.LayoutParams cell=new LinearLayout.LayoutParams(0,-1,1);cell.setMargins(dp(3),dp(2),dp(3),dp(2));row.addView(tile,cell);
  }
  TextView headerAction(String label,String name,int screen){
   TextView button=text(tiny?19:24,active,true);button.setText(label);button.setContentDescription(name);button.setGravity(Gravity.CENTER);button.setOnClickListener(v->go(screen));button.setLayoutParams(new LinearLayout.LayoutParams(dp(tiny?34:48),dp(tiny?36:48)));return button;
@@ -72,7 +89,7 @@ public class Main extends Activity{
  void paint(){if(list==null)return;for(int j=0;j<list.getChildCount();j++){View v=list.getChildAt(j);int idx=list.getFirstVisiblePosition()+j;if(idx>=0&&idx<rows.size()&&v instanceof LinearLayout)style((LinearLayout)v,idx);}}
  void style(LinearLayout l,int i){boolean sel=i==list.getSelectedItemPosition()&&!list.isInTouchMode();Row r=rows.get(i);
   int key=(sel?2:0)+(r.mark?1:0);if(Integer.valueOf(key).equals(l.getTag()))return;l.setTag(key);
-  GradientDrawable g=new GradientDrawable();g.setCornerRadius(dp(tiny?10:18));g.setColor(sel?active:card);if(sel)g.setStroke(dp(2),gold);else g.setStroke(dp(1),r.mark?green:0xff94a3b8);l.setBackgroundDrawable(g);
+  GradientDrawable g=new GradientDrawable();g.setCornerRadius(dp(tiny?10:18));g.setColor(sel?active:card);if(sel)g.setStroke(dp(2),gold);else g.setStroke(dp(1),r.mark?green:(s.state.optBoolean("dark")?0xff475569:0xffdbe3ea));l.setBackgroundDrawable(g);
   ((TextView)l.getChildAt(0)).setTextColor(sel?-1:r.mark?green:ink);((TextView)l.getChildAt(1)).setTextColor(sel?gold:muted);
  }
  class Rows extends BaseAdapter{
@@ -90,10 +107,10 @@ public class Main extends Activity{
  int pos(){return Math.max(0,list.getSelectedItemPosition()<0?list.getFirstVisiblePosition():list.getSelectedItemPosition());}
  void head(String a,String d){title.setText("\u200f"+a);sub.setText("\u200f"+d);}
  void show(int screen,int at){
-  tab=screen;totals.setVisibility(screen==BOARD?View.VISIBLE:View.GONE);list.setNumColumns(screen==BOARD?(tiny?3:5):1);rows.clear();
+  tab=screen;bookBadge.setText(screen==LIB?"ע":s.name(b).substring(0,1));controls.removeAllViews();controls.setVisibility(screen==BOARD||screen==LEARN&&!tiny?View.VISIBLE:View.GONE);list.setNumColumns(screen==BOARD?(tiny?3:5):1);rows.clear();
   switch(screen){case LIB:library();break;case LEARN:learn();break;case BOARD:board(false);break;case CHAP:board(true);break;case CHAPS:chapters();break;case SET:settings();break;case HELP:help();break;case ROUTE:route();break;case STATS:stats();break;}
   LinearLayout bar=(LinearLayout)root.getChildAt(3);
-  for(int i=0;i<3;i++){TextView v=(TextView)bar.getChildAt(i);boolean on=CHAPS-i==(tab==CHAP?CHAPS:tab);v.setTextColor(on?-1:muted);v.setBackgroundColor(on?active:card);}
+  for(int i=0;i<3;i++){TextView v=(TextView)bar.getChildAt(i);boolean on=CHAPS-i==(tab==CHAP?CHAPS:tab);v.setTextColor(on?(s.state.optBoolean("dark")?gold:active):muted);v.setBackgroundDrawable(surface(card,on?active:card,6));}
   adapter.notifyDataSetChanged();list.requestFocus();list.setSelection(Math.min(Math.max(at,0),rows.size()-1));
  }
  void go(int t){if(t==SET&&tab!=SET)menuFrom=tab==HELP?LEARN:tab;if(t==LEARN)locate();show(t,t==BOARD?p:0);}
@@ -119,11 +136,19 @@ public class Main extends Activity{
  String status(int i){JSONObject r=s.data(b,i);int n=s.reviews(b,i,r);return n>0?(s.count(b,i)>0&&s.checked(r)==s.count(b,i)?"מהדרין":"הושלם")+" ×"+n:r.optBoolean("g")||r.optBoolean("r")||s.checked(r)>0?"בלימוד":"טרם נלמד";}
  void learn(){
   JSONObject r=s.data(b,p);int total=s.count(b,p),v=s.reviews(b,p,r),done=s.checked(r),need=s.goal(b,p);
-  head(s.name(b)+"  ·  "+label(s.ref(b,p)),(p+1)+" מתוך "+s.size(b)+"  ·  "+status(p));
-  mark("גמרא","1",r.optBoolean("g"),()->flip("g"));
-  mark("רש״י"+(s.mode(b)==2?"  ·  רשות":""),"2",r.optBoolean("r"),()->flip("r"));
+  head(s.name(b)+" • עמוד יומי",label(s.ref(b,p))+"  ·  "+chapterText(p));
+  if(tiny){mark("גמרא","1",r.optBoolean("g"),()->flip("g"));
+  mark("רש״י"+(s.mode(b)==2?"  ·  רשות":""),"2",r.optBoolean("r"),()->flip("r"));}
+  else{
+   LinearLayout flags=controlRow();
+   control(flags,"רש״י",r.optBoolean("r")?"✓ נלמד":"○ לסימון",r.optBoolean("r")?green:ink,()->flip("r"));
+   control(flags,"גמרא",r.optBoolean("g")?"✓ נלמדה":"○ לסימון",r.optBoolean("g")?green:ink,()->flip("g"));
+   TextView summary=text(16,ink,true);summary.setPadding(dp(10),dp(6),dp(10),0);summary.setText("תוספות בעמוד   "+done+" מתוך "+total+"   •   יעד "+need);controls.addView(summary);
+   if(total>0){LinearLayout actions=controlRow();control(actions,"סימון הכול","100%",active,()->change("t",bits(total,total)));
+    control(actions,"המחצית הראשונה","50% ("+((total+1)/2)+")",ink,()->change("t",bits(total,(total+1)/2)));}
+  }
   if(s.cfg(b).has("start")){int t=s.planned(b);add("היום  ·  "+(t<0?"טרם התחיל":t>=s.size(b)?"הסתיים":label(s.ref(b,t))),jewish(today()),()->open(b));}
-  add("תוספות  ·  "+done+" מתוך "+total,total==0?"לפי בדיקת המאגר לא זוהתה פתיחה חדשה בדפוס וילנא":(need>0?"יעד "+need+"  ·  ":"רשות  ·  ")+"סימון מהיר",this::quick);
+  if(tiny||total==0)add("תוספות  ·  "+done+" מתוך "+total,total==0?"לפי בדיקת המאגר לא זוהתה פתיחה חדשה בדפוס וילנא":(need>0?"יעד "+need+"  ·  ":"רשות  ·  ")+"סימון מהיר",this::quick);
   try{
    if(loaded!=b){titles=new JSONArray(read(getAssets().open(b+".json")));loaded=b;}
    JSONArray a=titles.getJSONArray(p);String bits=r.optString("t","");
@@ -151,7 +176,8 @@ public class Main extends Activity{
   head(s.name(b)+"  ·  "+(one?s.book(b).optJSONArray(4).optString(chapter-1):"לוח"),s.total(b)+" מתוך "+s.size(b)+" עמודים הושלמו");
   if(!one){int headings=0,checked=0,reviews=0;
    for(int j=0;j<s.size(b);j++){JSONObject r=s.data(b,j);headings+=s.count(b,j);checked+=s.checked(r);reviews+=Math.max(0,s.reviews(b,j,r)-1);}
-   totals.setText("תוספות "+checked+" מתוך "+headings+"   •   חזרות "+reviews);
+   LinearLayout stats=controlRow();control(stats,"חזרות",""+reviews,s.state.optBoolean("dark")?0xffd8b4fe:0xff7e22ce,null);
+   control(stats,"תוספות",checked+" / "+headings,s.state.optBoolean("dark")?gold:active,null);control(stats,"עמודים",s.total(b)+" / "+s.size(b),green,null);
   }
   for(int j=0;j<s.size(b);j++){int k=j;if(one&&!in(j,chapter))continue;JSONObject r=s.data(b,k);
    if(!one){
@@ -204,7 +230,7 @@ public class Main extends Activity{
  }
  void setDate(boolean route,Long day){if(route)put(s.state,"day",day);else s.config(b,"start",day);save();refresh();}
  void settings(){
-  head("הגדרות  ·  "+s.name(b),"עמוד יומי  1.1   ·   מאגר 4");
+  head("הגדרות  ·  "+s.name(b),"עמוד יומי  1.2   ·   מאגר 4");
   add("עזרה ומקשי הטלפון","כל קיצורי הדרך",()->go(HELP));
   add("רכיבי חובה",modes[s.mode(b)],()->choose("רכיבי חובה",modes,i->set("mode",i)));
   add("יעד תוספות  ·  "+s.pct(b)+"%","אחוז לכל עמוד, בעיגול כלפי מעלה",()->choose("יעד תוספות",new String[]{"25%","50%","75%","100%","אחוז אחר"},i->{if(i<4){set("pct",25*(i+1));return;}input("אחוז בין 1 ל־100",""+s.pct(b),true,t->{int x=num(t);if(x<1||x>100)toast("אחוז לא תקין");else set("pct",x);});}));

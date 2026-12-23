@@ -47,13 +47,24 @@ jobs:
           printf %s "$KEY_DATA" | base64 -d > "$AMUD_KEYSTORE"
           printf %s "$STORE_PASSWORD" > "$AMUD_PASSWORD_FILE"
           bash build-sdk.sh
-          mv Amud.apk Amud-v1.1.apk
+          mv Amud.apk Amud-v1.2.apk
+      - name: Enable KVM for the phone emulator
+        run: |
+          sudo chmod a+rw /dev/kvm
+      - name: Verify phone layout and keypad navigation
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 29
+          target: default
+          arch: x86_64
+          disable-animations: true
+          script: cd apps/amud && python3 tests/phone_ui.py
       - name: Publish APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view amud-v1.1 >/dev/null 2>&1; then
-            gh release upload amud-v1.1 Amud-v1.1.apk --clobber
+          if gh release view amud-v1.2 >/dev/null 2>&1; then
+            gh release upload amud-v1.2 Amud-v1.2.apk previews/study.png previews/board.png previews/chapters.png previews/settings-dark.png --clobber
           else
-            gh release create amud-v1.1 Amud-v1.1.apk --target "$GITHUB_SHA" --title "עמוד יומי 1.1" --notes "37 מסכתות • מאגר StudyKit v4 • שימוש ללא רשת"
+            gh release create amud-v1.2 Amud-v1.2.apk previews/study.png previews/board.png previews/chapters.png previews/settings-dark.png --target "$GITHUB_SHA" --title "עמוד יומי 1.2" --notes "37 מסכתות • מאגר StudyKit v4 • שימוש ללא רשת"
           fi
