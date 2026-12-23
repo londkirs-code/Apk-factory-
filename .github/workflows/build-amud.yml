@@ -31,7 +31,8 @@ jobs:
           javac -cp "$RUNNER_TEMP/json.jar" -d "$RUNNER_TEMP" Study.java tests/Test.java
           java -ea -cp "$RUNNER_TEMP:$RUNNER_TEMP/json.jar" il.co.londkirs.amud.Test
       - uses: android-actions/setup-android@v3
-      - run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+        with:
+          packages: "platforms;android-34 build-tools;34.0.0"
       - name: Build and verify signed APK
         env:
           KEY_DATA: ${{ secrets.APK_SIGNING_KEY_BASE64 }}
