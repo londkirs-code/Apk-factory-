@@ -50,7 +50,113 @@ class Study {
  boolean done(int b,int p,JSONObject r){return r.optBoolean("g")&&(mode(b)==2||r.optBoolean("r"))&&checked(r)>=goal(b,p);}
  int reviews(int b,int p,JSONObject r){return done(b,p,r)?Math.max(1,r.optInt("v")):0;}
  int total(int b){int n=0;JSONObject c=cfg(b);for(int i=0;i<size(b);i++){JSONObject r=c.optJSONObject(ref(b,i));if(r!=null&&done(b,i,r))n++;}return n;}
- int planned(int b){return cfg(b).has("start")?(int)(today()-cfg(b).optLong("start")):loc(b);}
+ // All offsets and rates use integer half-amud units. End offsets are exclusive.
+ static final int MAX_RATE=24;
+ static String paceName(int units){
+  switch(units){
+   case 1:return "חצי עמוד";
+   case 2:return "עמוד אחד";
+   case 3:return "עמוד וחצי";
+   case 4:return "דף אחד";
+   case 5:return "דף ורבע";
+   case 6:return "דף וחצי";
+   case 8:return "שני דפים";
+   case 10:return "שני דפים וחצי";
+   case 12:return "שלושה דפים";
+   default:return (units/2)+(units%2==0?"":".5")+" עמודים";
+  }
+ }
+ int halves(JSONObject record){
+  return record.optBoolean("g")?3:record.optInt("halves",0);
+ }
+ class Schedule {
+  final JSONArray books;
+  final int[] offsets;
+  final long finish;
+  final boolean enabled;
+  final int rate,total;
+  int from,to;
+
+  Schedule(int book,boolean route,long now,JSONObject options){
+   books=route?state.optJSONArray("route"):new JSONArray().put(book);
+   offsets=new int[books.length()+1];
+   for(int i=0;i<books.length();i++)offsets[i+1]=offsets[i]+size(books.optInt(i))*2;
+   if(!route)offsets[1]=options.optInt("limit",offsets[1]);
+   total=offsets[books.length()];
+   rate=options.optInt("rate",2);
+   String dateKey=route?"day":"start";
+   enabled=options.has(dateKey);
+   long start=options.optLong(dateKey,now);
+   long anchor=options.optLong("anchor",start);
+   int cursor=Math.min(total,options.optInt("offset",options.optInt("first",0)));
+   long date=anchor;
+   from=to=now<anchor?cursor:total;
+   // Equal rates can share one day's quota across a book boundary.
+   for(int i=0;i<books.length();){
+    int speed=speed(i,options);
+    int next=i+1;
+    while(next<books.length()&&speed(next,options)==speed)next++;
+    int end=offsets[next];
+    if(end>cursor){
+     int days=(end-cursor+speed-1)/speed;
+     if(now>=date&&now<date+days){
+      from=cursor+(int)(now-date)*speed;
+      to=Math.min(end,from+speed);
+     }
+     cursor=end;
+     date+=days;
+    }
+    i=next;
+   }
+   finish=date-1;
+  }
+  int speed(int i,JSONObject options){
+   return options.optBoolean("perBook")?cfg(books.optInt(i)).optInt("rate",rate):rate;
+  }
+  int index(int unit){
+   int i=0;
+   while(i+1<books.length()&&unit>=offsets[i+1])i++;
+   return i;
+  }
+  int bookAt(int unit){return books.optInt(index(unit));}
+  int pageAt(int unit){return (Math.min(unit,total-1)-offsets[index(unit)])/2;}
+  int mask(int book,int page){
+   if(!enabled||from==to)return 0;
+   for(int i=0;i<books.length();i++)if(books.optInt(i)==book){
+    int a=offsets[i]+page*2;
+    return (a>=from&&a<to?1:0)|(a+1>=from&&a+1<to?2:0);
+   }
+   return 0;
+  }
+  String point(int u,boolean showName){
+   int book=bookAt(u);
+   String half=mask(book,pageAt(u))==1?" · חצי ראשון":mask(book,pageAt(u))==2?" · חצי שני":"";
+   return (showName?name(book)+" ":"")+label(ref(book,pageAt(u)))+half;
+  }
+  String range(){
+   if(!enabled)return "ללא תאריך התחלה";
+   if(from==to)return from<total?"טרם התחיל":"הלימוד המתוכנן הסתיים";
+   int last=to-1;
+   boolean cross=bookAt(from)!=bookAt(last);
+   return point(from,books.length()>1)+(cross||pageAt(last)!=pageAt(from)?" – "+point(last,cross):"");
+  }
+  int progress(){
+   int n=0;
+   for(int u=from;u<to;u++){
+    int book=bookAt(u),page=pageAt(u);
+    JSONObject record=data(book,page);
+    if(done(book,page,record)||(mask(book,page)!=3&&(halves(record)&(1<<(u%2)))!=0))n++;
+   }
+   return n;
+  }
+ }
+ Schedule schedule(int book,boolean route,long now){
+  return new Schedule(book,route,now,route?state:cfg(book));
+ }
+ int planned(int b){
+  Schedule plan=schedule(b,false,today());
+  return plan.enabled?plan.pageAt(plan.from):loc(b);
+ }
  int find(int b,String ref){for(int p=0;p<size(b);p++)if(ref(b,p).equals(ref))return p;return -1;}
  static String bits(int count,int yes){StringBuilder s=new StringBuilder();for(int i=0;i<count;i++)s.append(i<yes?'1':'0');return s.toString();}
  void validate(JSONObject x)throws Exception{
@@ -58,10 +164,24 @@ class Study {
   for(int b=-1;b<N;b++){
    JSONObject c=b<0?x:x.optJSONObject(id(b));if(c==null){if(x.has(id(b)))throw new Exception();continue;}
    int m=c.optInt("mode",0),a=c.optInt("pct",50);if(m<0||m>2||a<1||a>100)throw new Exception();
+   int rate=c.optInt("rate",2);
+   if(rate<1||rate>MAX_RATE||c.optInt("offset",0)<0)throw new Exception();
+   for(String dateKey:new String[]{"anchor",b<0?"day":"start"})
+    if(c.has(dateKey)&&Math.abs(c.getDouble(dateKey))>1000000)throw new Exception();
    if(b<0)continue;
-   for(Iterator<?> it=c.keys();it.hasNext();){String k=(String)it.next();if(k.matches("last|mode|pct|start"))continue;
+   for(Iterator<?> it=c.keys();it.hasNext();){String k=(String)it.next();if(k.matches("last|mode|pct|start|rate|anchor|offset"))continue;
     int p=find(b,k);JSONObject r=c.getJSONObject(k);String bits=r.optString("t","");
-    if(p<0||(!bits.isEmpty()&&bits.length()!=count(b,p))||!bits.matches("[01]*")||r.optInt("v")<0||r.optInt("v")>10)throw new Exception();
+    if(r.optInt("halves")<0||r.optInt("halves")>3||p<0||(!bits.isEmpty()&&bits.length()!=count(b,p))||!bits.matches("[01]*")||r.optInt("v")<0||r.optInt("v")>10)throw new Exception();
+   }
+  }
+  if(x.has("tracks")){
+   JSONArray tracks=x.getJSONArray("tracks");
+   for(int i=0;i<tracks.length();i++){
+    JSONObject t=tracks.getJSONObject(i);
+    int book=t.getInt("trackBook"),first=t.getInt("first"),limit=t.getInt("limit"),rate=t.getInt("rate");
+    if(book<0||book>=N||first<0||limit<=first||limit>2*size(book)||rate<1||rate>MAX_RATE
+       ||Math.abs(t.getDouble("start"))>1000000||Math.abs(t.optDouble("anchor",0))>1000000
+       ||t.optInt("offset",first)<first||t.optInt("offset",first)>limit)throw new Exception();
    }
   }
   JSONArray q=x.optJSONArray("route");if(q!=null){HashSet<Integer> used=new HashSet<Integer>();for(int i=0;i<q.length();i++){int b=q.getInt(i);if(b<0||b>=N||!used.add(b))throw new Exception();}}
