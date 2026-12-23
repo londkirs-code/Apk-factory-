@@ -62,8 +62,8 @@ final class RamBoard {
   else h.line(h.page,"safe",Plans.methods[route],"פינוי ישיר בתוך טורבו","שינוי",h::methods);
   boolean on=h.p.getBoolean("ramOverlay",true);
   String status=RamDisplay.description(h);
-  LinearLayout line=h.line(h.page,"eye","מסך פינוי צף",status,"",h::ramOptions);
-  Switch overlay=new Switch(h);overlay.setContentDescription("מסך פינוי צף");h.styleSwitch(overlay);overlay.setChecked(on);line.addView(overlay);
+  LinearLayout line=h.line(h.page,"eye","פס מצב צף",status,"",h::ramOptions);
+  Switch overlay=new Switch(h);overlay.setContentDescription("פס מצב צף");h.styleSwitch(overlay);overlay.setChecked(on);line.addView(overlay);
   overlay.setOnCheckedChangeListener((v,b)->{
    set(h,"ramOverlay",b);((TextView)((LinearLayout)line.getChildAt(1)).getChildAt(1)).setText(RamDisplay.description(h));
    if(b&&!RamDisplay.ready(h))h.displayPermission();

@@ -134,15 +134,17 @@ public class InterfaceTest {
         home.intro(3);layout(320,420);
         assertEquals(1,count(home.page,"הצגה מעל יישומים"));
         home.ready();home.ramOptions();layout(320,420);
-        assertEquals(1,count(home.page,"מסך פינוי צף"));
+        assertEquals(1,count(home.page,"פס מצב צף"));
         assertEquals(1,count(home.page,"שמירה וייצוא"));
         home.p.edit().putBoolean("ramOverlay",false).apply();
         assertFalse(RamDisplay.enabled(home));
-        home.start("",home::cancelPlan);
+        android.view.View original=home.page;
         RamDisplay d=new RamDisplay(home,false,false,100000000L,8);
         home.displayRun=d;d.attach();d.update(5,home.getPackageName(),"דפדפן");
         layout(320,420);
-        assertEquals("נותרו 3",d.left.getText().toString());
+        assertSame(original,home.page);
+        assertSame(home.body,d.bar.getParent());
+        assertTrue(d.barDetail.getText().toString().contains("נותרו 3"));
         assertEquals(63,RamDisplay.percentDone(5,8));
         assertEquals(100,RamDisplay.percentDone(8,8));
         assertEquals(0,RamDisplay.percentDone(0,0));
@@ -193,7 +195,7 @@ public class InterfaceTest {
         home.ready();home.ramBoard();layout(320,420);
         assertEquals(1,count(home.page,"יישומי מערכת"));
         assertEquals(1,count(home.page,"יישומי משתמש"));
-        assertEquals(1,count(home.page,"מסך פינוי צף"));
+        assertEquals(1,count(home.page,"פס מצב צף"));
         assertEquals(home.body,home.ramFooter.getParent());
         RamBoard b=home.board;
         PlanPicker p=new PlanPicker(home,b.plan);
@@ -283,18 +285,29 @@ public class InterfaceTest {
         home.ramOptions();layout(320,420);
         assertEquals(1,count(home.page,"מצב תאימות · חלון רגיל"));
         RamDisplay d=new RamDisplay(home,true,true,100000000L,5);
-        d.makeBar();d.update(3,null,"טורבו");
+        d.update(3,null,"טורבו");
         assertTrue(d.barTitle.getText().toString().contains("60%"));
         assertNull(home.stops);d.close();assertTrue(d.disposed);
     }
     @Test public void progressBarControlsAndPrivacy(){
         home.ready();home.p.edit().putBoolean("hideRam",true).apply();
         RamDisplay d=new RamDisplay(home,false,true,100000000L,8);
-        d.makeBar();d.update(5,null,"יישום לדוגמה");
+        d.update(5,null,"יישום לדוגמה");
         assertTrue(d.barTitle.getText().toString().contains("63%"));
         assertTrue(d.barDetail.getText().toString().contains("נותרו 3"));
-        d.barPause.performClick();assertTrue(home.runPaused);
-        d.barPause.performClick();assertFalse(home.runPaused);
-        d.close();d.barPause.performClick();assertFalse(home.runPaused);
+        assertFalse(d.bar.isClickable());
+        assertNull(d.bar.getParent());
+        for(boolean keep:new boolean[]{true,false}){
+            int flags=RamDisplay.statusFlags(keep);
+            assertTrue((flags&android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE)!=0);
+            assertTrue((flags&android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)!=0);
+        }
+        home.displayRun=d;
+        Status.owner=new java.lang.ref.WeakReference<>(home);
+        Status.Cancel receiver=new Status.Cancel();
+        android.content.Intent toggle=new android.content.Intent("togglePause");
+        receiver.onReceive(home,toggle);assertTrue(home.runPaused);
+        receiver.onReceive(home,toggle);assertFalse(home.runPaused);
+        d.close();receiver.onReceive(home,toggle);assertFalse(home.runPaused);
     }
 }

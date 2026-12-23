@@ -23,7 +23,8 @@ final class StopSession {
  final Map<String,android.app.usage.UsageStats> usageSnapshot;
  String id,name,problem;
  int phase,window,done;
- boolean paused,scheduled,connectedOnce;
+ boolean paused,scheduled,connectedOnce,betweenApps;
+ String pendingSummary,previousName;
  long pausedAt,deadline,reconnectUntil;
  Guide service;
  StopSession(Home home,List<String> ids,int planId){
@@ -56,7 +57,7 @@ final class StopSession {
  }
  void next(){
   if(h.stops!=this||phase<0)return;
-  if(h.away){cancel();return;}
+  if(h.away&&!betweenApps){cancel();return;}
   if((id=queue.take())==null){finish("הבדיקה הושלמה");return;}
   name=index.labels.getOrDefault(id,id);phase=0;problem=null;connectedOnce=false;
   if(!index.valid(h)){finish("רשימת היישומים השתנתה");return;}
@@ -68,12 +69,10 @@ final class StopSession {
   else{
    if(h.displayRun==null){
     h.displayRun=new RamDisplay(h,false,true,before,queue.total);
-    h.displayRun.attach();
    }
    h.planProgress(queue.completed(),queue.total,id,name);
    RamDisplay d=h.displayRun;
    if(d!=null){
-    d.status.setText(queue.retry(id)?"ניסיון חוזר":"בטיפול כעת");
     boolean was=d.floating;d.recover();
     if(!was&&d.floating){handler.postDelayed(this::launch,100);return;}
    }
@@ -83,15 +82,20 @@ final class StopSession {
  }
  void launch(){
   if(h.stops!=this||phase<0)return;
-  if(h.away){cancel();return;}
+  if(h.away&&!betweenApps){cancel();return;}
   if(paused){if(SystemClock.elapsedRealtime()-pausedAt>90000){cancel();return;}handler.postDelayed(this::launch,180);return;}
   service=Guide.active;
   if(service==null){waitForGuide(false);return;}
+  if(betweenApps){
+   AccessibilityNodeInfo root=service.getRootInActiveWindow();
+   if(!h.away||root==null||root.getWindowId()!=window||!SETTINGS.equals(String.valueOf(root.getPackageName()))||!header(root,previousName)){cancel();return;}
+  }
   if(protectedNow()){record("דילוג · הגנה פעילה");handler.post(this::next);return;}
   Intent intent=new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+id)).setPackage(SETTINGS);
   try{
    deadline=SystemClock.elapsedRealtime()+8500;
-   h.startActivity(intent);service.arm(this);
+   intent.addFlags(Intent.FLAG_ACTIVITY_NO_HISTORY|Intent.FLAG_ACTIVITY_NO_ANIMATION);
+   h.startActivity(intent);betweenApps=false;service.arm(this);
   }catch(RuntimeException ex){clear();failure("לא ניתן לפתוח את פרטי היישום");handler.post(this::next);}
  }
  void detached(Guide old){
@@ -166,15 +170,26 @@ final class StopSession {
    return;
   }
   if(!SETTINGS.equals(String.valueOf(root.getPackageName()))){
+   // Opening the notification shade must not cause any Settings actions.
+   if("com.android.systemui".equals(String.valueOf(root.getPackageName()))&&(paused||now<deadline))return;
    if(phase==0&&h.getPackageName().contentEquals(String.valueOf(root.getPackageName()))&&now<deadline)return;
    log("מעבר לחלון אחר");cancel();return;
   }
   if(h.displayRun!=null){
    h.displayRun.recover();h.displayRun.measure();
-   if(!h.displayRun.floating&&paused){cancel();return;}
   }
   if(paused)return;
-  if(stopped()){returnHome(g,phase==0?"כבר נעצר":null);return;}
+  if(stopped()){
+   // Chain only after confirmation, once the original app details page is back.
+   if(phase==2&&queue.completed()+1<queue.total){
+    if(root.getWindowId()==window&&header(root,name)){
+     clear();done++;record(queue.retry(id)?"עצירה אומתה בניסיון חוזר":"עצירה אומתה");
+     previousName=name;betweenApps=true;phase=0;handler.post(this::next);return;
+    }
+    if(now<deadline)return;
+   }
+   returnHome(g,phase==0?"כבר נעצר":null);return;
+  }
   if(now>deadline){
    returnHome(g,phase==0?"לא זוהה יעד או כפתור פעיל":phase==1?"לא זוהה אישור תואם":"תם זמן אימות העצירה");return;
   }
@@ -219,6 +234,7 @@ final class StopSession {
  void returned(){
   clear();
   if(phase!=3){finish("הפינוי הופסק");return;}
+  if(pendingSummary!=null){finish(pendingSummary);return;}
   if("כבר נעצר".equals(problem))record(problem);
   else if(stopped()){done++;record(queue.retry(id)?"עצירה אומתה בניסיון חוזר":"עצירה אומתה");}
   else if(protectedNow())record("דילוג · הגנה פעילה");
@@ -226,6 +242,9 @@ final class StopSession {
   phase=0;handler.post(this::next);
  }
  void finish(String reason){
+  if(h.away&&betweenApps){
+   pendingSummary=reason;phase=3;clear();bringHome();return;
+  }
   Status.clear(h);clear();h.stops=null;
   String summary=reason+" · עצירות שאומתו "+done;
   Journal.log(h,"בוסט",summary,done);

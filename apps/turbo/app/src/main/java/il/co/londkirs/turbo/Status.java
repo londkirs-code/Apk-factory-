@@ -21,7 +21,7 @@ public final class Status {
  static long last;
  static boolean busy(){Home h=owner.get();return h!=null&&!h.isDestroyed()&&(h.planning||h.stops!=null);}
  static void progress(Context c,String label,int index,int count){
-  if(index!=count&&SystemClock.elapsedRealtime()-last<550)return;
+  if(index>0&&index!=count&&SystemClock.elapsedRealtime()-last<550)return;
   last=SystemClock.elapsedRealtime();show(c,label,index,count);
  }
  static void result(Context c,String msg){show(c,msg,0,0);}
@@ -31,15 +31,23 @@ public final class Status {
   try{
    NotificationManager m=c.getSystemService(NotificationManager.class);if(!m.areNotificationsEnabled())return;
    if(SDK_INT>=26)m.createNotificationChannel(new NotificationChannel("ramRun","פינוי RAM",2));
-   Notification.Builder b=SDK_INT>=26?new Notification.Builder(c,"ramRun").setTimeoutAfter(count==0?6500:30000):new Notification.Builder(c);
+   Notification.Builder b=SDK_INT>=26?new Notification.Builder(c,"ramRun").setTimeoutAfter(count==0?6500:0):new Notification.Builder(c);
    b.setContentTitle(count==0?"סיכום פינוי RAM":"פינוי RAM").setSmallIcon(R.drawable.bolt).setContentText(label).setOnlyAlertOnce(true).setContentIntent(tap(c,"home"));
-   if(count>0)b.setProgress(count,index,false).addAction(R.drawable.bolt,"עצירה",PendingIntent.getBroadcast(c,0,new Intent(c,Cancel.class),PendingIntent.FLAG_IMMUTABLE));
+   if(count>0){
+    Home home=owner.get();
+    boolean paused=home!=null&&home.runPaused;
+    b.setOngoing(true).setProgress(count,index,false);
+    if(home!=null&&home.displayRun!=null)
+     b.addAction(R.drawable.bolt,paused?"המשך":"השהיה",PendingIntent.getBroadcast(c,1,new Intent(c,Cancel.class).setAction("togglePause"),PendingIntent.FLAG_IMMUTABLE));
+    b.addAction(R.drawable.bolt,"עצירה",PendingIntent.getBroadcast(c,0,new Intent(c,Cancel.class),PendingIntent.FLAG_IMMUTABLE));
+   }
    m.notify(207,b.build());
   }catch(Exception ignored){}
  }
  static java.lang.ref.WeakReference<Home> owner=new java.lang.ref.WeakReference<>(null);
  public static class Cancel extends BroadcastReceiver{
   public void onReceive(Context c,Intent i){Home h=owner.get();if(h!=null&&!h.isDestroyed()){
+   if("togglePause".equals(i.getAction())){if(h.displayRun!=null)h.displayRun.togglePause();return;}
    if(h.stops!=null)h.stops.cancel();else if(h.planning)h.cancelPlan();
   }clear(c);}
  }
