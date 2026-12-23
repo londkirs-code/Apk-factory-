@@ -30,6 +30,7 @@ jobs:
           curl -fsSL https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar -o "$RUNNER_TEMP/json.jar"
           javac -cp "$RUNNER_TEMP/json.jar" -d "$RUNNER_TEMP" Study.java tests/Test.java
           java -ea -cp "$RUNNER_TEMP:$RUNNER_TEMP/json.jar" il.co.londkirs.amud.Test
+      - uses: android-actions/setup-android@v3
       - run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
       - name: Build and verify signed APK
         env:
