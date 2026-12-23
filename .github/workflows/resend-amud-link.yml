@@ -1,0 +1,25 @@
+name: Resend published Amud APK link
+on:
+  issue_comment:
+    types: [created]
+permissions:
+  contents: read
+  issues: write
+jobs:
+  notify:
+    if: github.event.issue.number == 1 && github.event.comment.user.login == github.repository_owner && startsWith(github.event.comment.body, '/notify-amud ')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Find the published APK and notify its recipient
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUEST: ${{ github.event.comment.body }}
+          RECIPIENT: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          [[ "$REQUEST" =~ ^/notify-amud[[:space:]]+([0-9]+(\.[0-9]+)*)$ ]]
+          version="${BASH_REMATCH[1]}"
+          url=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/amud-v$version" |
+            jq -er --arg apk "Amud-v$version.apk" 'select(.draft == false) | .assets[] | select(.name == $apk and .state == "uploaded" and .size > 0) | .browser_download_url')
+          printf '@%s עמוד יומי %s זמינה להורדה.\n\n[הורדה ישירה של ה־APK החתום](%s)\n' "$RECIPIENT" "$version" "$url" |
+            gh issue comment 1 --repo "$GITHUB_REPOSITORY" --body-file -
