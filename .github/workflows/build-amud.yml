@@ -8,6 +8,7 @@ on:
       - '.github/workflows/build-amud.yml'
 permissions:
   contents: write
+  issues: write
 concurrency:
   group: amud-release
   cancel-in-progress: false
@@ -60,11 +61,30 @@ jobs:
           disable-animations: true
           script: cd apps/amud && python3 tests/phone_ui.py
       - name: Publish APK
+        id: publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view amud-v1.2 >/dev/null 2>&1; then
-            gh release upload amud-v1.2 Amud-v1.2.apk previews/study.png previews/board.png previews/chapters.png previews/settings-dark.png --clobber
+          apks=(Amud-v*.apk)
+          [[ ${#apks[@]} == 1 && -s "${apks[0]}" ]]
+          apk="${apks[0]}"
+          version="${apk#Amud-v}"
+          version="${version%.apk}"
+          tag="amud-v$version"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "$apk" previews/study.png previews/board.png previews/chapters.png previews/settings-dark.png --clobber
           else
-            gh release create amud-v1.2 Amud-v1.2.apk previews/study.png previews/board.png previews/chapters.png previews/settings-dark.png --target "$GITHUB_SHA" --title "עמוד יומי 1.2" --notes "37 מסכתות • מאגר StudyKit v4 • שימוש ללא רשת"
+            gh release create "$tag" "$apk" previews/study.png previews/board.png previews/chapters.png previews/settings-dark.png --target "$GITHUB_SHA" --title "עמוד יומי $version" --notes "37 מסכתות • מאגר StudyKit v4 • שימוש ללא רשת"
           fi
+          url=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" | jq -er --arg apk "$apk" '.assets[] | select(.name == $apk and .state == "uploaded" and .size > 0) | .browser_download_url')
+          printf 'url=%s\nversion=%s\n' "$url" "$version" >> "$GITHUB_OUTPUT"
+      - name: Notify APK Factory issue subscribers
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK_URL: ${{ steps.publish.outputs.url }}
+          VERSION: ${{ steps.publish.outputs.version }}
+          RECIPIENT: ${{ github.repository_owner }}
+        run: |
+          printf '@%s עמוד יומי %s נבנתה ונחתמה בהצלחה.\n\n[הורדה ישירה של ה־APK](%s)\n\n[פרטי הבנייה](%s/%s/actions/runs/%s)\n' \
+            "$RECIPIENT" "$VERSION" "$APK_URL" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" |
+            gh issue comment 1 --repo "$GITHUB_REPOSITORY" --body-file -
