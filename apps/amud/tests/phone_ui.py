@@ -29,6 +29,8 @@ def tap(part):
 
 def screen(name, expected):
     tree = items()
+    if not any(n.get("package")=="il.co.londkirs.amud" for n in tree):
+        print(adb("shell","logcat","-d","-s","Amud:E","AndroidRuntime:E")[-4500:].decode(errors="ignore"))
     for label in expected:
         assert any(label in n.get("text", "") or label == n.get("content-desc") for n in tree), (label, [node.get("text") for node in tree])
     (out / (name + ".png")).write_bytes(adb("exec-out", "screencap", "-p"))
@@ -55,7 +57,8 @@ adb("shell", "input", "keyevent", "4")
 
 def key(code):
     adb("shell", "input", "keyevent", str(code))
-    time.sleep(.22)
+    time.sleep(.35)
+    print(code, [(n.get("text"),n.get("content-desc")) for n in items() if n.get("focused")=="true"])
 
 tap("הלימוד היום והמסלולים")
 tap("הוספת מסלול")
@@ -78,5 +81,6 @@ key(16)
 key(20)
 key(21)
 key(22)
+key(19)
 key(23)
 screen("keypad", ["תוספות בעמוד"])
