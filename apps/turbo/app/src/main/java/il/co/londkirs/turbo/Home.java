@@ -311,7 +311,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   note("בחרו תוכנית לשימוש קבוע או להפעלה חד־פעמית.");
   for(int j=0;j<Plans.count(this);j++){
    int i=j;String k=Plans.key(i);
-   LinearLayout r=line(page,Plans.icons[num(this,k+"icon",i%8)],planName(i),on(this,k+"manual")?"רשימה קבועה":i<8?Plans.info[i]:"תוכנית אישית",defaultPlan()==i?"✓ פעילה":null,()->editPlan(i));
+   LinearLayout r=line(page,Plans.icons[num(this,k+"icon",i%8)],planName(i),RamProfiles.description(this,i),defaultPlan()==i?"✓ פעילה":null,()->editPlan(i));
    if(i>=8)r.getChildAt(0).setBackground(shape(0x22000000|(Plans.colors[num(this,k+"color",0)]&0xffffff),8));
   }
   section("אפשרויות");
@@ -341,9 +341,15 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
    row("שם התוכנית",planName(i),()->namePlan(i));
    row("צבע",Plans.palette[num(this,k+"color",0)],()->choose("צבע",Plans.palette,j->{saveInt(k+"color",j);again.run();}));
    row("סמל","בחירת סמל לתוכנית",()->choose("סמל",new String[]{"ברק","יישומים","נתונים","קופסה","ירח","סוללה","מגן","עין"},j->{saveInt(k+"icon",j);again.run();}));
-   if(!on(this,k+"manual"))toggle("כל היישומים","בכפוף להגנות ולהחרגות",k+"all");
+   if(RamProfiles.kind(this,i)==0&&!on(this,k+"manual"))toggle("כל היישומים","בכפוף להגנות ולהחרגות",k+"all");
   }else if(!on(this,k+"manual"))note(Plans.info[i]);
-  if(on(this,k+"manual")){
+  if(RamProfiles.kind(this,i)!=0){
+   row("עריכת פרופיל הפינוי",RamProfiles.description(this,i),()->{saveInt("plan.home",i);Widgets.refresh(this);ramBoard();});
+   row("איפוס התאמות","ניקוי הבחירות וההחרגות האישיות",()->confirm("לאפס את ההתאמות?","הכלל המקורי יישמר.",()->{
+    SharedPreferences.Editor ed=p.edit();for(String x:p.getAll().keySet())if(x.startsWith(k+"in:")||x.startsWith(k+"out:"))ed.remove(x);
+    ed.remove(k+"system").apply();again.run();
+   }));
+  }else if(on(this,k+"manual")){
    long count=p.getAll().keySet().stream().filter(x->x.startsWith(k+"in:")&&on(this,x)).count();
    row("בחירת יישומים",count+" נבחרו · רשימה קבועה",()->picker(i));
    row("איפוס הבחירה","חזרה להגדרות המקור של התוכנית",()->confirm("איפוס בחירה?","רשימת היישומים האישית של תוכנית זו תימחק.",()->{
@@ -361,6 +367,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   if(i!=2)toggle("רק בלחץ זיכרון","לפי דיווח Android והסף שנבחר",k+"pressure");
   toggle("חזרה בסיום","חזרה במקום הצגת דוח מפורט",k+"return");
   toggle("סגירת כרטיסים בסיום","פעולה נפרדת באישור, כולל כרטיסים מוגנים",k+"cards");
+  row("הוספת וידג׳ט",planName(i),()->Widgets.pin(this,i));
   row("הוספה למסך הבית","קיצור אישי לתוכנית",()->pinPlan(i));
  }
  void planApps(int i,boolean launch){
@@ -461,7 +468,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
  }
  void picker(int i){
   start("בחירת יישומים",()->editPlan(i));
-  note("הבחירה תישמר כרשימה קבועה בתוכנית "+planName(i)+". הפעולות חלות על הרשימה המסוננת.");
+  note(RamProfiles.kind(this,i)!=0?"השינויים יישמרו כהתאמות לפרופיל.":"הבחירה תישמר כרשימה קבועה בתוכנית "+planName(i)+". הפעולות חלות על הרשימה המסוננת.");
   small("פתיחת הרשימה",()->picker(i));
   async("טוען יישומים והגנות…",()->new PlanPicker(this,i).scan(),picker->{if(!away&&!isFinishing())picker.show();});
  }
@@ -511,7 +518,10 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   String k=Plans.key(i);
   if(i==3&&!p.contains(k+"launch")){planApps(i,true);return;}
   if((i==2||on(this,k+"pressure"))&&!Plans.pressure(this,ram(this))){toast("יש מספיק זיכרון כרגע");return;}
-  List<String> snapshot=board!=null&&board.plan==i&&board.data!=null?new ArrayList<>(board.data.selection):null;
+  int type=RamProfiles.kind(this,i);
+  if(RamProfiles.needsUsage(type)&&!usage(this)){usageInfo();return;}
+  if(type>=RamProfiles.CARDS&&!authorized()&&!on(this,"rootEnabled")){toast("הפרופיל דורש חיבור Shizuku או Root");methods();return;}
+  List<String> snapshot=type==0&&board!=null&&board.plan==i&&board.data!=null?new ArrayList<>(board.data.selection):null;
   beginRamRun();
   async("בודק הגנות…",()->{
    List<String> ids=snapshot==null?Plans.targets(this,i):snapshot;
@@ -521,7 +531,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   },ids->{
    planning=false;
    if(away){ramBoard();return;}
-   if(ids.isEmpty()){ramBoard();toast("אין יישומים לפינוי. אפשר לבחור ידנית או להפעיל נתוני שימוש");return;}
+   if(ids.isEmpty()){ramBoard();toast(type>=RamProfiles.CARDS?"אין התאמות או שהמכשיר לא מספק את הנתונים":"אין יישומים לפינוי. אפשר לבחור ידנית או להפעיל נתוני שימוש");return;}
    int route=Plans.route(this,i);
    if(route==3&&Guide.active!=null&&(!p.getBoolean("ramOverlay",true)||RamDisplay.ready(this))){
     prepareGuided(ids,i);return;
@@ -1437,7 +1447,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   section("אבחון");small("ייצוא דוח",this::exportReport);small("יומן תקלות",this::errors);
  }
  void news(){
-  sheet("חדש בטורבו "+BuildConfig.VERSION_NAME,l->{ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.logo);mark.setBackground(shape(soft,16));mark.setClipToOutline(true);l.addView(mark,dp(64),dp(64));add(l,label("בזמן פינוי RAM מופיע רק פס מצב קטן שאינו קולט לחיצות. להשהיה, להמשך או לעצירה פותחים את ההתראה של טורבו.",15,ink,false),-2,12);
+  sheet("חדש בטורבו "+BuildConfig.VERSION_NAME,l->{ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.logo);mark.setBackground(shape(soft,16));mark.setClipToOutline(true);l.addView(mark,dp(64),dp(64));add(l,label("במסך פינוי RAM אפשר לעבור בין פרופילים, ליצור כללי בחירה ולהוסיף וידג׳ט לכל פרופיל. פס ההתקדמות רחב יותר והרשימה נגללת ברצף.",15,ink,false),-2,12);
    line(l,"bolt","הגדרות פינוי RAM","בדיקת תצוגה והרשאות",null,()->{((Dialog)l.getTag()).dismiss();ramBoard();});
    l.addView(btn("הבנתי",true,()->((Dialog)l.getTag()).dismiss()),-2,-2);
   });

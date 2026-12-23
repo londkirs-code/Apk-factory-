@@ -43,7 +43,9 @@ final class Plans {
  }
  static List<String> targets(Context c,int i){
   String k=key(i);Set<String> ids=new LinkedHashSet<>();
-  boolean manual=on(c,k+"manual");
+  int kind=RamProfiles.kind(c,i);
+  if(kind!=0)ids.addAll(RamProfiles.automatic(c,i,kind));
+  boolean manual=kind!=0||on(c,k+"manual");
   if(!manual&&(i<8||on(c,k+"all")))ids.addAll(Engine.targets(c,i==1||on(c,k+"all")));
   if(!manual&&i<5&&i!=1&&!on(c,k+"pickedOnly")){
    for(UsageStats u:Guard.history(c,7*Engine.DAY).values())if(u.getLastTimeUsed()>0)ids.add(u.getPackageName());

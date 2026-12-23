@@ -286,14 +286,14 @@ public class InterfaceTest {
         assertEquals(1,count(home.page,"מצב תאימות · חלון רגיל"));
         RamDisplay d=new RamDisplay(home,true,true,100000000L,5);
         d.update(3,null,"טורבו");
-        assertTrue(d.barTitle.getText().toString().contains("60%"));
+        assertTrue(d.percent.getText().toString().contains("60%"));
         assertNull(home.stops);d.close();assertTrue(d.disposed);
     }
     @Test public void progressBarControlsAndPrivacy(){
         home.ready();home.p.edit().putBoolean("hideRam",true).apply();
         RamDisplay d=new RamDisplay(home,false,true,100000000L,8);
         d.update(5,null,"יישום לדוגמה");
-        assertTrue(d.barTitle.getText().toString().contains("63%"));
+        assertTrue(d.percent.getText().toString().contains("63%"));
         assertTrue(d.barDetail.getText().toString().contains("נותרו 3"));
         assertFalse(d.bar.isClickable());
         assertNull(d.bar.getParent());
@@ -309,5 +309,52 @@ public class InterfaceTest {
         receiver.onReceive(home,toggle);assertTrue(home.runPaused);
         receiver.onReceive(home,toggle);assertFalse(home.runPaused);
         d.close();receiver.onReceive(home,toggle);assertFalse(home.runPaused);
+    }
+    @Test public void namedWidgetsStayIndependent(){
+        home.ready();
+        int day=RamProfiles.create(home,RamProfiles.DAY,"יום");
+        int night=RamProfiles.create(home,RamProfiles.NIGHT,"לילה חדש");
+        Widgets.assign(home,31,day);Widgets.assign(home,32,night);
+        home.saveInt("plan.home",0);
+        assertEquals(day,Widgets.plan(home,31));assertEquals(night,Widgets.plan(home,32));
+        assertEquals(15,Plans.recent(home,day));assertEquals(0,Plans.recent(home,night));
+        assertTrue(RamProfiles.dayGuard("com.whatsapp",-1));
+        assertTrue(RamProfiles.dayGuard("demo.music",1));
+        assertFalse(RamProfiles.dayGuard("demo.browser",-1));
+        new Widgets.Personal().onDeleted(home,new int[]{31});
+        assertFalse(home.p.contains("plan.w31"));assertEquals(night,Widgets.plan(home,32));
+    }
+    @Test public void dynamicRulesSurviveSelectionAndExport()throws Exception{
+        home.ready();
+        int id=RamProfiles.create(home,RamProfiles.EXCEPT,"כל השאר");
+        PlanPicker p=new PlanPicker(home,id);
+        p.prior.add("demo.excluded");p.selection.add("demo.extra");p.persist();
+        assertTrue(home.p.getBoolean(Plans.key(id)+"out:demo.excluded",false));
+        assertFalse(home.p.getBoolean(Plans.key(id)+"manual",false));
+        PlanFile file=PlanFile.from(home,id);
+        PlanFile read=PlanFile.parse(home,new java.io.ByteArrayInputStream(file.bytes()));
+        int copy=read.insert(home,false);
+        assertEquals(RamProfiles.EXCEPT,RamProfiles.kind(home,copy));
+        assertTrue(home.p.getBoolean(Plans.key(copy)+"out:demo.excluded",false));
+    }
+    @Test public void profileRankingAndStats()throws Exception{
+        java.util.Map<String,Long> m=new java.util.HashMap<>();
+        m.put("b",5L);m.put("a",5L);m.put("c",7L);
+        assertEquals(java.util.Arrays.asList("c","a"),new java.util.ArrayList<>(RamProfiles.ranked(m,2)));
+        assertEquals(90061L,ProfileStats.seconds("1-01:01:01"));
+        assertEquals(-1L,ProfileStats.seconds("bad"));
+        String ps="UID RSS ELAPSED ARGS\n10108 120 01:01:01 app.one\n10108 50 05:00 app.one:remote\n110108 42 05:00 app.two\n";
+        assertEquals("app.one 170 3661\n",ProfileStats.read(new java.io.BufferedReader(new java.io.StringReader(ps)),false,0));
+        String tasks="* Recent #0: Task{abc U=0}\n realActivity=app.one/.Main\n* Recent #1: Task{abc U=10}\n realActivity=app.two/.Main";
+        assertEquals("app.one 1 0\n",ProfileStats.read(new java.io.BufferedReader(new java.io.StringReader(tasks)),true,0));
+    }
+    @Test public void expandedSelectionHasNoPagination(){
+        home.ready();home.ramBoard();
+        RamBoard b=home.board;PlanPicker p=new PlanPicker(home,b.plan);
+        for(int i=0;i<21;i++)p.all.add(new PlanPicker.Entry("demo.app"+i,"יישום "+i,false,false,1));
+        b.data=p;b.refresh();b.expand(0);
+        assertEquals(21,b.rows.getChildCount());
+        assertEquals(1,count(home.page,"פרופיל פינוי"));
+        assertEquals(1,count(home.page,"＋ וידג׳ט"));
     }
 }

@@ -68,11 +68,11 @@ final class RamDisplay {
    timer.postDelayed(timeout,90000);
   }
   refreshBar();
-  Status.show(h,barTitle.getText()+" · נותרו "+(total-last),last,total);
+  Status.show(h,percent.getText()+" · "+barTitle.getText()+" · נותרו "+(total-last),last,total);
  }
  Guide owner;
  LinearLayout bar;
- TextView barTitle,barDetail;
+ TextView barTitle,barDetail,percent;
  ImageView barIcon;
  ProgressBar track;
  long retryAfter;
@@ -99,17 +99,18 @@ final class RamDisplay {
  private void makeBar(){
   bar=h.box(false);bar.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
   GradientDrawable paper=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{0xff1055c5,0xff08235f});
-  paper.setCornerRadius(h.dp(18));bar.setBackground(paper);h.pad(bar,10,4);
+  paper.setCornerRadius(h.dp(18));bar.setBackground(paper);h.pad(bar,14,7);
   LinearLayout row=h.box(true);h.add(bar,row,-2,0);
-  barIcon=new ImageView(h);row.addView(barIcon,h.dp(30),h.dp(30));
-  LinearLayout words=h.box(false);h.pad(words,6,0);h.share(row,words);
-  barTitle=h.label("",14,Color.WHITE,true);barDetail=h.label("",12,0xffdcf6ff,false);
+  barIcon=new ImageView(h);row.addView(barIcon,h.dp(36),h.dp(36));
+  LinearLayout words=h.box(false);h.pad(words,10,0);h.share(row,words);
+  barTitle=h.label("",16,Color.WHITE,true);barDetail=h.label("",12,0xffdcf6ff,false);
   for(TextView t:new TextView[]{barTitle,barDetail}){
    t.setSingleLine();t.setEllipsize(android.text.TextUtils.TruncateAt.END);h.add(words,t,-2,0);
   }
+  percent=h.centered("",20,0xff74ffea,true);percent.setSingleLine();row.addView(percent);
   if(guided)bar.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
   track=new ProgressBar(h,null,android.R.attr.progressBarStyleHorizontal);track.setMax(100);
-  track.setProgressTintList(ColorStateList.valueOf(0xff53f3de));h.add(bar,track,5,0);
+  track.setProgressTintList(ColorStateList.valueOf(0xff53f3de));h.add(bar,track,7,2);
   updateBarIcon();refreshBar();
  }
  void updateBarIcon(){
@@ -121,7 +122,7 @@ final class RamDisplay {
  void refreshBar(){
   if(bar==null)return;
   int pct=percentDone(last,total);
-  barTitle.setText((demo?"בדיקת טורבו":h.runPaused?"הפינוי מושהה":title)+" · "+pct+"%");
+  barTitle.setText(demo?"בדיקת טורבו":h.runPaused?"הפינוי מושהה":title);percent.setText(pct+"%");
 
   String extra=on(h,"hideRam")?"":" · "+delta;
   barDetail.setText(demo?(owner==null?"מצב תאימות":"חלון נגישות"):"טורבו · נותרו "+Math.max(0,total-last)+extra);
@@ -148,7 +149,7 @@ final class RamDisplay {
    Context context=owner!=null?owner:h;
    wm=context.getSystemService(WindowManager.class);
    int flags=statusFlags(!on(h,"screenOffAllowed"));
-   int width=Math.min(h.dp(244),h.getResources().getDisplayMetrics().widthPixels-h.dp(16));
+   int width=Math.min(h.dp(520),h.getResources().getDisplayMetrics().widthPixels-h.dp(16));
    WindowManager.LayoutParams params=new WindowManager.LayoutParams(width,-2,type,flags,PixelFormat.TRANSLUCENT);
    if(owner==null&&SDK_INT>=31){
     float limit=context.getSystemService(android.hardware.input.InputManager.class).getMaximumObscuringOpacityForTouch();

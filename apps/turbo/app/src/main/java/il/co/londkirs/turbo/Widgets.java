@@ -24,7 +24,33 @@ public class Widgets extends AppWidgetProvider {
  public static class Ram extends Widgets{}
  public static class Wide extends Widgets{}
  public static class Both extends Widgets{}
- public static class Personal extends Widgets{}
+ public static class Personal extends Widgets{
+  public void onReceive(Context c,Intent intent){
+   if(!"il.co.londkirs.turbo.PIN_PROFILE".equals(intent.getAction())){super.onReceive(c,intent);return;}
+   int id=intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,-1);
+   int plan=intent.getIntExtra("profile",-1);
+   AppWidgetManager m=AppWidgetManager.getInstance(c);
+   AppWidgetProviderInfo info=m.getAppWidgetInfo(id);
+   if(info==null||!new ComponentName(c,Personal.class).equals(info.provider)||plan<0||plan>=Plans.count(c))return;
+   assign(c,id,plan);draw(c,m,5,id,ram(c));
+  }
+ }
+ static void assign(Context c,int id,int profile){
+  prefs(c).edit().putInt("plan.w"+id,profile).putInt("w"+id+"action",0).apply();
+ }
+ static void pin(Home h,int profile){
+  AppWidgetManager manager=AppWidgetManager.getInstance(h);
+  if(SDK_INT>=26&&manager.isRequestPinAppWidgetSupported()){
+   ComponentName name=new ComponentName(h,Personal.class);
+   Intent callback=new Intent(h,Personal.class).setAction("il.co.londkirs.turbo.PIN_PROFILE")
+    .setData(Uri.parse("turbo:pin/"+UUID.randomUUID())).putExtra("profile",profile);
+   PendingIntent result=PendingIntent.getBroadcast(h,profile,callback,PendingIntent.FLAG_ONE_SHOT|(SDK_INT>=31?PendingIntent.FLAG_MUTABLE:0));
+   try{if(manager.requestPinAppWidget(name,null,result))return;}catch(RuntimeException ignored){}
+   result.cancel();
+  }
+  h.confirm("הוספת וידג׳ט ידנית","לחצו לחיצה ארוכה על מסך הבית והוסיפו את ״תוכנית אישית״ של טורבו. במסך הווידג׳טים בחרו התאמה אישית ואז את הפרופיל ״"+h.planName(profile)+"״.",h::widgetList);
+ }
+
  public static class Disk extends Widgets{}
  static final Class<?>[] types={Mini.class,Strip.class,Ram.class,Wide.class,Both.class,Personal.class,Disk.class};
  static final String[] names={"פינוי מהיר · 1×1","זיכרון זמין · 2×1","מצב זיכרון · 2×2","פס מדדים · 4×1","טורבו משולב · 4×2","תוכנית אישית · 1×1","אחסון"};
@@ -52,9 +78,19 @@ public class Widgets extends AppWidgetProvider {
   a.setColor(Pulse.tone(pct,false,!light));a.setStrokeCap(Paint.Cap.ROUND);canvas.drawArc(12,12,148,148,-90,pct*3.6f,false,a);
   a.setStyle(Paint.Style.FILL);a.setTextAlign(Paint.Align.CENTER);a.setColor(fg);a.setFakeBoldText(true);
   String metric=on(c,k+"free")?size(available):pct+"%";a.setTextSize(metric.length()>4?23:39);
-  if(i==5){metric=Plans.title(c,plan(c,id));a.setTextSize(30);}
+  if(i==5){
+   int selected=plan(c,id);
+   a.setColor(Plans.colors[num(c,Plans.key(selected)+"color",0)]);a.setStyle(Paint.Style.FILL);canvas.drawCircle(80,80,58,a);a.setColor(Color.WHITE);
+   metric=Plans.title(c,selected);a.setTextSize(31);
+  }
   if(a.measureText(metric)>116)a.setTextSize(116*a.getTextSize()/a.measureText(metric));
-  canvas.drawText(metric,80,80-(a.descent()+a.ascent())/2,a);
+  if(i==5&&metric.contains(" ")&&a.getTextSize()<22){
+   int mid=metric.length()/2,split=metric.indexOf(' ',mid);
+   if(split<0)split=metric.lastIndexOf(' ',mid);
+   String first=metric.substring(0,split),second=metric.substring(split+1);
+   a.setTextSize(28);a.setTextSize(Math.min(28,2800/Math.max(1,Math.max(a.measureText(first),a.measureText(second)))));
+   canvas.drawText(first,80,75,a);canvas.drawText(second,80,76+a.getTextSize(),a);
+  }else canvas.drawText(metric,80,80-(a.descent()+a.ascent())/2,a);
   RemoteViews v=new RemoteViews(c.getPackageName(),wide?R.layout.strip:R.layout.widget);
   int alpha=num(c,k+"alpha",100)*255/100;
   v.setInt(R.id.widget,"setBackgroundColor",mode==2?0:((alpha<<24)|(light?0xeff5ff:0x122854)));

@@ -19,6 +19,7 @@ import static android.os.Build.VERSION.SDK_INT;
 import static il.co.londkirs.turbo.Core.*;
 public class Worker extends IWorker.Stub {
  public Worker(){}
+ public String profileStats(boolean tasks,int user){return ProfileStats.probe(tasks,user,false);}
  public void destroy(){System.exit(0);}
  public int perform(String pkg,int mode){
   if(pkg==null||!pkg.matches("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+")||pkg.equals("il.co.londkirs.turbo"))return -1;

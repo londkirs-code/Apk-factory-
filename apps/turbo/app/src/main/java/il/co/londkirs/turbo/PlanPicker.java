@@ -26,6 +26,7 @@ final class PlanPicker {
  final String key;
  final ArrayList<Entry> all=new ArrayList<>(),shown=new ArrayList<>();
  final Set<String> selection=new LinkedHashSet<>();
+ final Set<String> prior=new HashSet<>();
  final Map<String,Long> recent=new HashMap<>();
  final Map<String,Boolean> live=new HashMap<>();
  final TextView[] tabs=new TextView[3];
@@ -59,7 +60,7 @@ final class PlanPicker {
    all.add(new Entry(id,label,sys,blocked,bytes));
    if(Guard.detected(id))live.put(id,true);
   }
-  order();return this;
+  prior.addAll(selection);order();return this;
  }
  void order(){
   Collator c=Collator.getInstance(new Locale("he"));
@@ -140,10 +141,16 @@ final class PlanPicker {
  void scopeText(){scope.setText(system?"✓ יישומי מערכת מותרים · כיבוי":"הפעלת בחירת יישומי מערכת");}
  void persist(){
   SharedPreferences.Editor ed=h.p.edit();
+  if(RamProfiles.kind(h,plan)!=0){
+   for(String id:prior)if(!selection.contains(id))ed.remove(key+"in:"+id).putBoolean(key+"out:"+id,true);
+   for(String id:selection)if(!prior.contains(id))ed.remove(key+"out:"+id).putBoolean(key+"in:"+id,true);
+   prior.clear();prior.addAll(selection);
+   ed.putBoolean(key+"system",system).putBoolean(key+"fast",false).apply();return;
+  }
   for(String k:h.p.getAll().keySet())if(k.startsWith(key+"in:")||k.startsWith(key+"out:"))ed.remove(k);
   for(String id:selection)ed.putBoolean(key+"in:"+id,true);
   ed.putBoolean(key+"manual",true).putBoolean(key+"system",system).putBoolean(key+"fast",false).apply();
  }
- void save(){persist();dialog.dismiss();h.editPlan(plan);h.toast("נשמרה רשימה קבועה · "+selection.size()+" יישומים");
+ void save(){persist();dialog.dismiss();h.editPlan(plan);h.toast("נשמרה הבחירה · "+selection.size()+" יישומים");
  }
 }

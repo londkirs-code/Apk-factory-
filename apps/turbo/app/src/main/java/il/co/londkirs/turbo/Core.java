@@ -54,7 +54,7 @@ class Core {
  static boolean authorized(){try{return rikka.shizuku.Shizuku.pingBinder()&&rikka.shizuku.Shizuku.checkSelfPermission()==0;}catch(Throwable e){return false;}}
  static void bind(Context c){
   if(!authorized()||shell!=null&&shell.asBinder().isBinderAlive())return;
-  try{rikka.shizuku.Shizuku.bindUserService(new rikka.shizuku.Shizuku.UserServiceArgs(new ComponentName(c,Worker.class)).daemon(false).processNameSuffix("turbo").version(1),connection);}catch(Throwable ignored){}
+  try{rikka.shizuku.Shizuku.bindUserService(new rikka.shizuku.Shizuku.UserServiceArgs(new ComponentName(c,Worker.class)).daemon(false).processNameSuffix("turbo").version(2),connection);}catch(Throwable ignored){}
  }
  static final ServiceConnection connection=new ServiceConnection(){
  public void onServiceConnected(ComponentName c,IBinder b){shell=IWorker.Stub.asInterface(b);}

@@ -26,19 +26,22 @@ final class PlanFile {
  static final String TYPE="application/json";
  final Set<String> included=new LinkedHashSet<>(),excluded=new LinkedHashSet<>();
  String name;int color,icon,minutes,missing,blocked,systemCount;boolean pressure,back,cards;
+ int kind,amount;
  String launch="";
  static PlanFile from(Context c,int i){
   PlanFile f=new PlanFile();String k=Plans.key(i);
   f.name=Plans.title(c,i);f.color=num(c,k+"color",0);f.icon=num(c,k+"icon",i%8);
   f.minutes=Plans.recent(c,i);f.pressure=i==2||on(c,k+"pressure");f.back=on(c,k+"return");f.cards=on(c,k+"cards");
   f.launch=prefs(c).getString(k+"launch","");
-  f.included.addAll(Plans.targets(c,i));
+  f.kind=RamProfiles.kind(c,i);f.amount=RamProfiles.amount(c,i);
+  if(f.kind==0)f.included.addAll(Plans.targets(c,i));
+  else for(String s:prefs(c).getAll().keySet())if(s.startsWith(k+"in:")&&on(c,s))f.included.add(s.substring((k+"in:").length()));
   for(String s:prefs(c).getAll().keySet())if(s.startsWith(k+"out:")&&on(c,s))f.excluded.add(s.substring((k+"out:").length()));
   return f;
  }
  byte[] bytes()throws Exception{
   JSONObject obj=new JSONObject().put("schema","turbo-plan-1").put("name",name).put("color",color).put("icon",icon)
-   .put("minutes",minutes).put("pressure",pressure).put("return",back).put("cards",cards).put("launch",launch)
+   .put("kind",kind).put("amount",amount).put("minutes",minutes).put("pressure",pressure).put("return",back).put("cards",cards).put("launch",launch)
    .put("included",new JSONArray(included)).put("excluded",new JSONArray(excluded));
   return obj.toString(2).getBytes(StandardCharsets.UTF_8);
  }
@@ -54,6 +57,10 @@ final class PlanFile {
   PlanFile f=new PlanFile();f.name=obj.getString("name").trim();
   if(f.name.isEmpty()||f.name.length()>32||f.name.matches("(?s).*[\\p{Cc}\\p{Cf}].*"))throw new IOException("name");
   f.color=number(obj,"color",Plans.colors.length-1);f.icon=number(obj,"icon",Plans.icons.length-1);f.minutes=number(obj,"minutes",1440);
+  if(obj.has("kind")){
+   f.kind=number(obj,"kind",RamProfiles.AGE);f.amount=number(obj,"amount",72);
+   if(f.kind!=0&&f.amount<1)throw new IOException("amount");
+  }
   f.pressure=obj.getBoolean("pressure");f.back=obj.getBoolean("return");f.cards=obj.getBoolean("cards");
   String target=obj.optString("launch","");
   if(!target.isEmpty()&&Plans.validId(target)&&!target.equals(c.getPackageName())&&c.getPackageManager().getLaunchIntentForPackage(target)!=null)f.launch=target;
@@ -70,7 +77,7 @@ final class PlanFile {
  int insert(Home h,boolean allowSystem){
   int index=Plans.count(h);String k=Plans.key(index);
   SharedPreferences.Editor e=h.p.edit().putInt("custom",index-7).putString(k+"name",name)
-   .putInt(k+"color",color).putInt(k+"icon",icon).putInt(k+"minutes",minutes).putBoolean(k+"manual",true)
+   .putInt(k+"color",color).putInt(k+"icon",icon).putInt(k+"minutes",minutes).putInt(k+"kind",kind).putInt(k+"amount",amount).putBoolean(k+"manual",kind==0||kind==RamProfiles.ONLY)
    .putBoolean(k+"system",allowSystem).putBoolean(k+"pressure",pressure).putBoolean(k+"return",back)
    .putBoolean(k+"cards",cards).putBoolean(k+"fast",false);
   if(!launch.isEmpty())e.putString(k+"launch",launch);
@@ -81,7 +88,8 @@ final class PlanFile {
  void review(Home h){
   h.start("בדיקת תוכנית",h::plans);
   LinearLayout card=h.panel();h.add(card,h.label(name,18,h.ink,true),-2,0);
-  h.pair(card,"זמינים לבחירה",String.valueOf(included.size()));h.pair(card,"חסרים במכשיר",String.valueOf(missing));h.pair(card,"מוגנים או מוחרגים",String.valueOf(blocked));
+  if(kind!=0)h.note("פרופיל דינמי · "+RamProfiles.names[kind]+" · "+RamProfiles.details[kind]+". הרשימה תחושב מחדש במכשיר זה.");
+  h.pair(card,kind==0?"זמינים לבחירה":"תוספות ידניות",String.valueOf(included.size()));h.pair(card,"חסרים במכשיר",String.valueOf(missing));h.pair(card,"מוגנים או מוחרגים",String.valueOf(blocked));
   h.note("ייבוא יוצר עותק נפרד. לא יופעל פינוי ולא יועברו הרשאות או אישור להפעלה מהירה.");
   if(!launch.isEmpty())h.note("יישום לפתיחה בסיום · "+Engine.name(h,launch));
   Switch sw=new Switch(h);h.styleSwitch(sw);sw.setTextColor(h.ink);sw.setText("כולל "+systemCount+" יישומי מערכת אופציונליים");
