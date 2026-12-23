@@ -183,6 +183,8 @@ fun TodayScreen(
     dayEndsHour: Int = 0,
     dailyEntries: List<DailyEntry>,
     setDailyDone: (Long, Boolean) -> Unit,
+    archiveDay: (Long) -> Unit,
+    todayArchived: Boolean,
     extras: HomeExtras,
 ) {
     // After midnight, until the chosen hour, it is still "today".
@@ -202,7 +204,6 @@ fun TodayScreen(
     val followUps = open.filter {
         it.remindAt != null && it.remindAt < nowMs - 15 * 60_000L && it.dueDate != null && it.dueDate >= todayDay - 1 && it.id !in hiddenFollowUps
     }.take(3)
-    var showArchive by rememberSaveable { mutableStateOf(false) }
     var showDone by rememberSaveable { mutableStateOf(false) }
 
     LazyColumn(
@@ -214,22 +215,12 @@ fun TodayScreen(
 
         val groups = dailyEntries.groupBy { it.day }
         val cutoff = nowMs - java.time.Duration.ofDays(7).toMillis()
-        val (archived, active) = groups.entries.partition { group -> group.value.minOf { it.createdAt } <= cutoff }
-        item(key = "daily-today") {
-            DailyChecklist(todayDay, groups[todayDay].orEmpty(), true, setDailyDone)
+        val active = groups.filterValues { entries -> entries.minOf { it.createdAt } > cutoff }
+        if (!todayArchived) item(key = "daily-today") {
+            DailyChecklist(todayDay, groups[todayDay].orEmpty(), true, setDailyDone, archiveDay)
         }
-        for ((day, entries) in active.filter { it.key != todayDay }) {
-            item(key = "daily-$day") { DailyChecklist(day, entries, false, setDailyDone) }
-        }
-        if (archived.isNotEmpty()) {
-            item(key = "daily-archive") {
-                TextButton(onClick = { showArchive = !showArchive }) {
-                    Text("ארכיון הרשימות היומיות (${archived.size}) " + if (showArchive) "▴" else "▾")
-                }
-            }
-            if (showArchive) for ((day, entries) in archived) {
-                item(key = "archive-$day") { DailyChecklist(day, entries, false, setDailyDone) }
-            }
+        for ((day, entries) in active.filterKeys { it != todayDay }) {
+            item(key = "daily-$day") { DailyChecklist(day, entries, false, setDailyDone, archiveDay) }
         }
 
         if (followUps.isNotEmpty()) {
@@ -491,13 +482,18 @@ private fun ListCard(title: String, tasks: List<Task>, now: LocalDateTime, callb
 }
 
 @Composable
-private fun DailyChecklist(day: Long, entries: List<DailyEntry>, today: Boolean, onDone: (Long, Boolean) -> Unit) {
+private fun DailyChecklist(day: Long, entries: List<DailyEntry>, today: Boolean, onDone: (Long, Boolean) -> Unit, archiveDay: (Long) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     var expanded by rememberSaveable(day, today) { mutableStateOf(today) }
     val date = HebrewCalendar.format(HebrewCalendar.fromGregorian(LocalDate.ofEpochDay(day)))
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp)) {
             TextButton(onClick = { expanded = !expanded }) {
                 Text((if (today) "הרשימה להיום · " else "") + date + " (${entries.size}) " + if (expanded) "▴" else "▾")
+            }
+            if (expanded) Row {
+                TextButton(onClick = { com.londkirs.mazkirut.widget.ListWidget.pin(context, "day/$day") }) { Text("הוספה כווידג׳ט") }
+                if (entries.isNotEmpty()) TextButton(onClick = { archiveDay(day) }) { Text("לארכיון") }
             }
             if (expanded && entries.isEmpty()) Text("הוסיפו פריט בשדה למטה")
             if (expanded) for (entry in entries) {

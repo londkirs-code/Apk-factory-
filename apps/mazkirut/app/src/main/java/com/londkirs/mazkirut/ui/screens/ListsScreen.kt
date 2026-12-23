@@ -66,6 +66,7 @@ fun ListsScreen(
     onQuery: (String) -> Unit,
     onOpen: (Long) -> Unit,
     onNewList: () -> Unit,
+    onArchive: () -> Unit,
     series: List<com.londkirs.mazkirut.data.model.Series>,
     callbacks: TaskRowCallbacks,
     contentPadding: PaddingValues,
@@ -73,6 +74,9 @@ fun ListsScreen(
     val listMap = lists.associateBy { it.id }
     val q = query.trim()
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = contentPadding) {
+        item(key = "archive") {
+            OutlinedButton(onClick = onArchive, modifier = Modifier.fillMaxWidth()) { Text("ארכיון הרשימות") }
+        }
         item(key = "search") {
             OutlinedTextField(
                 value = query,

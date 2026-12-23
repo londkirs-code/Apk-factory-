@@ -38,6 +38,10 @@ class MazkirutApp : Application() {
         com.londkirs.mazkirut.receiver.FocusCardReceiver.sync(this, settings.value.focusCard)
         repository.onDone = { task -> share.onDone(task) }
         sync.init()
+        scope.launch {
+            combine(database.taskDao().observeTasks(), database.taskDao().observeLists(), database.dailyDao().observe()) { _, _, _ -> Unit }
+                .debounce(150).collect { com.londkirs.mazkirut.widget.ListWidget.refresh(this@MazkirutApp) }
+        }
         // Home-screen widgets follow every change while the app is alive.
         scope.launch {
             combine(database.taskDao().observeTasks(), settings.flow) { t, s -> t to s }

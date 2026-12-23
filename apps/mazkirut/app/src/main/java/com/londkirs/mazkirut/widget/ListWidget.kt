@@ -1,0 +1,150 @@
+package com.londkirs.mazkirut.widget
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.*
+import android.net.Uri
+import android.os.Bundle
+import android.view.View
+import android.widget.RemoteViews
+import android.widget.Toast
+import com.londkirs.mazkirut.R
+import com.londkirs.mazkirut.app
+import com.londkirs.mazkirut.data.local.*
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.util.UUID
+
+private fun Context.config() = getSharedPreferences("list_widgets", Context.MODE_PRIVATE)
+private fun Context.widgetIds() = AppWidgetManager.getInstance(this).getAppWidgetIds(ComponentName(this, ListWidget::class.java))
+private suspend fun Context.catalog() = checklistCatalog(app.repository.lists.first(), app.repository.tasks.first(), app.database.dailyDao().observe().first())
+private const val ID = AppWidgetManager.EXTRA_APPWIDGET_ID
+private val lock = Mutex()
+
+class ListWidget : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        val result = goAsync()
+        context.app.scope.launch { try { refresh(context) } finally { result.finish() } }
+    }
+    override fun onDeleted(context: Context, ids: IntArray) {
+        context.config().edit().apply { for (id in ids) { remove("key$id"); remove("page$id"); remove("fold$id") } }.apply()
+    }
+    override fun onRestored(context: Context, old: IntArray, new: IntArray) {
+        val prefs = context.config()
+        prefs.edit().apply { for (i in old.indices) putString("key${new[i]}", prefs.getString("key${old[i]}", null)) }.apply()
+    }
+    companion object {
+        fun pin(context: Context, key: String) {
+            val manager = AppWidgetManager.getInstance(context)
+            val callback = Intent(context, ListWidgetAction::class.java).setAction("pin")
+                .setData(Uri.parse("mazkirut://pin/${UUID.randomUUID()}")).putExtra("key", key)
+            val mutable = if (android.os.Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
+            val accepted = manager.isRequestPinAppWidgetSupported && manager.requestPinAppWidget(
+                ComponentName(context, ListWidget::class.java), null,
+                PendingIntent.getBroadcast(context, 0, callback, PendingIntent.FLAG_ONE_SHOT or mutable))
+            if (!accepted) Toast.makeText(context, "במסך הבית בחרו וידג׳טים ← מזכירות ← רשימה לבחירה", Toast.LENGTH_LONG).show()
+        }
+        suspend fun refresh(context: Context) = lock.withLock {
+            val ids = context.widgetIds()
+            if (ids.isEmpty()) return@withLock
+            val all = context.catalog().associateBy { it.key }
+            val manager = AppWidgetManager.getInstance(context)
+            for (id in ids) {
+                val prefs = context.config()
+                val key = prefs.getString("key$id", null)
+                val list = all[key] ?: key?.takeIf { it.startsWith("day/") }?.substringAfter('/')?.toLongOrNull()?.let { day ->
+                    SavedChecklist("day/$day", dailyTitle(day), emptyList())
+                }
+                val views = RemoteViews(context.packageName, R.layout.widget_list)
+                fun click(action: String, value: String = ""): PendingIntent {
+                    val intent = Intent(context, ListWidgetAction::class.java).setAction(action)
+                        .setData(Uri.Builder().scheme("mazkirut").authority("widget").appendPath(id.toString())
+                            .appendPath(key.orEmpty()).appendPath(action).appendPath(value).build())
+                        .putExtra(ID, id).putExtra("key", key).putExtra("value", value)
+                    return PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                }
+                val choose = PendingIntent.getActivity(context, id, Intent(context, ListWidgetPicker::class.java).putExtra(ID, id),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                val expanded = !prefs.getBoolean("fold$id", false)
+                val title = list?.title ?: if (key == null) "בחירת רשימה" else "הרשימה אינה זמינה · בחירה מחדש"
+                views.setTextViewText(R.id.list_title, if (list == null) title else "${if (expanded) "▾" else "▸"}  $title")
+                views.setOnClickPendingIntent(R.id.list_title, if (list == null) choose else click("fold", expanded.toString()))
+                val rows = list?.items.orEmpty()
+                val slots = intArrayOf(R.id.list_row1, R.id.list_row2, R.id.list_row3)
+                val last = maxOf(0, (rows.size - 1) / slots.size)
+                val page = prefs.getInt("page$id", 0).coerceIn(0, last)
+                for ((i, slot) in slots.withIndex()) {
+                    val entry = rows.getOrNull(page * slots.size + i)
+                    views.setViewVisibility(slot, if (expanded && entry != null) View.VISIBLE else View.GONE)
+                    if (entry != null) {
+                        views.setTextViewText(slot, "${if (entry.done) "☑" else "☐"}  ${entry.title}")
+                        views.setContentDescription(slot, "${entry.title}, ${if (entry.done) "בוצע, ביטול סימון" else "סימון כבוצע"}")
+                        views.setOnClickPendingIntent(slot, click("mark", "${entry.id}/${!entry.done}"))
+                    }
+                }
+                views.setViewVisibility(R.id.list_empty, if (expanded && list != null && rows.isEmpty()) View.VISIBLE else View.GONE)
+                views.setViewVisibility(R.id.list_pages, if (expanded && last > 0) View.VISIBLE else View.GONE)
+                views.setTextViewText(R.id.list_count, "${page + 1} / ${last + 1}")
+                views.setOnClickPendingIntent(R.id.list_prev, click("page", (page - 1).coerceAtLeast(0).toString()))
+                views.setOnClickPendingIntent(R.id.list_next, click("page", (page + 1).coerceAtMost(last).toString()))
+                manager.updateAppWidget(id, views)
+            }
+        }
+    }
+}
+
+class ListWidgetAction : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val id = intent.getIntExtra(ID, -1)
+        if (id !in context.widgetIds()) return
+        val key = intent.getStringExtra("key") ?: return
+        val prefs = context.config()
+        val pending = goAsync()
+        context.app.scope.launch {
+            try {
+                lock.withLock {
+                    if (intent.action != "pin" && prefs.getString("key$id", null) != key) return@withLock
+                    val value = intent.getStringExtra("value").orEmpty()
+                    when (intent.action) {
+                        "pin" -> prefs.edit().putString("key$id", key).apply()
+                        "fold" -> prefs.edit().putBoolean("fold$id", value == "true").apply()
+                        "page" -> prefs.edit().putInt("page$id", value.toIntOrNull() ?: 0).apply()
+                        "mark" -> {
+                            val entryId = value.substringBefore('/').toLongOrNull() ?: return@withLock
+                            val done = value.substringAfter('/') == "true"
+                            val list = context.catalog().firstOrNull { it.key == key } ?: return@withLock
+                            if (list.items.none { it.id == entryId && it.done != done }) return@withLock
+                            if (key.startsWith("day/")) context.app.database.dailyDao().setDone(entryId, done)
+                            else context.app.repository.setDone(entryId, done)
+                        }
+                    }
+                }
+                ListWidget.refresh(context)
+            } finally { pending.finish() }
+        }
+    }
+}
+
+class ListWidgetPicker : Activity() {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    override fun onCreate(state: Bundle?) {
+        super.onCreate(state)
+        val id = intent.getIntExtra(ID, -1)
+        if (id !in widgetIds()) { finish(); return }
+        scope.launch {
+            val lists = catalog()
+            AlertDialog.Builder(this@ListWidgetPicker).setTitle("איזו רשימה להציג?")
+                .setItems(lists.map { it.title }.toTypedArray()) { _, i ->
+                    config().edit().putString("key$id", lists[i].key).putInt("page$id", 0).putBoolean("fold$id", false).apply()
+                    app.scope.launch { ListWidget.refresh(applicationContext) }
+                    finish()
+                }.setOnCancelListener { finish() }.show()
+        }
+    }
+    override fun onDestroy() { scope.cancel(); super.onDestroy() }
+}

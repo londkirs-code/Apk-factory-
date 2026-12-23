@@ -1,5 +1,9 @@
 package com.londkirs.mazkirut.ui.screens
 
+import com.londkirs.mazkirut.data.local.*
+import com.londkirs.mazkirut.widget.ListWidget
+import androidx.compose.material.icons.outlined.Widgets
+import androidx.compose.material.icons.outlined.Archive
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
@@ -170,6 +174,21 @@ fun MainScreen(vm: MainViewModel) {
     var nudgeTo by remember { mutableStateOf<Pair<Task, com.londkirs.mazkirut.data.model.Person>?>(null) }
     var sharingList by remember { mutableStateOf<TaskList?>(null) }
     val scope = rememberCoroutineScope()
+    val dao = remember { context.app.database.archiveDao() }
+    val placementRows by remember(dao) { dao.places() }.collectAsStateWithLifecycle(emptyList())
+    val folders by remember(dao) { dao.folders() }.collectAsStateWithLifecycle(emptyList())
+    val places = remember(placementRows) { placementRows.associate { it.listKey to it.folder } }
+    val daily by vm.dailyEntries.collectAsStateWithLifecycle()
+    var showArchive by rememberSaveable { mutableStateOf(false) }
+    if (showArchive && tab == Tab.TASKS) {
+        val catalog = remember(lists, tasks, daily) { checklistCatalog(lists, tasks, daily) }
+        val millis = now.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        ListArchiveScreen(catalog.filter { it.key in places || it.expired(millis) }, places, folders.map { it.name },
+            dao, millis, { showArchive = false }, { list, item ->
+                if (list.key.startsWith("day/")) vm.setDailyDone(item.id, !item.done)
+                else tasks.firstOrNull { it.id == item.id }?.let { vm.setDone(it, !item.done) }
+            })
+    }
 
     // A notification or the "אני תקוע" screen asked to open a task.
     LaunchedEffect(openTaskRequest, tasks) {
@@ -225,7 +244,9 @@ fun MainScreen(vm: MainViewModel) {
                 try {
                     vm.addDaily(input, alsoGeneral)
                     if (quickText == input) quickText = ""
-                    toast(if (alsoGeneral) "נשמר ברשימה היומית ובמשימות הכלליות" else "נשמר ברשימה היומית")
+                    val day = com.londkirs.mazkirut.util.DayClock.logicalToday(LocalDateTime.now(), settings.dayEndsHour).toEpochDay()
+                    val location = if ("day/$day" in places) "ברשימה היומית שבארכיון" else "ברשימה היומית"
+                    toast("נשמר $location" + if (alsoGeneral) " ובמשימות הכלליות" else "")
                 } catch (e: android.database.sqlite.SQLiteException) {
                     toast("השמירה נכשלה. אפשר לנסות שוב")
                 } finally {
@@ -383,6 +404,13 @@ fun MainScreen(vm: MainViewModel) {
                             }
                         }
                         if (inDetail && !isSeries) {
+                            val key = openListId?.let { "list/$it" } ?: "inbox"
+                            IconButton(onClick = { ListWidget.pin(context, key) }) {
+                                Icon(Icons.Outlined.Widgets, contentDescription = "הוספת הרשימה כווידג׳ט")
+                            }
+                            if (openListId != null && key !in places) IconButton(onClick = {
+                                scope.launch { dao.put(ArchivePlace(key, "")); openList = null; toast("הרשימה הועברה לארכיון") }
+                            }) { Icon(Icons.Outlined.Archive, contentDescription = "העברה לארכיון") }
                             IconButton(onClick = { shareList(context, currentList?.name ?: "המשימות שלי", kind, openItems) }) {
                                 Icon(Icons.Outlined.Share, contentDescription = "שליחת הרשימה כטקסט (למשל בוואטסאפ)")
                             }
@@ -498,7 +526,9 @@ fun MainScreen(vm: MainViewModel) {
             } else when (tab) {
                 Tab.TODAY -> TodayScreen(
                     tasks, listMap, now, callbacks, padding, settings.dayEndsHour,
-                    vm.dailyEntries.collectAsStateWithLifecycle().value, { id, done -> vm.setDailyDone(id, done) },
+                    daily.filter { "day/${it.day}" !in places }, { id, done -> vm.setDailyDone(id, done) },
+                    { day -> scope.launch { dao.put(ArchivePlace("day/$day", "")); toast("הרשימה הועברה לארכיון") } },
+                    "day/${com.londkirs.mazkirut.util.DayClock.logicalToday(now, settings.dayEndsHour).toEpochDay()}" in places,
                     HomeExtras(
                         hebrewDates = settings.hebrewDates,
                         place = com.londkirs.mazkirut.util.Places.byName(settings.placeName),
@@ -590,7 +620,8 @@ fun MainScreen(vm: MainViewModel) {
                 }
                 Tab.TASKS -> if (openList == null) {
                     ListsScreen(
-                        tasks = tasks, lists = lists, now = now,
+                        tasks = tasks.filter { "list/${it.listId}" !in places }, lists = lists.filter { "list/${it.id}" !in places }, now = now,
+                        onArchive = { showArchive = true },
                         query = query, onQuery = { query = it },
                         onOpen = { openList = it },
                         onNewList = { newListDialog = true },
