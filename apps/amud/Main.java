@@ -189,12 +189,37 @@ public class Main extends Activity{
   choices[rates.length]="התאמה אישית  ·  בקפיצות של חצי עמוד";
   choose("קצב הלימוד היומי",choices,i->{
    if(i<rates.length)previewPace(book,route,options,rates[i]);
-   else{
-    String[] values=new String[MAX_RATE];
-    for(int j=0;j<MAX_RATE;j++)values[j]=paceName(j+1);
-    choose("מחצי עמוד עד שישה דפים",values,j->previewPace(book,route,options,j+1));
-   }
+   else customRate(book,route,options);
   });
+ }
+ void customRate(int book,boolean route,JSONObject options){
+  int[] rate={options.optInt("rate",2)};
+  LinearLayout panel=box();
+  panel.setPadding(dp(10),dp(4),dp(10),dp(4));
+  panel.setBackgroundColor(bg);
+  TextView value=text(tiny?17:21,ink,true);
+  value.setGravity(Gravity.CENTER);panel.addView(value);
+  LinearLayout buttons=new LinearLayout(this);
+  if(Build.VERSION.SDK_INT>=17)buttons.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+  panel.addView(buttons);
+  TextView preview=text(tiny?12:15,muted,false);
+  preview.setGravity(Gravity.CENTER);panel.addView(preview);
+  Runnable render=()->{
+   value.setText(paceName(rate[0])+" ביום");
+   JSONObject trial=new JSONObject();
+   for(String key:new String[]{"first","limit","day","start"})if(options.has(key))put(trial,key,options.opt(key));
+   put(trial,"rate",rate[0]);
+   Study.Schedule plan=s.new Schedule(book,route,today(),trial);
+   preview.setText("סיום לפי תאריך ההתחלה  ·  "+date(plan.finish));
+  };
+  for(int delta:new int[]{-1,1}){
+   Button key=new Button(this);key.setText(delta>0?"+ חצי עמוד":"− חצי עמוד");
+   key.setOnClickListener(v->{rate[0]=Math.max(1,Math.min(MAX_RATE,rate[0]+delta));render.run();});
+   buttons.addView(key,new LinearLayout.LayoutParams(0,-2,1));
+  }
+  render.run();
+  new AlertDialog.Builder(this).setTitle("קצב מותאם אישית").setView(panel)
+   .setPositiveButton("המשך",(d,i)->previewPace(book,route,options,rate[0])).setNegativeButton("ביטול",null).show();
  }
  void previewPace(int book,boolean route,JSONObject options,int rate){
   String key=route?"day":"start";
@@ -289,10 +314,10 @@ public class Main extends Activity{
     target.setTag(0x7f010001,target.getBackground());
     GradientDrawable frame=surface(s.state.optBoolean("dark")?0xff20365d:0xffeaf1ff,active,12);
     frame.setStroke(dp(3),s.state.optBoolean("dark")?gold:active);
-    target.setBackgroundDrawable(frame);
+    target.setBackgroundDrawable(frame);if(target==bookBadge)bookBadge.setTextColor(ink);
    }else if(target.getTag(0x7f010001)!=null){
     target.setBackgroundDrawable((Drawable)target.getTag(0x7f010001));
-    target.setTag(0x7f010001,null);
+    target.setTag(0x7f010001,null);if(target==bookBadge)bookBadge.setTextColor(-1);
    }
   });
  }
@@ -520,6 +545,7 @@ public class Main extends Activity{
  }
  void settings(){
   head("הגדרות  ·  "+s.name(b),"עמוד יומי  1.3   ·   מאגר 4");
+  mark("מצב לילה","",s.state.optBoolean("dark"),()->look("dark",!s.state.optBoolean("dark")));
   add("הלימוד היום","הוספה ועריכה של מסלולים במקביל",()->go(DAILY));
   add("קצב יומי  ·  "+s.name(b),paceName(s.cfg(b).optInt("rate",2))+" ביום",()->pacePicker(b,false,s.cfg(b)));
   add("עזרה ומקשי הטלפון","כל קיצורי הדרך",()->go(HELP));
@@ -530,7 +556,6 @@ public class Main extends Activity{
   long day=s.cfg(b).optLong("start",today());add("תחילת הלימוד במסכת",s.cfg(b).has("start")?date(day)+"  ·  "+jewish(day):"ללא תאריך",()->datePick(false));
   add("המסלול שלי",routeInfo(),()->go(ROUTE));
   mark("הקלדה עברית במקשים","בחירת קבוצת אותיות ומספר האות",s.state.optBoolean("keypad",!getPackageManager().hasSystemFeature("android.hardware.touchscreen")),()->look("keypad",!s.state.optBoolean("keypad",!getPackageManager().hasSystemFeature("android.hardware.touchscreen"))));
-  mark("מצב לילה","",s.state.optBoolean("dark"),()->look("dark",!s.state.optBoolean("dark")));
   mark("אותיות גדולות","",scale>0,()->look("large",scale==0?3:0));
   add("ייצוא מסכת כ־HTML","עותק עצמאי עם כל הדיבורים המתחילים",()->choose("ייצוא "+s.name(b),new String[]{"מאגר נקי","עם סימונים והערות"},i->exportHtml(i==1)));
   add("שמירת גיבוי","כל המסכתות בקובץ JSON",()->files(true));

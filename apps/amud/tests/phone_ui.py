@@ -24,12 +24,12 @@ def tap(part):
                 time.sleep(.4)
                 return
         adb("shell", "input", "swipe", "360", "1070", "360", "560", "400")
-    raise AssertionError("Missing UI element: " + part)
+    raise AssertionError((part, [node.get("text") for node in items()]))
 
 def screen(name, expected):
     tree = items()
     for label in expected:
-        assert any(label in n.get("text", "") for n in tree), label
+        assert any(label in n.get("text", "") for n in tree), (label, [node.get("text") for node in tree])
     (out / (name + ".png")).write_bytes(adb("exec-out", "screencap", "-p"))
 
 adb("shell", "wm", "size", "720x1280")
@@ -57,18 +57,19 @@ tap("הלימוד היום והמסלולים")
 tap("הוספת מסלול")
 tap("קצב יומי")
 tap("חצי עמוד")
-tap("התחלה")
+tap("חישוב מתאריך")
 tap("שמירת המסלול")
 tap("הוספת מסלול")
 tap("מתחילים")
 tap("ג ע״א")
 tap("קצב יומי")
 tap("שני דפים")
-tap("התחלה")
+tap("חישוב מתאריך")
 tap("שמירת המסלול")
 screen("daily", ["חצי עמוד", "שני דפים", "חצי ראשון"])
 tap("חצי ראשון")
 tap("מחצית ראשונה")
+screen("half", ["מחצית ראשונה"])
 key(16)
 key(20)
 key(21)
