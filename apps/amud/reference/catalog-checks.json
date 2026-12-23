@@ -1,0 +1,1034 @@
+[
+  {
+    "id": "bavli.berakhot",
+    "title_he": "ברכות",
+    "seder": "Seder Zeraim",
+    "first": "2a",
+    "last": "64a",
+    "daf_count": 63,
+    "amud_count": 125,
+    "chapters": 9,
+    "counted_tosafot": 492,
+    "unknown_pages": 0,
+    "empty_pages": 12,
+    "content_digest": "5df35b5a6d744d02b4ffb895bd1c48e62a4f2dfacdebbb052bb2de0d7de809aa",
+    "sources": {
+      "shape": {
+        "url": "https://www.sefaria.org/api/shape/Berakhot",
+        "sha256": "fbdd0bc4f29282cf78d5b51cda7228fc1c98dc8943039f9d1d056ef5f88ecf27"
+      },
+      "idx": {
+        "url": "https://www.sefaria.org/api/v2/raw/index/Berakhot",
+        "sha256": "77f74cf10ef2d00bec205a92861437812ff61ee25422df0791131c99c6a10ebf"
+      },
+      "tos": {
+        "url": "https://storage.googleapis.com/sefaria-export/json/Talmud/Bavli/Rishonim%20on%20Talmud/Tosafot/Seder%20Zeraim/Tosafot%20on%20Berakhot/Hebrew/merged.json",
+        "sha256": "a8aded85901b74d03a607e6e49199e82d9781f60cbade3690e0b3a88ea28d599"
+      }
+    }
+  },
+  {
+    "id": "bavli.shabbat",
+    "title_he": "שבת",
+    "seder": "Seder Moed",
+    "first": "2a",
+    "last": "157b",
+    "daf_count": 156,
+    "amud_count": 312,
+    "chapters": 24,
+    "counted_tosafot": 1553,
+    "unknown_pages": 0,
+    "empty_pages": 9,
+    "content_digest": "dc99d557448968afcc6db7840fbee470e87cab2ec8eac0794bb9ec03d0360d0a",
+    "sources": {
+      "shape": {
+        "url": "https://www.sefaria.org/api/shape/Shabbat",
+        "sha256": "f151ece151c9da9cb8a6fe1268737e8cb38ad5063e1cff6777f1c8392205694e"
+      },
+      "idx": {
+        "url": "https://www.sefaria.org/api/v2/raw/index/Shabbat",
+        "sha256": "95a56c24fdf13305b01437c27964d3618b4f86aca31d998c8e9154dd589cfce0"
+      },
+      "tos": {
+        "url": "https://storage.googleapis.com/sefaria-export/json/Talmud/Bavli/Rishonim%20on%20Talmud/Tosafot/Seder%20Moed/Tosafot%20on%20Shabbat/Hebrew/merged.json",
+        "sha256": "5202ebcc97bd8cec40fafe799463be44d69187d44233d6d7c87006b5b5050979"
+      }
+    }
+  },
+  {
+    "id": "bavli.eruvin",
+    "title_he": "עירובין",
+    "seder": "Seder Moed",
+    "first": "2a",
+    "last": "105a",
+    "daf_count": 104,
+    "amud_count": 207,
+    "chapters": 10,
+    "counted_tosafot": 903,
+    "unknown_pages": 0,
+    "empty_pages": 1,
+    "content_digest": "5fc22772ed0dc7c3ae8fbe8f445c21b4b5c150f89cc808c3248587194519e25e",
+    "sources": {
+      "shape": {
+        "url": "https://www.sefaria.org/api/shape/Eruvin",
+        "sha256": "c778c9e77e9ec393ac04d1558df5863a8e20946880f2746461fd49e1f49ebc9c"
+      },
+      "idx": {
+        "url": "https://www.sefaria.org/api/v2/raw/index/Eruvin",
+        "sha256": "93d9279fae529cd0e5e6f9d915bb52dab51de034fbdfd8b175227982cf70e044"
+      },
+      "tos": {
+        "url": "https://storage.googleapis.com/sefaria-export/json/Talmud/Bavli/Rishonim%20on%20Talmud/Tosafot/Seder%20Moed/Tosafot%20on%20Eruvin/Hebrew/merged.json",
+        "sha256": "c53c200eae35cd73c2953b0938b88ea3ed6bee617358810c426a77b9517c745e"
+      }
+    }
+  },
+  {
+    "id": "bavli.pesachim",
+    "title_he": "פסחים",
+    "seder": "Seder Moed",
+    "first": "2a",
+    "last": "121b",
+    "daf_count": 120,
+    "amud_count": 240,
+    "chapters": 10,
+    "counted_tosafot": 1064,
+    "unknown_pages": 0,
+    "empty_pages": 5,
+    "content_digest": "1c9b63a93f0c02c0fa65d1afe89d5edc7aca8b83e97caf476f6dff02f87446e9",
+    "sources": {
+      "shape": {
+        "url": "https://www.sefaria.org/api/shape/Pesachim",
+        "sha256": "0331113500c8aaf5a102d0b63f80c044927b897cee7d474943819ca585788df9"
+      },
+      "idx": {
+        "url": "https://www.sefaria.org/api/v2/raw/index/Pesachim",
+        "sha256": "5275dc67ab3ccc2fa51bd14ff8442c0a28a22e1ab4ad28925664f1199ef62cff"
+      },
+      "tos": {
+        "url": "https://storage.googleapis.com/sefaria-export/json/Talmud/Bavli/Rishonim%20on%20Talmud/Tosafot/Seder%20Moed/Tosafot%20on%20Pesachim/Hebrew/merged.json",
+        "sha256": "6d4b07ea80ee42e9224555c4b00c034cf24eeb466bd2c447cf1b6478fb321534"
+      }
+    }
+  },
+  {
+    "id": "bavli.rosh_hashanah",
+    "title_he": "ראש השנה",
+    "seder": "Seder Moed",
+    "first": "2a",
+    "last": "35a",
+    "daf_count": 34,
+    "amud_count": 67,
+    "chapters": 4,
+    "counted_tosafot": 330,
+    "unknown_pages": 0,
+    "empty_pages": 0,
+    "content_digest": "7b00b8c1b08602279cd875284eb2595293c2583fbd2ef00e1cea03de58c9bd23",
+    "sources": {
+      "shape": {
+        "url": "https://www.sefaria.org/api/shape/Rosh_Hashanah",
+        "sha256": "1e89c9dc53c8884e1cd61522e3e3f6dac5acff85791f215cb97eb831e1476d9e"
+      },
+      "idx": {
+        "url": "https://www.sefaria.org/api/v2/raw/index/Rosh_Hashanah",
+        "sha256": "7ecd070a71d595d4a2d55507a36723d6967f8233dedada3d0d6b8c4720339030"
+      },
+      "tos": {
+        "url": "https://storage.googleapis.com/sefaria-export/json/Talmud/Bavli/Rishonim%20on%20Talmud/Tosafot/Seder%20Moed/Tosafot%20on%20Rosh%20Hashanah/Hebrew/merged.json",
+        "sha256": "e06d4e05a17fa1f6005e0e6677950bc89ed8e6039f8dd4b093f453fcead74e4f"
+      }
+    }
+  },
+  {
+    "id": "bavli.yoma",
+    "title_he": "יומא",
+    "seder": "Seder Moed",
+    "first": "2a",
+    "last": "88a",
+    "daf_count": 87,
+    "amud_count": 173,
+    "chapters": 8,
+    "counted_tosafot": 493,
+    "unknown_pages": 0,
+    "empty_pages": 12,
+    "content_digest": "452fb00f193766dc39a2e5e7bed083059d94af68f83374614e9f3c9b41bf76fb",
+    "sources": {
+      "shape": {
+        "url": "https://www.sefaria.org/api/shape/Yoma",
+        "sha256": "53a2118e791996e0999e185fb46934f7b0c82887784fa23d3b1c18b838a02beb"
+      },
+      "idx": {
+        "url": "https://www.sefaria.org/api/v2/raw/index/Yoma",
+        "sha256": "01d8765cbb32d9cc8ba8934b4eb79909d76d720dfe9460d46aa4763340cc3aa4"
+      },
+      "tos": {
+        "url": "https://storage.googleapis.com/sefaria-export/json/Talmud/Bavli/Rishonim%20on%20Talmud/Tosafot/Seder%20Moed/Tosafot%20on%20Yoma/Hebrew/merged.json",
+        "sha256": "02d3035763c191ddd834be2f5b063d2ba79a620ddd59db3f50ffc4a4097dbfc0"
+      }
+    }
+  },
+  {
+    "id": "bavli.sukkah",
+    "title_he": "סוכה",
+    "seder": "Seder Moed",
+    "first": "2a",
+    "last": "56b",
+    "daf_count": 55,
+    "amud_count": 110,
+    "chapters": 5,
+    "counted_tosafot": 450,
+    "unknown_pages": 0,
+    "empty_pages": 1,
+    "content_digest": "9d8865055a7701b8d584b95bd7f911eda464f968593120198b2b5143b0f12b74",
+    "sources": {
+      "shape": {
+        "url": "https://www.sefaria.org/api/shape/Sukkah",
+        "sha256": "197a358799a9f293680edcf71848db2758c19c7eec7756fedd611239eb30d3c2"
+      },
+      "idx": {
+        "url": "https://www.sefaria.org/api/v2/raw/index/Sukkah",
+        "sha256": "03adc1980273f97d9f9aa3517e4be423ba18f2a44c1be83345ddb4e4b1e0f854"
+      },
+      "tos": {
+        "url": "https://storage.googleapis.com/sefaria-export/json/Talmud/Bavli/Rishonim%20on%20Talmud/Tosafot/Seder%20Moed/Tosafot%20on%20Sukkah/Hebrew/merged.json",
+        "sha256": "c289778fbf42c5a7aae4322742cb49a6b168dfece11754cb66e94cfe533b04c0"
+      }
+    }
+  },
+  {
+    "id": "bavli.beitzah",
+    "title_he": "ביצה",
+    "seder": "Seder Moed",
+    "first": "2a",
+    "last": "40b",
+    "daf_count": 39,
+    "amud_count": 78,
+    "chapters": 5,
+    "counted_tosafot": 272,
+    "unknown_pages": 0,
+    "empty_pages": 4,
+    "content_digest": "69c22cab72c95365d534a5061f59d4cfa50b8eaff0c0a111edb8ae6a1f039de1",
+    "sources": {
+      "shape": {
+        "url": "https://www.sefaria.org/api/shape/Beitzah",
+        "sha256": "fc72656985383b0799c7380804bbace1ad1c5bb6b3b6e18b7f1885769ac25cab"
+      },
+      "idx": {
+        "url": "https://www.sefaria.org/api/v2/raw/index/Beitzah",
+        "sha256": "792b0f1a02e62a5247ffd3a33532465a1434f4c1f0752839582246f1eac03686"
+      },
+      "tos": {
+        "url": "https://storage.googleapis.com/sefaria-export/json/Talmud/Bavli/Rishonim%20on%20Talmud/Tosafot/Seder%20Moed/Tosafot%20on%20Beitzah/Hebrew/merged.json",
+        "sha256": "287ef0b112d880dfd285cb95780a8e8f16ce3ac307b509e48d3386f6468ad5b8"
+      }
+    }
+  },
+  {
+    "id": "bavli.taanit",
+    "title_he": "תענית",
+    "seder": "Seder Moed",
+    "first": "2a",
+    "last": "31a",
+    "daf_count": 30,
+    "amud_count": 59,
+    "chapters": 4,
+    "counted_tosafot": 223,
+    "unknown_pages": 0,
+    "empty_pages": 3,
+    "content_digest": "368ad0db3abcf52d096b975a2d8e13fcb6d99316d023828d4dbda1b631c57a96",
+    "sources": {
+      "shape": {
+        "url": "https://www.sefaria.org/api/shape/Taanit",
+        "sha256": "e8f166ac2e8e8330489de89a3518d10bedd7a83805af3c2b2a8fa2afc989350e"
+      },
+      "idx": {
+        "url": "https://www.sefaria.org/api/v2/raw/index/Taanit",
+        "sha256": "17c590f348d22f215a0a58ab18eb5f227eb9a98b170e9de53a564f69992b84d1"
+      },
+      "tos": {
+        "url": "https://storage.googleapis.com/sefaria-export/json/Talmud/Bavli/Rishonim%20on%20Talmud/Tosafot/Seder%20Moed/Tosafot%20on%20Taanit/Hebrew/merged.json",
+        "sha256": "f6473262b275a35990fb321b8ac8984f27839d3e7f4e15d5d0690bd505a81a3f"
+      }
+    }
+  },
+  {
+    "id": "bavli.megillah",
+    "title_he": "מגילה",
+    "seder": "Seder Moed",
+    "first": "2a",
+    "last": "32a",
+    "daf_count": 31,
+    "amud_count": 61,
+    "chapters": 4,
+    "counted_tosafot": 229,
+    "unknown_pages": 0,
+    "empty_pages": 2,
+    "content_digest": "ed139ccbe26257669eb076d84bb5251c713034821649d9cdb2b80f81834de73c",
+    "sources": {
+      "shape": {
+        "url": "https://www.sefaria.org/api/shape/Megillah",
+        "sha256": "1617d213aace142f5b3152459dd25bda49184dbc140ed48b117f4bc5745cc8b8"
+      },
+      "idx": {
+        "url": "https://www.sefaria.org/api/v2/raw/index/Megillah",
+        "sha256": "a20c6ad7b6e06cfc727d92d349d07909fa4a385ae040fac615741ea39fd7071d"
+      },
+      "tos": {
+        "url": "https://storage.googleapis.com/sefaria-export/json/Talmud/Bavli/Rishonim%20on%20Talmud/Tosafot/Seder%20Moed/Tosafot%20on%20Megillah/Hebrew/merged.json",
+        "sha256": "9f6cc9ccdb437cd9cdaaa7a3817db1267b9bce44d78c8f1e671a753b51dcbdd8"
+      }
+    }
+  },
+  {
+    "id": "bavli.moed_katan",
+    "title_he": "מועד קטן",
+    "seder": "Seder Moed",
+    "first": "2a",
+    "last": "29a",
+    "daf_count": 28,
+    "amud_count": 55,
+    "chapters": 3,
+    "counted_tosafot": 298,
+    "unknown_pages": 0,
+    "empty_pages": 2,
+    "content_digest": "8ad16ce8a894dbdf4ef33fff0becae2c8183855ccabc9b4abbebcf9bbcc29504",
+    "sources": {
+      "shape": {
+        "url": "https://www.sefaria.org/api/shape/Moed_Katan",
+        "sha256": "7a07cd483b3d3b58b62940762eedb5fe232a6ee94b772a3aa173ca63d5b815fa"
+      },
+      "idx": {
+        "url": "https://www.sefaria.org/api/v2/raw/index/Moed_Katan",
+        "sha256": "494d2a3546e223eb1505cbf76887852e537648a381547f3dffd2c3a6cb792a61"
+      },
+      "tos": {
+        "url": "https://storage.googleapis.com/sefaria-export/json/Talmud/Bavli/Rishonim%20on%20Talmud/Tosafot/Seder%20Moed/Tosafot%20on%20Moed%20Katan/Hebrew/merged.json",
+        "sha256": "4f2c3faa274c7b9840e91e4d4bd32f3c480c882b959a42910057dd3406934736"
+      }
+    }
+  },
+  {
+    "id": "bavli.chagigah",
+    "title_he": "חגיגה",
+    "seder": "Seder Moed",
+    "first": "2a",
+    "last": "27a",
+    "daf_count": 26,
+    "amud_count": 51,
+    "chapters": 3,
+    "counted_tosafot": 273,
+    "unknown_pages": 0,
+    "empty_pages": 0,
+    "content_digest": "91e1314b43e96e98cfa394bcf3bebc3ab0727222a2a47af7ae88a0faf3766256",
+    "sources": {
+      "shape": {
+        "url": "https://www.sefaria.org/api/shape/Chagigah",
+        "sha256": "9020332edbb5016488fce14f49c0004c4c95ab51855a4b0a60dd682547693aa9"
+      },
+      "idx": {
+        "url": "https://www.sefaria.org/api/v2/raw/index/Chagigah",
+        "sha256": "f028c5f14f0d1a07b4e43e156223dc65e245b40275ca4f4f58968817c7e70506"
+      },
+      "tos": {
+        "url": "https://storage.googleapis.com/sefaria-export/json/Talmud/Bavli/Rishonim%20on%20Talmud/Tosafot/Seder%20Moed/Tosafot%20on%20Chagigah/Hebrew/merged.json",
+        "sha256": "a66cbbe8cbbf7b5735297a65e8d9d9a04a2322b217f0e08257b0fb6e8ae995d2"
+      }
+    }
+  },
+  {
+    "id": "bavli.yevamot",
+    "title_he": "יבמות",
+    "seder": "Seder Nashim",
+    "first": "2a",
+    "last": "122b",
+    "daf_count": 121,
+    "amud_count": 242,
+    "chapters": 16,
+    "counted_tosafot": 1307,
+    "unknown_pages": 0,
+    "empty_pages": 0,
+    "content_digest": "e8267b2cef7b777408220c8bdf2ebdb938f2d0a5f3ca12442e98ca28d5e2730e",
+    "sources": {
+      "shape": {
+        "url": "https://www.sefaria.org/api/shape/Yevamot",
+        "sha256": "66083dae8bdef7b277706b0264e02f922bf138f97fc4077f24f8f02b07bff4ad"
+      },
+      "idx": {
+        "url": "https://www.sefaria.org/api/v2/raw/index/Yevamot",
+        "sha256": "90fc00c5680aeb810737e376f977d423eeb2bbbfb2e1978022d96c06e5f299ca"
+      },
+      "tos": {
+        "url": "https://storage.googleapis.com/sefaria-export/json/Talmud/Bavli/Rishonim%20on%20Talmud/Tosafot/Seder%20Nashim/Tosafot%20on%20Yevamot/Hebrew/merged.json",
+        "sha256": "0eb593a9ebb1cc1bcb886c353c072b298aa608e4da4af3c48ad1a72550045c2f"
+      }
+    }
+  },
+  {
+    "id": "bavli.ketubot",
+    "title_he": "כתובות",
+    "seder": "Seder Nashim",
+    "first": "2a",
+    "last": "112b",
+    "daf_count": 111,
+    "amud_count": 222,
+    "chapters": 13,
+    "counted_tosafot": 1238,
+    "unknown_pages": 0,
+    "empty_pages": 1,
+    "content_digest": "bb585274537a6f24de6d4823bd268cdc63e14a3b53decab7616ca8f2b2b6d080",
+    "sources": {
+      "shape": {
+        "url": "https://www.sefaria.org/api/shape/Ketubot",
+        "sha256": "1ad188de915f0463a758c7e014a79487675a0d91c2bc052de8b860b31d9c6ceb"
+      },
+      "idx": {
+        "url": "https://www.sefaria.org/api/v2/raw/index/Ketubot",
+        "sha256": "18e867f7e798c5e16f8afc2d9dc4e7960fe51e6b1e6517c7cd83071faaeade09"
+      },
+      "tos": {
+        "url": "https://storage.googleapis.com/sefaria-export/json/Talmud/Bavli/Rishonim%20on%20Talmud/Tosafot/Seder%20Nashim/Tosafot%20on%20Ketubot/Hebrew/merged.json",
+        "sha256": "fa2b23d2b7717d6981fc4f0c652434fdcc9f505017025be9ae9d311f59399696"
+      }
+    }
+  },
+  {
+    "id": "bavli.nedarim",
+    "title_he": "נדרים",
+    "seder": "Seder Nashim",
+    "first": "2a",
+    "last": "91b",
+    "daf_count": 90,
+    "amud_count": 180,
+    "chapters": 11,
+    "counted_tosafot": 1254,
+    "unknown_pages": 0,
+    "empty_pages": 19,
+    "content_digest": "c415f9412e0f07390918879efce04eaf122a2ba7ec9a0d1257a07beaec0b833a",
+    "sources": {
+      "shape": {
+        "url": "https://www.sefaria.org/api/shape/Nedarim",
+        "sha256": "36d1cfc23c502437489eb0fa2b038b35e72adb27e80d12470add8ac17e122bfa"
+      },
+      "idx": {
+        "url": "https://www.sefaria.org/api/v2/raw/index/Nedarim",
+        "sha256": "bb19e6265b0729e9292d3550a6ed603d19af14e438bc3e320eb9cd0cc99cb855"
+      },
+      "tos": {
+        "url": "https://storage.googleapis.com/sefaria-export/json/Talmud/Bavli/Rishonim%20on%20Talmud/Tosafot/Seder%20Nashim/Tosafot%20on%20Nedarim/Hebrew/merged.json",
+        "sha256": "f596bd8561d89718603295c042b30147d159f0081cb30811a17466c60ecae7d0"
+      }
+    }
+  },
+  {
+    "id": "bavli.nazir",
+    "title_he": "נזיר",
+    "seder": "Seder Nashim",
+    "first": "2a",
+    "last": "66b",
+    "daf_count": 65,
+    "amud_count": 129,
+    "chapters": 9,
+    "counted_tosafot": 1330,
+    "unknown_pages": 0,
+    "empty_pages": 0,
+    "content_digest": "773a3b008a0dc5ae690314eaee972dfb3c6b080dfbfe0936bb3903520fd1ff59",
+    "sources": {
+      "shape": {
+        "url": "https://www.sefaria.org/api/shape/Nazir",
+        "sha256": "3e010406ea6dc704c6c8302c657998c68091361dceedcf4b92b053a877a40686"
+      },
+      "idx": {
+        "url": "https://www.sefaria.org/api/v2/raw/index/Nazir",
+        "sha256": "5b47b7eb618e843600c84233f29cd9557ee97bdfb46ff39a0857a7db9e9b0634"
+      },
+      "tos": {
+        "url": "https://storage.googleapis.com/sefaria-export/json/Talmud/Bavli/Rishonim%20on%20Talmud/Tosafot/Seder%20Nashim/Tosafot%20on%20Nazir/Hebrew/merged.json",
+        "sha256": "47018bea73ce4e3f2528e1a03ca66fd0ce74c080ca381ce343a81667f1182758"
+      }
+    }
+  },
+  {
+    "id": "bavli.sotah",
+    "title_he": "סוטה",
+    "seder": "Seder Nashim",
+    "first": "2a",
+    "last": "49b",
+    "daf_count": 48,
+    "amud_count": 96,
+    "chapters": 9,
+    "counted_tosafot": 307,
+    "unknown_pages": 0,
+    "empty_pages": 14,
+    "content_digest": "01e4a824f5c51e5174f671e6cc322207347189deba997feda8bfb0441084a1ff",
+    "sources": {
+      "shape": {
+        "url": "https://www.sefaria.org/api/shape/Sotah",
+        "sha256": "8caf2f74b7aa239bd9d5eee8fa749af8bf60f35a9887fd20026422000335684a"
+      },
+      "idx": {
+        "url": "https://www.sefaria.org/api/v2/raw/index/Sotah",
+        "sha256": "bed2e60749bfefb15cb5d4fc0b8dd4aeba76f2cd4e3c29ec18a46baa0245a922"
+      },
+      "tos": {
+        "url": "https://storage.googleapis.com/sefaria-export/json/Talmud/Bavli/Rishonim%20on%20Talmud/Tosafot/Seder%20Nashim/Tosafot%20on%20Sotah/Hebrew/merged.json",
+        "sha256": "18579e663f3a1201e4804cb0a6e96d4a1bdf4b489bcd3ed00483ecc106e89253"
+      }
+    }
+  },
+  {
+    "id": "bavli.gittin",
+    "title_he": "גיטין",
+    "seder": "Seder Nashim",
+    "first": "2a",
+    "last": "90b",
+    "daf_count": 89,
+    "amud_count": 178,
+    "chapters": 9,
+    "counted_tosafot": 947,
+    "unknown_pages": 0,
+    "empty_pages": 3,
+    "content_digest": "fa67bea5c1f76d4e9bc13d88936c2c36d741ce4f001ec6df7b28fae329f877fe",
+    "sources": {
+      "shape": {
+        "url": "https://www.sefaria.org/api/shape/Gittin",
+        "sha256": "b8e769bb15413270e4a2dce841a3f97a7eb32e8742f21aa4304702f1085f91c6"
+      },
+      "idx": {
+        "url": "https://www.sefaria.org/api/v2/raw/index/Gittin",
+        "sha256": "fac72d315cf240e691d702dd0b729dae228296413a7a9469c244ae0c8bbf0b8a"
+      },
+      "tos": {
+        "url": "https://storage.googleapis.com/sefaria-export/json/Talmud/Bavli/Rishonim%20on%20Talmud/Tosafot/Seder%20Nashim/Tosafot%20on%20Gittin/Hebrew/merged.json",
+        "sha256": "82e9bd85b2892954685c7257204ff4fe050681cf3f905dfd72d4240e012036c6"
+      }
+    }
+  },
+  {
+    "id": "bavli.kiddushin",
+    "title_he": "קידושין",
+    "seder": "Seder Nashim",
+    "first": "2a",
+    "last": "82b",
+    "daf_count": 81,
+    "amud_count": 162,
+    "chapters": 4,
+    "counted_tosafot": 655,
+    "unknown_pages": 0,
+    "empty_pages": 4,
+    "content_digest": "d9453ef20cf8bac017b68b1690cb5b12c4c63e50511b09f69e09dd5c203fc4cd",
+    "sources": {
+      "shape": {
+        "url": "https://www.sefaria.org/api/shape/Kiddushin",
+        "sha256": "cf189184b51a3f8712e7a4d639f48256a226ad8c15dad2dce71fa4d5f3417cd2"
+      },
+      "idx": {
+        "url": "https://www.sefaria.org/api/v2/raw/index/Kiddushin",
+        "sha256": "5720222a91ec907628e08993a6c5bad7ce98d7f619221ef9d6a67395c57a8294"
+      },
+      "tos": {
+        "url": "https://storage.googleapis.com/sefaria-export/json/Talmud/Bavli/Rishonim%20on%20Talmud/Tosafot/Seder%20Nashim/Tosafot%20on%20Kiddushin/Hebrew/merged.json",
+        "sha256": "a55902ce198d1bd3935ee34cd8a25e5c9d03f94c4846a841634e5f145cc8cb53"
+      }
+    }
+  },
+  {
+    "id": "bavli.bava_kamma",
+    "title_he": "בבא קמא",
+    "seder": "Seder Nezikin",
+    "first": "2a",
+    "last": "119b",
+    "daf_count": 118,
+    "amud_count": 236,
+    "chapters": 10,
+    "counted_tosafot": 1273,
+    "unknown_pages": 0,
+    "empty_pages": 2,
+    "content_digest": "00474901af449b6b68d29c8353a5fdbd6dc35d2e4e7a1a98226bdea52763ac21",
+    "sources": {
+      "shape": {
+        "url": "https://www.sefaria.org/api/shape/Bava_Kamma",
+        "sha256": "926152e472170faea6b7ee16b39ac37532832958e1bbf513eae70dce3116c73b"
+      },
+      "idx": {
+        "url": "https://www.sefaria.org/api/v2/raw/index/Bava_Kamma",
+        "sha256": "a9069233688b79023040314e5ebd7db290405932b86847a11f3399562cc9e2e3"
+      },
+      "tos": {
+        "url": "https://storage.googleapis.com/sefaria-export/json/Talmud/Bavli/Rishonim%20on%20Talmud/Tosafot/Seder%20Nezikin/Tosafot%20on%20Bava%20Kamma/Hebrew/merged.json",
+        "sha256": "f42a57906ba985135ff8a65fe1ef76e3b3f5d28ef5d23a764c863d3d66a7d4ab"
+      }
+    }
+  },
+  {
+    "id": "bavli.bava_metzia",
+    "title_he": "בבא מציעא",
+    "seder": "Seder Nezikin",
+    "first": "2a",
+    "last": "119a",
+    "daf_count": 118,
+    "amud_count": 235,
+    "chapters": 10,
+    "counted_tosafot": 1110,
+    "unknown_pages": 0,
+    "empty_pages": 0,
+    "content_digest": "73e141e8bd1c5de37fc26e30fc969a50e5f5db674b9675ffd6dae39f0683b129",
+    "sources": {
+      "shape": {
+        "url": "https://www.sefaria.org/api/shape/Bava_Metzia",
+        "sha256": "bca62d7471ef1995804af6b1f63aa209637788c15059ba976c32c4ad47899e1b"
+      },
+      "idx": {
+        "url": "https://www.sefaria.org/api/v2/raw/index/Bava_Metzia",
+        "sha256": "4dd31f3e17bdd35c4c42731ede2b1c08632c24a96d8849b340a409bd4b931e15"
+      },
+      "tos": {
+        "url": "https://storage.googleapis.com/sefaria-export/json/Talmud/Bavli/Rishonim%20on%20Talmud/Tosafot/Seder%20Nezikin/Tosafot%20on%20Bava%20Metzia/Hebrew/merged.json",
+        "sha256": "07d2d132bff718e45883674dcac533fbbcc67d2bdbe86ac64fa1ee94b8756ef7"
+      }
+    }
+  },
+  {
+    "id": "bavli.bava_batra",
+    "title_he": "בבא בתרא",
+    "seder": "Seder Nezikin",
+    "first": "2a",
+    "last": "176b",
+    "daf_count": 175,
+    "amud_count": 350,
+    "chapters": 10,
+    "counted_tosafot": 1343,
+    "unknown_pages": 0,
+    "empty_pages": 8,
+    "content_digest": "d74557b29045495af55ff6d745a19073e81d647f6d3ada543309c81339501e2d",
+    "sources": {
+      "shape": {
+        "url": "https://www.sefaria.org/api/shape/Bava_Batra",
+        "sha256": "1f0218fbc98a7385b6c96cf22f7149b6b2bd95389dc98287937f3deb215e9a43"
+      },
+      "idx": {
+        "url": "https://www.sefaria.org/api/v2/raw/index/Bava_Batra",
+        "sha256": "116c31cdf86dff94f95d17005214acf4c984b3d58ae11d75058e3681de653005"
+      },
+      "tos": {
+        "url": "https://storage.googleapis.com/sefaria-export/json/Talmud/Bavli/Rishonim%20on%20Talmud/Tosafot/Seder%20Nezikin/Tosafot%20on%20Bava%20Batra/Hebrew/merged.json",
+        "sha256": "591ed62a91970b7eba53b086169c7c109991b74d148e6844580ad4ca440cacc2"
+      }
+    }
+  },
+  {
+    "id": "bavli.sanhedrin",
+    "title_he": "סנהדרין",
+    "seder": "Seder Nezikin",
+    "first": "2a",
+    "last": "113b",
+    "daf_count": 112,
+    "amud_count": 224,
+    "chapters": 11,
+    "counted_tosafot": 642,
+    "unknown_pages": 0,
+    "empty_pages": 50,
+    "content_digest": "8a905f84a35591b97a04e82f71999dd2f398063226ff5735c915a8f9be9304fa",
+    "sources": {
+      "shape": {
+        "url": "https://www.sefaria.org/api/shape/Sanhedrin",
+        "sha256": "82303b0df81169042609ae84bd12abe9bba4cff436fac79101b632926e8704a3"
+      },
+      "idx": {
+        "url": "https://www.sefaria.org/api/v2/raw/index/Sanhedrin",
+        "sha256": "eef40beed93825e142d1e42cd8350dcc98790bca0a009f75eb133f2b5383eca6"
+      },
+      "tos": {
+        "url": "https://storage.googleapis.com/sefaria-export/json/Talmud/Bavli/Rishonim%20on%20Talmud/Tosafot/Seder%20Nezikin/Tosafot%20on%20Sanhedrin/Hebrew/merged.json",
+        "sha256": "a300fca2ea3074cb738096d0d124a6530772f95ceb0e9c689b1d49c529aaacc6"
+      }
+    }
+  },
+  {
+    "id": "bavli.makkot",
+    "title_he": "מכות",
+    "seder": "Seder Nezikin",
+    "first": "2a",
+    "last": "24b",
+    "daf_count": 23,
+    "amud_count": 46,
+    "chapters": 3,
+    "counted_tosafot": 168,
+    "unknown_pages": 0,
+    "empty_pages": 3,
+    "content_digest": "0d4d92b7eb20c15cb227e611274574d2882561bdec15c41b65b5d73f7b7077fb",
+    "sources": {
+      "shape": {
+        "url": "https://www.sefaria.org/api/shape/Makkot",
+        "sha256": "546a1c9df39d443f62217cb41e0bba90006b820de32346d49a41ca6cc49f457c"
+      },
+      "idx": {
+        "url": "https://www.sefaria.org/api/v2/raw/index/Makkot",
+        "sha256": "bce26363ff919dc77ee298b70118dc3d42ca629470e6d569a3851376bf93c2af"
+      },
+      "tos": {
+        "url": "https://storage.googleapis.com/sefaria-export/json/Talmud/Bavli/Rishonim%20on%20Talmud/Tosafot/Seder%20Nezikin/Tosafot%20on%20Makkot/Hebrew/merged.json",
+        "sha256": "ecc32b474f64644a821b0455a3b115f718f9a285af4eaba8fc8e89744c82a482"
+      }
+    }
+  },
+  {
+    "id": "bavli.shevuot",
+    "title_he": "שבועות",
+    "seder": "Seder Nezikin",
+    "first": "2a",
+    "last": "49b",
+    "daf_count": 48,
+    "amud_count": 96,
+    "chapters": 8,
+    "counted_tosafot": 520,
+    "unknown_pages": 0,
+    "empty_pages": 0,
+    "content_digest": "6f56d862f390002c47353cfd7ce03e2de55e7a4613700fe59b74e977ab88793d",
+    "sources": {
+      "shape": {
+        "url": "https://www.sefaria.org/api/shape/Shevuot",
+        "sha256": "c71b71e52c4a4994ed1ae933d6a516ede42014f6fa87a739a77189829f6ba323"
+      },
+      "idx": {
+        "url": "https://www.sefaria.org/api/v2/raw/index/Shevuot",
+        "sha256": "2921c44eaed59117487af842197c6aef96f3938493e3636d50535a4108f5e8be"
+      },
+      "tos": {
+        "url": "https://storage.googleapis.com/sefaria-export/json/Talmud/Bavli/Rishonim%20on%20Talmud/Tosafot/Seder%20Nezikin/Tosafot%20on%20Shevuot/Hebrew/merged.json",
+        "sha256": "80ead97474c014b2411cf62d35e8d19afc273174060d3823832f7215071c80ba"
+      }
+    }
+  },
+  {
+    "id": "bavli.avodah_zarah",
+    "title_he": "עבודה זרה",
+    "seder": "Seder Nezikin",
+    "first": "2a",
+    "last": "76b",
+    "daf_count": 75,
+    "amud_count": 150,
+    "chapters": 5,
+    "counted_tosafot": 776,
+    "unknown_pages": 0,
+    "empty_pages": 0,
+    "content_digest": "223c0c1f9bd9a8a9d44dbf9401f4d5c3b05ba87bde66440bc53ef7be3f6b47f5",
+    "sources": {
+      "shape": {
+        "url": "https://www.sefaria.org/api/shape/Avodah_Zarah",
+        "sha256": "362757f189dfd84ad61b829379e6e4a05035807295e4327e761e4a9a21ec53e1"
+      },
+      "idx": {
+        "url": "https://www.sefaria.org/api/v2/raw/index/Avodah_Zarah",
+        "sha256": "ed72cdb1492534e8ad97adb071fd85f89fe40f2e5304bf2c17b8b4edd9f8b1d6"
+      },
+      "tos": {
+        "url": "https://storage.googleapis.com/sefaria-export/json/Talmud/Bavli/Rishonim%20on%20Talmud/Tosafot/Seder%20Nezikin/Tosafot%20on%20Avodah%20Zarah/Hebrew/merged.json",
+        "sha256": "12d6d150e81f0fd8e547a6226219a342df24466e35c09752dbfbc8ca13940d06"
+      }
+    }
+  },
+  {
+    "id": "bavli.horayot",
+    "title_he": "הוריות",
+    "seder": "Seder Nezikin",
+    "first": "2a",
+    "last": "14a",
+    "daf_count": 13,
+    "amud_count": 25,
+    "chapters": 3,
+    "counted_tosafot": 63,
+    "unknown_pages": 0,
+    "empty_pages": 11,
+    "content_digest": "61b26ba4a35c2c5ce16da1688ed9eb19f1ebe77d1211d3fc288e0350381e514e",
+    "sources": {
+      "shape": {
+        "url": "https://www.sefaria.org/api/shape/Horayot",
+        "sha256": "f06977fdeb3dfbcf1944296d3ea12cee53eb1dec5386d08d64bc7e649c20a480"
+      },
+      "idx": {
+        "url": "https://www.sefaria.org/api/v2/raw/index/Horayot",
+        "sha256": "5e48221f4aef6cf149471951d189317f431e465d642fe0ffa095580baaeea33e"
+      },
+      "tos": {
+        "url": "https://storage.googleapis.com/sefaria-export/json/Talmud/Bavli/Rishonim%20on%20Talmud/Tosafot/Seder%20Nezikin/Tosafot%20on%20Horayot/Hebrew/merged.json",
+        "sha256": "82e51236d778261280d6595c0c3e61515aceb2ce643540709f7ff1770e641c46"
+      }
+    }
+  },
+  {
+    "id": "bavli.zevachim",
+    "title_he": "זבחים",
+    "seder": "Seder Kodashim",
+    "first": "2a",
+    "last": "120b",
+    "daf_count": 119,
+    "amud_count": 238,
+    "chapters": 14,
+    "counted_tosafot": 1031,
+    "unknown_pages": 0,
+    "empty_pages": 4,
+    "content_digest": "dc42d5ff9cd5b0ef2e8aae92dc7a6a43ee27663ebff68c7b0ed857f093d0e69e",
+    "sources": {
+      "shape": {
+        "url": "https://www.sefaria.org/api/shape/Zevachim",
+        "sha256": "7ed7ed7168fd4560b0c0ad606a152dee06aa5c096dca9425aab3ca83265d6c93"
+      },
+      "idx": {
+        "url": "https://www.sefaria.org/api/v2/raw/index/Zevachim",
+        "sha256": "3faebe69f3eed72e050d3b13bce0374351b84b3a9a7db55f74e72a875fb7636d"
+      },
+      "tos": {
+        "url": "https://storage.googleapis.com/sefaria-export/json/Talmud/Bavli/Rishonim%20on%20Talmud/Tosafot/Seder%20Kodashim/Tosafot%20on%20Zevachim/Hebrew/merged.json",
+        "sha256": "e0c44f27fa006c878268d1531627142adf3255bf3d56622859f205aac2194b2c"
+      }
+    }
+  },
+  {
+    "id": "bavli.menachot",
+    "title_he": "מנחות",
+    "seder": "Seder Kodashim",
+    "first": "2a",
+    "last": "110a",
+    "daf_count": 109,
+    "amud_count": 217,
+    "chapters": 13,
+    "counted_tosafot": 1068,
+    "unknown_pages": 0,
+    "empty_pages": 0,
+    "content_digest": "2945a93351b01df13ff64dead468b53fc2707084983b267fb710d41932522a16",
+    "sources": {
+      "shape": {
+        "url": "https://www.sefaria.org/api/shape/Menachot",
+        "sha256": "e7bc86c8bcdde275e9904cae974fcf45a1a1dde68ed4efaa128c6439dfee4ee6"
+      },
+      "idx": {
+        "url": "https://www.sefaria.org/api/v2/raw/index/Menachot",
+        "sha256": "f9e8ed1d7b016c23904645f1d9ce9d1ad48ff11fc286f2c4f0c161423c418772"
+      },
+      "tos": {
+        "url": "https://storage.googleapis.com/sefaria-export/json/Talmud/Bavli/Rishonim%20on%20Talmud/Tosafot/Seder%20Kodashim/Tosafot%20on%20Menachot/Hebrew/merged.json",
+        "sha256": "7e2ac0db3c6b0492937be6053b986ea392fd1d3f4bba030806a221407612130e"
+      }
+    }
+  },
+  {
+    "id": "bavli.chullin",
+    "title_he": "חולין",
+    "seder": "Seder Kodashim",
+    "first": "2a",
+    "last": "142a",
+    "daf_count": 141,
+    "amud_count": 281,
+    "chapters": 12,
+    "counted_tosafot": 1310,
+    "unknown_pages": 0,
+    "empty_pages": 2,
+    "content_digest": "51069b0b32074cc71b7d2e5aa753c0bc0c141bb96354d825b4bd9cf0b49cc314",
+    "sources": {
+      "shape": {
+        "url": "https://www.sefaria.org/api/shape/Chullin",
+        "sha256": "ee07f898313572aca7e4712b415be189539c7491a7929ed67459728f1ae7ed14"
+      },
+      "idx": {
+        "url": "https://www.sefaria.org/api/v2/raw/index/Chullin",
+        "sha256": "38bef5e821a90e2642390f300c3b6b0a26b69ad52ea6527d69b937af614efa25"
+      },
+      "tos": {
+        "url": "https://storage.googleapis.com/sefaria-export/json/Talmud/Bavli/Rishonim%20on%20Talmud/Tosafot/Seder%20Kodashim/Tosafot%20on%20Chullin/Hebrew/merged.json",
+        "sha256": "627d7ab1393930b5030b517f397306dbae6097e69b2c215d4b38904ce9b888ab"
+      }
+    }
+  },
+  {
+    "id": "bavli.bekhorot",
+    "title_he": "בכורות",
+    "seder": "Seder Kodashim",
+    "first": "2a",
+    "last": "61a",
+    "daf_count": 60,
+    "amud_count": 119,
+    "chapters": 9,
+    "counted_tosafot": 503,
+    "unknown_pages": 0,
+    "empty_pages": 1,
+    "content_digest": "86092ce0c2156e959951fab5fb5894ea897da229cab53ebe62127ebe559852d3",
+    "sources": {
+      "shape": {
+        "url": "https://www.sefaria.org/api/shape/Bekhorot",
+        "sha256": "0a9727900650e0b7b3acbae663817f1ed746ce4476ee8a941832067c823f6060"
+      },
+      "idx": {
+        "url": "https://www.sefaria.org/api/v2/raw/index/Bekhorot",
+        "sha256": "d04a5d5a10014deeae184db103a67cfae4817cc602a99d1879b7dbde1901ae46"
+      },
+      "tos": {
+        "url": "https://storage.googleapis.com/sefaria-export/json/Talmud/Bavli/Rishonim%20on%20Talmud/Tosafot/Seder%20Kodashim/Tosafot%20on%20Bekhorot/Hebrew/merged.json",
+        "sha256": "4dc24a696f32b753c58212963e0fdb838dd7d81d98f205a7e2862e36e280b9a9"
+      }
+    }
+  },
+  {
+    "id": "bavli.arakhin",
+    "title_he": "ערכין",
+    "seder": "Seder Kodashim",
+    "first": "2a",
+    "last": "34a",
+    "daf_count": 33,
+    "amud_count": 65,
+    "chapters": 9,
+    "counted_tosafot": 326,
+    "unknown_pages": 0,
+    "empty_pages": 1,
+    "content_digest": "c659949e87d0edd445a0dd2edf777a142ffe9a5c63d1f5cc60f471b820908037",
+    "sources": {
+      "shape": {
+        "url": "https://www.sefaria.org/api/shape/Arakhin",
+        "sha256": "974877b7fda52a914811c1adce9350a121b1f35959b3c36c8674a86c49a55bd7"
+      },
+      "idx": {
+        "url": "https://www.sefaria.org/api/v2/raw/index/Arakhin",
+        "sha256": "75388991e4eca39bb3804057e7e097e516df999dfb431379047a85f0d31ee837"
+      },
+      "tos": {
+        "url": "https://storage.googleapis.com/sefaria-export/json/Talmud/Bavli/Rishonim%20on%20Talmud/Tosafot/Seder%20Kodashim/Tosafot%20on%20Arakhin/Hebrew/merged.json",
+        "sha256": "78bf293aa38a71afadf7bd2aad68c730150d512c80cfc0d1637dc0b029919cbe"
+      }
+    }
+  },
+  {
+    "id": "bavli.temurah",
+    "title_he": "תמורה",
+    "seder": "Seder Kodashim",
+    "first": "2a",
+    "last": "34a",
+    "daf_count": 33,
+    "amud_count": 65,
+    "chapters": 7,
+    "counted_tosafot": 269,
+    "unknown_pages": 0,
+    "empty_pages": 1,
+    "content_digest": "4a99718d390904a45e1860bdeaa06c9e0713ce2b138ad1abf172af6d3b96881c",
+    "sources": {
+      "shape": {
+        "url": "https://www.sefaria.org/api/shape/Temurah",
+        "sha256": "508675b5610daf3f335d1107d9217735e26686de7f8b98b9e2fb86161291f343"
+      },
+      "idx": {
+        "url": "https://www.sefaria.org/api/v2/raw/index/Temurah",
+        "sha256": "a366d70ad74149e0a0dd636dc3a0e2ce27e6c2245f28c4d9a8b943b93a9c2fde"
+      },
+      "tos": {
+        "url": "https://storage.googleapis.com/sefaria-export/json/Talmud/Bavli/Rishonim%20on%20Talmud/Tosafot/Seder%20Kodashim/Tosafot%20on%20Temurah/Hebrew/merged.json",
+        "sha256": "fd9050526a19491aede065e559ec050fba893f702c9889ec41d3ce7812edb63f"
+      }
+    }
+  },
+  {
+    "id": "bavli.keritot",
+    "title_he": "כריתות",
+    "seder": "Seder Kodashim",
+    "first": "2a",
+    "last": "28b",
+    "daf_count": 27,
+    "amud_count": 54,
+    "chapters": 6,
+    "counted_tosafot": 227,
+    "unknown_pages": 0,
+    "empty_pages": 6,
+    "content_digest": "b5b4d7a2bc6b0c24b11faa9770061209313f1df89316faec6eb23d6581c3eb20",
+    "sources": {
+      "shape": {
+        "url": "https://www.sefaria.org/api/shape/Keritot",
+        "sha256": "0a0163111558d5f0166df730035f82571ddb5fd82924078dc3f6e5706554ec62"
+      },
+      "idx": {
+        "url": "https://www.sefaria.org/api/v2/raw/index/Keritot",
+        "sha256": "405a85b539e0606568139492b8c100b36d0af6c244f18c98c3f983f902948823"
+      },
+      "tos": {
+        "url": "https://storage.googleapis.com/sefaria-export/json/Talmud/Bavli/Rishonim%20on%20Talmud/Tosafot/Seder%20Kodashim/Tosafot%20on%20Keritot/Hebrew/merged.json",
+        "sha256": "14bd47e964f37b1fe2a4dab5b477fce8b3b52ecb7de013f67ae4c1a42115d1f8"
+      }
+    }
+  },
+  {
+    "id": "bavli.meilah",
+    "title_he": "מעילה",
+    "seder": "Seder Kodashim",
+    "first": "2a",
+    "last": "22a",
+    "daf_count": 21,
+    "amud_count": 41,
+    "chapters": 6,
+    "counted_tosafot": 298,
+    "unknown_pages": 0,
+    "empty_pages": 0,
+    "content_digest": "077e3cc146653c57bbcf17f3b8e364bc565603f8fa0728fd20e5472e5babd2b6",
+    "sources": {
+      "shape": {
+        "url": "https://www.sefaria.org/api/shape/Meilah",
+        "sha256": "000f5e1bef6108e314cbd1ff484acee3c67eb1700c0ca58b94113b790ded7d24"
+      },
+      "idx": {
+        "url": "https://www.sefaria.org/api/v2/raw/index/Meilah",
+        "sha256": "e2b2d33274f839c5a0e005ceafc521735e447711335bb4276e743331bfe0934c"
+      },
+      "tos": {
+        "url": "https://storage.googleapis.com/sefaria-export/json/Talmud/Bavli/Rishonim%20on%20Talmud/Tosafot/Seder%20Kodashim/Tosafot%20on%20Meilah/Hebrew/merged.json",
+        "sha256": "a0f34b6c35abc7dd262d88adc10c75b9e7ec4190499ed1d99b7f57f0c9bb9541"
+      }
+    }
+  },
+  {
+    "id": "bavli.tamid",
+    "title_he": "תמיד",
+    "seder": "Seder Kodashim",
+    "first": "25b",
+    "last": "33b",
+    "daf_count": 9,
+    "amud_count": 17,
+    "chapters": 7,
+    "counted_tosafot": 0,
+    "unknown_pages": 0,
+    "empty_pages": 17,
+    "content_digest": "3bb72ad69ca314a043b0e0bdce57665e5ff6f9fe14e782d4ea91d70685a5f994",
+    "sources": {
+      "shape": {
+        "url": "https://www.sefaria.org/api/shape/Tamid",
+        "sha256": "26cf459fe1d66f6129c95d7fc0e31677d741f285f385d0cf8cc2dd4b22c308d7"
+      },
+      "idx": {
+        "url": "https://www.sefaria.org/api/v2/raw/index/Tamid",
+        "sha256": "8a7007b53b939cb9bb18d1cb8673267311de6946832212f0f324936df94fcf4d"
+      }
+    }
+  },
+  {
+    "id": "bavli.niddah",
+    "title_he": "נדה",
+    "seder": "Seder Tahorot",
+    "first": "2a",
+    "last": "73a",
+    "daf_count": 72,
+    "amud_count": 143,
+    "chapters": 10,
+    "counted_tosafot": 710,
+    "unknown_pages": 0,
+    "empty_pages": 0,
+    "content_digest": "119a912277a5f4e70115d47e0e25d49b7a33b276b2c73c7399fdf299a62452ea",
+    "sources": {
+      "shape": {
+        "url": "https://www.sefaria.org/api/shape/Niddah",
+        "sha256": "bec4ae07835777f5f7c2d35050e9f6795adaab71966601e8e5007fa67eef8715"
+      },
+      "idx": {
+        "url": "https://www.sefaria.org/api/v2/raw/index/Niddah",
+        "sha256": "72a43bdbdb654391181aca3671684e9c5c6e5804a146adfdd1e082a9108a0e7c"
+      },
+      "tos": {
+        "url": "https://storage.googleapis.com/sefaria-export/json/Talmud/Bavli/Rishonim%20on%20Talmud/Tosafot/Seder%20Tahorot/Tosafot%20on%20Niddah/Hebrew/merged.json",
+        "sha256": "1e63cf8a866ec540e3b220f2dce3d04a2280523a4d39cfb13108b31fb3eba1db"
+      }
+    }
+  }
+]

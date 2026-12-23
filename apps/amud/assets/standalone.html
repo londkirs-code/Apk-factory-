@@ -1,0 +1,22 @@
+<!doctype html><html dir="rtl" lang="he"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>עמוד יומי</title>
+<style>*{box-sizing:border-box}body{font:1.1rem system-ui,sans-serif;background:#f8fafc;color:#172033;margin:0}main{max-width:42rem;margin:auto;padding:1rem}header,article,footer{background:white;border:1px solid #dbe3ee;border-radius:16px;padding:1rem;margin-bottom:.7rem}h1{margin:.2rem 0 .7rem}select,button,textarea{font:inherit;padding:.55rem;border:1px solid #cbd5e1;border-radius:10px;background:white;color:inherit}label{display:block;padding:.6rem 0}input{width:1.15rem;height:1.15rem;vertical-align:middle;accent-color:#2563eb}textarea{width:100%}small{color:#475569}footer{display:flex;justify-content:space-between}</style>
+<main><header><h1 id="title"></h1><select id="pages" aria-label="בחירת עמוד"></select></header><article><div id="checks"></div><h3 id="heading"></h3><div id="titles"></div><label>הערות<textarea id="note"></textarea></label></article><footer><button id="prev">הקודם</button><button id="save">שמירת עותק מעודכן</button><button id="next">הבא</button></footer></main>
+<script type="application/json" id="data">AMUD_PAYLOAD</script>
+<script>
+(function(){
+var model=JSON.parse(document.getElementById('data').textContent),page=model.page,records=model.records;
+function el(id){return document.getElementById(id)}
+el('title').textContent=model.name+' • עמוד יומי';
+model.pages.forEach(function(v,i){var o=document.createElement('option');o.textContent=v[0];o.value=i;el('pages').appendChild(o)});
+function record(){var ref=model.pages[page][1];return records[ref]||(records[ref]={})}
+function check(parent,label,on,change){var box=document.createElement('label'),field=document.createElement('input');field.type='checkbox';field.checked=on;field.onchange=function(){change(field.checked);render()};box.appendChild(field);box.appendChild(document.createTextNode(' '+label));parent.appendChild(box)}
+function render(){var r=record(),current=model.pages[page],list=current[2],bits=r.t||Array(list.length+1).join('0');
+el('pages').value=page;el('checks').textContent='';el('titles').textContent='';el('note').value=r.note||'';
+[['גמרא','g'],['רש״י','r']].forEach(function(x){check(el('checks'),x[0],r[x[1]],function(v){r[x[1]]=v})});
+el('heading').textContent='תוספות · '+(bits.split('1').length-1)+' מתוך '+list.length;
+list.forEach(function(v,i){check(el('titles'),v,bits.charAt(i)==='1',function(on){r.t=bits.slice(0,i)+(on?'1':'0')+bits.slice(i+1)})});
+el('prev').disabled=!page;el('next').disabled=page===model.pages.length-1}
+el('prev').onclick=function(){page--;render()};el('next').onclick=function(){page++;render()};el('pages').onchange=function(){page=Number(this.value);render()};el('note').oninput=function(){record().note=this.value};
+el('save').onclick=function(){model.page=page;el('data').textContent=JSON.stringify(model).replace(/</g,'\\u003c');var doc=document.documentElement.cloneNode(true);['pages','checks','titles'].forEach(function(id){doc.querySelector('#'+id).textContent=''});var url=URL.createObjectURL(new Blob(['<!doctype html>'+doc.outerHTML],{type:'text/html;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=model.name+'.html';a.click();setTimeout(function(){URL.revokeObjectURL(url)},1000)};render()
+})();
+</script></html>

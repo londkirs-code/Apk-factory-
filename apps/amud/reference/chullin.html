@@ -1,0 +1,2453 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl" class="h-full overflow-hidden select-none">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>חולין • עמוד יומי</title>
+    <meta name="theme-color" id="metaThemeColor" content="#ffffff">
+    <script>
+    (function () {
+        try {
+            var s = JSON.parse(localStorage.getItem('chullin_settings') || 'null');
+            var isLight = (!s || !s.theme) ? true : (s.theme === 'light');
+            document.documentElement.classList.toggle('theme-light', isLight);
+        } catch (e) {}
+    })();
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800;900&family=Frank+Ruhl+Libre:wght@700;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+            touch-action: pan-y;
+            font-weight: 700 !important;
+        }
+        html, body {
+            height: 100%;
+            width: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            font-family: 'Assistant', sans-serif;
+            background-color: #020617;
+            font-size: clamp(16px, 4.4vw, 19px);
+        }
+        .font-torah { font-family: 'Frank Ruhl Libre', serif; }
+        .hide-scroll::-webkit-scrollbar { display: none; }
+        .hide-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+        .pb-safe { padding-bottom: max(env(safe-area-inset-bottom, 16px), 16px); }
+        .pt-safe { padding-top: max(env(safe-area-inset-top, 12px), 12px); }
+
+        /* כותרות ובולד מודגש במיוחד */
+        h1, h2, h3, .font-black, .font-extrabold { font-weight: 800 !important; }
+
+        /* התאמת גדלי טקסט שלא יהיו קטנים מדי לעולם */
+        .text-\[10px\] { font-size: 0.82rem !important; }
+        .text-\[11px\] { font-size: 0.88rem !important; }
+        .text-xs { font-size: 0.95rem !important; }
+        .text-sm { font-size: 1.05rem !important; }
+        .text-base { font-size: 1.15rem !important; }
+        .text-lg { font-size: 1.3rem !important; }
+        .text-xl { font-size: 1.5rem !important; }
+        .text-2xl { font-size: 1.75rem !important; }
+        .text-3xl { font-size: 2.1rem !important; }
+        .text-4xl { font-size: 2.5rem !important; }
+
+        /* צבעי רמות חזרות */
+        .tier-0 { background: #1e293b; border-color: #334155; color: #94a3b8; }
+        .tier-1 { background: #064e3b; border-color: #059669; color: #6ee7b7; }
+        .tier-2 { background: #1e3a8a; border-color: #3b82f6; color: #93c5fd; }
+        .tier-3 { background: #581c87; border-color: #a855f7; color: #e9d5ff; }
+        .tier-4 { 
+            background: linear-gradient(135deg, #78350f, #b45309); 
+            border-color: #f59e0b; color: #fef3c7; 
+            box-shadow: 0 0 16px rgba(245,158,11,0.7);
+        }
+
+        .grid-cell.gemara-pending { opacity: 0.45; }
+        .grid-cell.gemara-done { opacity: 1; color: #f8fafc; }
+        .grid-cell.tier-0.gemara-done { background: #334155; }
+        .grid-cell.rashi-done { border-color: #2dd4bf !important; border-width: 2.5px; }
+
+        /* כפתורים מוגדלים ומותאמים למגע */
+        button, label[tabindex="0"] {
+            min-height: 48px;
+            cursor: pointer;
+            user-select: none;
+        }
+        button:focus, select:focus, input:focus, textarea:focus, [tabindex="0"]:focus {
+            outline: 3px solid #38bdf8 !important;
+            outline-offset: 1px;
+        }
+        input, textarea { user-select: text !important; }
+
+        /* עיצוב הגדרות */
+        .cfg-box {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid #334155;
+            border-radius: 14px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .cfg-title { font-weight: 800; font-size: 1.05rem; color: #ffffff; }
+        .cfg-hint { font-size: 0.9rem; line-height: 1.5; color: #94a3b8; }
+        .cfg-row { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; }
+        .cfg-btn {
+            flex: 1 1 45%;
+            min-height: 50px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            border: 1px solid #334155;
+            background: #1e293b;
+            color: #cbd5e1;
+            font-weight: 800;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+        .cfg-btn:active { transform: scale(0.97); }
+        .cfg-btn.active, .cfg-btn.cfg-primary {
+            background: #2563eb;
+            border-color: #3b82f6;
+            color: #ffffff;
+            box-shadow: 0 0 10px rgba(37,99,235,0.4);
+        }
+        .cfg-input {
+            width: 100%;
+            min-width: 0;
+            flex: 1;
+            min-height: 50px;
+            background: #020617;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 10px 12px;
+            color: #ffffff;
+            font-size: 1.05rem;
+            font-weight: 700;
+            color-scheme: dark;
+        }
+        .cfg-opt {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            width: 100%;
+            text-align: right;
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid #334155;
+            background: #1e293b;
+            color: #cbd5e1;
+            cursor: pointer;
+            font-size: 0.95rem;
+        }
+        .cfg-opt.active {
+            border-color: #3b82f6;
+            background: rgba(30, 58, 138, 0.4);
+            color: #ffffff;
+        }
+        .cfg-radio {
+            width: 20px;
+            height: 20px;
+            border-radius: 99px;
+            border: 2px solid #64748b;
+            margin-top: 3px;
+            flex-shrink: 0;
+        }
+        .cfg-opt.active .cfg-radio {
+            border-color: #38bdf8;
+            background: #0284c7;
+        }
+        .cfg-sub {
+            background: rgba(2, 6, 23, 0.5);
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        /* כרטיסי פרקים אינטראקטיביים */
+        .pk-card {
+            background: #0f172a;
+            border: 1.5px solid #1e293b;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            transition: border-color 0.2s;
+        }
+        .pk-card:hover, .pk-card:focus-within {
+            border-color: #3b82f6;
+        }
+        .pk-head {
+            padding: 14px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            min-height: 72px;
+            user-select: none;
+        }
+        .pk-head:active {
+            background: rgba(30, 41, 59, 0.5);
+        }
+        .pk-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .pk-name {
+            color: #ffffff;
+            font-size: 1.25rem;
+            font-family: 'Frank Ruhl Libre', serif;
+            font-weight: 800;
+        }
+        .pk-pct {
+            color: #34d399;
+            font-size: 1rem;
+            font-weight: 800;
+        }
+        .pk-bar {
+            height: 10px;
+            background: #1e293b;
+            border-radius: 99px;
+            overflow: hidden;
+        }
+        .pk-bar > div {
+            background: #10b981;
+            height: 100%;
+            transition: width 0.3s;
+        }
+        .pk-meta {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+            color: #94a3b8;
+            font-size: 0.95rem;
+        }
+        .pk-tos { color: #93c5fd; font-weight: 700; }
+        .pk-chev {
+            color: #38bdf8;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .pk-list {
+            border-top: 1.5px solid #1e293b;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            background: rgba(2, 6, 23, 0.4);
+        }
+        .pk-row {
+            border: 1.5px solid #334155;
+            background: #1e293b;
+            border-radius: 12px;
+            padding: 12px;
+            cursor: pointer;
+            min-height: 58px;
+            transition: transform 0.1s, border-color 0.15s;
+        }
+        .pk-row:active { transform: scale(0.98); }
+        .pk-part { border-color: #3b82f6; background: #172554; }
+        .pk-done { border-color: #059669; background: #064e3b; }
+        .pk-cur { outline: 3px solid #38bdf8 !important; outline-offset: 1px; }
+        .pk-row-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            color: #ffffff;
+            font-size: 1.15rem;
+            font-family: 'Frank Ruhl Libre', serif;
+        }
+        .pk-st {
+            font-size: 0.9rem;
+            padding: 3px 10px;
+            border-radius: 99px;
+            font-weight: 800;
+        }
+        .pk-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 8px;
+        }
+        .pk-chip {
+            font-size: 0.85rem;
+            padding: 4px 10px;
+            border-radius: 8px;
+            background: rgba(2,6,23,0.55);
+            color: #94a3b8;
+            border: 1px solid #334155;
+            font-weight: 700;
+        }
+        .pk-chip.on {
+            color: #6ee7b7;
+            border-color: #059669;
+            background: rgba(6, 78, 59, 0.5);
+        }
+
+        /* פריסת עמוד הלימוד וניווט - מוגן מחיתוך מסגרות */
+        #navRow {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+            gap: 8px;
+            align-items: center;
+            box-sizing: border-box;
+            width: 100%;
+        }
+        #navRow > button {
+            min-width: 0;
+            box-sizing: border-box;
+        }
+        .tos-item-btn {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 12px;
+            border-radius: 12px;
+            cursor: pointer;
+            text-align: right;
+            border: 1px solid transparent;
+            min-height: 52px;
+        }
+        .tos-item-btn:hover {
+            background: rgba(30, 41, 59, 0.4);
+        }
+        .tos-item-btn:active {
+            background: rgba(30, 41, 59, 0.7);
+        }
+
+        /* =====================================================================
+   מצב יום יפהפה, קריא ונעים לעין (תואם ספריה / תורת אמת)
+   ===================================================================== */
+html.theme-light, html.theme-light body {
+    background-color: #f1f5f9;
+    color: #0f172a;
+}
+html.theme-light #appRoot {
+    background-color: #f8fafc;
+    border-color: #cbd5e1;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+}
+html.theme-light header#appHeader {
+    background-color: #ffffff;
+    border-color: #e2e8f0;
+}
+html.theme-light nav {
+    background-color: #ffffff;
+    border-color: #e2e8f0;
+}
+
+/* כרטיסים ואזורי תוכן */
+html.theme-light .bg-slate-900 {
+    background-color: #ffffff;
+    border-color: #e2e8f0;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+html.theme-light .bg-slate-950 {
+    background-color: #f8fafc;
+}
+html.theme-light .bg-slate-950\/80,
+html.theme-light .bg-slate-950\/70,
+html.theme-light .bg-slate-950\/90 {
+    background-color: #ffffff;
+    border-color: #e2e8f0;
+}
+html.theme-light .bg-slate-800 {
+    background-color: #f1f5f9;
+    border-color: #cbd5e1;
+    color: #0f172a;
+}
+html.theme-light .bg-slate-800\/60,
+html.theme-light .bg-slate-800\/50,
+html.theme-light .bg-slate-800\/40 {
+    background-color: #f8fafc;
+    border-color: #e2e8f0;
+}
+html.theme-light .border-slate-800 { border-color: #e2e8f0; }
+html.theme-light .border-slate-700,
+html.theme-light .border-slate-700\/60,
+html.theme-light .border-slate-700\/70 { border-color: #cbd5e1; }
+html.theme-light .divide-slate-800\/70 > :not([hidden]) ~ :not([hidden]) { border-color: #f1f5f9; }
+
+/* טקסטים קריאים וחדים */
+html.theme-light .text-white { color: #0f172a; }
+html.theme-light .text-slate-200 { color: #1e293b; }
+html.theme-light .text-slate-300 { color: #334155; }
+html.theme-light .text-slate-400 { color: #475569; }
+html.theme-light .text-slate-500 { color: #64748b; }
+html.theme-light .text-blue-300 { color: #1d4ed8; }
+html.theme-light .text-blue-400 { color: #2563eb; }
+html.theme-light .text-emerald-300,
+html.theme-light .text-emerald-400 { color: #047857; }
+html.theme-light .text-purple-400 { color: #7e22ce; }
+html.theme-light .text-rose-300 { color: #b91c1c; }
+html.theme-light .placeholder-slate-600::placeholder { color: #94a3b8; }
+
+/* צבעי רמות חזרות ביום (גוונים פסטליים ונעימים, טקסט כהה וקריא) */
+html.theme-light .tier-0 { background: #f8fafc; border-color: #cbd5e1; color: #475569; }
+html.theme-light .tier-1 { background: #ecfdf5; border-color: #10b981; color: #065f46; }
+html.theme-light .tier-2 { background: #eff6ff; border-color: #3b82f6; color: #1e40af; }
+html.theme-light .tier-3 { background: #faf5ff; border-color: #a855f7; color: #6b21a8; }
+html.theme-light .tier-4 {
+    background: linear-gradient(135deg, #fef3c7, #fde68a);
+    border-color: #f59e0b;
+    color: #92400e;
+    box-shadow: 0 0 10px rgba(245,158,11,0.3);
+}
+
+
+        .pk-amud-tile {
+            min-height: 120px;
+            cursor: pointer;
+            transition: transform 0.1s, box-shadow 0.15s;
+        }
+        .pk-amud-tile:active { transform: scale(0.98); }
+
+        html.theme-light #perekTosModal {
+            background-color: rgba(15, 23, 42, 0.6);
+        }
+        html.theme-light #perekTosModal .bg-slate-900 {
+            background-color: #ffffff;
+            border-color: #e2e8f0;
+            color: #0f172a;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+        }
+        html.theme-light #perekTosModal .border-slate-800 {
+            border-color: #e2e8f0;
+        }
+        html.theme-light #perekTosModal .text-white {
+            color: #0f172a;
+        }
+        html.theme-light #perekTosModal button.bg-slate-800 {
+            background-color: #f1f5f9;
+            border-color: #cbd5e1;
+            color: #0f172a;
+        }
+        html.theme-light .pk-amud-tile {
+            background-color: #ffffff;
+            border-color: #cbd5e1;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+        }
+        html.theme-light .pk-amud-tile .text-white {
+            color: #0f172a;
+        }
+        html.theme-light .pk-amud-tile button.bg-slate-800,
+        html.theme-light .pk-amud-tile button.bg-slate-800\/80 {
+            background-color: #f1f5f9;
+            border-color: #cbd5e1;
+            color: #1e293b;
+        }
+        html.theme-light .pk-amud-tile button.bg-emerald-600 {
+            background-color: #ecfdf5;
+            border-color: #059669;
+            color: #065f46;
+        }
+        html.theme-light .pk-amud-tile button.bg-teal-600 {
+            background-color: #f0fdfa;
+            border-color: #0d9488;
+            color: #0f766e;
+        }
+        html.theme-light .pk-amud-tile button.bg-blue-600\/30 {
+            background-color: #eff6ff;
+            border-color: #93c5fd;
+            color: #1d4ed8;
+        }
+
+/* לוח עמודים (ש"ס) */
+html.theme-light .grid-cell.gemara-pending { opacity: 0.65; }
+html.theme-light .grid-cell.gemara-done { opacity: 1; font-weight: 800; }
+html.theme-light .grid-cell.tier-0.gemara-done { background: #e2e8f0; color: #0f172a; }
+html.theme-light .grid-cell.rashi-done { border-color: #0d9488 !important; border-width: 2.5px; }
+
+/* כפתורי גמרא ורש"י במצב יום */
+html.theme-light #btnGemara,
+html.theme-light #btnRashi {
+    background-color: #ffffff;
+    border-color: #cbd5e1;
+    color: #0f172a;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+}
+html.theme-light #btnGemara:hover,
+html.theme-light #btnRashi:hover {
+    background-color: #f8fafc;
+}
+html.theme-light #btnGemara.border-emerald-600,
+html.theme-light #btnRashi.border-emerald-600 {
+    background-color: #ecfdf5 !important;
+    border-color: #059669 !important;
+    color: #065f46 !important;
+    box-shadow: 0 2px 8px rgba(5,150,105,0.15) !important;
+}
+html.theme-light #btnGemara.border-emerald-600 #iconGemara,
+html.theme-light #btnRashi.border-emerald-600 #iconRashi {
+    background-color: #059669;
+    border-color: #059669;
+    color: #ffffff;
+}
+html.theme-light #iconGemara,
+html.theme-light #iconRashi {
+    background-color: #f1f5f9;
+    border-color: #cbd5e1;
+    color: #64748b;
+}
+
+/* תגיות העמוד */
+html.theme-light #curDayBadge {
+    background-color: #eff6ff;
+    border-color: #bfdbfe;
+    color: #1d4ed8;
+}
+html.theme-light #curStatusBadge.bg-slate-800 {
+    background-color: #f1f5f9;
+    border-color: #cbd5e1;
+    color: #475569;
+}
+html.theme-light #curStatusBadge.bg-emerald-950 {
+    background-color: #ecfdf5;
+    border-color: #6ee7b7;
+    color: #047857;
+}
+
+/* שורת חזרות */
+html.theme-light #btnChazaraMinus,
+html.theme-light #btnChazaraPlus {
+    background-color: #ffffff;
+    border-color: #cbd5e1;
+    color: #0f172a;
+}
+html.theme-light #btnChazaraPlus {
+    color: #059669;
+}
+
+/* רשימת תוספות במצב יום */
+html.theme-light .tos-item-btn {
+    border-color: #f1f5f9;
+}
+html.theme-light .tos-item-btn:hover {
+    background-color: #f8fafc;
+}
+html.theme-light .tos-item-btn.bg-blue-950\/30 {
+    background-color: #eff6ff !important;
+    border-color: #bfdbfe;
+}
+html.theme-light .tos-item-btn span.bg-slate-800 {
+    background-color: #ffffff;
+    border-color: #cbd5e1;
+}
+
+/* שורת ניווט עמודים */
+html.theme-light #navRow {
+    background-color: #ffffff;
+    border-color: #e2e8f0;
+}
+html.theme-light #navRow button.bg-slate-800 {
+    background-color: #f8fafc;
+    border-color: #cbd5e1;
+    color: #0f172a;
+}
+html.theme-light #navRow button.bg-slate-800:hover {
+    background-color: #f1f5f9;
+}
+html.theme-light #navRow button.bg-blue-950 {
+    background-color: #eff6ff;
+    border-color: #93c5fd;
+    color: #1d4ed8;
+}
+
+/* הערות אישיות */
+html.theme-light #amudNotesInput {
+    background-color: #ffffff;
+    border-color: #cbd5e1;
+    color: #0f172a;
+}
+html.theme-light #amudNotesInput:focus {
+    border-color: #3b82f6;
+}
+
+/* כרטיסיות פרקים במצב יום */
+html.theme-light .pk-card {
+    background-color: #ffffff;
+    border-color: #e2e8f0;
+}
+html.theme-light .pk-name { color: #0f172a; }
+html.theme-light .pk-pct { color: #047857; }
+html.theme-light .pk-bar { background-color: #e2e8f0; }
+html.theme-light .pk-bar > div { background-color: #10b981; }
+html.theme-light .pk-meta { color: #475569; }
+html.theme-light .pk-tos { color: #1d4ed8; }
+html.theme-light .pk-chev { color: #2563eb; }
+html.theme-light .pk-list {
+    background-color: #f8fafc;
+    border-color: #e2e8f0;
+}
+html.theme-light .pk-row {
+    background-color: #ffffff;
+    border-color: #cbd5e1;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.03);
+}
+html.theme-light .pk-part {
+    background-color: #eff6ff;
+    border-color: #93c5fd;
+}
+html.theme-light .pk-done {
+    background-color: #ecfdf5;
+    border-color: #a7f3d0;
+}
+html.theme-light .pk-row-top { color: #0f172a; }
+html.theme-light .pk-chip {
+    background-color: #f1f5f9;
+    border-color: #cbd5e1;
+    color: #334155;
+}
+html.theme-light .pk-chip.on {
+    background-color: #d1fae5;
+    border-color: #10b981;
+    color: #065f46;
+}
+
+
+/* כפתורים עם רקע בהיר ומותאם אישית למצב יום */
+html.theme-light #importLabel {
+    background-color: #ecfdf5 !important;
+    border: 1.5px solid #10b981 !important;
+    color: #065f46 !important;
+    box-shadow: 0 1px 4px rgba(16, 185, 129, 0.15) !important;
+}
+html.theme-light #importLabel:hover,
+html.theme-light #importLabel:active {
+    background-color: #d1fae5 !important;
+}
+
+html.theme-light header button[onclick="toggleHelp()"] {
+    background-color: #ffffff !important;
+    border: 1.5px solid #cbd5e1 !important;
+    color: #0f172a !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
+}
+
+html.theme-light button[onclick="setTosafotQuick('all')"] {
+    background-color: #eff6ff !important;
+    border: 1.5px solid #93c5fd !important;
+    color: #1d4ed8 !important;
+    box-shadow: 0 1px 3px rgba(37, 99, 235, 0.1) !important;
+}
+
+html.theme-light #btnTosHalf {
+    background-color: #ffffff !important;
+    border: 1.5px solid #cbd5e1 !important;
+    color: #1e293b !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
+}
+html.theme-light #btnTosHalf.text-rose-300 {
+    background-color: #fff1f2 !important;
+    border-color: #fecdd3 !important;
+    color: #be123c !important;
+}
+
+/* כפתורי ייצוא HTML עצמאי במצב יום */
+html.theme-light button[onclick*="exportStandaloneHTML(false)"] {
+    background-color: #eff6ff !important;
+    border: 1.5px solid #3b82f6 !important;
+    color: #1d4ed8 !important;
+    box-shadow: 0 2px 6px rgba(59, 130, 246, 0.1) !important;
+}
+html.theme-light button[onclick*="exportStandaloneHTML(false)"]:hover {
+    background-color: #dbeafe !important;
+}
+html.theme-light button[onclick*="exportStandaloneHTML(true)"] {
+    background-color: #ecfdf5 !important;
+    border: 1.5px solid #10b981 !important;
+    color: #047857 !important;
+    box-shadow: 0 2px 6px rgba(16, 185, 129, 0.1) !important;
+}
+html.theme-light button[onclick*="exportStandaloneHTML(true)"]:hover {
+    background-color: #d1fae5 !important;
+}
+
+/* שורת גיבוי ושחזור JSON במצב יום */
+html.theme-light button[onclick*="exportProgressJSON"] {
+    background-color: #ffffff !important;
+    border: 1.5px solid #cbd5e1 !important;
+    color: #1e293b !important;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05) !important;
+}
+html.theme-light button[onclick*="exportProgressJSON"]:hover {
+    background-color: #f1f5f9 !important;
+}
+
+html.theme-light label[tabindex="0"]:has(input[onchange*="handleManualFileUpload"]),
+html.theme-light .bg-blue-950\/80 {
+    background-color: #eff6ff !important;
+    border: 1.5px solid #93c5fd !important;
+    color: #1d4ed8 !important;
+    box-shadow: 0 1px 3px rgba(37,99,235,0.1) !important;
+}
+html.theme-light label[tabindex="0"]:has(input[onchange*="handleManualFileUpload"]):hover {
+    background-color: #dbeafe !important;
+}
+
+html.theme-light button[onclick*="resetAllProgress"] {
+    background-color: #fff1f2 !important;
+    border: 1.5px solid #fecdd3 !important;
+    color: #be123c !important;
+    box-shadow: 0 1px 3px rgba(225,29,72,0.1) !important;
+}
+html.theme-light button[onclick*="resetAllProgress"]:hover {
+    background-color: #ffe4e6 !important;
+}
+
+/* קופסת עזרת מקשים במודל */
+html.theme-light #keypadModal .bg-slate-800\/60 {
+    background-color: #ffffff !important;
+    border: 1.5px solid #e2e8f0 !important;
+    color: #0f172a !important;
+}
+
+/* כפתור סגור במודל */
+html.theme-light #keypadModal button[onclick="toggleHelp()"]:last-child {
+    background-color: #ffffff !important;
+    border: 1.5px solid #cbd5e1 !important;
+    color: #0f172a !important;
+}
+html.theme-light #keypadModal button[onclick="toggleHelp()"]:last-child:hover {
+    background-color: #f1f5f9 !important;
+}
+
+/* מודל בחירת דף */
+html.theme-light #dafPickerModal button[onclick="closeDafPickerModal()"] {
+    background-color: #ffffff !important;
+    border: 1.5px solid #cbd5e1 !important;
+    color: #475569 !important;
+}
+
+/* מודלים והגדרות במצב יום */
+html.theme-light #keypadModal,
+html.theme-light #dafPickerModal {
+    background-color: rgba(15, 23, 42, 0.6);
+}
+html.theme-light #keypadModal .bg-slate-900,
+html.theme-light #dafPickerModal .bg-slate-900 {
+    background-color: #ffffff;
+    border-color: #e2e8f0;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+}
+html.theme-light .cfg-box {
+    background-color: #f8fafc;
+    border-color: #e2e8f0;
+}
+html.theme-light .cfg-title { color: #0f172a; }
+html.theme-light .cfg-hint { color: #475569; }
+html.theme-light .cfg-btn {
+    background-color: #ffffff;
+    border-color: #cbd5e1;
+    color: #1e293b;
+}
+html.theme-light .cfg-btn.active,
+html.theme-light .cfg-btn.cfg-primary {
+    background-color: #2563eb;
+    border-color: #2563eb;
+    color: #ffffff;
+}
+html.theme-light .cfg-input {
+    background-color: #ffffff;
+    border-color: #cbd5e1;
+    color: #0f172a;
+    color-scheme: light;
+}
+html.theme-light .cfg-opt {
+    background-color: #ffffff;
+    border-color: #cbd5e1;
+    color: #1e293b;
+}
+html.theme-light .cfg-opt.active {
+    background-color: #eff6ff;
+    border-color: #3b82f6;
+    color: #1e40af;
+}
+html.theme-light .cfg-sub {
+    background-color: #f1f5f9;
+    border-color: #cbd5e1;
+}</style>
+</head>
+<body class="flex h-full">
+
+    <div id="appRoot" class="w-full h-full bg-slate-950 flex flex-col relative overflow-hidden" style="padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px);">
+
+        <!-- כותרת מקובעת -->
+        <header id="appHeader" class="bg-slate-900 border-b border-slate-800 px-3.5 pt-safe pb-2.5 flex justify-between items-center z-20 flex-shrink-0">
+            <div class="flex items-center gap-2.5">
+                <span class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center font-torah font-black text-white text-xl shadow">ח</span>
+                <div>
+                    <h1 class="text-xl font-black text-white font-torah leading-tight">חולין • עמוד יומי</h1>
+                    <p class="text-xs text-slate-300 font-bold" id="headerSub">דף ב ע"א • פרק א'</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <label tabindex="0" class="px-3 py-2 bg-emerald-700 active:bg-emerald-600 text-white rounded-xl text-xs font-black border border-emerald-500/50 cursor-pointer flex items-center gap-1.5 shadow" id="importLabel">
+                    <span>✓ מאגר טעון</span>
+                    <input type="file" id="mobileFileInput" accept=".txt,.json,text/plain,application/json,*/*" onchange="handleManualFileUpload(event)" class="hidden">
+                </label>
+                <button onclick="toggleHelp()" tabindex="0" class="w-10 h-10 rounded-xl bg-slate-800 text-slate-200 text-lg font-black border border-slate-700 flex items-center justify-center shadow active:scale-95" title="הגדרות וגיבוי">⚙️</button>
+            </div>
+        </header>
+
+        <!-- אזור מרכזי נגלל אנכית -->
+        <main class="flex-1 overflow-y-auto hide-scroll p-3.5 space-y-3.5">
+
+            <!-- פס העמוד היומי (מוצג כשהוגדר תאריך תחילת לימוד) -->
+            <div id="todayBar" hidden class="space-y-1"></div>
+
+            <!-- לשונית עמוד הלימוד -->
+            <div id="tab-study" class="space-y-3.5">
+
+                <!-- כרטיס ראשי -->
+                <div id="mainAmudCard" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl transition-transform space-y-3">
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs font-black bg-blue-950 text-blue-300 border border-blue-800 px-3 py-1 rounded-full" id="curDayBadge">עמוד 1 מתוך 281</span>
+                        <span id="curStatusBadge" class="text-xs font-black px-3 py-1 rounded-full bg-slate-800 text-slate-400 border border-slate-700">טרם נלמד</span>
+                    </div>
+
+                    <div class="flex items-baseline justify-between pt-1">
+                        <h2 class="text-4xl sm:text-5xl font-black font-torah text-white tracking-wide" id="curTitle">דף ב ע"א</h2>
+                        <span class="text-base text-slate-300 font-bold" id="curPerekName">פרק א' - הכל שוחטין</span>
+                    </div>
+
+                    <!-- שורת חזרות מוגדלת -->
+                    <div class="pt-3 border-t border-slate-800 flex items-center justify-between">
+                        <div>
+                            <span class="text-sm text-slate-300 font-extrabold">רמת שינון / חזרות:</span>
+                            <span id="chazaraCountLabel" class="font-black mr-1 text-white text-base">0 חזרות</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="stepChazara(-1)" id="btnChazaraMinus" tabindex="0" class="w-10 h-10 rounded-xl bg-slate-800 text-slate-200 font-black text-xl flex items-center justify-center border border-slate-700 active:scale-95">-</button>
+                            <span id="chazaraBadgeNumber" class="w-10 h-10 rounded-xl tier-0 border font-black text-base flex items-center justify-center shadow">0</span>
+                            <button onclick="stepChazara(1)" id="btnChazaraPlus" tabindex="0" class="w-10 h-10 rounded-xl bg-slate-800 text-emerald-400 font-black text-xl flex items-center justify-center border border-slate-700 active:scale-95">+</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- לחצני גמרא ורש"י ענקיים וברורים -->
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="toggleCheck('gemara')" id="btnGemara" tabindex="0" class="p-3.5 min-h-[58px] rounded-2xl border border-slate-800 bg-slate-900 text-slate-200 font-black text-lg flex items-center justify-between active:scale-95 transition shadow">
+                        <span class="text-xl font-bold font-torah">גמרא</span>
+                        <span id="iconGemara" class="w-8 h-8 rounded-xl bg-slate-800 flex items-center justify-center text-lg font-black border border-slate-700">○</span>
+                    </button>
+                    <button onclick="toggleCheck('rashi')" id="btnRashi" tabindex="0" class="p-3.5 min-h-[58px] rounded-2xl border border-slate-800 bg-slate-900 text-slate-200 font-black text-lg flex items-center justify-between active:scale-95 transition shadow">
+                        <span class="text-xl font-bold font-torah">רש"י מלא</span>
+                        <span id="iconRashi" class="w-8 h-8 rounded-xl bg-slate-800 flex items-center justify-center text-lg font-black border border-slate-700">○</span>
+                    </button>
+                </div>
+
+                <!-- רשימת תוספות עם ד"ה מלאים ופונט גדול -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+                    <div class="p-3.5 bg-slate-800/60 border-b border-slate-800 flex justify-between items-center flex-wrap gap-2">
+                        <div>
+                            <div class="text-base font-black text-white flex items-center gap-1.5">
+                                <span>תוספות בעמוד</span>
+                                <span id="tosRatioLabel" class="text-blue-400 font-black text-sm">(0/0)</span>
+                            </div>
+                            <p class="text-xs text-slate-400 font-bold" id="dbSourceHint">יעד: לפחות 50% מהתוספות</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="setTosafotQuick('fifty')" id="btnTosHalf" tabindex="0" class="px-3 py-2 min-h-[44px] rounded-xl bg-slate-800 border border-slate-700 text-xs font-black text-slate-200 active:scale-95 shadow">50% ראשונות (3)</button>
+                            <button onclick="setTosafotQuick('all')" tabindex="0" class="px-3 py-2 min-h-[44px] rounded-xl bg-blue-600/30 border border-blue-500/60 text-xs font-black text-blue-300 active:scale-95 shadow">100%</button>
+                        </div>
+                    </div>
+
+                    <div id="tosafotListGroup" class="divide-y divide-slate-800/70 max-h-72 overflow-y-auto hide-scroll p-1.5 space-y-1">
+                        <!-- מוזן דינמית -->
+                    </div>
+                </div>
+
+                <!-- הערות וציונים אישיים -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 shadow-md space-y-2">
+                    <div class="flex justify-between items-center">
+                        <label for="amudNotesInput" class="text-sm font-black text-slate-200 flex items-center gap-1.5">
+                            <span>📝 הערות וציונים לעמוד זה</span>
+                        </label>
+                        <span id="noteSavedIndicator" class="text-xs text-emerald-400 opacity-0 transition-opacity font-black">נשמר ✓</span>
+                    </div>
+                    <textarea id="amudNotesInput" rows="2" oninput="saveCurrentAmudNote(this.value)" placeholder="כתוב כאן מראה מקום, קושיא, תירוץ או חידוש..." class="w-full bg-slate-950/80 border border-slate-800 rounded-xl p-2.5 text-base text-slate-200 placeholder-slate-600 resize-none focus:border-blue-500 font-bold"></textarea>
+                </div>
+
+                <!-- ניווט בין עמודים (מקש 4 = הבא, מקש 6 = קודם - הפוך ומעודכן!) -->
+                <div id="navRow" class="bg-slate-900 border border-slate-800 p-2 sm:p-2.5 rounded-2xl shadow-lg">
+                    <button onclick="changeAmudDelta(-1)" tabindex="0" class="min-w-0 min-h-[52px] py-2 px-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs sm:text-sm font-black text-slate-200 active:scale-95 shadow flex items-center justify-center gap-1 text-center">
+                        <span class="truncate">▶ עמוד קודם (6)</span>
+                    </button>
+                    <button onclick="openDafPickerModal()" tabindex="0" class="min-w-0 px-2.5 sm:px-3.5 min-h-[52px] rounded-xl bg-blue-950 border border-blue-800 text-xs sm:text-sm font-black text-blue-300 active:scale-95 shadow flex items-center justify-center gap-1 whitespace-nowrap text-center">
+                        <span>בחר דף (5)</span>
+                    </button>
+                    <button onclick="changeAmudDelta(1)" tabindex="0" class="min-w-0 min-h-[52px] py-2 px-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs sm:text-sm font-black text-slate-200 active:scale-95 shadow flex items-center justify-center gap-1 text-center">
+                        <span class="truncate">עמוד הבא ◀ (4)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- לשונית לוח מתכלל -->
+            <div id="tab-overview" class="hidden space-y-3.5 pb-6">
+                <div class="grid grid-cols-3 gap-2.5">
+                    <div class="bg-slate-900 border border-slate-800 p-3 rounded-2xl">
+                        <div class="text-xs text-slate-400 font-bold">עמודים שהושלמו</div>
+                        <div class="text-xl font-black text-emerald-400 mt-1" id="statCompletedNum">0 מתוך 281</div>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 p-3 rounded-2xl">
+                        <div class="text-xs text-slate-400 font-bold">תוספות במסכת</div>
+                        <div class="text-xl font-black text-blue-400 mt-1" id="statTotalTosMasechet">0 מתוך 1311</div>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 p-3 rounded-2xl">
+                        <div class="text-xs text-slate-400 font-bold">חזרות מצטברות</div>
+                        <div class="text-xl font-black text-purple-400 mt-1" id="statTotalChazarot">0</div>
+                    </div>
+                </div>
+
+                <!-- מקרא חזרות וסימונים -->
+                <div class="bg-slate-900 border border-slate-800 p-3 rounded-2xl space-y-2">
+                    <div class="grid grid-cols-5 gap-1.5 text-xs font-black text-center">
+                        <div class="p-1.5 rounded-lg tier-0 border">0</div>
+                        <div class="p-1.5 rounded-lg tier-1 border">1 ✓</div>
+                        <div class="p-1.5 rounded-lg tier-2 border">2</div>
+                        <div class="p-1.5 rounded-lg tier-3 border">3</div>
+                        <div class="p-1.5 rounded-lg tier-4 border">4+ ✨</div>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800 text-xs font-bold text-slate-300">
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-4 h-3 rounded bg-slate-700 border border-slate-500 inline-block"></span>
+                            <span>גמרא (אטום)</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-4 h-3 rounded bg-slate-800 border-2 border-teal-400 inline-block"></span>
+                            <span>רש"י (מסגרת)</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-4 h-3 rounded bg-slate-800 border border-slate-600 relative overflow-hidden inline-block">
+                                <span class="absolute bottom-0 left-0 right-0 h-[3px] bg-gradient-to-l from-blue-400 to-amber-400"></span>
+                            </span>
+                            <span>תוס' (פס כחול/זהב)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900 border border-slate-800 p-3.5 rounded-2xl space-y-2">
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="text-sm font-black text-white">לוח כל מסכת חולין (281 עמודים • ב. עד קמ"ב.)</span>
+                    </div>
+                    <div id="shasGrid" class="grid grid-cols-5 sm:grid-cols-6 gap-2 sm:gap-2.5 max-h-[550px] overflow-y-auto hide-scroll p-1.5">
+                        <!-- מוזן דינמית -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- לשונית פרקים (אינטראקטיבית מלאה בלחיצה!) -->
+            <div id="tab-perakim" class="hidden space-y-3 pb-6">
+                <div class="bg-slate-900 border border-slate-800 p-3.5 rounded-2xl flex justify-between items-center text-sm shadow">
+                    <span class="font-extrabold text-slate-300">סה"כ תוספות שנלמדו במסכת:</span>
+                    <span class="font-black text-blue-400 text-base" id="perakimTotalTosBadge">0 מתוך 1311 ד"ה</span>
+                </div>
+                <div id="perakimContainer" class="space-y-3">
+                    <!-- מוזן דינמית בלחיצה על כל פרק! -->
+                </div>
+            </div>
+
+        </main>
+
+        <!-- תפריט תחתון קבוע ורחב -->
+        <nav class="bg-slate-900 border-t border-slate-800 flex justify-around items-center min-h-[64px] px-3 py-1 pb-safe flex-shrink-0 z-20 shadow-2xl">
+            <button onclick="switchTab('study')" id="tabBtn-study" tabindex="0" class="flex flex-col items-center justify-center gap-1 text-blue-400 flex-1 py-1 font-black">
+                <span class="text-2xl leading-none">📖</span>
+                <span class="text-xs">הלימוד</span>
+            </button>
+            <button onclick="switchTab('overview')" id="tabBtn-overview" tabindex="0" class="flex flex-col items-center justify-center gap-1 text-slate-400 flex-1 py-1 font-bold">
+                <span class="text-2xl leading-none">🗺️</span>
+                <span class="text-xs">לוח מתכלל</span>
+            </button>
+            <button onclick="switchTab('perakim')" id="tabBtn-perakim" tabindex="0" class="flex flex-col items-center justify-center gap-1 text-slate-400 flex-1 py-1 font-bold">
+                <span class="text-2xl leading-none">📑</span>
+                <span class="text-xs">פרקים</span>
+            </button>
+        </nav>
+
+        
+        <!-- מודל סימון תוספות מכרטיסיית פרקים -->
+        <div id="perekTosModal" class="absolute inset-0 bg-slate-950/80 z-50 hidden flex flex-col justify-end p-3 sm:p-4">
+            <div class="bg-slate-900 border border-slate-700 rounded-3xl p-4 sm:p-5 space-y-3.5 max-h-[90%] overflow-hidden flex flex-col shadow-2xl text-slate-200">
+                <div class="flex justify-between items-center border-b border-slate-800 pb-2.5 flex-shrink-0">
+                    <div>
+                        <h3 class="font-black text-xl text-white font-torah" id="perekTosModalTitle">סימון תוספות • דף ב ע"א</h3>
+                        <p class="text-xs text-blue-400 font-bold mt-0.5" id="perekTosModalSub">0 מתוך 0 נלמדו</p>
+                    </div>
+                    <button onclick="closePerekTosModal()" class="w-10 h-10 text-slate-400 hover:text-white text-2xl font-black flex items-center justify-center">×</button>
+                </div>
+                
+                <!-- קיצורי דרך 50% / 100% / נקה -->
+                <div class="flex gap-2 flex-shrink-0">
+                    <button onclick="perekTosQuick('fifty')" class="flex-1 min-h-[44px] py-2 px-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-black text-xs shadow active:scale-95">50% ראשונות</button>
+                    <button onclick="perekTosQuick('all')" class="flex-1 min-h-[44px] py-2 px-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-black text-xs shadow active:scale-95">100% (הכל)</button>
+                    <button onclick="perekTosQuick('clear')" class="min-h-[44px] py-2 px-3 bg-slate-800 hover:bg-rose-950 text-slate-300 hover:text-rose-300 border border-slate-700 rounded-xl font-bold text-xs active:scale-95">נקה</button>
+                </div>
+
+                <!-- רשימת תוספות נגללת -->
+                <div id="perekTosModalList" class="flex-1 overflow-y-auto hide-scroll divide-y divide-slate-800/70 p-1 space-y-1">
+                    <!-- מוזן דינמית -->
+                </div>
+
+                <div class="pt-2 border-t border-slate-800 flex-shrink-0">
+                    <button onclick="closePerekTosModal()" class="w-full min-h-[48px] bg-slate-800 hover:bg-slate-700 text-white font-black rounded-xl text-sm shadow active:scale-95">✓ סיום וחזרה</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- מודל בחירת דף באותיות עבריות (5) -->
+        <div id="dafPickerModal" class="absolute inset-0 bg-slate-950/90 z-50 hidden flex flex-col justify-end p-4">
+            <div class="bg-slate-900 border border-slate-700 rounded-3xl p-5 space-y-4 text-slate-200 shadow-2xl">
+                <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                    <span class="font-black text-white text-lg">בחר דף ועמוד בחולין</span>
+                    <button onclick="closeDafPickerModal()" class="w-10 h-10 text-slate-400 text-2xl font-black flex items-center justify-center">×</button>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 mb-1.5">דף:</label>
+                        <select id="selectHebrewDaf" onchange="onSelectDafChange()" class="cfg-input font-black text-lg"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 mb-1.5">עמוד:</label>
+                        <select id="selectHebrewSide" class="cfg-input font-black text-lg">
+                            <option value="a">עמוד א' (.)</option>
+                            <option value="b">עמוד ב' (:)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex gap-3 pt-2">
+                    <button onclick="confirmDafSelection()" class="flex-1 min-h-[52px] bg-blue-600 hover:bg-blue-500 text-white font-black text-base rounded-2xl shadow active:scale-95">עבור לעמוד</button>
+                    <button onclick="closeDafPickerModal()" class="px-5 min-h-[52px] bg-slate-800 text-slate-300 font-bold rounded-2xl active:scale-95">ביטול</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- מודל הגדרות, תאריך תחילת לימוד, גיבוי וניווט מקשים -->
+        <div id="keypadModal" class="absolute inset-0 bg-slate-950/90 z-50 hidden flex flex-col justify-end p-3">
+            <div class="bg-slate-900 border border-slate-700 rounded-3xl p-4 space-y-4 text-slate-300 max-h-[92%] overflow-y-auto hide-scroll shadow-2xl">
+                <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                    <span class="font-black text-white text-lg">הגדרות, גיבוי וניווט מקשים</span>
+                    <button onclick="toggleHelp()" class="w-10 h-10 text-slate-400 text-2xl font-black flex items-center justify-center">×</button>
+                </div>
+
+                <!-- הגדרה: מצב יום / לילה -->
+                <div class="cfg-box">
+                    <div class="cfg-title">🎨 מצב תצוגה</div>
+                    <div class="cfg-row">
+                        <button type="button" id="themeBtnLight" class="cfg-btn" onclick="setTheme('light')">☀️ מצב יום</button>
+                        <button type="button" id="themeBtnDark" class="cfg-btn" onclick="setTheme('dark')">🌙 מצב לילה</button>
+                    </div>
+                </div>
+
+                <!-- הגדרה: תאריך תחילת הלימוד (עברי ברירת מחדל מימין, לועזי משמאל, גלגלת שנים הפוכה!) -->
+                <div class="cfg-box">
+                    <div class="cfg-title">📅 תאריך תחילת הלימוד</div>
+                    <p class="cfg-hint">לפי התאריך הזה האפליקציה תיפתח על העמוד היומי (יום ראשון = דף ב' ע"א, עמוד אחד בכל יום).</p>
+                    <!-- תאריך עברי מימין, תאריך לועזי משמאל -->
+                    <div class="cfg-row">
+                        <button type="button" id="startModeHeb" class="cfg-btn active" onclick="setStartInputMode('heb')">תאריך עברי</button>
+                        <button type="button" id="startModeGreg" class="cfg-btn" onclick="setStartInputMode('greg')">תאריך לועזי</button>
+                    </div>
+                    <div id="startGregBox" style="display:none">
+                        <input type="date" id="startDateGreg" class="cfg-input" onchange="onGregDateInput()" oninput="onGregDateInput()">
+                    </div>
+                    <div id="startHebBox" class="cfg-row">
+                        <select id="startHebDay" class="cfg-input" style="flex:0.9 1 0;" onchange="onHebDateInput()"></select>
+                        <select id="startHebMonth" class="cfg-input" style="flex:1.2 1 0;" onchange="onHebMonthChange()"></select>
+                        <select id="startHebYear" class="cfg-input" style="flex:1.5 1 0;" onchange="onHebYearChange()"></select>
+                    </div>
+                    <div id="startDatePreview" class="cfg-hint text-white" style="font-weight:800; font-size:1.05rem;"></div>
+                    <div class="cfg-row">
+                        <button type="button" class="cfg-btn cfg-primary" onclick="saveStartDate()">שמור ועבור לעמוד היומי</button>
+                        <button type="button" class="cfg-btn" style="flex:0 0 auto; padding-left:18px; padding-right:18px" onclick="clearStartDate()">נקה</button>
+                    </div>
+                    <div id="startDateStatus" class="cfg-hint"></div>
+                </div>
+
+                <!-- הגדרה: מה נחשב גמר עמוד -->
+                <div class="cfg-box">
+                    <div class="cfg-title">✅ מה נחשב "גמר עמוד"</div>
+                    <button type="button" id="modeBtnFull" class="cfg-opt active" onclick="setCompletionMode('full')">
+                        <span class="cfg-radio"></span>
+                        <div><b>גמרא + רש"י + תוספות</b><div class="text-xs text-slate-400 mt-0.5">כל שלושת הרכיבים נדרשים לפי אחוז התוספות שתבחר.</div></div>
+                    </button>
+                    <div id="tosPctBox" class="cfg-sub">
+                        <div class="cfg-hint">אחוז התוספות הנדרש בכל עמוד (מעוגל כלפי מעלה):</div>
+                        <div class="cfg-row">
+                            <button type="button" class="cfg-btn" style="flex:0 0 54px" onclick="setTosPct(settings.tosPct - 5)">−</button>
+                            <input type="number" id="tosPctInput" class="cfg-input" min="1" max="100" step="1" inputmode="numeric" style="text-align:center" onchange="setTosPct(this.value)">
+                            <button type="button" class="cfg-btn" style="flex:0 0 54px" onclick="setTosPct(settings.tosPct + 5)">+</button>
+                        </div>
+                        <div class="grid grid-cols-4 gap-1.5 pt-1">
+                            <button type="button" class="cfg-btn" data-pct="25" onclick="setTosPct(25)">25%</button>
+                            <button type="button" class="cfg-btn" data-pct="50" onclick="setTosPct(50)">50%</button>
+                            <button type="button" class="cfg-btn" data-pct="75" onclick="setTosPct(75)">75%</button>
+                            <button type="button" class="cfg-btn" data-pct="100" onclick="setTosPct(100)">100%</button>
+                        </div>
+                    </div>
+                    <button type="button" id="modeBtnGR" class="cfg-opt" onclick="setCompletionMode('gr')">
+                        <span class="cfg-radio"></span>
+                        <div><b>גמרא + רש"י</b><div class="text-xs text-slate-400 mt-0.5">מספיק לסמן גמרא ורש"י (התוספות אינן חובה).</div></div>
+                    </button>
+                    <button type="button" id="modeBtnG" class="cfg-opt" onclick="setCompletionMode('g')">
+                        <span class="cfg-radio"></span>
+                        <div><b>גמרא בלבד</b><div class="text-xs text-slate-400 mt-0.5">מספיק לסמן גמרא בלבד.</div></div>
+                    </button>
+                </div>
+
+                <!-- ייצוא קובץ עצמאי -->
+                <div class="cfg-box">
+                    <div class="cfg-title">📦 ייצוא קובץ HTML עצמאי</div>
+                    <p class="cfg-hint">שמור עותק כקובץ HTML מלא המכיל את כל הנתונים – לשימוש עצמאי בכל מכשיר:</p>
+                    <button onclick="exportStandaloneHTML(false)" class="w-full min-h-[50px] py-2.5 px-3 bg-indigo-600 hover:bg-indigo-500 text-white font-black rounded-xl flex items-center justify-between text-right gap-2 text-sm shadow active:scale-95">
+                        <span>1. שמור HTML עם מאגר תוספות מובנה</span>
+                        <span>📥</span>
+                    </button>
+                    <button onclick="exportStandaloneHTML(true)" class="w-full min-h-[50px] py-2.5 px-3 bg-emerald-700 hover:bg-emerald-600 text-white font-black rounded-xl flex items-center justify-between text-right gap-2 text-sm shadow active:scale-95">
+                        <span>2. שמור HTML מלא (תוספות + התקדמות והערות)</span>
+                        <span>💾</span>
+                    </button>
+                </div>
+
+                <!-- גיבוי ושחזור JSON -->
+                <div class="grid grid-cols-3 gap-2">
+                    <button onclick="exportProgressJSON()" class="min-h-[48px] py-2 px-1 bg-slate-800 border border-slate-700 text-slate-200 font-black rounded-xl text-xs active:scale-95">⬇️ גיבוי JSON</button>
+                    <label tabindex="0" class="min-h-[48px] py-2 px-1 bg-blue-950/80 border border-blue-800 text-blue-200 font-black rounded-xl text-xs text-center cursor-pointer flex items-center justify-center active:scale-95">
+                        <span>⬆️ שחזור JSON</span>
+                        <input type="file" accept=".json,application/json,*/*" onchange="handleManualFileUpload(event)" class="hidden">
+                    </label>
+                    <button onclick="resetAllProgress()" class="min-h-[48px] py-2 px-1 bg-rose-950/80 text-rose-300 border border-rose-800 font-black rounded-xl text-xs active:scale-95">🗑️ איפוס</button>
+                </div>
+
+                <!-- מפת ניווט מקשים מעודכנת (מקש 4 = הבא, מקש 6 = קודם, מקש 3 = 50% תוספות) -->
+                <div class="grid grid-cols-2 gap-2 text-xs bg-slate-800/60 p-3.5 rounded-2xl border border-slate-700/60">
+                    <div><b>מקש 4:</b> עמוד הבא ◀</div>
+                    <div><b>מקש 6:</b> עמוד קודם ▶</div>
+                    <div><b>מקש 3:</b> 50% ראשונות / ניקוי תוספות</div>
+                    <div><b>מקש 1:</b> סמן גמרא</div>
+                    <div><b>מקש 2:</b> סמן רש"י</div>
+                    <div><b>מקש 5:</b> בחר דף לפי אותיות</div>
+                    <div><b>מקש 7:</b> הוסף חזרה (+)</div>
+                    <div><b>מקש 8:</b> הורד חזרה (-)</div>
+                </div>
+
+                <button onclick="toggleHelp()" class="w-full min-h-[50px] bg-slate-800 text-white font-black rounded-2xl text-center text-base shadow active:scale-95">סגור</button>
+            </div>
+        </div>
+
+    </div>
+
+<!-- נתונים מוטמעים עבור הפעלה עצמאית וייצוא HTML -->
+<script id="embedded-data-script">
+window.EMBEDDED_TOSAFOT_DB = {"1a":[],"1b":[],"2a":["מתני' הכל שוחטין","שמא יקלקלו כו'","התם כדקתני טעמא","וסופג את הארבעים","וכתיב טוב אשר לא תדור","טוב מזה ומזה שאינו נודר כל עיקר"],"2b":["אבל אמר הרי עלי לא","אנא שחיטתן כשרה קא קשיא לי","טמא בחולין מאי למימרא","ובמוקדשין לא ישחוט שמא יגע בבשר","שמא יגע בבשר","שמא ישהו","אילימא אחש\"ו עלה קאי","דליתיה קמן דנשייליה"],"3a":["כגון דבדק קרומית של קנה","המניח קתני דיעבד","המניח קתני דיעבד","אלא מהכא","אין השומר צריך כו'","אבל בא ומצאו ששחט חותך כזית בשר ונותן לו"],"3b":["בודק סכין ונותן לו","ואם שחט בודקין אותו","דליתיה קמן דלבדקיה","אע\"פ שאין מומחין","חולין שנעשו על טהרת קדש לאו כקדש דמו","רוב מצויין אצל שחיטה מומחין הן","קסבר כותים גרי אריות הן","מאי טעמא לא אמר כשמעתיה. תימה"],"4a":["דקוריא","מכניס איזמל בזכרים","מצת כותי מותרת","איכא בינייהו דלא כתיבא ואחזיקו בה כו'"],"4b":["מותר מיד מפני שהן מחליפין","שמתו אחיו מחמת מילה","אלא מומר לאותו דבר","מומר לעבודת כוכבים מותר לאכול משחיטתו"],"5a":["על פי הדבור שאני","קרי לה נערה וקרי לה קטנה","דמן נעורן","עורביים מבעי ליה","מכם ולא כולכם להוציא את המומר","כדי שיחזרו בהם בתשובה"],"5b":["מעם הארץ פרט למומר","אינו שב מידיעתו אינו מביא קרבן על שגגתו","ר\"ג ובית דינו נמנו על שחיטת כותי ואסרוה","צדיקים עצמן לא כ\"ש"],"6a":["אשכחיה ההוא סבא","בראש הר גריזים","אם בעל נפש אתה פרוש הימנו","אינו חושש לשאור ותבלין שבה לא משום מעשר ולא משום שביעית"],"6b":["התם נמי מוריא ואמרה בר בי רב ליכול חמימא ואנא איכול קרירא","אשת חבר טוחנת עם אשת עם הארץ","והתיר רבי את בית שאן כולה על ידו"],"7a":["אלא מקום הניחו לו אבותיו להתגדר בו","ודילמא נתן עיניו בצד זה ואכל בצד אחר","אמר ליה אתה הולך לעשות רצון קונך כו'"],"7b":["הא אתמר עלה אמר רבי יוחנן כו'","ויש שיש לו ואינו רוצה","מסרהבנא","גדולים צדיקים במיתתן יותר מבחייהם כו'"],"8a":["והא איכא צדדין","מטמאים בשבוע אחד בשני סימנים בשער לבן ובפסיון","בחמי טבריא וכל דבר שלא בא מחמת האור","מותר לשחוט בה מקלקל הוא"],"8b":["שלבנה באור","השוחט בסכין של עובדי כוכבים רב אמר קולף","אגב דוחקא דסכינא בלעה","סכין טריפה פליגי כו'","והלכתא אפילו בצונן ואי איכא בליתא דפרסא כו'","וליתקן חדא ולחתוך בה בשר כו'","לא ליסחוף איניש כפלי עילוי בישרא"],"9a":["ואידך הני שכיחן","כולהו תנינהו","כדי ביקור טבח חכם","ואסורה באכילה","אמר ליה אין חוששין שמא במקום נקב נקב"],"9b":["התם הלכתא גמירי לה מסוטה","טמאה שאני אומר כו'","שאני אומר אדם וכו'","אם יכולה חולדה לשתות","או נחש לדברי ר\"ג","או שירד בה טל בלילה פסולה"],"10a":["וישתה הא קא חזי ליה","טבל ועלה כו'","עד שיאמר ברי לי","והא הכא דודאי טבל","סכין אתרעאי בהמה לא אתרעאי"],"10b":["ודילמא אדנפיק ואתי בצר ליה שיעורא כו'","אלא לאו משום דאמרינן אוקמיה אחזקיה","כהן גדול ביום הכפורים יוכיח"],"11a":["דקיימי דרא דגברי","מנא הא מילתא דאמור רבנן זיל בתר רובא","אבל היכא דלייף לית לן בה","דמנח גומרתא כו'","אתיא מעגלה ערופה","הערופה כשהיא שלמה","אתיא מפרה אדומה","ושחט ושרף","חטאת קרייה רחמנא"],"11b":["כגון שהיו אביו ואמו חבושים בבית האסורין","וכי תימא דבדקינן ליה","ליחוש דלמא במקום סייף נקב הוה","ודילמא הך דאסהידו ביה טרפה הוה","לרבי מאיר דחייש למיעוטא כו'"],"12a":["פסח וקדשים מאי איכא למימר","או שאמר לשלוחו כו'","הכי גרסינן לעולם אין חזקה שליח כו'","הרי שאבדו לו גדייו","כי פליגי באשפה שבבית"],"12b":["מאן תנא דלא בעינן כוונה לשחיטה","דמן חבריא","זרק סכין לנועצה בכותל","קטן יש לו מחשבה או אין לו מחשבה","ותיבעי ליה מעשה"],"13a":["בעא מיניה שמואל מרב הונא","מנין למתעסק בקדשים שהוא פסול","פיתו פת כותי"],"13b":["נכרים שבחוצה לארץ לאו עובדי עבודת כוכבים הם","שחיטת מין דישראל אסורה דעובד כוכבים מיבעיא","אבל מעובדי כוכבים כלל כלל לא","תקרובת עבודת כוכבים ודלא כרבי יהודה בן בתירא","בין בראש הספינה"],"14a":["השוחט בשבת כו'","אמר רב הונא דרש חייא בר רב משמיה כו'","ונסבין חבריא למימר רבי יהודה היא","מחתכין את הדילועין לפני הבהמה","אם לא היתה נבלה מע\"ש","בהמה לרבי יהודה בי\"ט היכי שחטינן","מדתניא הלוקח יין"],"14b":["התם כדקתני טעמא וכו'","מודה רבי יהודה בסלי זתים וענבים","אימר דשמעת ליה לרבי יהודה במוקצה מחמת מיאוס כו'"],"15a":["המבשל בשבת בשוגג יאכל","מורי להו כר\"מ","כי שרי ר\"מ כגון שהיה לו חולה מבעוד יום"],"15b":["כגון שהיה לו חולה והבריא","כגון שקצץ לו דלעת","אלא צור וקנה לכתחלה לא","ורמינהי בכל שוחטין בין בצור","להודיעך כחו דרבי","כאן במחובר מעיקרו","או שהיה קנה עומד מאליו"],"16a":["אבל בכח שני גרמא בעלמא הוא","מנין לשחיטה שהיא בתלוש שנאמר ויקח את המאכלת","לענין עבודת כוכבים הוי תלוש דאמר רב המשתחוה לבית כו'","אמר רבי אלעזר תברא כו'"],"16b":["תלוש ולבסוף חברו לענין שחיטה מאי","אמר שמואל לא שנו אלא שהסכין למעלה כו'","שבתחלה נאסר להם בשר תאוה"],"17a":["וכל שכן השתא דארחיקו להו טובא","רבי עקיבא סבר בשר תאוה לא איתסר כלל","כי אישתרי שלל של עובדי כוכבים דידהו לא אישתרי"],"17b":["כאן שהוליך והביא","אבישרא ואטופרא","פגימת אוזן בבכור פגימת מום בקדשים"],"18a":["וכמה פגימת המזבח כדי שתחגור בה צפורן","הא בתלושה הא במחוברת","ולא קתני אוסרין ומתירין","אבל בשאר טבעות לא"],"18b":["יוסף בר רבי חייא מכולי עלמא גמיר","כיון דאנן כייפינן להו כו'","הני מילי היכא דדעתו לחזור","או דלמא פגע ולא נגע"],"19a":["אמר רב הונא אמר רב אסי","דילמא רבי יוסי ברבי יהודה היא","הגרים שליש ושחט שליש כו' רב הונא אמר רב כשרה"],"19b":["שחט במקום נקב מהו","שחט ופגע בו נקב מהו אמר ליה טרפה","השוחט מן הצדדין","מסתברא כמאן דאמר אף מחזיר"],"20a":["לא למעוטי שן וצפורן","אילימא למעוטי עיקור סימנים","לא אמרן אלא למ\"ד אין שחיטה לעוף מן התורה"],"20b":["מפני שהוא מחליד","ותיקשי לך עולת העוף דבעיא שני סימנין"],"21a":["כי סליק ר' זירא אשכחיה לרבי אמי דקאמר להא שמעתא","הותזו ראשיהן","הותזו ממש","כשהוא אומר והקריבו חילק הכתוב כו'","כמשפט חטאת בהמה"],"21b":["מה חטאת העוף ממול עורף","ואינו מבדיל בסימן אחד","ת\"ל והקריבו"],"22a":["ואידך כהונה בעי אצבע","נמצא כשר בתורין כו'","שיכול והלא דין הוא","שיכול ומה בני יונה כו'"],"22b":["ומה בני יונה שלא הוכשרו בגדולים","ומה תורים שלא הוכשרו בקטנים","לא לשתמיט קרא כו'","יעלעו דם","והביא תחלת הציהוב שבזה ושבזה מהו ספיקא הוי ונפיק","איצטריך קרא למעוטי ספיקא"],"23a":["כי איצטריך קרא למעוטי נרבע ונעבד","כי משחתם בהם מום בם","תמות וזכרות בבהמה","כי תבעי לך אליבא דבר פדא"],"23b":["דאמר מייתי ומתני","אי שיאור דר\"מ לרבי יהודה מצה מעלייתא היא","ואי דר\"מ לר\"מ מדלקי עליה חמץ הוא","ותהא פרה כשרה בעריפה מק\"ו","פרה שהיא כשרה בשחיטה"],"24a":["אמר קרא ושחט וחוקה","ומה במקום שלא קדש הגורל כו'","טעמא דכתב רחמנא ועשהו הא לאו הכי דרשינן ק\"ו","זאת ללוים ולא אחרת ללוים","יכול אף בשילה ובית עולמים כן"],"24b":["נתמלא זקנו ראוי ליעשות שליח ציבור ולירד לפני התיבה ולישא את כפיו","וגבו טהור","או אינו אלא אם כן נגע","אלא א\"כ נגע","התורה העידה על כלי חרס ואפי' מלא חרדל"],"25a":["(לעיל) ומה כל הכלים שאין מיטמאין מאוירן כו'","איזהו כלי שטומאתו קודמת לפתחו הוי אומר זה כלי חרס","ויהיו כל הכלים מיטמאין מאוירן מק\"ו","וחד לגזירה שוה","ואפילו כלי שטף מציל","להטיח בטונס"],"25b":["מאי שנא הני כו'","מכלל דכלי עצם מקבלי טומאה","שאר בהמה וחיה מנין ת\"ל וכל מעשה","זה וזה לפטור","התמד כו'","ופוסל את המקוה","המתמד ונתן מים במדה","אי רבי יהודה אף על גב דלא החמיץ"],"26a":["בשהחמיץ מחלוקת","ומתני' רבי יהודה היא","דלמא אי שבקיה הוה מחמיץ","רבא אמר הא מני רבי יוחנן בן נורי היא","וטעמא וחזותא דהאי מיא נינהו","ופליגא דר' אלעזר דאמר ר' אלעזר הכל מודים כו'","התמד עד שלא החמיץ משיקו במים וטהור משהחמיץ אין משיקו במים"],"26b":["הכא נמי מבלבלי","אבל חכמים אומרים יש מיאון במקום חליצה דתניא","עד שירבה השחור על הלבן"],"27a":["מתני' השוחט. ר' יהודה אומר עד שישחוט את הוורידין","חצי אחד בעוף","שנים בבהמה לכתחלה לא עד כמה לשחוט וליזיל","ותו שהייה דרסה וחלדה כו'","מנין לרבות את הראש שכבר הותז כו'","מדקאמר את הראש שכבר הותז מכלל דשחיטה מן הצואר"],"27b":["ופדר קמא למאי אתא","באיזו תורה שוותה בהמה לעוף","מה עוף בסימן אחד","דרש בר קפרא","תדע שהרי יש להם קשקשת","ועוד שאלו","בשפיכה בעלמא"],"28a":["תיהני לה סכין לטהרה מידי נבלה","רבי היא דתניא כו'","ועל רוב אחד בעוף ועל רוב שנים בבהמה","אתא כי ממסמס קועיה דמא"],"28b":["רב אמר מחצה על מחצה כרוב","לפי שאי אפשר לצמצם","זיל הכא איכא רובא"],"29a":["דכולי עלמא מחצה על מחצה אינו כרוב","איש נדחה ואין ציבור נדחין","אבל בחולין דלאו לדם הוא צריך אימא בפלגא סגי","ומירק אחר שחיטתו על ידו"],"29b":["אם כן הוי ליה עבודה באחר","למה לי למרק","אמר ר\"ל משמיה דלוי סבא אינה לשחיטה אלא בסוף","כגון ששחט סימן אחד בחוץ","אירע פסול בשחיטתה","תרי גברי בחד זיבחא קאמרת"],"30a":["והוינן בה טעמא דשלא לשמו הא סתמא פטור","מדמי פסח מי אידחי","והתנן שחט בה שנים או רוב שנים ועדיין היא מפרכסת הרי היא כחיה לכל דבריה","השוחט בשנים או בג' מקומות","מתיב רבי אלעזר שנים אוחזין בסכין ושוחטין","דלמא סמכי אהדדי ולא עבדי רובא"],"30b":["למדתנו רבינו משנתינו בשני סכינים ובשני בני אדם","החליד הסכין בין סימן לסימן","או שהחליד הסכין תחת השני ופסקו","החליד במיעוט סימנין מהו","תנא דבי רבי ישמעאל ושחט אין ושחט אלא ומשך"],"31a":["חוץ לצואר כמלא צואר","והא אמרה רבא חדא זימנא","ואי אשמועינן הפילה","ואסורה לאכול בתרומה","עון כרת התרת"],"31b":["וכי תימא ביושב ומצפה מאי למימרא","גזירה משום חרדלית של גשמים","דתנן מטבילין בראשין","ופירות הרי הן בכי יותן","הוא סבר דיחויי קא מדחי ליה נפק דק ואשכח דתניא כו'","נהי דלא בעינן כוונה לזביחה"],"32a":["נשחטה בהמה אחרת עמה לרבנן פרה כשרה","אבל פרה דחולין אימא לא קמ\"ל","ושמואל אמר אף בהמה לעוף","כדי ביקור טבח חכם","ורמינהי אלו טרפות בבהמה פסוקת הגרגרת"],"32b":["וליחשוב נמי דחזקיה","והדר ביה רבי זירא","ואמרינן לאו היינו דבעי אילפא"],"33a":["מולחו יפה יפה ומדיחו יפה יפה","אחד עובד כוכבים ואחד ישראל מותרין בו","השוחט בהמה חיה ועוף ולא יצא כו'","ונאכלין בידים מסואבות","דם שאינו נשפך כמים אינו מכשיר"],"33b":["ודלמא עד כאן לא פליגי אלא באכילה","ובאכילה דחולין לא פליגי","והא נגיעה היא מדקתני ונאכלין","דכולי עלמא ביאה במקצת לא שמה ביאה","הני מילי בטומאה דאורייתא אבל בטומאה דרבנן לא","האוכל אוכל ראשון ראשון"],"34a":["מאן חבריא רבה בר בר חנה","ואוכל עד דאכיל חצי פרס","טומאה משיעורין לא גמרינן","שני שני למה","מצינו שני עושה שני ע\"י משקין","משקין תחלה נמי הוו כדתנן וכו'","אף אני לא אמרתי כו'"],"34b":["אמוראי נינהו ואליבא דרבי יוחנן","והשלישי נאכל בנזיד הדמע","הנח לנזיד הדמע דליכא כזית בכדי אכילת פרס"],"35a":["אבל תרומה בנגיעה נמי אסור","האוכל שלישי של חולין שנעשו על טהרת הקדש טהור לאכול בקדש","אין לך דבר כו' אלא קדש מקודש בלבד","בחולין שנעשו על טהרת תרומה ואמאי הא לאו קדש מקודש הוא"],"35b":["שמא תשב עליהן אשתו נדה","ואם אמר הפרשתי לתוכה רביעית קדש נאמן","תטמא תרומה לקדש","שחיטה מכשרת ולא דם","דם המת אינו מכשיר","לשמעינן דם השחיטה וכ\"ש דם המת","למישרי דמן דפסולי המוקדשין"],"36a":["סלקא דעתך אמינא הואיל ואסירי בגיזה ועבודה כו'","ודם חללים ישתה פרט לדם קילוח","צריך של מנחות מונין כו'"],"36b":["חד במת וחד בשרץ וצריכי","ואי אשמועינן במת כו'","מתיב רב יוסף רבי שמעון אומר הוכשרו בשחיטה","אלא שאין מכשירין","וכי תימא תרגמא אדם והא משקי קאמר","ועדיין משקה טופח עליה","והבשר לרבות עצים ולבונה","עצים ולבונה בני אכילה נינהו אלא חבת הקדש כו'"],"37a":["כי מהניא חיבת הקדש לפסולי גופיה","השוחט את המסוכנת","שאינה חיה לא תאכל","השתא מחיים אסורה לאחר מיתה מיבעיא","דלמא היינו נבלה היינו מסוכנת","השתא מסוכנת דלא מחסרא אסורה טרפה מיבעיא","ודלמא היינו טרפה היינו מסוכנת"],"37b":["ומה מחיים אתי איסור טרפה וחייל אאיסור חלב","שלא הרהרתי ביום כו'","שלא הורמו מתנותיה"],"38a":["גועה או הטילה ריעי וכשכשה באזנה ה\"ז פירכוס","אצטריך ליה לאבא","אילימא בסוף שחיטה כל היכי תיחי ותיזיל","רבא אמר פירכוס שאמרו בסוף שחיטה"],"38b":["או כשב פרט לכלאים","כי יולד פרט ליוצא דופן","אלא דמתה והדר ילידתיה","אלא זה פירש למיתה וזה פירש לחיים","מחצר כבד שלה","פסולה שסתם מחשבת עובד כוכבים לעבודת כוכבים","הני תנאי אית להו דרבי אליעזר בר' יוסי"],"39a":["ריש לקיש אמר מותרת","אלא זביחה דעבודת כוכבים דמיתסרא היכי משכחת לה","פנים קשיא לר\"ש בן לקיש","חוץ קשיא לרבי יוחנן","הא מקמי דשמעיה מר' יוחנן"],"39b":["מקום שאין מחשבה פוסלת בחולין אלא בשתי עבודות","עד כאן לא קא שרו רבנן אלא דלא שמעינן דחשיב","אם היה רבו שני כהן אוכל בתרומה","כי לא אתי לידיה אמאי אצווח","רישך והר"],"40a":["הא דאמר להר","רבוצה לפני עבודת כוכבים","לפני עבודת כוכבים","כי הא דאמר עולא","חייב שלש חטאות"],"40b":["אי הכי מאי איריא חטאת לישמעינן זבח","לא הויא חטאת תיובתיה דמאי מעשה מעשה רבה","רב נחמן ורב עמרם ורב יצחק אמרי אין אדם אוסר דבר שאינו שלו"],"41a":["כיון דקניא ליה לכפרה כדידיה דמיא","תא שמע ב' אוחזין בסכין ושוחטין כו'","ת\"ש המטמא והמדמע והמנסך כו'","לאו כל כמינך שתאסר ייני לאונסי","בישראל מומר","הכא נמי בישראל מומר","אין שוחטין לתוך הגומא","ובשוק לא יעשה כן"],"41b":["ורבי שמעון מכשיר","והא לא אמר לשם חטאתי","אימר נדר בצינעא","לא שנו אלא שאין לו אשה"],"42a":["מתני' אלו טרפות","ניקב הלב לבית חללו","או שחסרה","דרוסת הנץ","דרוסת הנץ","זאת החיה מלמד שתפס הקב\"ה כל מין ומין והראה למשה"],"42b":["והא איכא בהמה שנחתכו רגליה","ואמר רב יהודה אמר שמואל וכן לטרפה","אפיק חדא ועייל חדא","סימנין שנדלדלו ברובן טרפה","אמר שמואל נעקרה צלע מעיקרה טרפה"],"43a":["הנך דאפקת לא תיפוק","יפלח כליותי מי קא חיי","והא אמר רבי יוחנן הלכה כסתם משנה"],"43b":["ההיא ספק דרוסה","ישב לו קוץ בוושט","קסבר עולא אין חוששין לספק דרוסה","שאני התם דאיתחזק איסורא","כשמואל דאמר לאו מקום שחיטה הוא","אי כשמואל הא אמר ברובו","זיל שלים דמי תורא למריה"],"44a":["ורבי יהושע היא דאמר אין משגיחין בבת קול מדקאמר נתנו בו חכמים שיעור כו'","כולה כרב עבדא","מדקאמר נתנו בו חכמים שיעור כו'","כדי תפיסת יד","והאיכא עיקור סימנים"],"44b":["היכי עביד הכי והא תניא חכם שטימא כו'","וכן העדים שהעידו כולם רשאין ליקח כו'","איזהו תלמיד חכם"],"45a":["מצטרפין לכמלא מקדח","אישתמיטתיה הא דאמר כו'","ניטלה ממנה רצועה מצטרפת לכאיסר","כדי שיכנס איסר לרחבו","אנסה עצמה","חותך שתי צלעות מכאן ומכאן"],"45b":["מר בר חייא מתני איפכא","מאן דאמר רוב עורו רוב מוחו מאי","נתמזמז מוחיה דדין"],"46a":["עד ועד בכלל או עד ולא עד בכלל","ואם תימצי לומר עד ולא עד בכלל פי פרשה מהו","ואם תימצי לומר עד ועד בכלל פרשה עצמה מהו","מאי לאו ראשונה ושניה","למטה מן האגפים","ערוקאי","הלכך בעינן כזית במקום מרה וכזית במקום שהיא חיה","ואמרי לה קרמא תתאה. כלומר עם"],"46b":["אינקיב תתאה ולא אינקיב עילאה מאי","והלכתא מגין כדרב יוסף כו'","אלא לא שנא","אוכמי אוכמי","אין מקיפין בבועי","אבל כסדרן היינו רביתייהו","היינו רביתייהו"],"47a":["אי שפכי אהדדי חדא היא וכשרה","ואי לאו טרפה","כל הני עיזי ברייתא הכי אית להו"],"47b":["אבל אגבה אפילו כטרפא דאסא טרפה","אפילו כטרפא דאסא טרפה","דשיעא כאופתא","שלישי הביאתו לפני","אלא ירוקה ה\"ד ככרתי","אבל נקב שיש בו חסרון אפילו רבי שמעון מודה"],"48a":["שלפוחית","מייתינן סכינא דחליש פומיה","רב נחמיה בריה דרב יוסף בדיק לה בפשורי","אמר רבינא והוא דסביך בבשרא","לא למעוטי קרום שעלה מחמת מכה בריאה","העלתה צמחין מהו אמר ליה כשרה"],"48b":["שדרה לקמיה דרבי יצחק נפחא","דלמא אי הוה ריאה קמן הוה מנקבה","אי קופא לגיו אי קופא לבר"],"49a":["אבל דזיתא מבזע בזע","כהנים נהגו בו היתר","מאי מסייע כהני","והקדוש ברוך הוא מסכים על ידם","ואברכה מברכיך","שאמר משום אבותיו מאי היא דתניא כו'"],"49b":["להביא חלב שע\"ג הדקין","חלב טהור סותם","חלב חיה מאי","רב ואיסורא דאורייתא וכו'","ושאר כל המשקין מותרין"],"50a":["כי פליגי דאייתרא","דאייתרא כולי עלמא לא פליגי דשרי","אפילו ביום שביעי בא ממקום קרוב מונה עמהם","מדקה לדקה ומגסה לגסה"],"50b":["ואיזהו כרס החיצונה בשר החופה את רוב הכרס","רובא ולא הוי טפח פשיטא","לכשתמתח תעמוד על טפח","מחט שנמצאת בעובי בית הכוסות בצד אחד כשרה"],"51a":["המוציא מחבירו עליו הראיה","כיון דאיכא מחט מסרך הוה סריך","דגר ונפל","דהוו שגרן כרעיה בתרייתא","נפל לארעא חוששין","בית הרחם אין בו משום ריסוק אברים"],"51b":["מודה רבי שמעון לענין קדשים","עמדה אינה צריכה מעת לעת אבל בדיקה ודאי בעיא","והלכתא היכא דנפלה מן הגג כו'"],"52a":["קטניות אין בהן משום ריסוק אברים כו'","והא רב נמי גיסטרא קאמר","אי הכי היינו דרב","סברי מרתח רתח","נעקרה צלע טרפה"],"52b":["אילימא למעוטי חתול","וכי תימא קמשמע לן דזאב בגסה נמי דריס","הכי גרסינן אמר רב חסדא דרוסת חתול ונמייה בגדיים וטלאים","מ\"מ לרב חסדא קשיא"],"53a":["יש דרוסה לחתול או לאו כו'","שאר עופות טמאים יש להן דרוסה או אין להן דרוסה","ובא מעשה לפני חכמים ואמרו יש דרוסה","ובא מעשה לפני חכמים ואמרו אין דרוסה","קא משמע לן דבהדי דשליף שדי זיהריה","רוב אריות דורסים","כל הדורס אין הצפורן נשמטת"],"53b":["שרקפא","אתי בהו לידי תקלה","ספק שונרא ספק קניא אימר קניא","דרוסה שאמרו צריכה בדיקה כו'"],"54a":["אילימא כפא דידא היינו כנגד בני מעים","יביא ויקיף","ואלו כשרות בבהמה"],"54b":["(שייך לע\"ב) וחזייה לדרב מתנא דאתיא בזה הכלל מ\"ט דדמיא לנטולי","אין בעלי אומניות רשאין לעמוד מפניהם","כסלע כיתר מכסלע","הדקין שבכלי חרס הן וקרקרותיהן ודופנותיהם כו'"],"55a":["שיעורן בכדי סיכת קטן ועד לוג","התם לחומרא","כל שיעורי חכמים להחמיר"],"55b":["והרי מים זכים דכשרים הכא והכא","בלשון יחיד אני שונה אותה"],"56a":["להביא עור של בית הבושת","ורבי יוחנן אמר אף במסמר","נבלות והא שחוטה היא","מר אמר שמואל בדיק בידא וכן רב","והא תני לוי טרפות שמנו חכמים וכו'"],"56b":["באלו בני מעיים אמרו בקורקבן בלב ובכבד","איבעיא להו הורו בטרפחת לאיסורא וכרבי","אבל היפך בהם טרפה"],"57a":["שמוטת יד בבהמה כשרה","שמוטת ירך","למה ליה למר כולי האי והא אמר רב הונא אמר רב שמוטת ירך בעוף כשרה","דילמא שני ליה בין שמוטה לחתוכה"],"57b":["מטלית של טרסיים","ודילמא סבר טרפה יולדת ומשבחת","איזיל ואחזי היכי איתא מילתא","סימן לטרפה כל שאינה יולדת"],"58a":["מכאן ואילך הוה ליה זה וזה גורם ומותר","ושוין בביצת טריפה שהיא אסורה","אלא הא דתניא ולד טרפה כו'","במאי קא מיפלגי בנטרפה","ורבי אליעזר סבר זה וזה גורם אסור","אי הכי אדמיפלגי לגבוה ליפלגו להדיוט","והלכתא בזכר כל שנים עשר חדש"],"58b":["הני תמרי דכדא לבתר תריסר ירחי שתא שרי","הנוצה מצטרפת"],"59a":["עיקרא דמרירתא","גמל ניבי אית ליה","ניבי","בידוע שהיא מעלת גרה ומפרסת פרסה","אין לך מעלה גרה וטמא אלא גמל"],"59b":["אלו הן סימני חיה כל שיש לה קרנים וטלפים","והרי עז דחרוקות","והרי צבי שאין מפוצלות כו'","וקרש אע\"פ שאין לו אלא קרן אחת חלבו מותר","הכי גרסינן שיתסר (הוי משכה אמהתא)","נתור ככי ושיני"],"60a":["בקומתן נבראו","אל תיקרי צבאם אלא צביונם","פסוק זה שר העולם אמרו","הרכיב שני דשאין זה על גב זה מהו"],"60b":["אמרה ירח","וכי משה קניגי היה או בליסטרי היה","עוים מתימן באו כו'"],"61a":["מה נשר מיוחד כו' אף כל כיוצא בו טמא","כל עוף הדורס טמא","הדורס","כל שיש לו אצבע יתירה וזפק וקורקבנו נקלף טהור","לא נאמר פירושן מדברי תורה אלא מדברי סופרים","מה התם תלתא ולא אכלינן כו'"],"61b":["ונילף מעורב","מכדי כ\"ד עופות טמאים הם"],"62a":["בקי בהן ובשמותיהן","בסימן אחד טמא","רבי אליעזר אומר להביא את הזרזיר","מפני שיש להם זפק","והוא דלא דריס","אמר רחבה אמר רבי יהודה"],"62b":["כרזי דבי חלפי","מאי ספקייהו עופות טהורין קורקבנן נקלף וטמאין אין קורקבנן נקלף והני קורקבנן נקלף בסכינא","תרנגולתא דאגמא שריא תרנגולא דאגמא אסירא","חזיוה רבנן דדרסה ואכלה"],"63a":["הא באתרא דשכיחי פרס ועזניה","באות שבעופות קיפוף","הנץ זה הנץ","נץ"],"63b":["למה ליה למיכתב איה ודיה","עופות עשרים וארבע הויין","ודילמא דעוף טמא נינהו"],"64a":["כודרת","סימנין לאו דאורייתא","שאם ריקמה וניקבה מטמא בכעדשה","שאם ריקמה ואכלה לוקה עליה משום שרץ כו'"],"64b":["לרבות אפרוחים שלא נפתחו עיניהם","גיעולי ביצים מותרות","והוא שנמצא בקשר שלה"],"65a":["רבי יוסי אומר ושמו חגב","אע\"פ שאין לו עכשיו ועתיד לגדל אחר זמן","אלו כללי כללות ופרטי פרטות"],"65b":["לא ראי ארבה כראי חרגול ולא ראי חרגול כראי ארבה ולא ראי שניהם כראי סלעם ולא ראי סלעם כראי שניהם","וכי תימא כיון דשוו בארבע סימנין מייתינן ולא פרכינן"],"66a":["במאי קמיפלגי"],"66b":["כל שיש לו קשקשת יש לו סנפיר","הוה אמינא מאי קשקשת סנפיר","יגדיל תורה ויאדיר","אימא בכלים אע\"ג דאית ליה לא תיכול","לא ס\"ד דכתיב כל אשר אין לו סנפיר וקשקשת"],"67a":["במים במים שני פעמים אין זה כלל ופרט אלא ריבה ומיעט"],"67b":["דיקא נמי דקתני תולעת שבעיקרי זיתים","קוקיאני אסירי","לרבות דרנים שבבהמה"],"68a":["מתני' בהמה המקשה:","כיון שיצא בשר חוץ למחיצתו נאסר","סיפא מאי קמ\"ל דכיון שיצא ראשו הויא לידה תנינא","טעמא דראשו מת הא ראשו חי כו'","אדם מבהמה לא יליף דאין פרוזדור לבהמה","שליא שיצתה מקצתה אסור באכילה","כסימן ולד באשה כך סימן ולד כו'"],"68b":["ואליבא דר' שמעון","אמר ר' יוחנן הכל היו בכלל ובשר בשדה כו'","הכל היו בכלל ובשר בשדה כו'","יכול אף זה כן ת\"ל כו'","אבל יצאו חוץ למחיצתן וחזרו מותרין","הוציא ידו וחתכה וחזר והוציא וחתכה עד שהשלימו לרובו מהו"],"69a":["ותבעי לך קדשים קלים בירושלים","דאתא אבן פקועה דכוותיה","או דלמא תרי איסורי אמרינן","תלתא לא אמרינן","אלמה א\"ר יוחנן השוחט בהמה ומצא בה דמות יונה אסור באכילה בעינן פרסות וליכא"],"69b":["תמכר לצרכי עולות","יצא רובו הרי זה יקבר","רב הונא אמר קדוש קסבר למפרע הוא קדוש"],"70a":["מאי לאו מחתך ומניח ואי אמרת למפרע קדוש יקבר מבעי ליה","כרכתו אחזתו"],"70b":["מאי טעמא דתנא קמא","קלוט במעי פרה ליטמא","קלוט במעי קלוטה"],"71a":["חיה טמאה בכלל בהמה טמאה להרבעה","ולרבנן האי קרא למה לי כוליה לכדרבי אתא","והאשה טהורה עד שיצא","מי לא עסקינן דאכל סמיך לשקיעת החמה וקאמר רחמנא דטהור"],"71b":["אטו אנן מגבו קאמרינן מתוכו קאמרינן","דלמטה מנא לן","בלוע בבהמה מנא לן","למאי הלכתא לכלים שעל גבה אדם נמי לא בעי","אמר רבא תרוייהו תננהי","בלע טבעת טמאה טובל ואוכל בתרומה","כי קאמר רבה כגון שבלע שתי טבעות","אע\"פ שהוא אב הטומאה אין לו"],"72a":["והרי חיה ועובר דכשתי טבעות דמו","גזירה שמא יוציא ולד ראשו וכו'","גולל ודופק","שתי נפשות ושיעור אחד","הוציא עובר את ידו וחתכה ואח\"כ שחט את אמו הבשר טהור","וחכמים אומרים מגע טרפה שחוטה"],"72b":["טהור מן המדרס","אלא שאם נגע בו הזב כו'","אבל שלש על שלש הבאות מבגד גדול בשעת פרישתן מאביהן מקבלות טומאה מאביהן","בשעת פרישתן מקבלין טומאה מאביהן"],"73a":["מטביל עד מקום מדה","חבורי אוכלים כמאן דמפרתי דמו"],"73b":["מאי טעמא דר' יוחנן אליבא דר' מאיר","שחיטה תנינא","הוכשרו בדמיה","אי מההיא ה\"א כו'","סלקא דעתך אמינא הואיל ומטמא טומאה חמורה אגב אביו לא ליבעי הכשר"],"74a":["אין בהם אלא מצות פרוש בלבד","תרי במותם כתיבי","מחלוקת באבר דעובר חי","ולהאי תנא דקפריך טרפה דשחיטה מטהרתה מנא לן","נפקא ליה מדרב יהודה כו'"],"74b":["חלבו דמאי","למעוטי רובעו","דגמר שה שה מפסח"],"75a":["מאי בינייהו דג מקרטע","רבי יוחנן אמר חלבו כחלב בהמה","מה חלב ושתי כליות","לדברי המתיר אוסר"],"75b":["ולטיעמיך הא דתני רבי חייא כו'","בן פקועה הבא על בהמה מעלייתא הולד אין לו תקנה","דנפל דובא עליה כו' זיל שחטיה","והא אמר רבין אמר רבי חנינא הלכה כר\"ש שזורי","אנא כי האי סבירא לי","אף בחול שואלו ואוכלו על פיו"],"76a":["אלא לדידך מאי כו'","הכא נמי מן הארכובה ולמעלה קתני"],"76b":["מר בר רב אשי אמר כו'","איפסיק חד מינייהו טרפה","ואם לאו זה וזה אסור","רוב עוביו ואמרי לה רוב הקיפו","למאי ליחוש לה חדא דא\"ר יוחנן כו'","גידין שסופן להקשות"],"77a":["אל תקניטני","בלשון יחיד כו'","נתמסמס מהו","דקנה משכא דידיה"],"77b":["עור ששלקו מטמא טומאת אוכלין","בנבלתה ולא בעור ולא בעצמות","ולא בעור","המפלת מין בהמה וחיה","הריני מטיל עליה חומר ב' ולדות","סמוך מיעוטא דנדמה למחצה דנקבות כו'","רובא בר מיקדש הוא"],"78a":["מתני' אותו ואת בנו נוהג בין בארץ בין בח\"ל","מנין לאותו ואת בנו שנוהג במוקדשים","אי מה קדשים כלאים כו'","ועוד שה כתיב ואמר רבא זה בנה אב"],"78b":["זה בנה אב כל מקום שנאמר שה אינו אלא להוציא כלאים","או לרבות את הכלאים","עד שיפרוט לך הכתוב יחדו","מה כשחייב באם על הבנים בנקבות ולא בזכרים","מי שבנו כרוך אחריו"],"79a":["ולחנניה כתיב אותו וכתיב בנו","מהו דתימא אתי צד סוס ומשתמש כו' קמ\"ל","עייל הנך דדמיין להדדי"],"79b":["אילימא דשחטה לה ולברה והאמר רב חסדא הכל מודים בהיא צבייה כו'","ורבי אליעזר סבר אין חוששין כו'","בין לרבנן בין לרבי אליעזר לשחוט וליכסי צבי ואפילו מקצת צבי","ומדלרבנן מספקא להו מכלל דלר' אליעזר פשיטא ליה אלא הא דתניא כו'","לימא ליה אייתי ראיה"],"80a":["כוי בריה בפני עצמה היא","ולא הכריעו בו חכמים אם מין בהמה או מין חיה","זה איל הבר","מדחשיב ליה בהדי חיות ש\"מ דחיה הוא","ודלמא מינא דתאו הוא","חולין בחוץ שניהם כשרים","הראשון חייב כרת ושניהם סופגין את הארבעים"],"80b":["קדשים שחיטה שאינה ראויה היא","שחיטה שאינה ראויה היא דכל כמה כו'","דכמה דלא זריק דם לא מישתרי בשר","ולילקי נמי משום מחוסר זמן","הנח למחוסר זמן שהכתוב נתקו לעשה"],"81a":["יום להרצאה"],"81b":["עולה לאו בת אכילה היא","כיון דאילו אתרו ביה פטור כו'","פרה מטמאה כו'","הואיל והיתה לה שעת הכושר"],"82a":["והתנן נמצא ההורג","עגלה ערופה אינה משנה","אמר רבי ינאי גבול שמעתי בה","לישני כאן קודם ירידה כאן לאחר ירידה","גמר קיחה קיחה","סומכוס אומר משום ר\"מ סופג שמונים"],"82b":["הזורע כלאים כלאים לוקה","תנינא נזיר שהיה שותה כו'","אלא פשיטא בבת אחת ובהתראה אחת","ולאפוקי מדרבי יאשיה דאמר אינו חייב עד שיזרע חטה ושעורה וחרצן במפולת יד","מאי טעמא דרבי יהודה התראת ספק היא"],"83a":["וכדברי רבי יוסי הגלילי אף ערב יום הכפורים בגליל","ומודה רבי יהודה"],"83b":["מתני' כסוי הדם:","ונוהג בחיה ובעוף","במזומן ובשאינו מזומן","במוקדשין מ\"ט לא","צריך שיתן עפר למטה ועפר למעלה","קא מוסיף אבנין","שחט חיה ואחר כך בהמה פטור מלכסות","דאמר רבי זירא כל הראוי לבילה כו'","אין בילה מעכבת בו"],"84a":["וליפרקינהו וליכסינהו","בעינן העמדה והערכה","יצא זה שמחוסר שפיכה גרירה וכיסוי","מה חיה שאינה קדש","עשרה מנה יקח ליטרא דגים נ' מנין יקח ליטרא בשר"],"84b":["הרוצה שיתעשר יעסוק בבהמה דקה","בזוגיתא חיורתא","בתורי","כסוי שאין ודאו דוחה שבת","תקיעת שופר בגבולין תוכיח שאין ודאה דוחה שבת כו'"],"85a":["נשים סומכות רשות","מה למילה שכן אינה נוהגת בלילות כבימים","דנין שחיטה משחיטה ואין דנין שחיטה מטביחה","ואין דנין חולין מקדשים","ורבי שמעון אשר יאכל כתיב"],"85b":["אימא תהני ליה שחיטת אמו","פשיטא דאמר רב יהודה וכי ימות מן הבהמה כו'","סלקא דעתך אמינא הואיל וא\"ר שמעון מותר בהנאה","אין והתנן רבי שמעון אומר כו'","היינו דגזרינן חיה אטו בהמה"],"86a":["סיפא נמי כיון דאמרי רבנן אסור לשחוט אחריהם אמרי שחיטה מעלייתא היא","מאי טעמא דר' מאיר הואיל ורוב מעשיהן מקולקלין","רוב תינוקות מטפחים"],"86b":["סמוך מיעוטא לחזקה ואיתרע ליה רובא","(יאמרו ספק איסור להתיר)","לחלק מדמו נפקא","אסור לכו למישתי"],"87a":["משתא וברוכי בהדי הדדי לא אפשר","ומכסי בחדא ידא","וחייבו ר\"ג ליתן עשרה זהובים","או ארבעים זהובים אתה נוטל","רואין אותו כאילו הוא מים"],"87b":["שנתמדו מאליהן","והוא דאיכא כזית. והוא דאיכא רביעית","תנן התם","כל משקה המת טהורין","משקה טבול יום משקין היוצאין ממנו כמשקין שנוגע בהן"],"88a":["רבנן סברי דמו כל דמו","ורבי יהודה סבר דמו ואפילו מקצת דמו","חרסית","כל דבר המגדל צמחים כו'"],"88b":["שחיקת כלי מתכות","כלל הצריך לפרט","אלא בדבר שזורעין בו ומצמיח","שוחק דינר זהב ומכסה","מצינו אפר שקרוי עפר","ונקרת פיסולין"],"89a":["יצא זה שמחוסר תלישה כו'","והתניא תקע לא יצא נטל לא יצא"],"89b":["גיד הנשה:","מוקדשין פשיטא","ואתי איסור מוקדשין וחייל על איסור גיד","אלא קסבר אין בגידים בנותן טעם","איסור גיד איכא איסור מוקדשין ליכא","אם יש בה בנותן טעם אסורה","בולדות קדשים עסקינן","והא מדקתני סיפא דנוהג בשליל מכלל דרישא כו'","ואמר רבי יוחנן לא נצרכה אלא לנפל כו'"],"90a":["אלמא איסור מוקדשין קדים","והא מתניתין דלא כרבי יהודה דקתני נוהג בשל ימין כו'","קדשים דאיסור כרת מי שמעת ליה","הכא במבכרת עסקינן דברחם קדוש","פרשו ירדו רבי היא דתניא כו'"],"90b":["של שלמים מכבדו לאמה","בשלשה מקומות דברו חכמים לשון הואי","שלש מאות כהנים מטבילין אותה"],"91a":["רב אשי אמר לא נצרכא אלא לשמנו של גיד","אלא אי אמרת ספוקי מספקא ליה כו'","כמאן דאמר גיד הנשה נאסר לבני נח","מכאן לתלמיד חכם שלא יצא יחידי בלילה"],"91b":["מהכא וישכם אברהם בבקר","כתיב ויקח את האבן","עולין ומסתכלין בדיוקנו של מעלה ויורדים","קוביוסטוס","מסייע ליה לרב חננאל"],"92a":["ברוך אופנים הוא דאמרי ליה"],"92b":["אילימא חלבו דשליל","ואמר רבי אלעזר אמר רבי אושעיא כו'","גוממו עם השופי","עולא אמר עץ הוא והתורה כו'","כוותיה דעולא מסתברא","אמר אביי כוותיה דרבי אסי מסתברא"],"93a":["משה מי אמר רחמנא לא תאכל בישרא","חתכיה ומלחיה אפילו לקדרה שפיר דמי","חמשה חוטי איתא בכפלי","בעי לחטוטי בתרייהו"],"93b":["מדלא קא בריין הני אבר מן החי נינהו","משום אל תטוש","רישא בכיבשא","שני גידים הם","נאמנין עליו ועל החלב","חזרו לומר נאמנין","חלב מאן דכר שמיה"],"94a":["חיתוכא דעובד כוכבים מידע ידיע","טרפה הואי ויהבה ניהליה במר דשחוטה"],"94b":["אמר אביי אין רישא וסיפא במקום שאין מכריזין","אינהו דקא מטעו אנפשייהו כי הא","והא קא מטעינן ליה"],"95a":["אנן נאסור את כל המקולין","רבי לטעמיה דאמר מקולין וטבחי ישראל בשר הנמצא ביד עובד כוכבים מותר","טעמא דאיכוון לצעוריה הא לאו הכי אסור והתניא כו'","אמר רב בשר שנתעלם מן העין אסור","ספקו אסור","ובנמצא הלך אחר הרוב","הכא נמי כשנמצא ביד עובד כוכבים"],"95b":["אסיק תרין אמר רב עבדי נמי הכי אסרינהו ניהליה","לא עלים רב עיניה מיניה","כאליעזר עבד אברהם","וכיונתן בן שאול","תריסר גמלי","בחרוזים הרי זה סימן"],"96a":["ולא מהדרינן בטביעות עינא","פלניא דהאי סימניה והאי סימניה קטל נפשא לא קטלינן ליה","צריך שיטול את כולו","מכלל דשייר דרבנן לר' יהודה","מאי טעמא דרבנן בריה היא"],"96b":["ורבי יהודה אכילה כתיב ביה","דפשיט איסוריה בכוליה ירך","אם יש בה בנ\"ט הרי זו אסורה","אבל נצלה קולף ואוכל עד שמגיע כו'","עד שמגיע לגיד","אפילו מריש אזנו"],"97a":["שאני חלב דמפעפע","ההוא כחוש הוה","כוליא בחלבא הוה ושריא","אבל בשר בחלב מאן טעים ליה","סמכינן אקפילא","אמר רבא כו' ואמור רבנן בס'"],"97b":["איכא דאמרי בקדרה עצמה","כל איסורין שבתורה משערינן אותן כאילו הן בצל וקפלוט","וכחל מן המנין","וכחל עצמו אסור","אלא מעתה נפל לקדרה אחרת לא יאסור","נפל לקדרה אחרת אל יאסור","ביצה בס'"],"98a":["בביצת אפרוח","פירושי קא מפרש","דנפל בדיקולא דבשרא","ואיבעיא להו בששים ואחד כו'","כל איסורין שבתורה בששים"],"98b":["אין בשלה אלא שלימה","דכולי עלמא בהדי איל מבשל לה","מר סבר מחתך לה והדר מבשל לה","ומאן דאמר בששים סבר בשר ועצמות כו'","לאו למעוטי כל איסורין שבתורה","מאי חזית דגמרינן מהא כו'","לחומרא גמרינן דמדאורייתא ברובא בטיל","רבא אמר לא נצרכא אלא לטעם כעיקר דבקדשים אסור"],"99a":["גלי רחמנא גבי חטאת כו'","תאכל כחמור שבה","לא נצרכא אלא למקום חתך","אין בהם בנותן טעם אע\"פ שאין בהן כדי להעלות מותר","אלא במאי לאו בששים"],"99b":["לא במאה","והאמר רבי יהודה מין במינו לא בטיל","שאני ציר דזיעה בעלמא הוא","בראשי לפתות","והלכתא אין בגידין בנ\"ט","והלכתא אין בגידין בנותן טעם"],"100a":["בריה שאני","שאני חתיכה הואיל וראויה להתכבד","חתיכה עצמה נעשת נבלה","בשקדם וסלקו"],"100b":["הוי מין ומינו ודבר אחר כו'","סלק את מינו כמי שאינו ואת שאינו מינו רבה עליו ומבטלו","וכי תימא אין בגידין בנ\"ט","אבל בטמאה נוהג"],"101a":["ורבי שמעון פוטר מאי קסבר אי קסבר איסור חל על איסור כו'","מאן האי תנא דבאיסור כולל איסור חל על איסור לית ליה","איסור כולל באיסור חמור אית ליה","שפיר קאמרי ליה רבנן לרבי יוסי הגלילי","בנטמא הגוף ואח\"כ נטמא הבשר כ\"ע לא פליגי דחייב דאיסור כרת קדים"],"101b":["ואיסור כולל לית ליה והתניא כו'","תלמוד לומר שבת היא יוה\"כ הוא","רבי עקיבא אומר אינו חייב אלא אחת","הזיד בשבת ושגג ביוה\"כ פטור","יום הכפורים דהאי שתא שבתא הוא","לאחר מעשה"],"102a":["ורבי יהודה למה ליה קרא ליתי איסור אבר מן החי וליחול אאיסור טומאה שכן איסורו נוהג בבני נח","כי איצטריך לר' אלעזר","ורבי מאיר אומר אינו נוהג אלא בבהמה טהורה בלבד","אלא לאו בבני נח"],"102b":["אכל צפור כו' הכא נמי במשהו בשר גידים ועצמות","שאין בו כזית ואכלו רבי פוטר","ובשר בשדה טרפה זה בשר מן החי","אכל אבר מן החי ובשר מן החי לר' יוחנן חייב שתים","לרבי יוחנן אינו חייב אלא אחת"],"103a":["מר סבר רבי יוחנן בהמה בחייה לאברים עומדת ואיסור אבר ואיסור טרפה בהדי הדדי קא אתו","ומר סבר לאו לאברים עומדת ולא אתי איסור אבר וחייל אאיסור טרפה","דאיסור חלב ואיסור אבר ואיסור טרפה בהדי הדדי קאתו"],"103b":["חלקו מבחוץ","מתני' כל הבשר אסור לבשל בחלב","ואסור להעלות עם הגבינה על השלחן חוץ מבשר דגים וחגבים"],"104a":["הנודר מן הבשר מותר בבשר דגים וחגבים","הא עוף אסור מדאורייתא","ומנא תימרא דלא גזרינן גזירה לגזירה","חלת חוצה לארץ נאכלת עם הזר על השלחן"],"104b":["וניתנת לכל כהן שירצה","מתקיף לה רב ששת","רבי יוסי היינו ת\"ק","עוף וגבינה אין בשר וגבינה לא"],"105a":["אילימא ב\"ש אומרים מקנח ולא בעי מדיח","מקנח וה\"ה למדיח","לסעודתא אחריתא אכילנא","מים ראשונים מצוה ואחרונים חובה כו'"],"105b":["לא שנו אלא בין תבשיל לתבשיל"],"106a":["חזנהו דהוו שדו מיא מפומא דחצבא","חמי האור חזקיה אמר אין נוטלין מהם לידים","דפסקינהו בבת בירתא","מים שנפסלו משתיית בהמה בכלים פסולין בקרקע כשרין","מצוה לשמוע דברי חכמים","מצוה לשמוע דברי רבי אלעזר בן ערך","ושמע מינה שנים שאכלו מצוה ליחלק"],"106b":["וכל דבר שחוצץ בטבילה חוצץ בנטילת ידים לחולין","אמר רב עד כאן לחולין ועד כאן לתרומה","נוטל אדם ידיו שחרית ומתנה עליהן כל היום"],"107a":["האי אריתא","דלא אתו מכח גברא","ואי בזיע דולא בכונס משקה מילף לייפי","קפדיתו אחזותא","ולא היא שאני התם דקא אתו משירי טהרה","מגופת חבית שתקנה","ולא ברך אחריו","מאי לאו הא כביצה בעי נטילת ידים"],"107b":["בלם ליה אומצא","התם משום שיבתא","כעין תפיסה אחת"],"108a":["טיפת חלב שנפלה על חתיכת בשר אם יש בנותן טעם באותה חתיכה","מבשר בחלב מ\"ט לא גמרינן כו'","דחדוש הוא","אמר רבא דרך בשול אסרה תורה","דאמר רבא קסבר רבי יהודה כו'","אפשר לסוחטו מותר"],"108b":["אמאי מותר חלב נבלה הוא","גדי אסרה תורה ולא חלב","שנפל לתוך יורה רותחת דמבלע בלע מפלט לא פלט"],"109a":["ודברי חכמים כשניער מאי ניער אילימא ניער בסוף ולא בתחלה","נראין דברי ר' יהודה ואין נראין מבעיא ליה","הלב קורעו ומוציא את דמו לא קרעו אינו עובר עליו"],"109b":["אינו עובר עליו ומותר","הא איסורא איכא","לב הוא דבעי קריעה אבל כחל לא בעי קריעה","הא כחל לא בעי קריעה","דלמא לב הוא דסגי ליה בקריעה","נדה דם טוהר","זויקו לה כחלי","ההוא לקדרה"],"110a":["איכא תנא דאתנייה לרב כחל אחוייה ליה לרב יצחק בר אבודימי","דאתנייה לרב כחל"],"110b":["טלית שאולה פטורה כל שלשים יום כו'","כל מצות עשה שמתן שכרה כו'","כבדא מה אתון ביה","דתנן הכבד אוסרת ואינה נאסרת מפני שהיא כו'"],"111a":["כי הא דרב הונא חלטי ליה בחלא ורב נחמן חלטי ליה ברותחין","רב בר שבא איקלע לבי רב נחמן אייתו ליה כבדא שליקא ולא אכל","וחתוכיה לתחת","אבל טחלא שומנא בעלמא הוא","דמא משרק שריק","כבדא עילוי בשרא אסור","דם דאורייתא","תותי בשרא שרי"],"111b":["מליח אינו כרותח","אמר אביי האי היתרא בלע כו'","ולא היא שאני התם דנפיש מרריה","אבא בר אבא","כרבי חייא בר אבא ס\"ל","הלכתא דגים שעלו בקערה"],"112a":["אגב חורפיה בלע","מהו לאנוחי כדא דמלחא בהדי כדא דכמכא א\"ל אסור","הני מילי דאינו נאכל מחמת מלחו","תרי גללי דמלחא ומשפייה"],"112b":["דגים ועופות שמלחן זה עם זה אסורין","ודגים רפו קרמייהו ופלטי ועופות קמיטי","הטמאים לאסור צירן","ורוטבן וקיפה שלהן","וקיפה שלהן"],"113a":["ולימא ליה מדשמואל","מאי לאו שניהם מלוחין","טהור מליח וטמא תפל מותר","אין מחזיקין דם בבני מעיים","אלא ל\"ש","בשר בהמה טהורה בחלב בהמה טהורה כו'"],"113b":["אלא למאן דאמר שני כתובים כו'","עזים העזים","קסבר שמואל איסור חל על איסור","דם לאו גדי הוא","ושאני הכא דרבי רחמנא גדי"],"114a":["כיון דעל אכילה לא לקי","המבשל במי חלב פטור","בחלב פרה ורחל מנין","פרה ורחל שנאסרו עמה בהרבעה","מה לאמו שכן נאסרה עמו בשחיטה","תלמוד לומר בחלב אמו"],"114b":["(לעיל) כל שתיעבתי לך הרי הוא בבל תאכל","עד שיפרוט לך הכתוב כדרך שפרט לך בנבלה","כדרך שפרט לך בנבלה","רבי יהודה אומר דברים ככתבן","או למה לי ש\"מ לדברים ככתבן"],"115a":["היא קדש ואין מעשיה קדש","חורש בשור וחמור וחוסם פי פרה ודש בה ליתסרו","פן תקדש פן תוקד אש","כלאי זרעים באכילה אסירי בהנאה שרו","מדאסר רחמנא כלאים לגבוה מכלל דלהדיוט שרי","מדאסר רחמנא מחוסר זמן לגבוה","לא אמרה תורה שלח לתקלה","שאין ת\"ל מבושל"],"115b":["בשני מינין","ונאמר להלן לא יהיה קדש","ומה ערלה","מה לחמץ בפסח שכן כרת","כלאי הכרם יוכיחו","חורש בשור וחמור כו'","וליפרוך מה לכולהו שכן גדולי קרקע"],"116a":["חדא מתרתי אפילו כל דהו פרכינן","עיקרן נאסר","והיתה להם שעת הכושר קודם השרשה","מה להלן אסור באכילה ומותר בהנאה","המעמיד בעור של קבה אם יש בה כו'"],"116b":["חיישינן שמא ינק מן הטמאה","חדא קתני","ומי אמר שמואל הכי","כאן לאחר חזרה","הכי גרסינן ברוב ספרים"],"117a":["אמר רבי ינאי דאמר קרא כאשר יורם כו'","הוא לפני כפרה כלאחר כפרה","אין לך דבר שנעשה מצותו ומועלין בו","ולא והרי תרומת הדשן","משום דהוי תרומת הדשן ובגדי כהונה כו'"],"117b":["תרי מיעוטי כתיבי","חד למעוטי מנותר וחד למעוטי מטומאה","מתני' העור והרוטב","האלל","הקרנים","והטלפים","שומר לטומאה קלה מנלן דתנא דבי רבי ישמעאל וכו'","חטה בקליפתה","ולא שומר לטומאה חמורה מנלן"],"118a":["שומר דכתב רחמנא למה לי ש\"מ לצרף"],"118b":["מעיקרא כי כתיבא יד אהכנסה כתיבא","וכשם שאין מקבלין טומאה אלא לכשיתלשו","אין יד לפחות מכזית","והבית מאהיל עליה הבית טמא"],"119a":["ורב במאי מוקי לה אי ביד קשיא רישא","ורבי יוחנן אמר כולה ביד וכת\"ק","ורבי יוחנן אמר כולה בשומר והוא דאמר כאחרים","רבי יוחנן אמר אין זה שיעור","שרביט שריקנו","שייר גרגיר אחד לכל שומר ושומר טמא","הכא נמי בקולחא ומשום יד"],"119b":["שומר אוכל שחלקו","בחטי דר\"ש בן שטח","לא משום שומר","איכא דמתני לה אמתניתין כו' עד לא שנו אלא עצם"],"120a":["הוא עצמו יטמא טומאת אוכלין","הקפה הדם ואכלו","לרבות השותה","לחם עוני אמר רחמנא","אלא אם חמץ הוא ענוש כרת הא אכילה כתיב ביה","חמץ לא אתי מיניה שכן לא היתה לו שעת הכושר","חלב לא אתי מיניה שלא הותר מכללו","מה להנך שכן לא היתה להם שעת הכושר","והא דתנן הטמאים כו'"],"120b":["ליכתוב בשרצים וליתו הנך כו'","שכן טומאתן במשהו","היכא דלאו איסור הבא מאליו מנלן","הביא ענבים ודרכן כו'","מה לתרומה שכן חייב עליה מיתה וחומש","אלא אי מתרומה וחד מהנך כו'","דון מינה ומינה","אף תרומה אפילו שאר מינין"],"121a":["והדר מייתי [לה] לערלה פרי פרי מבכורים","מרטקא","ר' יהודה אומר חייבים עליו","והוא שכנסו","ורבי יוחנן אמר אף מרטקא מצטרף","ה\"ג במשנה בטהרות החרטום והצפרנים מטמאין כו'"],"121b":["הואיל ויכול לגוררה ולהעמידה על פחות מכזית","ולהעמידה על מידה על פחות מכזית","ומי אמר חזקיה הכי","נחרה אין בה טומאה של כלום","ועובד כוכבים ששחט בהמה טהורה לישראל","אביי אמר אינה מצלת כו'"],"122a":["אי אמרת בשלמא פלטתו סכין לרבי ישמעאל לא בטלה רב הונא דאמר כר' ישמעאל","רב הונא דאמר כמאן","דאמר כמאן","עור אדם טהור","עורות אביו ואמו שטיחין כו'","אבל רישא טומאה דאורייתא היא"],"122b":["ואם איתא והוא שיונק מבעי ליה","עור הראש של עגל הרך מהו שיטמא","למינהו הפסיק הענין","למינהו הפסיק הענין","כרבי יהודה דאזיל בתר גישתא","אוזן חמור שטלאה לקופה טהור","לגבל"],"123a":["טהור המופשט","בפירוש ר\"ח גרסינן בטפח הסמוך לבשר","טלית שהתחיל בה לקורעה כו'"],"123b":["עולת העוף לרבי אלעזר בר' שמעון לגזור","דלמא לא אתי למעבד כדי אחיזה","אבל שייר בה כדי מעפורת לא","לא שנו אלא טלית אבל עור חלים ור' יוחנן אמר אפילו עור נמי לא חלים","הא יותר מכדי אחיזה טהור ואמאי והא חלים","עור שעל הצואר רבי יוחנן בן נורי אומר אינו חבור ואמאי הא חלים וקאי"],"124a":["כי ממעט ליה מד' מיהא הוי טהור ואמאי והא חלים וקאי","הכי גרסינן במשנת כלים (בפ\"ק) וחכ\"א","הא בתנורא בר תשעה והא בתנורא בר שבעה","אבל פלטתו סכין בטל"],"124b":["אבל מלפניו יש נוגע וחוזר ונוגע","אין מאהיל וחוזר ומאהיל","(לעיל) שהם תחובים בקיסם והסיטן","רבי עקיבא אומר הנוגע והנושא כו'","והכא היינו טעמא משום דבא לכלל מגע לפניו","אמר רב פפא במרודד","אימא והוא דנישא"],"125a":["נוגע אין מאהיל לא","ואי מוח שבפנים מעלה ארוכה מבחוץ","אי הכי מוקדשים כו'","הכא במאי עסקינן בששיפה","ומאי נוגע דקתני מאהיל","הכא במאי עסקינן בכזית מוח המתקשקש"],"125b":["אמר ר' זירא רישא בטומאה רצוצה בין ב' מגדלים עסקינן","ומאן תנא דקרי לאהל נוגע רבי יוסי היא","שלא כנגד הנקב טהור","קסבר רבי יוסי טומאה אינה בוקעת ועולה","טומאה בבית מה שבתוכה טהור","יכול הוא להוציאה ולשורפה במקומה"],"126a":["אם יש בצוארו פותח טפח כו'","מאי לאו אאין בצוארו פותח טפח","אמר רבא ה\"ק כו'","אנן בתר חלל אזלינן","מאן תנא דפליג עליה דרבי יוסי ר\"ש היא"],"126b":["עצם כשעורה מטמא במגע ובמשא אבל לא באהל","גולל ודופק מטמא במגע ובאהל ואין מטמא במשא","בנבלתה ולא בקולית סתומה","יכול אפילו לא רקמה ת\"ל השרץ"],"127a":["תלמוד לומר בשרץ","מה לי הכא ומה לי הכא","הני ביברי דנרש אינן מן הישוב"],"127b":["דרחמנא אמר כי יפול עד שיפול","טומאת נבלה","מסייע ליה לרב חייא כו'","לימא מסייע ליה ירקות שצמקו","וקצצן על מנת ליבשן איצטריכא ליה","ומר סבר אין בהמה נעשית יד לאבר"],"128a":["רבי מאיר אומר אם אוחז בקטן וגדול עולה עמו","בהמה בחייה מהו שתעשה יד לאבר","קישות שנטעה בעציץ והגדילה ויצאה חוץ לעציץ טהורה","אלא הטמא בטומאתו והטהור בטהרתו","הרי אמרו המשתחוה לחצי דלעת אסרה בעי רבי זירא מהו שתעשה יד לחברתה"],"128b":["רבי יהודה מטהר","כוליא וניב שפתים איכא בינייהו","בין רבי לר\"ע איכא בינייהו בשר"],"129a":["וטומאת בית הסתרים לא מטמא","ולא שני ליה לר' מאיר בין טומאה דבעי הכשר כו'","למה לי הכשר והא מטמא טומאה חמורה אגב אביו","כששימש מעשה עץ שימש","טומאתה לאו דאורייתא","בית שסככו בזרעים טהרו"],"129b":["כזית בשר הפורש מאבר מן החי ר' אליעזר מטמא","בין תנא קמא לר' שמעון נמי כזית בשר ועצם כשעורה איכא בינייהו"],"130a":["מתני' הזרוע והלחיים:","תלמוד לומר ואתן אותם","תיתי מלקוח ויתום","זה אין מידי אחרינא לא"],"130b":["אי אגואי הא קא מעייל חולין בעזרה","ואב\"א משום דהוי ליה ממון שאין לו תובעין","מנין שאין נותנין מתנות לכהן ע\"ה כו'","וכשיחזור לביתו ישלם","אמר רבא גרס ולא גרסינן אמר","תנא תני ישלם ואת אמרת כו'","אין לך בהן אלא משעת הרמה"],"131a":["דאתו לידיה בטבלייהו וקסבר האי תנא מתנות שלא הורמו כמי שהורמו דמיין","שאני התם דקא משתרשי ליה","הכי גרסי' בפי' ר\"ח שבעה נכסי כהן","מעשר עני המתחלק בתוך הבית","יש בו טובת הנאה לבעלים","גמר אחריך אחריך מזית"],"131b":[],"132a":["דבי רבי ישמעאל תנא כהן ולא כהנת","רב כהנא אכל בשביל אשתו","ה\"ג מאי נוהגין נמי דקתני בחצי","חלבו אסור כחלב בהמה ודמו טעון כסוי כחיה וחייב במתנות כבהמה","ואם איתא חייב בחצי מתנות מבעי ליה","בזמן שמאה שוחטים כולן פטורים","וצריך לרשום","אמאי יבא עליו משני צדדים"],"132b":["כשהוא אומר מאת זובחי הזבח","כאילו אוכל טבלים","אין נאכלין אלא צלי ואלא בחרדל","ולאו מילתא היא דתניא כו'"],"133a":["קבלות","היציקות","משקל נמי לא שקילנא","לבר ממעלי יומא דכפורי","אמר ליה רבא לשמעיה כו'"],"133b":["זבחי שלמי צבור","ועורות קדשים","או דילמא בתר עיקר בהמה אזלינן"],"134a":["חוץ שיורא הוא ע\"מ לאו שיורא הוא","דמר אית ליה דרב חסדא","ורמינהי חורי הנמלים שבתוך הקמה כו'"],"134b":["ראשית הגז והמתנות","פיקה של גרגרת","הזרוע המיומנת","דורשי חמורות"],"135a":["מתני' ראשית הגז:","ליפרוק וליתיב ליה","והא בעי העמדה והערכה","במקדיש גיזה עצמה"],"135b":["ורבנן לא לכתוב לא וי\"ו ולא ראשית","ואב\"א שותפות עובד כוכבים בתרומה רבנן חיובי מחייבי","אמר רבא ומודה רבי אלעאי בתרומה"],"136a":["ביתך דרך ביאתך","אלא ארצך ל\"ל למעוטי חו\"ל","אי מה תרומה חייבין עליה מיתה"],"136b":["אף ראשית הגז ששיריה נכרין","כרבי אלעאי בראשית הגז","שהמתנות נוהנות בין במרובה בין במועט כו'","פרט לטרפה שאינה עוברת","לילף צאן צאן מבכור","שכן יתום","לפני"],"137a":["מה\"מ","אתיא גיזה גיזה","ולילף גיזה גיזה מבכור","עוקר מנין ת\"ל לקצור תולש מנין תלמוד לומר בקוצרך"],"137b":["עד שצבעו פטור","והא אנן תנן","אלו דברים שאין להם שיעור הפאה כו'"],"138a":["הכי גרסינן הניחא למאן דאמר לא זהו אבנטו כו'"],"138b":["אלמא מתנות דכהן לא מזבני אינשי","מתני' שילוח הקן:","לבד מראשית הגז","כל היכא דתנן בחולין ובמוקדשין לצורך כו'","מאי טעמא אוקימנא לאו משום דקשיא לן כו'","יצא זה שאין אתה מצווה לשלחו אלא להביאו ליד גזבר"],"139a":["כיון דמרדו פקעה קדושתייהו","דוקא מת ונפל דליתנהו","לפי שמצינו בהקדשות ומעשר שני כו'"],"139b":["שכסוי הדם נוהג כו'","בדרך כדרב יהודה כו'","תא שמע תבנית כל צפור כנף וגו'"],"140a":["טרפות מחיות נפקא","למעוטי צפרי עיר הנדחת","שלא יזווג לה אחר","לצפרים שהחליפן בעבודה זרה"],"140b":["הכי גרסינן וכן נמצא בספר ישן","שני סדרי ביצים זה על גב זה מהו","מה ביניהן דלא נגע עלייהו"],"141a":["לא צריכא דעבר ושקליה דלאו עבריה כו'"],"141b":["אי כרבנן משלח ואינו לוקה","אי הכי אמאי אסורות משום גזל"],"142a":[]};
+window.EMBEDDED_USER_PROGRESS = null;
+window.EMBEDDED_LAST_IDX = null;
+window.EMBEDDED_SETTINGS = null;
+</script>
+
+<script>
+const HEB = {1:'א',2:'ב',3:'ג',4:'ד',5:'ה',6:'ו',7:'ז',8:'ח',9:'ט',10:'י',20:'כ',30:'ל',40:'מ',50:'נ',60:'ס',70:'ע',80:'פ',90:'צ',100:'ק',200:'ר'};
+function toHebNum(n) {
+    if (n===15) return 'טו'; if (n===16) return 'טז'; if (n===115) return 'קטו'; if (n===116) return 'קטז';
+    let s=''; if(n>=100){s+=HEB[Math.floor(n/100)*100]; n%=100;}
+    if(n>=10){s+=HEB[Math.floor(n/10)*10]; n%=10;}
+    if(n>0){s+=HEB[n];} return s;
+}
+
+const PERAKIM = [
+    {id:1, name:"הכל שוחטין", s:0, e:49}, {id:2, name:"השוחט", s:50, e:79},
+    {id:3, name:"אלו טרפות", s:80, e:131}, {id:4, name:"בהמה המקשה", s:132, e:151},
+    {id:5, name:"אותו ואת בנו", s:152, e:162}, {id:6, name:"כסוי הדם", s:163, e:174},
+    {id:7, name:"גיד הנשה", s:175, e:202}, {id:8, name:"כל הבשר", s:203, e:231},
+    {id:9, name:"העור והרוטב", s:232, e:256}, {id:10, name:"הזרוע והלחיים", s:257, e:266},
+    {id:11, name:"ראשית הגז", s:267, e:273}, {id:12, name:"שילוח הקן", s:274, e:280}
+];
+
+let AMUDIM = [];
+let savedProgress = {};
+let tosafotDB = {}; 
+let currentAmudIdx = 0;
+let settings = { theme: 'light', startDate: null, startInputMode: 'heb', completionMode: 'full', tosPct: 50 };
+let expandedPerakim = {};
+let dbSourceName = 'מאגר מובנה';
+
+// ========================================================
+// פיענוח קובץ TXT / JSON
+// ========================================================
+function parseSefariaTxt(text) {
+    const db = {};
+    let currentRef = null;
+    const lines = text.split(/\r?\n/);
+
+    for (let rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line) continue;
+
+        const dafMatch = line.match(/^Daf\s+(\d+[ab])$/i);
+        if (dafMatch) {
+            currentRef = dafMatch[1].toLowerCase();
+            if (!db[currentRef]) db[currentRef] = [];
+            continue;
+        }
+
+        if (/^Line\s+\d+$/i.test(line)) continue;
+        if (line.startsWith('http') || line.startsWith('Tosafot on') || line === 'תוספות על חולין' || line === 'Vilna Edition') continue;
+
+        if (currentRef) {
+            let clean = line.replace(/<[^>]+>/g, '').trim();
+            let dh = '';
+            const dashIdx = clean.indexOf(' - ');
+            const enDashIdx = clean.indexOf(' – ');
+            
+            if (dashIdx !== -1 && dashIdx < 95) {
+                dh = clean.substring(0, dashIdx).trim();
+            } else if (enDashIdx !== -1 && enDashIdx < 95) {
+                dh = clean.substring(0, enDashIdx).trim();
+            } else {
+                const plainDash = clean.indexOf('-');
+                if (plainDash > 2 && plainDash < 80) {
+                    dh = clean.substring(0, plainDash).trim();
+                } else {
+                    dh = clean.split(' ').slice(0, 6).join(' ');
+                }
+            }
+
+            if (dh) db[currentRef].push(dh);
+        }
+    }
+    return db;
+}
+
+function applyImportedContent(rawText, fileName) {
+    let parsedDB = null;
+    const trimmed = rawText.trim();
+
+    if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+        try {
+            const json = JSON.parse(trimmed);
+            if (json.he && Array.isArray(json.he)) {
+                parsedDB = {};
+                let idx = 0;
+                for (let daf = 2; daf <= 142; daf++) {
+                    for (let side of ['a', 'b']) {
+                        if (daf === 142 && side === 'b') continue;
+                        const ref = `${daf}${side}`;
+                        const entries = json.he[idx] || [];
+                        parsedDB[ref] = entries.map(e => {
+                            const c = e.replace(/<[^>]+>/g, '').trim();
+                            return c.includes(' - ') ? c.split(' - ')[0].trim() : c.split(' ').slice(0, 5).join(' ');
+                        });
+                        idx++;
+                    }
+                }
+            } else if (json.progress) {
+                savedProgress = json.progress;
+                if (json.settings) settings = normalizeSettings(json.settings);
+                if (typeof json.lastIdx === 'number') currentAmudIdx = json.lastIdx;
+                saveSettings();
+                saveStorage();
+                applyTheme();
+                renderAll();
+                alert('גיבוי ההתקדמות וההגדרות שוחזר בהצלחה!');
+                return;
+            } else {
+                parsedDB = json;
+            }
+        } catch (e) {
+            alert('שגיאה בפענוח קובץ ה-JSON');
+            return;
+        }
+    } else {
+        parsedDB = parseSefariaTxt(trimmed);
+    }
+
+    if (parsedDB && Object.keys(parsedDB).length > 0) {
+        tosafotDB = parsedDB;
+        dbSourceName = fileName || 'קובץ שיובא';
+        localStorage.setItem('chullin_real_tosafot_db', JSON.stringify(tosafotDB));
+        updateDbBadge(true, dbSourceName);
+        buildMasechet();
+        renderAll();
+    }
+}
+
+function handleManualFileUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        applyImportedContent(e.target.result, file.name);
+        alert(`הקובץ "${file.name}" נטען בהצלחה!`);
+    };
+    reader.readAsText(file, 'UTF-8');
+}
+
+async function autoLoadFromSameFolder() {
+    const candidates = ['Tosafot on Chullin - he - merged.json', 'tosafot.json', 'tosafot.txt', 'Tosafot on Chullin.txt', 'chullin.txt'];
+    for (const filename of candidates) {
+        try {
+            const response = await fetch('./' + encodeURIComponent(filename));
+            if (response.ok) {
+                const text = await response.text();
+                if (text && text.length > 100) {
+                    applyImportedContent(text, filename);
+                    return true;
+                }
+            }
+        } catch (e) {}
+    }
+    return false;
+}
+
+function updateDbBadge(isLoaded, sourceName) {
+    const lbl = document.getElementById('importLabel');
+    const hint = document.getElementById('dbSourceHint');
+    if (isLoaded) {
+        lbl.className = 'px-3 py-2 bg-emerald-700 active:bg-emerald-600 text-white rounded-xl text-xs font-black border border-emerald-500/50 cursor-pointer flex items-center gap-1.5 shadow';
+        lbl.querySelector('span').textContent = '✓ מאגר טעון';
+        refreshTosHint();
+    }
+}
+
+function refreshTosHint() {
+    const hint = document.getElementById('dbSourceHint');
+    if (!hint) return;
+    if (settings.completionMode === 'g') {
+        hint.textContent = `מקור: ${dbSourceName} • תוספות אינן חובה`;
+    } else if (settings.completionMode === 'gr') {
+        hint.textContent = `מקור: ${dbSourceName} • יעד: גמרא ורש"י (תוספות רשות)`;
+    } else {
+        hint.textContent = `מקור: ${dbSourceName} • יעד: ${settings.tosPct}% מהתוספות`;
+    }
+}
+
+// ========================================================
+// בניית מבנה המסכת ורשומות ההתקדמות
+// ========================================================
+function buildMasechet() {
+    AMUDIM = [];
+    let idx = 0;
+    for (let daf = 2; daf <= 142; daf++) {
+        for (let side of ['a', 'b']) {
+            if (daf === 142 && side === 'b') continue;
+            const ref = `${daf}${side}`;
+            const hebDaf = toHebNum(daf);
+            const sideName = side === 'a' ? 'ע"א' : 'ע"ב';
+            const perek = PERAKIM.find(p => idx >= p.s && idx <= p.e) || PERAKIM[0];
+
+            let list = tosafotDB[ref];
+            if (!list || list.length === 0) {
+                list = ["אין תוספות בעמוד זה"];
+            }
+
+            const hasRealTos = !(list.length === 1 && list[0].startsWith("אין תוספות"));
+            const pct = settings.tosPct || 50;
+            const reqTos = hasRealTos ? Math.max(1, Math.ceil(list.length * (pct / 100))) : 0;
+
+            AMUDIM.push({
+                idx: idx,
+                dayNum: idx + 1,
+                dafNum: daf,
+                side: side,
+                ref: ref,
+                title: `דף ${hebDaf} ${sideName}`,
+                shortTitle: `${hebDaf}${side==='a'?'.':':'}`,
+                perekId: perek.id,
+                perekName: `פרק ${toHebNum(perek.id)}' - ${perek.name}`,
+                tosafotList: list,
+                hasRealTos: hasRealTos,
+                totalTos: hasRealTos ? list.length : 0,
+                reqTos: reqTos
+            });
+            idx++;
+        }
+    }
+}
+
+function loadStorage() {
+    if (window.EMBEDDED_TOSAFOT_DB && Object.keys(window.EMBEDDED_TOSAFOT_DB).length > 0) {
+        tosafotDB = window.EMBEDDED_TOSAFOT_DB;
+        dbSourceName = 'מאגר מובנה';
+    }
+    const rawTos = localStorage.getItem('chullin_real_tosafot_db');
+    if (rawTos) {
+        try { 
+            const parsed = JSON.parse(rawTos); 
+            if (Object.keys(parsed).length > 0) {
+                tosafotDB = parsed;
+                dbSourceName = 'זיכרון שמור';
+            }
+        } catch(e){}
+    }
+
+    if (window.EMBEDDED_USER_PROGRESS && typeof window.EMBEDDED_USER_PROGRESS === 'object') {
+        savedProgress = window.EMBEDDED_USER_PROGRESS;
+    } else {
+        const rawData = localStorage.getItem('chullin_full_data');
+        if (rawData) {
+            try { savedProgress = JSON.parse(rawData); } catch(e){}
+        }
+    }
+
+    if (window.EMBEDDED_LAST_IDX !== null && typeof window.EMBEDDED_LAST_IDX === 'number') {
+        currentAmudIdx = Math.max(0, Math.min(280, window.EMBEDDED_LAST_IDX));
+    } else {
+        const lastIdx = localStorage.getItem('chullin_last_idx');
+        if (lastIdx !== null && !isNaN(parseInt(lastIdx))) {
+            currentAmudIdx = Math.max(0, Math.min(280, parseInt(lastIdx)));
+        }
+    }
+
+    updateDbBadge(true, dbSourceName);
+}
+
+function saveStorage() {
+    localStorage.setItem('chullin_full_data', JSON.stringify(savedProgress));
+    localStorage.setItem('chullin_last_idx', currentAmudIdx.toString());
+}
+
+function getAmudRecord(ref, listLen) {
+    if (!savedProgress[ref]) {
+        savedProgress[ref] = { gemara: false, rashi: false, tosafot: new Array(listLen).fill(false), chazara: 0, note: '' };
+    }
+    if (!Array.isArray(savedProgress[ref].tosafot) || savedProgress[ref].tosafot.length !== listLen) {
+        const old = savedProgress[ref].tosafot || [];
+        savedProgress[ref].tosafot = new Array(listLen).fill(false).map((v, i) => !!old[i]);
+    }
+    if (typeof savedProgress[ref].note !== 'string') savedProgress[ref].note = '';
+    return savedProgress[ref];
+}
+
+function isAmudComplete(amud) {
+    const rec = getAmudRecord(amud.ref, amud.tosafotList.length);
+    if (settings.completionMode === 'g') return !!rec.gemara;
+    if (settings.completionMode === 'gr') return !!(rec.gemara && rec.rashi);
+    
+    // מצב מלא (full)
+    if (!amud.hasRealTos) return !!(rec.gemara && rec.rashi);
+    const count = rec.tosafot.filter(Boolean).length;
+    return !!(rec.gemara && rec.rashi && (count >= amud.reqTos));
+}
+
+function chazaraOf(amud, rec) {
+    if (!isAmudComplete(amud)) return 0;
+    return Math.max(1, rec.chazara || 1);
+}
+
+function syncCompletionState(amud, rec, was) {
+    const nowComplete = isAmudComplete(amud);
+    if (!was && nowComplete) {
+        if (!rec.chazara || rec.chazara < 1) rec.chazara = 1;
+        triggerCelebration();
+    } else if (was && !nowComplete) {
+        rec.chazara = 0;
+    } else if (navigator.vibrate) {
+        navigator.vibrate(20);
+    }
+}
+
+function toggleCheck(field) {
+    const amud = AMUDIM[currentAmudIdx];
+    const rec = getAmudRecord(amud.ref, amud.tosafotList.length);
+    const was = isAmudComplete(amud);
+    rec[field] = !rec[field];
+    syncCompletionState(amud, rec, was);
+    saveStorage();
+    renderAll();
+}
+
+function toggleTosafotItem(idx) {
+    const amud = AMUDIM[currentAmudIdx];
+    if (!amud.hasRealTos) return;
+    const rec = getAmudRecord(amud.ref, amud.tosafotList.length);
+    const was = isAmudComplete(amud);
+    rec.tosafot[idx] = !rec.tosafot[idx];
+    syncCompletionState(amud, rec, was);
+    saveStorage();
+    renderAll();
+}
+
+function setTosafotQuick(type) {
+    const amud = AMUDIM[currentAmudIdx];
+    if (!amud.hasRealTos) return;
+    const rec = getAmudRecord(amud.ref, amud.tosafotList.length);
+    const was = isAmudComplete(amud);
+
+    if (type === 'fifty') {
+        const hasAnyChecked = rec.tosafot.some(Boolean);
+        if (hasAnyChecked) {
+            if (confirm("האם למחוק את סימוני התוספות בעמוד זה?")) {
+                rec.tosafot = rec.tosafot.map(() => false);
+                syncCompletionState(amud, rec, was);
+                saveStorage();
+                renderAll();
+            }
+            return;
+        }
+    }
+
+    const halfCount = Math.ceil(amud.totalTos / 2);
+    const target = (type === 'all') ? amud.totalTos : ((type === 'fifty') ? halfCount : amud.reqTos);
+    rec.tosafot = rec.tosafot.map((_, i) => i < target);
+    syncCompletionState(amud, rec, was);
+    saveStorage();
+    renderAll();
+}
+
+let noteTimeout = null;
+function saveCurrentAmudNote(val) {
+    const amud = AMUDIM[currentAmudIdx];
+    const rec = getAmudRecord(amud.ref, amud.tosafotList.length);
+    rec.note = val;
+    saveStorage();
+
+    const ind = document.getElementById('noteSavedIndicator');
+    if (ind) {
+        ind.style.opacity = '1';
+        clearTimeout(noteTimeout);
+        noteTimeout = setTimeout(() => { ind.style.opacity = '0'; }, 1200);
+    }
+}
+
+function stepChazara(d) {
+    const amud = AMUDIM[currentAmudIdx];
+    const rec = getAmudRecord(amud.ref, amud.tosafotList.length);
+    if (!isAmudComplete(amud)) return;
+    const cur = chazaraOf(amud, rec);
+    const next = Math.max(1, Math.min(10, cur + d));
+    rec.chazara = next;
+    if (d > 0 && navigator.vibrate) navigator.vibrate(30);
+    saveStorage();
+    renderAll();
+}
+
+function changeAmudDelta(d) {
+    const next = currentAmudIdx + d;
+    if (next >= 0 && next < AMUDIM.length) {
+        currentAmudIdx = next;
+        saveStorage();
+        renderAll();
+    }
+}
+
+function initHebrewDafPicker() {
+    const selDaf = document.getElementById('selectHebrewDaf');
+    let opts = '';
+    for (let daf = 2; daf <= 142; daf++) {
+        opts += `<option value="${daf}">דף ${toHebNum(daf)}'</option>`;
+    }
+    selDaf.innerHTML = opts;
+}
+
+function openDafPickerModal() {
+    const cur = AMUDIM[currentAmudIdx];
+    document.getElementById('selectHebrewDaf').value = cur.dafNum;
+    document.getElementById('selectHebrewSide').value = cur.side;
+    onSelectDafChange();
+    document.getElementById('dafPickerModal').classList.remove('hidden');
+}
+
+function closeDafPickerModal() {
+    document.getElementById('dafPickerModal').classList.add('hidden');
+}
+
+function onSelectDafChange() {
+    const daf = parseInt(document.getElementById('selectHebrewDaf').value);
+    const sideSel = document.getElementById('selectHebrewSide');
+    if (daf === 142) {
+        sideSel.value = 'a';
+        sideSel.options[1].disabled = true;
+    } else {
+        sideSel.options[1].disabled = false;
+    }
+}
+
+function confirmDafSelection() {
+    const daf = document.getElementById('selectHebrewDaf').value;
+    const side = document.getElementById('selectHebrewSide').value;
+    const targetRef = `${daf}${side}`;
+    const found = AMUDIM.find(a => a.ref === targetRef);
+    if (found) {
+        currentAmudIdx = found.idx;
+        saveStorage();
+        renderAll();
+    }
+    closeDafPickerModal();
+}
+
+function triggerCelebration() {
+    if (navigator.vibrate) navigator.vibrate([50, 40, 90]);
+    try { confetti({ particleCount: 70, spread: 65, origin: { y: 0.75 } }); } catch(e){}
+}
+
+// ========================================================
+// רינדור הממשק וסטטיסטיקות מפורטות
+// ========================================================
+function renderAll() {
+    const amud = AMUDIM[currentAmudIdx];
+    const rec = getAmudRecord(amud.ref, amud.tosafotList.length);
+    const learnedTos = amud.hasRealTos ? rec.tosafot.filter(Boolean).length : 0;
+    const complete = isAmudComplete(amud);
+
+    renderTodayBar();
+    refreshTosHint();
+    const halfBtn = document.getElementById('btnTosHalf');
+    if (halfBtn) {
+        if (settings.completionMode === 'full') { 
+            halfBtn.style.display = ''; 
+            const hasChecked = rec.tosafot && rec.tosafot.some(Boolean);
+            halfBtn.textContent = hasChecked ? 'נקה תוספות (3)' : '50% ראשונות (3)';
+            halfBtn.classList.toggle('text-rose-300', hasChecked);
+            halfBtn.classList.toggle('border-rose-700/60', hasChecked);
+        } else { 
+            halfBtn.style.display = 'none'; 
+        }
+    }
+
+    document.getElementById('headerSub').textContent = `דף ${amud.shortTitle} • ${amud.perekName}`;
+    document.getElementById('curDayBadge').textContent = `עמוד ${amud.dayNum} מתוך 281`;
+    document.getElementById('curTitle').textContent = amud.title;
+    document.getElementById('curPerekName').textContent = amud.perekName;
+
+    const sb = document.getElementById('curStatusBadge');
+    if (complete) {
+        sb.textContent = (amud.hasRealTos && rec.gemara && rec.rashi && learnedTos >= amud.totalTos) ? 'מהדרין 🌟' : 'הושלם ✓';
+        sb.className = 'text-xs font-black px-3 py-1 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-600 shadow';
+    } else {
+        sb.textContent = (rec.gemara || rec.rashi || learnedTos > 0) ? 'בלימוד...' : 'טרם נלמד';
+        sb.className = 'text-xs font-black px-3 py-1 rounded-full bg-slate-800 text-slate-400 border border-slate-700 shadow';
+    }
+
+    const chz = chazaraOf(amud, rec);
+    const tier = Math.min(4, chz);
+    document.getElementById('chazaraBadgeNumber').textContent = chz;
+    document.getElementById('chazaraBadgeNumber').className = `w-10 h-10 rounded-xl tier-${tier} border font-black text-base flex items-center justify-center shadow`;
+    document.getElementById('chazaraCountLabel').textContent = `${chz} חזרות`;
+
+    const btnPlus = document.getElementById('btnChazaraPlus');
+    const btnMinus = document.getElementById('btnChazaraMinus');
+    btnPlus.disabled = !complete || chz >= 10;
+    btnPlus.classList.toggle('opacity-40', btnPlus.disabled);
+    btnPlus.classList.toggle('cursor-not-allowed', btnPlus.disabled);
+    btnMinus.disabled = !complete || chz <= 1;
+    btnMinus.classList.toggle('opacity-40', btnMinus.disabled);
+    btnMinus.classList.toggle('cursor-not-allowed', btnMinus.disabled);
+
+    // גמרא / רש"י
+    const btnG = document.getElementById('btnGemara');
+    btnG.className = rec.gemara 
+        ? 'p-3.5 min-h-[58px] rounded-2xl border border-emerald-600 bg-emerald-950/60 text-emerald-200 font-black text-lg flex items-center justify-between active:scale-95 transition shadow'
+        : 'p-3.5 min-h-[58px] rounded-2xl border border-slate-800 bg-slate-900 text-slate-200 font-black text-lg flex items-center justify-between active:scale-95 transition shadow';
+    document.getElementById('iconGemara').textContent = rec.gemara ? '✓' : '○';
+
+    const btnR = document.getElementById('btnRashi');
+    btnR.className = rec.rashi 
+        ? 'p-3.5 min-h-[58px] rounded-2xl border border-emerald-600 bg-emerald-950/60 text-emerald-200 font-black text-lg flex items-center justify-between active:scale-95 transition shadow'
+        : 'p-3.5 min-h-[58px] rounded-2xl border border-slate-800 bg-slate-900 text-slate-200 font-black text-lg flex items-center justify-between active:scale-95 transition shadow';
+    document.getElementById('iconRashi').textContent = rec.rashi ? '✓' : '○';
+
+    // הערות
+    const notesBox = document.getElementById('amudNotesInput');
+    if (document.activeElement !== notesBox) {
+        notesBox.value = rec.note || '';
+    }
+
+    // נתוני תוספות
+    document.getElementById('tosRatioLabel').textContent = amud.hasRealTos 
+        ? (settings.completionMode === 'full' ? `(${learnedTos} מתוך ${amud.totalTos} • יעד: ${amud.reqTos})` : `(${learnedTos} מתוך ${amud.totalTos} • לא חובה)`)
+        : '(אין תוספות)';
+
+    let tosHtml = '';
+    amud.tosafotList.forEach((dh, i) => {
+        if (!amud.hasRealTos) {
+            tosHtml += `<div class="p-4 text-center text-base text-slate-400 font-bold">${dh}</div>`;
+            return;
+        }
+        const checked = !!rec.tosafot[i];
+        tosHtml += `
+            <div onclick="toggleTosafotItem(${i})" tabindex="0" class="tos-item-btn ${checked ? 'bg-blue-950/30' : ''}">
+                <div class="flex items-center gap-3" style="min-width:0">
+                    <span class="w-7 h-7 flex-shrink-0 rounded-xl flex items-center justify-center text-base font-black ${checked ? 'bg-blue-600 text-white shadow' : 'bg-slate-800 border border-slate-700 text-transparent'}">
+                        ${checked ? '✓' : ''}
+                    </span>
+                    <span class="text-base sm:text-lg font-black font-torah leading-snug ${checked ? 'text-blue-300' : 'text-slate-200'}">${dh}</span>
+                </div>
+                <span class="text-xs text-slate-400 mr-2 flex-shrink-0 font-bold">#${i+1}</span>
+            </div>
+        `;
+    });
+    document.getElementById('tosafotListGroup').innerHTML = tosHtml;
+
+    renderOverviewAndPerakim();
+}
+
+function renderOverviewAndPerakim() {
+    let completed = 0;
+    let chazarot = 0;
+    let totalTosLearnedMasechet = 0;
+    let totalTosCountMasechet = 0;
+
+    AMUDIM.forEach(a => {
+        const r = getAmudRecord(a.ref, a.tosafotList.length);
+        if (isAmudComplete(a)) completed++;
+        chazarot += chazaraOf(a, r);
+        if (a.hasRealTos) {
+            totalTosCountMasechet += a.totalTos;
+            totalTosLearnedMasechet += r.tosafot.filter(Boolean).length;
+        }
+    });
+
+    // סטטיסטיקות
+    document.getElementById('statCompletedNum').textContent = `${completed} מתוך 281`;
+    document.getElementById('statTotalTosMasechet').textContent = `${totalTosLearnedMasechet} מתוך ${totalTosCountMasechet}`;
+    document.getElementById('statTotalChazarot').textContent = chazarot.toLocaleString();
+    document.getElementById('perakimTotalTosBadge').textContent = `${totalTosLearnedMasechet} מתוך ${totalTosCountMasechet} ד"ה`;
+
+    // לוח 281 עמודים - מוגדל, מרווח ונוח ללחיצה
+    let gridHtml = '';
+    AMUDIM.forEach((a, idx) => {
+        const r = getAmudRecord(a.ref, a.tosafotList.length);
+        const tier = Math.min(4, chazaraOf(a, r));
+        const gemaraClass = r.gemara ? 'gemara-done' : 'gemara-pending';
+        const rashiClass = r.rashi ? 'rashi-done' : '';
+        const ring = idx === currentAmudIdx ? 'ring-3 ring-blue-500 ring-offset-2 ring-offset-slate-950' : '';
+        const hasNoteDot = (r.note && r.note.trim().length > 0) ? '<span class="w-2.5 h-2.5 rounded-full bg-amber-400 absolute top-1 right-1 shadow"></span>' : '';
+
+        const learnedTos = a.hasRealTos ? r.tosafot.filter(Boolean).length : 0;
+        let tosBarHtml = '';
+        if (a.hasRealTos && learnedTos > 0) {
+            const tosPct = Math.round((learnedTos / a.totalTos) * 100);
+            const tosBarColor = learnedTos >= a.totalTos
+                ? 'bg-amber-400'
+                : (learnedTos >= a.reqTos ? 'bg-blue-400' : 'bg-sky-400/80');
+            tosBarHtml = `<span class="absolute bottom-0 left-0 right-0 h-[4px] bg-slate-950/60 overflow-hidden rounded-b-[4px]"><span class="block h-full ${tosBarColor}" style="width:${tosPct}%"></span></span>`;
+        }
+
+        const tosTip = a.hasRealTos ? `${learnedTos} מתוך ${a.totalTos}` : 'אין';
+        const tip = `${a.title} | גמרא: ${r.gemara ? '✓' : '—'} | רש"י: ${r.rashi ? '✓' : '—'} | תוס': ${tosTip} | חזרות: ${chazaraOf(a, r)}`.replace(/"/g, '&quot;');
+
+        gridHtml += `
+            <div onclick="currentAmudIdx=${idx}; switchTab('study')" tabindex="0" title="${tip}"
+                class="grid-cell tier-${tier} ${gemaraClass} ${rashiClass} border rounded-2xl min-h-[52px] py-1.5 px-1 flex items-center justify-center text-sm sm:text-base font-black cursor-pointer relative overflow-hidden shadow-sm ${ring} active:scale-95 transition-transform">
+                ${hasNoteDot}
+                <span class="relative z-10 leading-none">${a.shortTitle}</span>
+                ${tosBarHtml}
+            </div>
+        `;
+    });
+    document.getElementById('shasGrid').innerHTML = gridHtml;
+
+    // כרטיסיות פרקים אינטראקטיביות - בפורמט כפתורים מוגדל ומורחב עם סימון ישיר
+    let perakimHtml = '';
+    PERAKIM.forEach(p => {
+        const amudim = AMUDIM.slice(p.s, p.e + 1);
+        const done = amudim.filter(a => isAmudComplete(a)).length;
+        const pct = Math.round((done / amudim.length) * 100);
+
+        let perekTosTotal = 0;
+        let perekTosLearned = 0;
+        amudim.forEach(a => {
+            if (a.hasRealTos) {
+                const r = getAmudRecord(a.ref, a.tosafotList.length);
+                perekTosTotal += a.totalTos;
+                perekTosLearned += r.tosafot.filter(Boolean).length;
+            }
+        });
+
+        let gCnt = 0, rCnt = 0;
+        amudim.forEach(a => { 
+            const r0 = getAmudRecord(a.ref, a.tosafotList.length); 
+            if (r0.gemara) gCnt++; 
+            if (r0.rashi) rCnt++; 
+        });
+
+        const isOpen = !!expandedPerakim[p.id];
+        let tilesHtml = '';
+        if (isOpen) {
+            tilesHtml = '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">';
+            amudim.forEach(a => {
+                const r = getAmudRecord(a.ref, a.tosafotList.length);
+                const comp = isAmudComplete(a);
+                const lt = a.hasRealTos ? r.tosafot.filter(Boolean).length : 0;
+                const tier = Math.min(4, chazaraOf(a, r));
+                const gemaraClass = r.gemara ? 'gemara-done' : 'gemara-pending';
+                const rashiClass = r.rashi ? 'rashi-done' : '';
+                const ring = a.idx === currentAmudIdx ? 'ring-3 ring-blue-500 ring-offset-2 ring-offset-slate-950' : '';
+                const tosTxt = a.hasRealTos ? `${lt}/${a.totalTos} ד"ה` : "אין תוס'";
+                const tosOn = a.hasRealTos && (lt >= a.reqTos);
+
+                let tosBarHtml = '';
+                if (a.hasRealTos && lt > 0) {
+                    const tosPct = Math.round((lt / a.totalTos) * 100);
+                    const tosBarColor = lt >= a.totalTos
+                        ? 'bg-amber-400'
+                        : (lt >= a.reqTos ? 'bg-blue-400' : 'bg-sky-400/80');
+                    tosBarHtml = `<span class="absolute bottom-0 left-0 right-0 h-[4px] bg-slate-950/60 overflow-hidden rounded-b-[4px]"><span class="block h-full ${tosBarColor}" style="width:${tosPct}%"></span></span>`;
+                }
+
+                tilesHtml += `
+                    <div class="pk-amud-tile tier-${tier} ${gemaraClass} ${rashiClass} border rounded-2xl p-3 flex flex-col justify-between relative overflow-hidden shadow-sm ${ring}">
+                        <!-- שורה עליונה: שם הדף וכפתור מעבר ללימוד -->
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-xl font-black text-white font-torah leading-none">דף ${a.shortTitle}</span>
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-xs font-black px-2 py-0.5 rounded-full ${comp ? 'bg-emerald-950 text-emerald-300 border border-emerald-600' : 'bg-slate-800 text-slate-400 border border-slate-700'}">${comp ? 'הושלם ✓' : (r.gemara || r.rashi || lt > 0 ? 'בלימוד' : 'טרם נלמד')}</span>
+                                <button type="button" onclick="openAmudFromPerek(${a.idx})" title="פתח במסך הלימוד" class="min-h-[34px] px-2.5 py-1 rounded-xl bg-slate-800 hover:bg-blue-600 text-slate-200 hover:text-white text-xs font-bold border border-slate-700 active:scale-95 flex items-center gap-1">
+                                    <span>📖</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- כפתורי סימון מהיר גמרא ורש"י ישירות מהפרק -->
+                        <div class="grid grid-cols-2 gap-2 mb-2">
+                            <button type="button" onclick="toggleCheckAmud(${a.idx}, 'gemara')" class="min-h-[42px] py-1.5 px-2 rounded-xl border text-sm font-black flex items-center justify-between active:scale-95 transition ${r.gemara ? 'bg-emerald-600 text-white border-emerald-500 shadow' : 'bg-slate-800/80 text-slate-200 border-slate-700'}">
+                                <span>גמרא</span>
+                                <span class="text-base">${r.gemara ? '✓' : '○'}</span>
+                            </button>
+                            <button type="button" onclick="toggleCheckAmud(${a.idx}, 'rashi')" class="min-h-[42px] py-1.5 px-2 rounded-xl border text-sm font-black flex items-center justify-between active:scale-95 transition ${r.rashi ? 'bg-teal-600 text-white border-teal-500 shadow' : 'bg-slate-800/80 text-slate-200 border-slate-700'}">
+                                <span>רש"י</span>
+                                <span class="text-base">${r.rashi ? '✓' : '○'}</span>
+                            </button>
+                        </div>
+
+                        <!-- כפתור תוספות עם חלון קופץ מעוצב לסימון וקיצורים -->
+                        <button type="button" onclick="openPerekTosModal(${a.idx})" class="w-full min-h-[42px] py-1.5 px-3 rounded-xl border text-sm font-black flex items-center justify-between active:scale-95 transition shadow-sm ${tosOn ? 'bg-blue-600/35 text-blue-300 border-blue-500/70' : 'bg-slate-800/80 text-slate-200 border-slate-700'}">
+                            <span>📜 תוספות: ${tosTxt}</span>
+                            <span class="text-xs text-blue-400 font-bold bg-blue-950/60 px-2 py-0.5 rounded-lg border border-blue-800">ערוך ✎</span>
+                        </button>
+
+                        ${tosBarHtml}
+                    </div>
+                `;
+            });
+            tilesHtml += '</div>';
+        }
+
+        perakimHtml += `
+            <div class="pk-card">
+                <div class="pk-head" onclick="togglePerek(${p.id})" tabindex="0" role="button" aria-expanded="${isOpen}">
+                    <div class="pk-top">
+                        <span class="pk-name">פרק ${toHebNum(p.id)}' - ${p.name}</span>
+                        <span class="pk-pct">${done} מתוך ${amudim.length} עמ' (${pct}%)</span>
+                    </div>
+                    <div class="pk-bar"><div style="width: ${pct}%"></div></div>
+                    <div class="pk-meta">
+                        <span>דף ${amudim[0].shortTitle} – ${amudim[amudim.length-1].shortTitle}</span>
+                        <span class="pk-tos">תוספות בפרק: ${perekTosLearned} מתוך ${perekTosTotal} ד"ה</span>
+                    </div>
+                    <div class="pk-meta">
+                        <span>גמרא: ${gCnt}/${amudim.length} • רש"י: ${rCnt}/${amudim.length}</span>
+                        <span class="pk-chev">${isOpen ? '▲ סגור פירוט עמודים' : '▼ לחץ לצפייה בעמודי הפרק וסימון מהיר'}</span>
+                    </div>
+                </div>
+                ${isOpen ? `<div class="pk-list">${tilesHtml}</div>` : ''}
+            </div>
+        `;
+    });
+    document.getElementById('perakimContainer').innerHTML = perakimHtml;
+}
+
+
+function toggleCheckAmud(idx, field) {
+    const amud = AMUDIM[idx];
+    const rec = getAmudRecord(amud.ref, amud.tosafotList.length);
+    const was = isAmudComplete(amud);
+    rec[field] = !rec[field];
+    syncCompletionState(amud, rec, was);
+    saveStorage();
+    renderAll();
+}
+
+let activePerekTosIdx = null;
+
+function openPerekTosModal(idx) {
+    activePerekTosIdx = idx;
+    renderPerekTosModal();
+    document.getElementById('perekTosModal').classList.remove('hidden');
+}
+
+function closePerekTosModal() {
+    document.getElementById('perekTosModal').classList.add('hidden');
+    activePerekTosIdx = null;
+}
+
+function renderPerekTosModal() {
+    if (activePerekTosIdx === null) return;
+    const amud = AMUDIM[activePerekTosIdx];
+    const rec = getAmudRecord(amud.ref, amud.tosafotList.length);
+    const learnedTos = amud.hasRealTos ? rec.tosafot.filter(Boolean).length : 0;
+
+    document.getElementById('perekTosModalTitle').textContent = `תוספות • ${amud.title}`;
+    document.getElementById('perekTosModalSub').textContent = amud.hasRealTos 
+        ? `${amud.perekName} • נלמדו ${learnedTos} מתוך ${amud.totalTos} (יעד: ${amud.reqTos})`
+        : `${amud.perekName} • אין תוספות בעמוד זה`;
+
+    const listContainer = document.getElementById('perekTosModalList');
+    if (!amud.hasRealTos) {
+        listContainer.innerHTML = '<div class="p-6 text-center text-slate-400 font-bold">אין תוספות בעמוד זה</div>';
+        return;
+    }
+
+    let html = '';
+    amud.tosafotList.forEach((dh, i) => {
+        const checked = !!rec.tosafot[i];
+        html += `
+            <div onclick="togglePerekTosItem(${i})" tabindex="0" class="tos-item-btn ${checked ? 'bg-blue-950/30' : ''} p-3 rounded-xl cursor-pointer flex items-center justify-between">
+                <div class="flex items-center gap-3" style="min-width:0">
+                    <span class="w-7 h-7 flex-shrink-0 rounded-xl flex items-center justify-center text-base font-black ${checked ? 'bg-blue-600 text-white shadow' : 'bg-slate-800 border border-slate-700 text-transparent'}">
+                        ${checked ? '✓' : ''}
+                    </span>
+                    <span class="text-base sm:text-lg font-black font-torah leading-snug ${checked ? 'text-blue-300' : 'text-slate-200'}">${dh}</span>
+                </div>
+                <span class="text-xs text-slate-400 mr-2 flex-shrink-0 font-bold">#${i+1}</span>
+            </div>
+        `;
+    });
+    listContainer.innerHTML = html;
+}
+
+function togglePerekTosItem(itemIdx) {
+    if (activePerekTosIdx === null) return;
+    const amud = AMUDIM[activePerekTosIdx];
+    const rec = getAmudRecord(amud.ref, amud.tosafotList.length);
+    const was = isAmudComplete(amud);
+    rec.tosafot[itemIdx] = !rec.tosafot[itemIdx];
+    syncCompletionState(amud, rec, was);
+    saveStorage();
+    renderPerekTosModal();
+    renderAll();
+}
+
+function perekTosQuick(action) {
+    if (activePerekTosIdx === null) return;
+    const amud = AMUDIM[activePerekTosIdx];
+    if (!amud.hasRealTos) return;
+    const rec = getAmudRecord(amud.ref, amud.tosafotList.length);
+    const was = isAmudComplete(amud);
+
+    if (action === 'clear') {
+        if (confirm("האם למחוק את כל סימוני התוספות בעמוד זה?")) {
+            rec.tosafot = rec.tosafot.map(() => false);
+        } else {
+            return;
+        }
+    } else if (action === 'all') {
+        rec.tosafot = rec.tosafot.map(() => true);
+    } else if (action === 'fifty') {
+        const halfCount = Math.ceil(amud.totalTos / 2);
+        rec.tosafot = rec.tosafot.map((_, i) => i < halfCount);
+    }
+
+    syncCompletionState(amud, rec, was);
+    saveStorage();
+    renderPerekTosModal();
+    renderAll();
+}
+
+function togglePerek(id) {
+    expandedPerakim[id] = !expandedPerakim[id];
+    renderOverviewAndPerakim();
+}
+
+function openAmudFromPerek(idx) {
+    currentAmudIdx = idx;
+    saveStorage();
+    switchTab('study');
+}
+
+function switchTab(name) {
+    ['study', 'overview', 'perakim'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== name);
+        const btn = document.getElementById(`tabBtn-${t}`);
+        if (t === name) {
+            btn.className = 'flex flex-col items-center justify-center gap-1 text-blue-400 flex-1 py-1 font-black';
+        } else {
+            btn.className = 'flex flex-col items-center justify-center gap-1 text-slate-400 flex-1 py-1 font-bold';
+        }
+    });
+    renderAll();
+}
+
+function toggleHelp() {
+    const modal = document.getElementById('keypadModal');
+    modal.classList.toggle('hidden');
+    if (!modal.classList.contains('hidden')) refreshSettingsUI();
+}
+
+// ========================================================
+// הגדרות, תאריכים עבריים/לועזיים, מצב יום/לילה
+// ========================================================
+function el(id) { return document.getElementById(id); }
+function pad2(n) { return String(n).padStart(2, '0'); }
+
+function normalizeSettings(raw) {
+    const out = { theme: 'light', startDate: null, startInputMode: 'heb', completionMode: 'full', tosPct: 50 };
+    if (!raw || typeof raw !== 'object') return out;
+    if (raw.theme === 'light' || raw.theme === 'dark') out.theme = raw.theme;
+    if (raw.startDate === null) out.startDate = null;
+    else if (isValidISODate(raw.startDate)) out.startDate = raw.startDate;
+    if (raw.startInputMode === 'greg' || raw.startInputMode === 'heb') out.startInputMode = raw.startInputMode;
+    if (['full', 'gr', 'g'].indexOf(raw.completionMode) !== -1) out.completionMode = raw.completionMode;
+    const p = Math.round(Number(raw.tosPct));
+    if (p >= 1 && p <= 100) out.tosPct = p;
+    return out;
+}
+
+function loadSettings() {
+    try {
+        const raw = localStorage.getItem('chullin_settings');
+        if (raw) settings = normalizeSettings(JSON.parse(raw));
+    } catch (e) {}
+    if (window.EMBEDDED_SETTINGS && typeof window.EMBEDDED_SETTINGS === 'object') {
+        settings = normalizeSettings(window.EMBEDDED_SETTINGS);
+    }
+}
+
+function saveSettings() {
+    try { localStorage.setItem('chullin_settings', JSON.stringify(settings)); } catch (e) {}
+}
+
+function applyTheme() {
+    const light = settings.theme === 'light';
+    document.documentElement.classList.toggle('theme-light', light);
+    const meta = el('metaThemeColor');
+    if (meta) meta.setAttribute('content', light ? '#ffffff' : '#020617');
+    const bLight = el('themeBtnLight'), bDark = el('themeBtnDark');
+    if (bLight && bDark) {
+        bLight.classList.toggle('active', light);
+        bDark.classList.toggle('active', !light);
+    }
+}
+
+function setTheme(th) {
+    settings.theme = (th === 'light') ? 'light' : 'dark';
+    saveSettings();
+    applyTheme();
+}
+
+// ---- אלגוריתם לוח עברי מדויק ----
+const UNIX_EPOCH_RD = 719163;
+function hebLeap(y) { return ((7 * y + 1) % 19) < 7; }
+function hebMonthsInYear(y) { return hebLeap(y) ? 13 : 12; }
+function hebElapsedMonths(y) { return Math.floor((235 * y - 234) / 19); }
+function hebElapsedDays(y) {
+    const m = hebElapsedMonths(y);
+    const parts = 204 + 793 * (m % 1080);
+    const hours = 5 + 12 * m + 793 * Math.floor(m / 1080) + Math.floor(parts / 1080);
+    const d = 1 + 29 * m + Math.floor(hours / 24);
+    const h = hours % 24;
+    const p = parts % 1080;
+    let alt;
+    if (h >= 18 || (!hebLeap(y) && (d % 7) === 3 && (h * 1080 + p) >= (9 * 1080 + 204)) ||
+        (hebLeap(y - 1) && (d % 7) === 2 && (h * 1080 + p) >= (15 * 1080 + 589))) {
+        alt = d + 1;
+    } else alt = d;
+    const dw = alt % 7;
+    if (dw === 1 || dw === 4 || dw === 6) alt++;
+    return alt;
+}
+function hebYearLength(y) { return hebElapsedDays(y + 1) - hebElapsedDays(y); }
+function hebMonthName(m, y) {
+    const leap = hebLeap(y);
+    const names = {
+        7: 'תשרי', 8: 'מרחשוון', 9: 'כסלו', 10: 'טבת', 11: 'שבט',
+        12: leap ? 'אדר א׳' : 'אדר',
+        13: 'אדר ב׳',
+        1: 'ניסן', 2: 'אייר', 3: 'סיוון', 4: 'תמוז', 5: 'אב', 6: 'אלול'
+    };
+    return names[m] || '';
+}
+function hebLastDayOfMonth(m, y) {
+    if (m === 2 || m === 4 || m === 6 || m === 10 || m === 13) return 29;
+    if (m === 12) return hebLeap(y) ? 30 : 29;
+    if (m === 8) return (hebYearLength(y) % 10 === 5) ? 30 : 29;
+    if (m === 9) return (hebYearLength(y) % 10 === 3) ? 29 : 30;
+    return 30;
+}
+function hebToRD(y, m, d) {
+    let rd = hebElapsedDays(y) - 1373427;
+    const order = hebLeap(y) ? [7, 8, 9, 10, 11, 12, 13, 1, 2, 3, 4, 5, 6] : [7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5, 6];
+    for (let mon of order) {
+        if (mon === m) break;
+        rd += hebLastDayOfMonth(mon, y);
+    }
+    return rd + d;
+}
+function rdToHeb(rd) {
+    let y = Math.floor((rd + 1373427) / 365.25);
+    while (hebToRD(y + 1, 7, 1) <= rd) y++;
+    while (hebToRD(y, 7, 1) > rd) y--;
+    const order = hebLeap(y) ? [7, 8, 9, 10, 11, 12, 13, 1, 2, 3, 4, 5, 6] : [7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5, 6];
+    let m = 7;
+    for (let mon of order) {
+        const next = hebToRD(y, mon, 1) + hebLastDayOfMonth(mon, y);
+        if (rd < next) { m = mon; break; }
+    }
+    const d = rd - hebToRD(y, m, 1) + 1;
+    return { y, m, d };
+}
+
+function hebLetters(n) {
+    const ones = ['', 'א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט'];
+    const tens = ['', 'י', 'כ', 'ל', 'מ', 'נ', 'ס', 'ע', 'פ', 'צ'];
+    const hundreds = ['', 'ק', 'ר', 'ש', 'ת'];
+    let s = '';
+    while (n >= 400) { s += 'ת'; n -= 400; }
+    if (n >= 100) { s += hundreds[Math.floor(n / 100)]; n %= 100; }
+    if (n === 15) return s + 'טו';
+    if (n === 16) return s + 'טז';
+    if (n >= 10) { s += tens[Math.floor(n / 10)]; n %= 10; }
+    if (n > 0) s += ones[n];
+    return s;
+}
+function hebQuote(s) { return s.length <= 1 ? s + '׳' : s.slice(0, -1) + '״' + s.slice(-1); }
+function hebDayStr(d) { return hebQuote(hebLetters(d)); }
+function hebYearStr(y) { return hebQuote(hebLetters(y % 1000)); }
+
+// ---- תאריכים לועזיים ----
+function todayDays() { const n = new Date(); return Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) / 86400000; }
+function isoToDays(iso) { const p = iso.split('-').map(Number); return Date.UTC(p[0], p[1] - 1, p[2]) / 86400000; }
+function daysToISO(days) { const dt = new Date(days * 86400000); return dt.getUTCFullYear() + '-' + pad2(dt.getUTCMonth() + 1) + '-' + pad2(dt.getUTCDate()); }
+function fmtGreg(iso) { const p = iso.split('-'); return `${p[2]}/${p[1]}/${p[0]}`; }
+function hebFullStr(iso) { const h = rdToHeb(isoToDays(iso) + UNIX_EPOCH_RD); return `${hebDayStr(h.d)} ב${hebMonthName(h.m, h.y)} ${hebYearStr(h.y)}`; }
+function isValidISODate(s) {
+    if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+    const p = s.split('-').map(Number);
+    if (p[0] < 1900 || p[0] > 2200) return false;
+    const dt = new Date(Date.UTC(p[0], p[1] - 1, p[2]));
+    return dt.getUTCFullYear() === p[0] && (dt.getUTCMonth() + 1) === p[1] && dt.getUTCDate() === p[2];
+}
+
+// ---- בחירת תאריך תחילת לימוד (גלגלת שנים הפוכה לפי בקשת המשתמש!) ----
+let pendingStartISO = null;
+
+function fillHebYearOptions(selY) {
+    const todayY = rdToHeb(todayDays() + UNIX_EPOCH_RD).y;
+    const lo = Math.min(todayY - 15, selY);
+    const hi = Math.max(todayY + 6, selY);
+    let h = '';
+    // מהישן לחדש: שנים קודמות למעלה, והשנים הבאות (תשפ"ח וכו') מופיעות למטה
+    for (let y = lo; y <= hi; y++) {
+        h += `<option value="${y}">${hebYearStr(y)}</option>`;
+    }
+    const s = el('startHebYear');
+    s.innerHTML = h;
+    s.value = String(selY);
+}
+
+function fillHebMonthOptions(y, selM) {
+    const order = hebLeap(y) ? [7, 8, 9, 10, 11, 12, 13, 1, 2, 3, 4, 5, 6] : [7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5, 6];
+    if (order.indexOf(selM) === -1) selM = 12;
+    let h = '';
+    order.forEach(m => { h += `<option value="${m}">${hebMonthName(m, y)}</option>`; });
+    const s = el('startHebMonth');
+    s.innerHTML = h;
+    s.value = String(selM);
+}
+
+function fillHebDayOptions(y, m, selD) {
+    const max = hebLastDayOfMonth(m, y);
+    let h = '';
+    for (let d = 1; d <= max; d++) h += `<option value="${d}">${hebDayStr(d)}</option>`;
+    const s = el('startHebDay');
+    s.innerHTML = h;
+    s.value = String(Math.min(selD, max));
+}
+
+function setHebSelectsFromRD(rd) {
+    const h = rdToHeb(rd);
+    fillHebYearOptions(h.y);
+    fillHebMonthOptions(h.y, h.m);
+    fillHebDayOptions(h.y, h.m, h.d);
+}
+
+function readHebSelects() {
+    return { y: Number(el('startHebYear').value), m: Number(el('startHebMonth').value), d: Number(el('startHebDay').value) };
+}
+
+function onHebYearChange() {
+    const c = readHebSelects();
+    let m = c.m;
+    if (m === 13 && !hebLeap(c.y)) m = 12;
+    fillHebMonthOptions(c.y, m);
+    fillHebDayOptions(c.y, m, c.d);
+    onHebDateInput();
+}
+
+function onHebMonthChange() {
+    const c = readHebSelects();
+    fillHebDayOptions(c.y, c.m, c.d);
+    onHebDateInput();
+}
+
+function onHebDateInput() {
+    const c = readHebSelects();
+    pendingStartISO = daysToISO(hebToRD(c.y, c.m, c.d) - UNIX_EPOCH_RD);
+    el('startDateGreg').value = pendingStartISO;
+    updateStartPreview();
+}
+
+function onGregDateInput() {
+    const v = el('startDateGreg').value;
+    if (isValidISODate(v)) {
+        pendingStartISO = v;
+        setHebSelectsFromRD(isoToDays(v) + UNIX_EPOCH_RD);
+    } else {
+        pendingStartISO = null;
+    }
+    updateStartPreview();
+}
+
+function applyStartModeUI() {
+    const isHeb = settings.startInputMode !== 'greg';
+    el('startModeHeb').classList.toggle('active', isHeb);
+    el('startModeGreg').classList.toggle('active', !isHeb);
+    el('startHebBox').style.display = isHeb ? 'flex' : 'none';
+    el('startGregBox').style.display = isHeb ? 'none' : 'block';
+}
+
+function setStartInputMode(mode) {
+    settings.startInputMode = (mode === 'greg') ? 'greg' : 'heb';
+    saveSettings();
+    applyStartModeUI();
+}
+
+function updateStartPreview() {
+    const p = el('startDatePreview');
+    p.textContent = pendingStartISO ? `${hebFullStr(pendingStartISO)} • ${fmtGreg(pendingStartISO)}` : 'בחר תאריך תחילת לימוד';
+}
+
+function updateStartStatus(msg) {
+    const s = el('startDateStatus');
+    if (msg) { s.textContent = msg; return; }
+    if (!settings.startDate) { s.textContent = 'לא הוגדר תאריך – האפליקציה נפתחת על העמוד האחרון שפתחת.'; return; }
+    const raw = todayDays() - isoToDays(settings.startDate);
+    let extra;
+    if (raw < 0) extra = `הלימוד מתחיל בעוד ${ -raw } ימים (מוצג עמוד ראשון).`;
+    else if (raw >= AMUDIM.length) extra = 'המסכת הסתיימה.';
+    else extra = `היום לפי הקצב: ${AMUDIM[raw].title} (יום ${raw + 1} מתוך ${AMUDIM.length}).`;
+    s.textContent = `נשמר: ${hebFullStr(settings.startDate)} • ${fmtGreg(settings.startDate)}. ${extra}`;
+}
+
+function saveStartDate() {
+    if (!pendingStartISO && settings.startInputMode === 'heb') onHebDateInput();
+    if (!pendingStartISO) { updateStartStatus('יש לבחור תאריך לפני השמירה.'); return; }
+    settings.startDate = pendingStartISO;
+    saveSettings();
+    lastDailyKey = todayKey();
+    currentAmudIdx = todayAmudIdx();
+    saveStorage();
+    toggleHelp();
+    switchTab('study');
+}
+
+function clearStartDate() {
+    settings.startDate = null;
+    saveSettings();
+    pendingStartISO = null;
+    initStartDatePicker();
+    updateStartStatus();
+    renderTodayBar();
+}
+
+function initStartDatePicker() {
+    pendingStartISO = settings.startDate || daysToISO(todayDays());
+    el('startDateGreg').value = pendingStartISO;
+    setHebSelectsFromRD(isoToDays(pendingStartISO) + UNIX_EPOCH_RD);
+    applyStartModeUI();
+    updateStartPreview();
+    updateStartStatus();
+}
+
+// ---- חישוב עמוד יומי ----
+let lastDailyKey = null;
+function todayKey() { return daysToISO(todayDays()); }
+function todayAmudIdx() {
+    if (!settings.startDate) return null;
+    const diff = todayDays() - isoToDays(settings.startDate);
+    if (diff < 0) return 0;
+    if (diff >= AMUDIM.length) return AMUDIM.length - 1;
+    return diff;
+}
+
+function applyDailyOnOpen() {
+    lastDailyKey = todayKey();
+    if (!settings.startDate) return;
+    const target = todayAmudIdx();
+    if (target !== null) currentAmudIdx = target;
+}
+
+function goToTodayAmud() {
+    const t = todayAmudIdx();
+    if (t === null) return;
+    currentAmudIdx = t;
+    saveStorage();
+    renderAll();
+}
+
+function renderTodayBar() {
+    const bar = el('todayBar');
+    if (!bar) return;
+    const t = todayAmudIdx();
+    if (t === null) { bar.hidden = true; bar.innerHTML = ''; return; }
+    bar.hidden = false;
+    if (currentAmudIdx === t) {
+        bar.innerHTML = '<div class="py-2.5 px-3 bg-blue-950/80 border border-blue-800 text-blue-200 rounded-xl text-center text-sm font-black shadow">📅 זה העמוד היומי להיום</div>';
+    } else {
+        bar.innerHTML = `<button type="button" class="w-full min-h-[48px] py-2.5 px-3 bg-blue-600 active:bg-blue-500 text-white rounded-xl text-center text-sm font-black shadow flex items-center justify-center gap-1.5" onclick="goToTodayAmud()">📅 חזור לעמוד היומי להיום: ${AMUDIM[t].title}</button>`;
+    }
+}
+
+// ---- הגדרת מצב השלמת עמוד ואחוזי תוספות ----
+function setCompletionMode(m) {
+    settings.completionMode = m;
+    saveSettings();
+    buildMasechet();
+    refreshSettingsUI();
+    renderAll();
+}
+
+function setTosPct(val) {
+    const p = Math.max(1, Math.min(100, Math.round(Number(val) || 50)));
+    settings.tosPct = p;
+    saveSettings();
+    buildMasechet();
+    refreshSettingsUI();
+    renderAll();
+}
+
+function refreshSettingsUI() {
+    applyTheme();
+    initStartDatePicker();
+    ['full', 'gr', 'g'].forEach(m => {
+        const btn = el('modeBtn' + (m === 'full' ? 'Full' : (m === 'gr' ? 'GR' : 'G')));
+        if (btn) btn.classList.toggle('active', settings.completionMode === m);
+    });
+    const box = el('tosPctBox');
+    if (box) box.style.display = (settings.completionMode === 'full') ? 'flex' : 'none';
+    const inp = el('tosPctInput');
+    if (inp) inp.value = settings.tosPct;
+    document.querySelectorAll('[data-pct]').forEach(b => {
+        b.classList.toggle('active', Number(b.getAttribute('data-pct')) === settings.tosPct);
+    });
+}
+
+// ========================================================
+// ייצוא וגיבוי
+// ========================================================
+function exportStandaloneHTML(includeUserProgress) {
+    const docClone = document.documentElement.cloneNode(true);
+    const modals = docClone.querySelectorAll('#keypadModal, #dafPickerModal, #perekTosModal');
+    modals.forEach(m => m.classList.add('hidden'));
+
+    const embeddedScript = docClone.querySelector('#embedded-data-script');
+    const tosPayload = JSON.stringify(tosafotDB);
+    const progPayload = includeUserProgress ? JSON.stringify(savedProgress) : 'null';
+    const idxPayload = includeUserProgress ? currentAmudIdx.toString() : 'null';
+    const settingsPayload = includeUserProgress ? JSON.stringify(settings) : 'null';
+
+    embeddedScript.textContent = `
+window.EMBEDDED_TOSAFOT_DB = ${tosPayload};
+window.EMBEDDED_USER_PROGRESS = ${progPayload};
+window.EMBEDDED_LAST_IDX = ${idxPayload};
+window.EMBEDDED_SETTINGS = ${settingsPayload};
+`;
+
+    const finalHtml = "<!DOCTYPE html>\n" + docClone.outerHTML;
+    const blob = new Blob([finalHtml], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement('a');
+    const dateTag = new Date().toISOString().slice(0,10);
+    a.href = url;
+    a.download = includeUserProgress 
+        ? `chullin_full_backup_${dateTag}.html` 
+        : `chullin_with_tosafot_${dateTag}.html`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+}
+
+function exportProgressJSON() {
+    const payload = { progress: savedProgress, lastIdx: currentAmudIdx, settings: settings };
+    const str = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(payload, null, 2));
+    const a = document.createElement('a');
+    a.href = str;
+    a.download = `chullin_progress_${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+}
+
+function resetAllProgress() {
+    if (confirm("לאפס את כל התקדמות הלימוד, החזרות וההערות?")) {
+        savedProgress = {};
+        saveStorage();
+        renderAll();
+        toggleHelp();
+    }
+}
+
+// ========================================================
+// ניווט מקשים (הפוך בין 4 ל-6, מקש 3 ל-50% ראשונות)
+// ========================================================
+window.addEventListener('keydown', (e) => {
+    if (['input', 'textarea', 'select'].includes(document.activeElement.tagName.toLowerCase())) return;
+    
+    // מקש 4 = עמוד הבא, מקש 6 = עמוד קודם (הפוך לפי בקשת המשתמש)
+    if (e.key === '4') changeAmudDelta(1);
+    if (e.key === '6') changeAmudDelta(-1);
+    if (e.key === 'ArrowRight') changeAmudDelta(-1); // ימינה = אחורה/קודם
+    if (e.key === 'ArrowLeft') changeAmudDelta(1);   // שמאלה = קדימה/הבא
+    
+    // מקש 3 = סימון 50% ראשונים מהתוספות בעמוד
+    if (e.key === '3') setTosafotQuick('fifty');
+    
+    if (e.key === '1') toggleCheck('gemara');
+    if (e.key === '2') toggleCheck('rashi');
+    if (e.key === '7') stepChazara(1);
+    if (e.key === '8') stepChazara(-1);
+    if (e.key === '5') openDafPickerModal();
+});
+
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && settings.startDate && lastDailyKey !== todayKey()) {
+        applyDailyOnOpen();
+        renderAll();
+    }
+});
+
+window.addEventListener('DOMContentLoaded', async () => {
+    loadSettings();
+    applyTheme();
+    loadStorage();
+    buildMasechet();
+    initHebrewDafPicker();
+    applyDailyOnOpen();
+    renderAll();
+    if (Object.keys(tosafotDB).length === 0) {
+        await autoLoadFromSameFolder();
+    }
+});
+</script>
+
+</body>
+</html>

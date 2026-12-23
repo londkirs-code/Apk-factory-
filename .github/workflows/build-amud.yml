@@ -1,0 +1,57 @@
+name: Build Amud
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/amud/**'
+      - '.github/workflows/build-amud.yml'
+permissions:
+  contents: write
+concurrency:
+  group: amud-release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/amud
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: python3 verify_data.py
+      - run: python3 tests/check_html.py
+      - name: Verify study logic
+        run: |
+          curl -fsSL https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar -o "$RUNNER_TEMP/json.jar"
+          javac -cp "$RUNNER_TEMP/json.jar" -d "$RUNNER_TEMP" Study.java tests/Test.java
+          java -ea -cp "$RUNNER_TEMP:$RUNNER_TEMP/json.jar" il.co.londkirs.amud.Test
+      - run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+      - name: Build and verify signed APK
+        env:
+          KEY_DATA: ${{ secrets.APK_SIGNING_KEY_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.APK_SIGNING_STORE_PASSWORD }}
+          ALIAS_VALUE: ${{ secrets.APK_SIGNING_KEY_ALIAS }}
+          AMUD_KEY_PASSWORD: ${{ secrets.APK_SIGNING_KEY_PASSWORD }}
+        run: |
+          umask 077
+          export AMUD_KEYSTORE="$RUNNER_TEMP/amud.jks" AMUD_PASSWORD_FILE="$RUNNER_TEMP/amud.pass"
+          trap 'rm -f "$AMUD_KEYSTORE" "$AMUD_PASSWORD_FILE"' EXIT
+          export AMUD_ALIAS="$(printf %s "$ALIAS_VALUE" | tr -d '[:space:]')"
+          printf %s "$KEY_DATA" | base64 -d > "$AMUD_KEYSTORE"
+          printf %s "$STORE_PASSWORD" > "$AMUD_PASSWORD_FILE"
+          bash build-sdk.sh
+          mv Amud.apk Amud-v1.1.apk
+      - name: Publish APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view amud-v1.1 >/dev/null 2>&1; then
+            gh release upload amud-v1.1 Amud-v1.1.apk --clobber
+          else
+            gh release create amud-v1.1 Amud-v1.1.apk --target "$GITHUB_SHA" --title "עמוד יומי 1.1" --notes "37 מסכתות • מאגר StudyKit v4 • שימוש ללא רשת"
+          fi
