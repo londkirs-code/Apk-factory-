@@ -314,7 +314,7 @@ public class Main extends AmudViews{
   }
  }
  void show(int screen,int at){
-  int old=tab;tab=screen;shownDay=today();currentPlan=currentSchedule();rows.clear();boardCursor=null;boardCells.clear();
+  int old=tab;tab=screen;keyBoard=false;shownDay=today();currentPlan=currentSchedule();rows.clear();boardCursor=null;boardCells.clear();
   root=box();root.setBackgroundColor(bg);
   LinearLayout header=row();header.setBackgroundColor(card);pad(header,tiny?2:8,tiny?2:6);
   boolean main=screen==LEARN||screen==BOARD||screen==CHAPS||screen==DAILY;
@@ -362,7 +362,13 @@ public class Main extends AmudViews{
   ScrollView current=scroll;
   scroll.post(()->{
    if(current!=scroll)return;
-   if(tab==BOARD&&old!=BOARD&&at==0){centerPage();if(boardCursor!=null&&(!root.isInTouchMode()||keyBoard)){boardCursor.setFocusableInTouchMode(true);boardCursor.requestFocus();}keyBoard=false;}
+   if(tab==BOARD&&old!=BOARD&&(at==0||keyBoard)){
+    centerPage();
+    if(boardCursor!=null&&(!root.isInTouchMode()||keyBoard)){
+     boardCursor.setFocusableInTouchMode(true);
+     boardCursor.requestFocus();
+    }
+   }
    else scroll.scrollTo(0,at);
   });
   if(old!=tab&&animate){body.setAlpha(.6f);body.animate().alpha(1f).setDuration(150);}
@@ -1143,9 +1149,9 @@ public class Main extends AmudViews{
   if(k>=19&&k<=22){
    if(tab==BOARD&&e.getAction()==0&&!boardCells.isEmpty()){
     View current=getCurrentFocus();
-    if((root.isInTouchMode()&&!boardCells.contains(current))||current==null){
+    if(keyBoard||current==null||(root.isInTouchMode()&&!boardCells.contains(current))){
      View first=boardCursor==null?boardCells.get(0):boardCursor;
-     first.setFocusableInTouchMode(true);first.requestFocus();return true;
+     keyBoard=false;first.setFocusableInTouchMode(true);first.requestFocus();current=first;
     }
     if(boardCells.contains(current)){
      // KeyEvent codes and View focus directions are separate Android constants.
@@ -1159,6 +1165,9 @@ public class Main extends AmudViews{
   }
   if(k==160||k==66||k==23){
    View target=getCurrentFocus();
+   if(keyBoard&&tab==BOARD&&boardCursor!=null){
+    keyBoard=false;target=boardCursor;target.setFocusableInTouchMode(true);target.requestFocus();
+   }
    if(target!=null&&target.isClickable()){
     if(e.getAction()==0){
      if(e.getRepeatCount()==0)longPress=false;
@@ -1185,9 +1194,10 @@ public class Main extends AmudViews{
    case 3:int n=s.count(b,p);String preset=bits(n,(n+1)/2);change("t",preset.equals(s.data(b,p).optString("t"))?bits(n,0):preset);break;
    case 7:review(1);break;
    case 8:review(-1);break;
-   case 9:keyBoard=true;go(BOARD);break;
+   case 9:go(BOARD);keyBoard=true;break;
   }
   return true;
  }
  boolean longPress,keyBoard;
+ public boolean dispatchTouchEvent(MotionEvent event){keyBoard=false;return super.dispatchTouchEvent(event);}
 }

@@ -55,10 +55,13 @@ screen("settings-dark", ["לילה", "הנפשות"])
 adb("shell", "input", "keyevent", "4")
 adb("shell", "input", "keyevent", "4")
 
-def key(code):
+def key(code, expected=None):
     adb("shell", "input", "keyevent", str(code))
     time.sleep(.35)
-    print(code, [(n.get("text"),n.get("content-desc")) for n in items() if n.get("focused")=="true"])
+    focused = [n.get("content-desc","") for n in items() if n.get("focused")=="true"]
+    print(code, focused)
+    if expected:
+        assert any(expected in x for x in focused), (code,expected,focused)
 
 tap("הלימוד היום והמסלולים")
 tap("הוספת מסלול")
@@ -78,9 +81,9 @@ tap("חצי ראשון")
 tap("מחצית ראשונה")
 screen("half", ["מחצית ראשונה"])
 key(16)
-key(20)
-key(21)
-key(22)
-key(19)
+key(20,"ד ע״ב")
+key(21,"ה ע״א")
+key(22,"ד ע״ב")
+key(19,"ב ע״א")
 key(23)
 screen("keypad", ["תוספות בעמוד"])
