@@ -472,6 +472,13 @@ jobs:
             if [[ "$app" == "coin-pocket" ]]; then
               printf '\n[הורדת %s](<./%s?raw=1>)\n' "$PUBLIC_NAME" "$PUBLIC_NAME" >> "downloads/$app/README.md"
             fi
+            if [[ "$app" == "turbo" && "$VERSION_NAME" =~ ^[0-9A-Za-z._+-]+$ ]]; then
+              # Preserve the verified app.apk and historical URLs for existing users.
+              TURBO_NAME="טורבו ${VERSION_NAME}.apk"
+              cp "$APK_PATH" "downloads/turbo/$TURBO_NAME"
+              printf '\n[הורדת %s](<./%s?raw=1>)\n' "$TURBO_NAME" "$TURBO_NAME" >> "downloads/turbo/README.md"
+              echo "turbo_name=טורבו $VERSION_NAME" >> "$GITHUB_OUTPUT"
+            fi
             if [[ "$app" == "apk-bridge" ]]; then
               # The Boss: also publish the APK under its app name and version (e.g. הבוס-1.4.3.apk); keep only the latest.
               NAMED_APK="הבוס-${VERSION_NAME}.apk"
@@ -537,8 +544,8 @@ jobs:
       - name: Upload APKs as artifact
         uses: actions/upload-artifact@v4
         with:
-          name: android-apks
-          path: downloads/**/*.apk
+          name: ${{ steps.build_apps.outputs.apps == 'turbo' && steps.build_apps.outputs.turbo_name || 'android-apks' }}
+          path: ${{ steps.build_apps.outputs.apps == 'turbo' && steps.build_apps.outputs.turbo_name && format('downloads/turbo/{0}.apk', steps.build_apps.outputs.turbo_name) || 'downloads/**/*.apk' }}
           if-no-files-found: error
           retention-days: 30
       - name: Commit APKs and version updates
@@ -600,7 +607,10 @@ jobs:
               const bytes = fs.statSync(path.join(dir, "history", filename)).size;
               if (!bytes) throw new Error("Empty APK for " + app);
               const label = app === "turbo" ? "טורבו" : app === "coin-pocket" ? "מטבעות אקספרס" : app;
-              const link = `${raw}/${encodeURIComponent(app)}/history/${encodeURIComponent(filename)}`;
+              const named = `טורבו ${version}.apk`;
+              const link = app === "turbo" && fs.existsSync(path.join(dir, named))
+                ? `${raw}/turbo/${encodeURIComponent(named)}`
+                : `${raw}/${encodeURIComponent(app)}/history/${encodeURIComponent(filename)}`;
               return {label, version, code, sha, link, size: (bytes / 1048576).toFixed(2)};
             });
             const summary = records.length === 1 ? `${records[0].label} v${records[0].version} · קוד ${records[0].code}` : `${records.length} אפליקציות`;
