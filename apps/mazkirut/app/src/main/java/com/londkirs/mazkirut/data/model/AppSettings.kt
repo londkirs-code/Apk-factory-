@@ -146,6 +146,7 @@ data class AppSettings(
     /** "המקבל שולט": the loudest a task or nudge from someone else may be here. */
     val incomingMax: AlertType = AlertType.FULL_SCREEN,
     /** Which HomeTile names show on the home screen. */
+    val showDailyOnHome: Boolean = true,
     val homeTiles: Set<String> = HomeTile.defaults,
 ) {
     fun has(tool: Tool) = tool.name in tools

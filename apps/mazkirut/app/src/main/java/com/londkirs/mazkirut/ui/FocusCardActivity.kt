@@ -59,7 +59,7 @@ class FocusCardActivity : ComponentActivity() {
                         Text(text, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
                         if (next != null) Text("הבא בתור: $next", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
                         Button(onClick = { open() }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                            Text(if (next != null) "לעבור למשימה" else "לפתוח את המזכירות")
+                            Text(if (next != null) "לעבור למשימה" else "לפתוח את צועדים ביחד")
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(onClick = { answer(FocusCardReceiver.ACTION_SNOOZE) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text("עוד רבע שעה") }

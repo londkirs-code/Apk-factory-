@@ -163,7 +163,7 @@ private fun Invite(vm: MainViewModel, toast: (String) -> Unit) {
         Text("להזמין לפי מייל", style = MaterialTheme.typography.titleMedium)
         OutlinedTextField(
             value = email, onValueChange = { email = it }, singleLine = true,
-            label = { Text("המייל שאיתו הוא נכנס למזכירות") },
+            label = { Text("המייל שאיתו הוא נכנס לצועדים ביחד") },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             modifier = Modifier.fillMaxWidth(),
         )
@@ -176,7 +176,7 @@ private fun Invite(vm: MainViewModel, toast: (String) -> Unit) {
                     toast(
                         when (r) {
                             ShareManager.InviteResult.Sent -> "נשלחה בקשת חיבור".also { email = "" }
-                            ShareManager.InviteResult.NotFound -> "המייל הזה עוד לא נכנס למזכירות. אחרי שייכנס פעם אחת, אפשר להזמין."
+                            ShareManager.InviteResult.NotFound -> "המייל הזה עוד לא נכנס לצועדים ביחד. אחרי שייכנס פעם אחת, אפשר להזמין."
                             ShareManager.InviteResult.Self -> "זה המייל שלך"
                             ShareManager.InviteResult.Already -> "כבר מחוברים, או שיש בקשה פתוחה"
                             is ShareManager.InviteResult.Failed -> "לא הצליח: ${r.message}"

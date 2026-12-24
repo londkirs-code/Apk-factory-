@@ -215,16 +215,6 @@ fun TodayScreen(
     ) {
         item(key = "header") { Header(now, today, extras, nextUp, callbacks) }
 
-        val groups = dailyEntries.groupBy { it.day }
-        val cutoff = nowMs - java.time.Duration.ofDays(7).toMillis()
-        val active = groups.filterValues { entries -> entries.minOf { it.createdAt } > cutoff }
-        if (!todayArchived) item(key = "daily-today") {
-            DailyChecklist(todayDay, groups[todayDay].orEmpty(), true, setDailyDone, archiveDay)
-        }
-        for ((day, entries) in active.filterKeys { it != todayDay }) {
-            item(key = "daily-$day") { DailyChecklist(day, entries, false, setDailyDone, archiveDay) }
-        }
-
         if (followUps.isNotEmpty()) {
             items(followUps, key = { "f-${it.id}" }) { t ->
                 FollowUpCard(t) { answer ->
@@ -301,6 +291,17 @@ fun TodayScreen(
                             contentDescription = if (showDone) "הסתרת מה שבוצע" else "הצגת מה שבוצע")
                     }
                 }
+            }
+        }
+        if (extras.settings.showDailyOnHome) {
+            val groups = dailyEntries.groupBy { it.day }
+            val cutoff = nowMs - java.time.Duration.ofDays(7).toMillis()
+            val active = groups.filterValues { entries -> entries.minOf { it.createdAt } > cutoff }
+            if (!todayArchived) item(key = "daily-today") {
+                DailyChecklist(todayDay, groups[todayDay].orEmpty(), true, setDailyDone, archiveDay)
+            }
+            for ((day, entries) in active.filterKeys { it != todayDay }) {
+                item(key = "daily-$day") { DailyChecklist(day, entries, false, setDailyDone, archiveDay) }
             }
         }
     }
@@ -488,13 +489,17 @@ private fun DailyChecklist(day: Long, entries: List<DailyEntry>, today: Boolean,
     val context = androidx.compose.ui.platform.LocalContext.current
     var expanded by rememberSaveable(day, today) { mutableStateOf(today) }
     val date = HebrewCalendar.format(HebrewCalendar.fromGregorian(LocalDate.ofEpochDay(day)))
+    val order = rememberOrdering("day/$day")
     val tone = com.londkirs.mazkirut.data.local.listTone("day/$day", LocalListColors.current)
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = androidx.compose.ui.res.colorResource(tone.background))) {
         Column(Modifier.fillMaxWidth().padding(8.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = { expanded = !expanded }, modifier = Modifier.weight(1f)) {
-                    Text((if (today) "היום · " else "") + date, Modifier.weight(1f), textAlign = TextAlign.Start)
-                    Icon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, "פתיחה וסגירה")
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.Start) {
+                        Text("רשימת משימות יומיות", style = MaterialTheme.typography.titleSmall)
+                        Text(date, style = MaterialTheme.typography.bodySmall)
+                    }
+                    Icon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, if (expanded) "הסתרת המשימות" else "הצגת המשימות")
                 }
                 IconButton(onClick = { com.londkirs.mazkirut.widget.ListWidget.pin(context, "day/$day") }) {
                     Icon(Icons.Outlined.Widgets, "הוספה כווידג׳ט")
@@ -507,7 +512,7 @@ private fun DailyChecklist(day: Long, entries: List<DailyEntry>, today: Boolean,
             if (expanded && entries.isNotEmpty()) {
                 androidx.compose.material3.Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLowest) {
                     Column {
-                        for (entry in entries) DailyTaskRow(entry.title, entry.done, androidx.compose.ui.res.colorResource(tone.accent)) {
+                        for (entry in order.value.daily(entries)) DailyTaskRow(entry.title, entry.done, androidx.compose.ui.res.colorResource(tone.accent)) {
                             onDone(entry.id, it)
                         }
                     }

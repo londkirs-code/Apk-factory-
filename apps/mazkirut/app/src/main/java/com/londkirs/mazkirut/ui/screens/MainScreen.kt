@@ -400,7 +400,7 @@ private fun MainContent(vm: MainViewModel, colorsDao: ListColorsDao) {
                             when {
                                 searching -> "חיפוש"
                                 inRoom -> goalsRoom?.title ?: ""
-                                isDaily -> if (selectedDay == todayDay) "משימות היום" else "משימה יומית"
+                                isDaily -> "רשימת משימות יומיות"
                                 inDetail && isSeries -> "תזכורות חוזרות"
                                 inDetail -> currentList?.name ?: if (isInbox) "המשימות שלי" else ""
                                 else -> tab.label
@@ -697,6 +697,7 @@ private fun MainContent(vm: MainViewModel, colorsDao: ListColorsDao) {
                     )
                 } else {
                     ListDetailScreen(
+                        listKey = detailKey,
                         kind = kind,
                         items = openItems,
                         history = history,

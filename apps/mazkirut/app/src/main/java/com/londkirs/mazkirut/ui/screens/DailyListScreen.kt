@@ -33,6 +33,8 @@ internal fun DailyListScreen(
 ) {
     val tone = listTone("day/$day", LocalListColors.current)
     val accent = colorResource(tone.accent)
+    val order = rememberOrdering("day/$day")
+    val sorted = order.value.daily(entries)
     val done = entries.count { it.done }
     val scheme = MaterialTheme.colorScheme
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
@@ -42,6 +44,7 @@ internal fun DailyListScreen(
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(dailyTitle(day), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        OrderMenu(order)
                         TextButton(onClick = onColor, colors = ButtonDefaults.textButtonColors(contentColor = accent),
                             modifier = Modifier.widthIn(max = 132.dp)) {
                             ToneDot(tone)
@@ -69,8 +72,8 @@ internal fun DailyListScreen(
                 Surface(Modifier.fillMaxWidth().weight(1f, fill = false), shape = RoundedCornerShape(18.dp),
                     color = scheme.surfaceContainerLowest) {
                     LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 4.dp)) {
-                        items(entries, key = { it.id }) { entry ->
-                            if (entry.id != entries.first().id) HorizontalDivider(
+                        items(sorted, key = { it.id }) { entry ->
+                            if (entry.id != sorted.first().id) HorizontalDivider(
                                 Modifier.padding(start = 52.dp, end = 16.dp), color = scheme.outlineVariant.copy(alpha = .5f))
                             DailyTaskRow(entry.title, entry.done, accent) { onDone(entry.id, it) }
                         }

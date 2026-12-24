@@ -71,6 +71,7 @@ class SettingsStore(context: Context) {
                 focusSnoozedUntil = getLong("focusSnoozedUntil", 0L),
                 focusShownFor = getLong("focusShownFor", -1L),
                 incomingMax = enum("incomingMax", d.incomingMax),
+                showDailyOnHome = getBoolean("showDailyOnHome", d.showDailyOnHome),
                 homeTiles = getStringSet("homeTiles", null)?.toSet() ?: d.homeTiles,
                 shabbatQuiet = getBoolean("shabbat", d.shabbatQuiet),
                 abroad = getBoolean("abroad", false),
@@ -138,6 +139,7 @@ class SettingsStore(context: Context) {
             putLong("focusSnoozedUntil", n.focusSnoozedUntil)
             putLong("focusShownFor", n.focusShownFor)
             putString("incomingMax", n.incomingMax.name)
+            putBoolean("showDailyOnHome", n.showDailyOnHome)
             putStringSet("homeTiles", n.homeTiles)
             putBoolean("shabbat", n.shabbatQuiet)
             putBoolean("abroad", n.abroad)

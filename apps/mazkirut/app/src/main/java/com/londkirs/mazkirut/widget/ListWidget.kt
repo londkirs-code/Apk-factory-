@@ -48,7 +48,7 @@ class ListWidget : AppWidgetProvider() {
             val accepted = manager.isRequestPinAppWidgetSupported && manager.requestPinAppWidget(
                 ComponentName(context, ListWidget::class.java), null,
                 PendingIntent.getBroadcast(context, 0, callback, PendingIntent.FLAG_ONE_SHOT or mutable))
-            if (!accepted) Toast.makeText(context, "במסך הבית בחרו וידג׳טים ← מזכירות ← רשימה לבחירה", Toast.LENGTH_LONG).show()
+            if (!accepted) Toast.makeText(context, "במסך הבית בחרו וידג׳טים ← צועדים ביחד ← רשימה לבחירה", Toast.LENGTH_LONG).show()
         }
         suspend fun refresh(context: Context) = lock.withLock {
             val ids = context.widgetIds()

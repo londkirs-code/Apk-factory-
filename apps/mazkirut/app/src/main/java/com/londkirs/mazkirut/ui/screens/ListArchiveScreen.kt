@@ -28,6 +28,7 @@ internal fun ListArchiveScreen(archived: List<SavedChecklist>, places: Map<Strin
     var plan by remember { mutableStateOf<Map<String,String>?>(null) }
     var sortColors by rememberSaveable { mutableStateOf(false) }
     val colors = LocalListColors.current
+    val order = rememberOrdering("archive")
     fun back() { if (folder != null) { folder = null; expanded = null } else onClose() }
     Dialog(onDismissRequest = ::back, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize()) {
@@ -37,7 +38,10 @@ internal fun ListArchiveScreen(archived: List<SavedChecklist>, places: Map<Strin
                         TextButton(onClick = ::back) { Text("חזרה") }
                         Text(folder ?: "ארכיון הרשימות", Modifier.padding(8.dp), style = MaterialTheme.typography.titleLarge)
                     }
-                    TextButton(onClick = { sortColors = !sortColors }) { Text(if (sortColors) "✓ מיון לפי צבע" else "מיון לפי צבע") }
+                    Row {
+                        OrderMenu(order)
+                        TextButton(onClick = { sortColors = !sortColors }) { Text(if (sortColors) "✓ מיון לפי צבע" else "מיון לפי צבע") }
+                    }
                     if (folder == null) Row {
                         TextButton(onClick = { name = ""; create = true }) { Text("תיקייה חדשה") }
                         TextButton(onClick = { plan = suggestFolders(archived, places, folders) }) { Text("ארגון אוטומטי") }
@@ -48,7 +52,7 @@ internal fun ListArchiveScreen(archived: List<SavedChecklist>, places: Map<Strin
                         Text("📁  $f  ·  ${archived.count { places[it.key] == f }}")
                     }
                 }
-                val visible = archived.filter { places[it.key].orEmpty() == folder.orEmpty() }
+                val visible = order.value.lists(archived).filter { places[it.key].orEmpty() == folder.orEmpty() }
                 if (visible.isEmpty()) item { Text(if (folder != null) "התיקייה ריקה" else "אין רשימות מחוץ לתיקיות") }
                 items(if (sortColors) visible.sortedBy { listTone(it.key, colors).ordinal } else visible, key = { it.key }) { list ->
                     val tone = listTone(list.key, LocalListColors.current)

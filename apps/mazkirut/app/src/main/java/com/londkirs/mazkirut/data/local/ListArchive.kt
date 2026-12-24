@@ -35,7 +35,8 @@ abstract class ArchiveDao {
 
 data class ChecklistItem(val id: Long, val title: String, val done: Boolean)
 data class SavedChecklist(val key: String, val title: String, val items: List<ChecklistItem>,
-    val shopping: Boolean = false, val firstEntry: Long? = null) {
+    val shopping: Boolean = false, val firstEntry: Long? = null,
+    val createdAt: Long = firstEntry ?: 0L, val updatedAt: Long = createdAt) {
     fun expired(now: Long) = firstEntry != null && now - firstEntry >= 7L * 24 * 3600 * 1000
 }
 
@@ -47,10 +48,19 @@ fun checklistCatalog(lists: List<TaskList>, tasks: List<Task>, daily: List<Daily
         ChecklistItem(it.id, listOf(it.quantity, it.title).filter(String::isNotBlank).joinToString(" "), it.done)
     }
     return buildList {
-        add(SavedChecklist("inbox", "המשימות שלי", rows(groups[null].orEmpty())))
-        for (list in lists) add(SavedChecklist("list/${list.id}", list.name, rows(groups[list.id].orEmpty()), list.listKind == ListKind.SHOPPING))
+        val inbox = groups[null].orEmpty()
+        add(SavedChecklist("inbox", "המשימות שלי", rows(inbox),
+            createdAt = inbox.minOfOrNull { it.createdAt } ?: 0L,
+            updatedAt = inbox.maxOfOrNull { maxOf(it.createdAt, it.updatedAt) } ?: 0L))
+        for (list in lists) {
+            val entries = groups[list.id].orEmpty()
+            val last = entries.maxOfOrNull { maxOf(it.createdAt, it.updatedAt) } ?: 0L
+            add(SavedChecklist("list/${list.id}", list.name, rows(entries), list.listKind == ListKind.SHOPPING,
+                createdAt = list.createdAt, updatedAt = maxOf(last, list.createdAt, list.updatedAt)))
+        }
         for ((day, entries) in daily.groupBy { it.day }) add(SavedChecklist("day/$day", dailyTitle(day),
-            entries.map { ChecklistItem(it.id, it.title, it.done) }, firstEntry = entries.minOf { it.createdAt }))
+            entries.map { ChecklistItem(it.id, it.title, it.done) }, firstEntry = entries.minOf { it.createdAt },
+            updatedAt = entries.maxOf { maxOf(it.createdAt, it.updatedAt) }))
     }
 }
 

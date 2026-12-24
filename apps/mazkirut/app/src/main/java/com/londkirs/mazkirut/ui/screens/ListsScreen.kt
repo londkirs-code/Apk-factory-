@@ -89,6 +89,7 @@ fun ListsScreen(
 ) {
     val listMap = lists.associateBy { it.id }
     val q = query.trim()
+    val order = rememberOrdering("overview")
     val colors = LocalListColors.current
     val prefs = LocalContext.current.getSharedPreferences("list_overview", 0)
     var group by remember { mutableStateOf(prefs.getBoolean("groupByColor", false)) }
@@ -123,6 +124,7 @@ fun ListsScreen(
                 TextButton(onClick = onNewList) { Text("＋ רשימה") }
                 TextButton(onClick = onNewTask) { Text("＋ משימה") }
                 Spacer(Modifier.weight(1f))
+                OrderMenu(order)
                 Box {
                     TextButton(onClick = { menu = true }) { Text(filter?.let { names[it] ?: ListTone.valueOf(it).label } ?: "צבעים") }
                     DropdownMenu(menu, { menu = false }) {
@@ -141,9 +143,9 @@ fun ListsScreen(
                 Icon(Icons.Outlined.Archive, null); Spacer(Modifier.width(8.dp)); Text("ארכיון הרשימות · $archiveCount")
             }
         }
-        val visible = catalog.filter { list ->
+        val visible = order.value.lists(catalog).filter { list ->
             (filter == null || listTone(list.key, colors).name == filter) &&
-                (q.isEmpty() || (list.key.startsWith("day/") && "משימה יומית".contains(q, true)) || list.title.contains(q, true) || list.items.any { it.title.contains(q, true) })
+                (q.isEmpty() || (list.key.startsWith("day/") && "רשימת משימות יומיות".contains(q, true)) || list.title.contains(q, true) || list.items.any { it.title.contains(q, true) })
         }
         val sections = if (group) visible.groupBy { listTone(it.key, colors).ordinal }.toSortedMap() else mapOf(-1 to visible)
         for ((index, section) in sections) {
@@ -155,7 +157,7 @@ fun ListsScreen(
                 val day = list.key.startsWith("day/")
                 val tone = listTone(list.key, colors)
                 ListCard(icon = if (day) Icons.Outlined.Today else listIcon(if (list.shopping) ListKind.SHOPPING else if (list.key == "inbox") null else ListKind.LIST),
-                    name = if (day) "משימה יומית · ${list.title}" else list.title, open = list.items.count { !it.done },
+                    name = if (day) "רשימת משימות יומיות · ${list.title}" else list.title, open = list.items.count { !it.done },
                     done = list.items.count { it.done }, kind = if (list.shopping) ListKind.SHOPPING else ListKind.LIST,
                     tone = tone, category = names[tone.name] ?: tone.label, onColor = { onColor(list.key) }, onClick = { open(list.key) })
             }

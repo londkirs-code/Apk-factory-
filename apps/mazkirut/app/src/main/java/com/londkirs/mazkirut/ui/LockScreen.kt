@@ -93,7 +93,7 @@ fun LockScreen(salt: String, hash: String, onUnlock: () -> Unit) {
     LaunchedEffect(waitUntil) { while (System.currentTimeMillis() < waitUntil) { delay(1000); now = System.currentTimeMillis() } }
     val waiting = now < waitUntil
     PinPad(
-        title = "המזכירות נעולה",
+        title = "צועדים ביחד · האפליקציה נעולה",
         message = when {
             waiting -> "יותר מדי ניסיונות. אפשר לנסות שוב בעוד ${(waitUntil - now) / 1000 + 1} שניות"
             failures > 0 -> "קוד שגוי"

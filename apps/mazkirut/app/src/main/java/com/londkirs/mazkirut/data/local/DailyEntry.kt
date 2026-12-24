@@ -14,6 +14,7 @@ data class DailyEntry(
     val createdAt: Long,
     val title: String,
     val done: Boolean = false,
+    @androidx.room.ColumnInfo(defaultValue = "0") val updatedAt: Long = createdAt,
 )
 
 @Dao
@@ -23,6 +24,6 @@ interface DailyDao {
     @Query("SELECT * FROM daily_entries ORDER BY day DESC, id")
     fun observe(): Flow<List<DailyEntry>>
 
-    @Query("UPDATE daily_entries SET done = :done WHERE id = :id")
-    suspend fun setDone(id: Long, done: Boolean)
+    @Query("UPDATE daily_entries SET done = :done, updatedAt = MAX(updatedAt + 1, :at) WHERE id = :id AND done != :done")
+    suspend fun setDone(id: Long, done: Boolean, at: Long = System.currentTimeMillis())
 }

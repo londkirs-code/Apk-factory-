@@ -137,7 +137,7 @@
             android:name=".ui.ShareActivity"
             android:exported="true"
             android:excludeFromRecents="true"
-            android:label="לשמור במזכירות"
+            android:label="לשמור בצועדים ביחד"
             android:theme="@style/Theme.Mazkirut.Dialog">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />

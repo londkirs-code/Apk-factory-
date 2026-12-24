@@ -49,6 +49,7 @@ import java.time.LocalDateTime
  */
 @Composable
 fun ListDetailScreen(
+    listKey: String,
     kind: ListKind,
     items: List<Task>,
     history: List<ShoppingHistory>,
@@ -61,11 +62,18 @@ fun ListDetailScreen(
     grid: Boolean = false,
 ) {
     val shopping = kind == ListKind.SHOPPING
-    val open = items.filter { !it.done }
-    val done = items.filter { it.done }.sortedByDescending { it.doneAt ?: 0L }
+    val order = rememberOrdering(listKey)
+    val open = order.value.tasks(items.filter { !it.done })
+    val done = order.value.tasks(items.filter { it.done }.sortedByDescending { it.doneAt ?: 0L })
     var showDone by rememberSaveable { mutableStateOf(true) }
 
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = contentPadding) {
+        item(key = "ordering") {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text(order.value.label, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
+                OrderMenu(order)
+            }
+        }
         if (shopping) {
             val inList = items.map { it.title.trim() }.toSet()
             val suggestions = history.map { it.name }.filter { it !in inList }.take(12)
@@ -106,7 +114,9 @@ fun ListDetailScreen(
             }
         }
 
-        if (shopping) {
+        if (order.value != ListOrdering.DEFAULT && (shopping || !grid)) {
+            rows(open, now, callbacks)
+        } else if (shopping) {
             // Group by supermarket section, in walking order.
             open.groupBy { ShoppingCategories.categorize(it.title) }
                 .toSortedMap(compareBy<ShoppingCategory> { ShoppingCategories.order(it) })
@@ -116,7 +126,7 @@ fun ListDetailScreen(
                 }
         } else if (grid) {
             // Two small tiles per row.
-            items(open.sortedWith(taskOrder).chunked(2), key = { row -> "g-" + row.joinToString("-") { it.id.toString() } }) { row ->
+            items((if (order.value == ListOrdering.DEFAULT) open.sortedWith(taskOrder) else open).chunked(2), key = { row -> "g-" + row.joinToString("-") { it.id.toString() } }) { row ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     row.forEach { t -> GridTile(t, now, callbacks, Modifier.weight(1f)) }
                     if (row.size == 1) Spacer(Modifier.weight(1f))

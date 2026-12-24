@@ -105,7 +105,7 @@ import com.londkirs.mazkirut.util.Intensity
 private enum class Section(val title: String, val subtitle: String, val icon: ImageVector) {
     ACCOUNT("חשבון וסנכרון", "כניסה עם Google, אותן משימות בכל מכשיר, התראות מאחרים", Icons.Outlined.AccountCircle),
     TOOLS("כלים נוספים", "מה מופיע באפליקציה: הרגלים, פרויקטים, טקסים ועוד", Icons.Outlined.Extension),
-    HOME("מסך הבית", "אילו משבצות יופיעו בבית", Icons.Outlined.Home),
+    HOME("מסך הבית", "רשימת משימות יומיות ומשבצות הבית", Icons.Outlined.Home),
     LOOK("מראה ותאריך עברי", "בהיר או כהה, תאריך עברי, עיר", Icons.Outlined.Palette),
     INTENSITY("עוצמת המזכיר", "כמה המזכיר מתערב ביום שלך", Icons.Outlined.Tune),
     REMINDERS("תזכורות", "\"ביצעת כבר?\", צלצול חוזר, סוף היום", Icons.Outlined.Notifications),
@@ -165,6 +165,10 @@ fun SettingsScreen(
             when (section) {
                 Section.LOOK -> LookSection(settings, onUpdate)
                 Section.HOME -> {
+                    SwitchRow("הצגת רשימת משימות יומיות בתחתית מסך הבית", settings.showDailyOnHome) { show ->
+                        onUpdate { it.copy(showDailyOnHome = show) }
+                    }
+                    HorizontalDivider()
                     Hint("המשבצות הקטנות בבית, שלוש בשורה. כל אחת מראה מה מחכה שם, ולחיצה פותחת אותה.")
                     com.londkirs.mazkirut.data.model.HomeTile.entries.forEach { t ->
                         SwitchRow(t.label, t.name in settings.homeTiles) { on ->
@@ -173,12 +177,12 @@ fun SettingsScreen(
                     }
                     Hint("הרגלים, סדר יום, פרויקטים והתקדמות מופיעים רק כשהכלי שלהם דלוק (הגדרות ← כלים נוספים).")
                     TextButton(
-                        onClick = { onUpdate { it.copy(homeTiles = com.londkirs.mazkirut.data.model.HomeTile.defaults) } },
+                        onClick = { onUpdate { it.copy(showDailyOnHome = true, homeTiles = com.londkirs.mazkirut.data.model.HomeTile.defaults) } },
                         modifier = Modifier.heightIn(min = 48.dp),
                     ) { Text("לחזור לברירת המחדל") }
                 }
                 Section.TOOLS -> {
-                    Hint("המזכירות מתחילה פשוט: היום, משימות, מגירה. מה שכבוי לא מופיע ולא מזכיר.")
+                    Hint("במסך הראשי מופיעים היום, משימות, מגירה. מה שכבוי לא מופיע ולא מזכיר.")
                     com.londkirs.mazkirut.data.model.Tool.entries.forEach { t ->
                         SwitchRow(t.label, t.name in settings.tools) { on -> onUpdate { it.copy(tools = if (on) it.tools + t.name else it.tools - t.name) } }
                         Hint(t.description)
@@ -528,7 +532,7 @@ private fun ColumnScope.DataSection(onCleanDone: () -> Unit, onDeleteAll: () -> 
             confirmButton = {
                 TextButton(onClick = {
                     pendingRestore = null
-                    try { com.londkirs.mazkirut.data.local.Backup.restore(context, uri) } catch (e: Exception) { message = "הטעינה לא הצליחה. הקובץ לא נראה כמו גיבוי של מזכירות." }
+                    try { com.londkirs.mazkirut.data.local.Backup.restore(context, uri) } catch (e: Exception) { message = "הטעינה לא הצליחה. הקובץ לא נראה כמו גיבוי של צועדים ביחד." }
                 }) { Text("לטעון") }
             },
             dismissButton = { TextButton(onClick = { pendingRestore = null }) { Text("ביטול") } },
@@ -676,7 +680,7 @@ private fun ColumnScope.FocusSection(settings: AppSettings, onUpdate: ((AppSetti
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     Hint("אחרי זמן ארוך באחת האפליקציות שבחרת, קופץ כרטיס עדין: \"זה המקום שבו רצית להיות?\", עם המשימה הבאה. אפשר לחזור למשימה, לבקש עוד רבע שעה, או לענות \"אני בסדר\".")
-    Hint("בשביל זה הטלפון צריך לתת \"גישה לנתוני שימוש\". המזכירות בודקת רק איזו אפליקציה פתוחה ומאיזו שעה. שום דבר לא יוצא מהטלפון.")
+    Hint("בשביל זה הטלפון צריך לתת \"גישה לנתוני שימוש\". האפליקציה בודקת רק איזו אפליקציה פתוחה ומאיזו שעה. שום דבר לא יוצא מהטלפון.")
     SwitchRow("להפעיל את כרטיס המיקוד", settings.focusCard && allowed) { on ->
         if (!on) {
             onUpdate { it.copy(focusCard = false) }
@@ -762,7 +766,7 @@ private fun ColumnScope.DeviceSection(onFixPermission: (Need) -> Unit) {
 private fun ColumnScope.AboutSection(onReplayGuide: () -> Unit) {
     val context = LocalContext.current
     Text(
-        "מזכירות · גרסה ${versionName(context)}\nכל המשימות נשמרות רק בטלפון הזה.",
+        "צועדים ביחד · גרסה ${versionName(context)}\nכל המשימות נשמרות רק בטלפון הזה.",
         style = MaterialTheme.typography.bodyLarge,
     )
     TextButton(onClick = { onReplayGuide() }, modifier = Modifier.heightIn(min = 48.dp)) { Text("להציג שוב את המדריך") }

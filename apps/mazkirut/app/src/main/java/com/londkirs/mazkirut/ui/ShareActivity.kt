@@ -52,7 +52,7 @@ class ShareActivity : ComponentActivity() {
                 var text by remember { mutableStateOf(listOf(subject, shared).filter { it.isNotEmpty() }.distinct().joinToString("\n")) }
                 AlertDialog(
                     onDismissRequest = { finish() },
-                    title = { Text("לשמור במזכירות") },
+                    title = { Text("לשמור בצועדים ביחד") },
                     text = {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (image != null) Text("תמונה אחת", style = MaterialTheme.typography.bodyMedium)

@@ -144,7 +144,7 @@ object Unpack {
     // ---------------- Gemini ----------------
 
     fun systemPrompt(now: LocalDateTime, today: LocalDate): String = """
-אתה עוזר אישי באפליקציית "מזכירות". המשתמש פורק מחשבות בקול או בטקסט, בעברית.
+אתה עוזר אישי באפליקציית "צועדים ביחד". המשתמש פורק מחשבות בקול או בטקסט, בעברית.
 התאריך והשעה כעת: ${now.toLocalDate()}T${Format.time(now.hour * 60 + now.minute)} (יום ${WEEKDAYS[now.dayOfWeek.value % 7]}). "היום" של המשתמש הוא $today.
 
 המשימה שלך:

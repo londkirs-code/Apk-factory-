@@ -91,7 +91,7 @@ class FocusCardReceiver : BroadcastReceiver() {
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setContentIntent(open)
             .setAutoCancel(true)
-            .addAction(0, if (next != null) "לעבור למשימה" else "לפתוח את המזכירות", open)
+            .addAction(0, if (next != null) "לעבור למשימה" else "לפתוח את צועדים ביחד", open)
             .addAction(0, "עוד רבע שעה", pending(context, ACTION_SNOOZE))
             .addAction(0, "אני בסדר", pending(context, ACTION_OK))
             .setTimeoutAfter(10 * 60_000L)
