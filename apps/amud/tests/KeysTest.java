@@ -12,7 +12,7 @@ public class KeysTest {
  void hit(int k){m.dispatchKeyEvent(new KeyEvent(0,k));m.dispatchKeyEvent(new KeyEvent(1,k));}
  @Test public void keys()throws Exception{
   m=Robolectric.buildActivity(Main.class).setup().get();
-  assertNotNull(m.s);assertEquals(0,m.tab);
+  assertNotNull(m.s);assertEquals(Main.GUIDE,m.tab);m.enter(false);
   m.open(29);
   m.scroll.measure(android.view.View.MeasureSpec.makeMeasureSpec(240,1073741824),android.view.View.MeasureSpec.makeMeasureSpec(220,1073741824));m.scroll.layout(0,0,240,220);
   assertTrue(m.scroll.getChildCount()>0);

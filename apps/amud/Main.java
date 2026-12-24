@@ -36,14 +36,15 @@ public class Main extends AmudViews{
    if(state!=null){
     activeTrack=state.getInt("track",-1);routeOpen=state.getBoolean("routeOpen");
     if(state.containsKey("draft")){draft=new JSONObject(state.getString("draft"));editing=state.getInt("editing");}
-    chapter=state.getInt("chapter");menuFrom=state.getInt("from");show(state.getInt("tab"),state.getInt("pos"));}
-   else if(hasDaily())show(DAILY,0);else if(s.state.has("book"))open(b);else show(LIB,0);
+    step=state.getInt("guide");chapter=state.getInt("chapter");menuFrom=state.getInt("from");show(state.getInt("tab"),state.getInt("pos"));}
+   else if(DailyWidget.OPEN.equals(getIntent().getAction()))openWidget(getIntent());
+   else show(pref.getBoolean("introduced",false)?DAILY:GUIDE,0);
   }catch(Exception e){android.util.Log.e("Amud","Startup",e);new AlertDialog.Builder(this).setMessage("טעינת הנתונים נכשלה. הנתונים השמורים לא נמחקו.").setPositiveButton("סגירה",(d,i)->finish()).show();}
  }
  protected void onSaveInstanceState(Bundle x){super.onSaveInstanceState(x);
   x.putInt("track",activeTrack);x.putBoolean("routeOpen",routeOpen);
   if(draft!=null){x.putString("draft",draft.toString());x.putInt("editing",editing);}
-  x.putInt("chapter",chapter);x.putInt("from",menuFrom);x.putInt("pos",pos());x.putInt("tab",tab);}
+  x.putInt("guide",step);x.putInt("chapter",chapter);x.putInt("from",menuFrom);x.putInt("pos",pos());x.putInt("tab",tab);}
  static final int DAILY=9,EDIT=10;
  JSONObject draft;
  int editing=-1,activeTrack=-1;
@@ -87,42 +88,145 @@ public class Main extends AmudViews{
   if(plan.from==plan.to)return plan.range();
   return plan.range()+"\n"+halfCount(plan.progress())+" מתוך "+halfCount(plan.to-plan.from)+" עמ׳";
  }
- void dailyCard(String title,Study.Schedule plan,int track,boolean route){
-  int count=plan.to-plan.from;
-  String description=progressLine(plan)+"  ·  סיום "+date(plan.finish);
-  String pace=route&&s.state.optBoolean("perBook")?"לפי מסכת":paceName(plan.rate)+" ביום";
-  meter(title+"  ·  "+pace,description,plan.progress(),Math.max(1,count),()->launchPlan(plan,track,route));
-  Row cardRow=rows.get(rows.size()-1);
-  cardRow.accent=true;
-  cardRow.extra=()->{
-   if(route)go(ROUTE);
-   else if(track>=0)editTrack(track);
-   else{b=plan.bookAt(plan.from);p=s.loc(b);activeTrack=-1;routeOpen=false;go(SET);}
-  };
+ static final int GUIDE=19;
+ int step;
+ Bitmap hall;
+ void scene(int height){
+  if(hall==null)hall=asset("hall.jpg");
+  ImageView photo=new ImageView(this);photo.setImageBitmap(hall);photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
+  if(Build.VERSION.SDK_INT>=21){photo.setBackgroundDrawable(surface(card,0,20));photo.setClipToOutline(true);}
+  body.addView(photo,MATCH,dp(height));gap(body,spacing);
+ }
+ void enter(boolean create){
+  pref.edit().putBoolean("introduced",true).apply();step=0;
+  if(create)editTrack(-1);else show(DAILY,0);
+ }
+ void guide(){
+  head("עמוד יומי","היכרות  ·  "+(step+1)+" מתוך 3");
+  scene(tiny?74:Math.min(225,width/2));
+  String[] titles={"בית המדרש שלך","מה לומדים היום?","חוזרים בדיוק למקום"};
+  String[] copy={"בוחרים מסכת, עמוד התחלה ועמוד סיום. אפשר ללמוד בכמה מסלולים במקביל, אפילו באותה מסכת.",
+   "קובעים קצב ותאריך התחלה. בכל יום מחכה לך במסך המסלולים החלק שתכננת ללמוד, מחצי עמוד ועד כמה דפים.",
+   "מסמנים גמרא, רש״י ותוספות תוך כדי לימוד. בלוח רואים מה הושלם, ובמסלולים אפשר לפתוח את החוסר הראשון."};
+  TextView h=serif(titles[step],24,ink);h.setGravity(Gravity.CENTER);full(body,h);gap(body,8);
+  TextView desc=center(copy[step],16,muted);desc.setTypeface(Typeface.DEFAULT);desc.setLineSpacing(dp(3),1);pad(desc,8,3);full(body,desc);gap(body,spacing);
+  LinearLayout dots=row();dots.setGravity(Gravity.CENTER);
+  for(int i=2;i>=0;i--){int index=i;TextView dot=center(i==step?"━━":"●",13,i==step?blue:muted);action(dot,()->{step=index;show(GUIDE,0);});dots.addView(dot,dp(40),dp(36));}
+  full(body,dots);gap(body,spacing);
+  full(body,button(step==2?"יצירת מסלול ראשון":"המשך",true,()->{if(step<2){step++;show(GUIDE,0);}else enter(true);}));
+  TextView skip=center("מעבר למסלולים",15,blue);skip.setMinimumHeight(dp(45));action(skip,()->enter(false));full(body,skip);
+ }
+ void openWidget(Intent intent){
+  List<DailyWidget.Entry> entries=DailyWidget.entries(s);
+  int index=intent.getIntExtra("position",0);
+  if(index>=0&&index<entries.size())launch(entries.get(index));else show(DAILY,0);
+ }
+ protected void onNewIntent(Intent i){
+  super.onNewIntent(i);
+  if(DailyWidget.OPEN.equals(i.getAction())){
+   if(tab==EDIT)confirm("לצאת מהעריכה ללא שמירה?",()->{draft=null;openWidget(i);});
+   else openWidget(i);
+  }
+ }
+ void launch(DailyWidget.Entry e){
+  if(e.plan.from==e.plan.to&&e.plan.from==e.plan.total){resumeEntry(e);return;}
+  launchPlan(e.plan,e.track,e.route);
+ }
+ int firstMissing(DailyWidget.Entry e){
+  Study.Schedule plan=e.plan;
+  for(int u=e.first;u<plan.total;u+=2){
+   int book=plan.bookAt(u),page=plan.pageAt(u);
+   if(!s.done(book,page,s.data(book,page)))return u;
+  }
+  return plan.total-2;
+ }
+ void resumeEntry(DailyWidget.Entry e){
+  int u=firstMissing(e);activeTrack=e.track;routeOpen=e.route;b=e.plan.bookAt(u);jump(e.plan.pageAt(u));
+ }
+ void entryEdit(DailyWidget.Entry e){
+  if(e.route)go(ROUTE);
+  else if(e.track>=0)editTrack(e.track);
+  else{b=e.plan.bookAt(0);p=s.loc(b);activeTrack=-1;routeOpen=false;go(SET);}
  }
  void daily(){
-  head("הלימוד היום",jewish(today())+"  ·  "+date(today()));
-  JSONArray plans=tracks();
-  for(int i=0;i<plans.length();i++){
-   JSONObject t=plans.optJSONObject(i);
-   int book=t.optInt("trackBook");
-   String title=t.optString("title","").trim();
-   dailyCard(s.name(book)+(title.isEmpty()?"  ·  "+label(s.ref(book,t.optInt("first")/2)):"  ·  "+title),
-     s.new Schedule(book,false,today(),t),i,false);
-  }
-  for(int i=0;i<N;i++)if(s.cfg(i).has("start"))dailyCard(s.name(i),s.schedule(i,false,today()),-1,false);
-  if(routeList().length()>0&&s.state.has("day"))dailyCard("מסלול רציף",s.schedule(b,true,today()),-1,true);
-  add("＋  הוספת מסלול","מסכת שלמה או טווח עמודים",()->editTrack(-1));
-  if(plans.length()>0)add("עריכת מסלולים","שינוי קצב, תאריכים ויעדים",()->{
-   String[] names=new String[plans.length()];
-   for(int i=0;i<names.length;i++){
-    JSONObject t=plans.optJSONObject(i);int book=t.optInt("trackBook");
-    names[i]=s.name(book)+"  ·  "+t.optString("title","")+"  ·  "+label(s.ref(book,t.optInt("first")/2));
+  head("המסלולים שלי",jewish(today()));
+  List<DailyWidget.Entry> list=DailyWidget.entries(s);
+  if(list.isEmpty()){
+   scene(tiny?78:Math.min(165,width/2));
+   full(body,serif("מתחילים מסלול לימוד",22,ink));gap(body,6);
+   full(body,detail("בחר מסכת, מאיפה להתחיל, עד איפה ללמוד ומה הקצב המתאים לך."));gap(body,12);
+   full(body,button("הוספת מסלול",true,()->editTrack(-1)));gap(body,10);
+  }else{
+   int completed=0,active=0;
+   for(DailyWidget.Entry e:list)if(e.plan.to>e.plan.from){active++;if(e.plan.progress()==e.plan.to-e.plan.from)completed++;}
+   LinearLayout summary=row();
+   TextView add=labelView("＋ הוספת מסלול",15,blue);pad(add,5,10);action(add,()->editTrack(-1));summary.addView(add);
+   weight(summary,labelView(active==0?"אין לימוד להיום":"היום  ·  "+completed+" מתוך "+active,15,ink));full(body,summary);gap(body,6);
+   int cols=tiny||scale>0||width<350||list.size()==1?1:width>690?3:2;
+   for(int i=0;i<list.size();i+=cols){
+    LinearLayout line=row();line.setGravity(Gravity.TOP);
+    for(int j=cols-1;j>=0;j--){
+     if(j<cols-1)gap(line,9);
+     weight(line,i+j<list.size()?tile(list.get(i+j)):new View(this));
+    }
+    full(body,line);gap(body,spacing);
    }
-   choose("בחירת מסלול",names,this::editTrack);
-  });
-  add("מסלול רציף בין מסכתות",routeInfo(),()->go(ROUTE));
-  add("ספריית המסכתות","פתיחה חופשית של כל מסכת",()->go(LIB));
+  }
+  LinearLayout links=panel();
+  item(links,"lib","ספריית המסכתות","לימוד חופשי",()->go(LIB));
+  item(links,"flag","מסלול רציף בין מסכתות",routeInfo(),()->go(ROUTE));
+  item(links,"grid","ויג׳ט למסך הבית","תצוגה מקדימה והוספה",this::widgetPreview);
+ }
+ LinearLayout tile(DailyWidget.Entry e){
+  Study.Schedule plan=e.plan;
+  int n=0,total=(plan.total-e.first)/2;
+  for(int u=e.first;u<plan.total;u+=2){
+   int book=plan.bookAt(u),page=plan.pageAt(u);
+   if(s.done(book,page,s.data(book,page)))n++;
+  }
+  int first=firstMissing(e);
+  boolean done=plan.to>plan.from&&plan.progress()==plan.to-plan.from;
+  int accent=done||n==total?green:blue;
+  LinearLayout l=box();l.setBackgroundDrawable(surface(card,line,17));pad(l,10,8);
+  LinearLayout head=row();
+  head.addView(tool("more","עריכת מסלול "+e.name,muted,()->entryEdit(e)));
+  weight(head,serif(e.name,17,ink));full(l,head);
+  String range=plan.point(e.first,e.route).split(" · ")[0]+" – "+plan.point(plan.total-1,e.route).split(" · ")[0];
+  full(l,detail(range));full(l,detail(e.route&&s.state.optBoolean("perBook")?"קצב לפי מסכת":paceName(plan.rate)+" ביום"));
+  gap(l,7);
+  LinearLayout today=box();today.setBackgroundDrawable(surface(done?mint:tint,0,12));pad(today,7,7);
+  full(today,labelView(plan.from==plan.to?"לוח הלימוד":"היום",13,accent));
+  full(today,serif(plan.range(),17,ink));
+  if(plan.to>plan.from){bar(today,plan.progress(),plan.to-plan.from,0,accent);full(today,labelView(e.status(),13,accent));}
+  action(today,()->launch(e));full(l,today);gap(l,9);
+  full(l,labelView(n+" מתוך "+total+" עמודים",13,ink));bar(l,n,total,0,green);
+  full(l,detail("סיום · "+date(plan.finish)));
+  TextView resume=labelView(n==total?"המסלול הושלם":(first<plan.from?"להשלמה · ":"להמשך · ")+plan.point(first,e.route).split(" · ")[0],14,accent);
+  resume.setMinimumHeight(dp(42));action(resume,()->resumeEntry(e));full(l,resume);
+  hold(l,()->entryEdit(e));action(l,()->launch(e));return l;
+ }
+ void widgetPreview(){
+  Dialog d=sheet("ויג׳ט למסך הבית");LinearLayout l=sheetContent;
+  List<DailyWidget.Entry> entries=DailyWidget.entries(s);
+  FrameLayout frame=new FrameLayout(this);l.addView(frame,MATCH,dp(132));gap(l,12);
+  Runnable demo=new Runnable(){
+   int index;
+   public void run(){
+    frame.removeAllViews();
+    View preview=DailyWidget.render(Main.this,entries,-42,index).apply(Main.this,frame);
+    preview.setOnClickListener(v->{d.dismiss();if(!entries.isEmpty())launch(entries.get(index));});
+    preview.findViewById(R.id.cycle).setOnClickListener(v->{if(entries.size()>1){index=(index+1)%entries.size();run();}});
+    frame.addView(preview,MATCH,MATCH);
+   }
+  };demo.run();
+  full(l,detail("לחיצה ארוכה במקום פנוי במסך הבית ← ויג׳טים ← עמוד יומי. לחיצה על שם המסלול פותחת את הלימוד. המספר בצד עובר למסלול הבא."));
+  if(Build.VERSION.SDK_INT>=26){
+   android.appwidget.AppWidgetManager m=android.appwidget.AppWidgetManager.getInstance(this);
+   if(m.isRequestPinAppWidgetSupported()){
+    gap(l,12);full(l,button("הוספה למסך הבית",true,()->{if(m.requestPinAppWidget(new ComponentName(this,DailyWidget.class),null,null))d.dismiss();else toast("יש להוסיף דרך מסך הבית");}));
+   }
+  }
+  d.show();
  }
  void editTrack(int i){
   editing=i;
@@ -176,7 +280,7 @@ public class Main extends AmudViews{
   }
   if(editing<0)next.put(draft);
   put(s.state,"tracks",next);save();draft=null;activeTrack=-1;routeOpen=false;
-  show(DAILY,editing<0?next.length()-1:editing);
+  show(DAILY,0);
  }
  void pacePicker(int book,boolean route,JSONObject options){
   int[] rates={1,2,3,4,5,6,8,10,12};
@@ -246,7 +350,7 @@ public class Main extends AmudViews{
   if(s!=null&&scroll!=null&&shownDay!=today()&&tab!=EDIT)refresh();
  }
  static final int GOALS=11,DISPLAY=12,BACKUP=13,ABOUT=14,ORDERS=15,SEARCH=16,GAPS=17,FOCUS=18;
- final int[] positions=new int[19];
+ final int[] positions=new int[20];
  int expanded=-1,boardFilter=0,chapterFilter=0,gapType=0,searchLimit=24;
  boolean favoritesOnly,globalGoals,searchHere;
  String term="";
@@ -263,7 +367,7 @@ public class Main extends AmudViews{
   }catch(Exception e){throw new IllegalStateException("Missing page "+book+"/"+page,e);}
  }
  void init(){palette(s.state);}
- void save(){pref.edit().putString("db",s.state.toString()).apply();}
+ void save(){pref.edit().putString("db",s.state.toString()).apply();DailyWidget.sync(this,s,-1);}
  void locate(){
   put(s.state,"book",b);s.config(b,"last",p);
   JSONArray recent=new JSONArray().put(b),old=s.state.optJSONArray("recent");
@@ -322,13 +426,13 @@ public class Main extends AmudViews{
    header.addView(tool("gear","הגדרות",ink,()->go(SET)));
    header.addView(tool("lib","ספריית מסכתות",ink,()->go(LIB)));
   }
-  header.addView(tool("more","פעולות מהירות",muted,this::menu));
+  if(screen!=GUIDE&&screen!=EDIT)header.addView(tool("more","פעולות מהירות",muted,this::menu));
   LinearLayout heading=box();
   title=serif("",tiny?19:22,ink);sub=detail("");full(heading,title);full(heading,sub);weight(header,heading);
   if(main){
-   action(title,this::switchBook);action(sub,this::picker);
-   gap(header,7);TextView badge=center(screen==DAILY?"ע":s.name(b).substring(0,1),21,WHITE);
-   heroColor(badge);badge.setContentDescription("הלימוד היום והמסלולים");action(badge,()->go(DAILY));
+   if(screen!=DAILY){action(title,this::switchBook);action(sub,this::picker);}
+   gap(header,7);TextView badge=center(screen==DAILY?"+":s.name(b).substring(0,1),19,WHITE);
+   heroColor(badge);badge.setContentDescription(screen==DAILY?"מסלול חדש":"הלימוד היום והמסלולים");action(badge,()->{if(screen==DAILY)editTrack(-1);else go(DAILY);});
    header.addView(badge,dp(tiny?32:41),dp(tiny?32:41));
   }else header.addView(tool("right","חזרה",ink,this::onBackPressed));
   full(root,header);divider(root);
@@ -336,6 +440,7 @@ public class Main extends AmudViews{
   body=box();pad(body,tiny?5:12,spacing);scroll.addView(body);
   root.addView(scroll,new LinearLayout.LayoutParams(MATCH,0,1));
   switch(screen){
+   case GUIDE:guide();break;
    case LIB:library();break;
    case LEARN:case FOCUS:learn();break;
    case BOARD:board();break;
@@ -376,22 +481,33 @@ public class Main extends AmudViews{
  void navigation(){
   divider(root);
   LinearLayout nav=row();nav.setBackgroundColor(card);pad(nav,4,tiny?1:5);
-  String[] labels={"פרקים","לוח מתכלל","הלימוד"},glyphs={"list","grid","book"};
-  for(int i=0;i<3;i++){
-   int screen=CHAPS-i;
-   boolean selected=tab==screen||screen==LEARN&&tab==DAILY;
+  String[] labels={"פרקים","לוח","לימוד","מסלולים"},glyphs={"list","grid","book","target"};
+  for(int i=0;i<4;i++){
+   int screen=i==3?DAILY:CHAPS-i;
+   boolean selected=tab==screen;
    LinearLayout cell=box();cell.setGravity(Gravity.CENTER);
    if(!tiny){
     ImageView symbol=icon(glyphs[i],selected?blue:muted,30);
     if(selected)symbol.setBackgroundDrawable(surface(tint,0,17));
-    pad(symbol,13,4);cell.addView(symbol,dp(57),dp(31));
+    pad(symbol,12,3);cell.addView(symbol,dp(49),dp(28));
    }
-   TextView text=center(labels[i],14,selected?blue:muted);pad(text,1,tiny?7:2);full(cell,text);
-   action(cell,()->go(screen==LEARN&&hasDaily()?DAILY:screen));weight(nav,cell);
+   TextView text=center(labels[i],13,selected?blue:muted);pad(text,1,tiny?7:2);full(cell,text);
+   action(cell,()->go(screen));weight(nav,cell);
   }
   full(root,nav);
  }
  void renderRows(){
+  if(tab==EDIT){
+   LinearLayout card=panel();
+   String[] glyphs={"lib","note","flag","target","clock","cal"};
+   for(int i=0;i<rows.size();i++){
+    Row r=rows.get(i);
+    if(i<6)item(card,glyphs[i],r.name,i==0||i==2||i==3?"":r.desc,r.action);
+    else if(i==6)full(body,button("שמירת המסלול",true,r.action));
+    else item(body,"trash",r.name,r.desc,r.action);
+   }
+   return;
+  }
   for(int i=0;i<rows.size();i++){
    Row r=rows.get(i);LinearLayout wrap=panel();
    if(r.accent){
@@ -503,19 +619,18 @@ public class Main extends AmudViews{
   head(focus?s.name(b)+"  ·  "+label(s.ref(b,p)):s.name(b),focus?"לימוד ממוקד":chapterName(p));
   JSONObject r=s.data(b,p);
   if(!focus){
-   LinearLayout page=box();heroColor(page);pad(page,7,tiny?3:9);LinearLayout top=row();
-   top.addView(tool("left","העמוד הבא",WHITE,()->move(1)));
+   LinearLayout page=panel(),top=row();
+   TextView next=center("‹ הבא",15,blue),prev=center("הקודם ›",15,blue);
+   next.setMinimumHeight(dp(44));prev.setMinimumHeight(dp(44));
+   next.setContentDescription("העמוד הבא");prev.setContentDescription("העמוד הקודם");
+   action(next,()->move(1));action(prev,()->move(-1));
+   top.addView(next,dp(tiny?43:61),WRAP);
    LinearLayout middle=box();
-   if(!tiny)full(middle,center(currentPlan.mask(b,p)>0?"העמוד של היום":"עמוד "+(p+1)+" מתוך "+s.size(b),13,0xffd3e4ff));
-   TextView name=serif("דף "+label(s.ref(b,p)),25,WHITE);name.setGravity(Gravity.CENTER);full(middle,name);
-   action(middle,this::picker);weight(top,middle);top.addView(tool("right","העמוד הקודם",WHITE,()->move(-1)));full(page,top);
-   if(!tiny){
-    LinearLayout stat=row();int completed=s.total(b);
-    stat.addView(labelView(Math.round(100f*completed/s.size(b))+"%",13,WHITE));gap(stat,8);
-    stat.addView(new Gauge(completed,s.size(b),0,0xff4cd9b0,false),new LinearLayout.LayoutParams(0,dp(11),1));
-    gap(stat,8);stat.addView(labelView("הושלמו "+completed+" מתוך "+s.size(b),13,WHITE));pad(stat,8,2);full(page,stat);
-   }
-   full(body,page);gap(body,spacing);
+   TextView name=serif("דף "+label(s.ref(b,p))+" ▾",21,ink);name.setGravity(Gravity.CENTER);full(middle,name);
+   if(!tiny)full(middle,center("בחירת דף",12,muted));
+   action(middle,this::picker);weight(top,middle);top.addView(prev,dp(tiny?49:66),WRAP);full(page,top);
+   int completed=s.total(b);bar(page,completed,s.size(b),0,green);
+   if(!tiny)full(page,center("הושלמו "+completed+" מתוך "+s.size(b)+" עמודים",13,muted));
    LinearLayout flags=row();weight(flags,flag(p,"r","רש״י"));gap(flags,8);weight(flags,flag(p,"g","גמרא"));full(body,flags);gap(body,spacing);
    if(currentPlan.enabled){
     String todayText="היום  ·  "+progressLine(currentPlan);
@@ -878,7 +993,7 @@ public class Main extends AmudViews{
  JSONArray routeList(){JSONArray q=s.state.optJSONArray("route");return q==null?new JSONArray():q;}
  int routeIndex(){JSONArray q=routeList();for(int i=0;i<q.length();i++)if(q.optInt(i)==b)return i;return -1;}
  String routeInfo(){JSONArray q=routeList();int n=0,v=0;for(int i=0;i<q.length();i++){int book=q.optInt(i);n+=s.size(book);v+=s.total(book);}return n==0?"בחירת מסכתות וסדר לימוד":q.length()+" מסכתות  ·  "+v+" מתוך "+n+" עמודים";}
- void move(int d){remember();if(p+d>=0&&p+d<s.size(b)){jump(p+d);return;}JSONArray q=routeList();int i=routeIndex();if(i>=0&&i+d>=0&&i+d<q.length()){b=q.optInt(i+d);jump(d>0?0:s.size(b)-1);}else toast(d>0?"סוף המסכת":"תחילת המסכת");}
+ void move(int d){remember();if(p+d>=0&&p+d<s.size(b)){jump(p+d);return;}JSONArray q=routeList();int i=routeIndex();if(routeOpen&&i>=0&&i+d>=0&&i+d<q.length()){b=q.optInt(i+d);jump(d>0?0:s.size(b)-1);}else toast(d>0?"סוף המסכת":"תחילת המסכת");}
  void plan(JSONArray q){clearAnchor(s.state);routeOpen=false;put(s.state,"route",q);save();show(ROUTE,0);}
  void route(){
   JSONArray q=routeList();head("המסלול שלי",routeInfo());
@@ -922,7 +1037,7 @@ public class Main extends AmudViews{
  boolean useKeypad(){return s.state.optBoolean("keypad",!getPackageManager().hasSystemFeature("android.hardware.touchscreen"));}
  void prefChange(String key,Object value){put(s.state,key,value);save();init();refresh();}
  void settings(){
-  head("הגדרות","עמוד יומי  ·  2.0");
+  head("הגדרות","עמוד יומי  ·  2.1");
   LinearLayout a=panel();
   item(a,"cal","הלימוד היום","ניהול מסלולים מקבילים",()->go(DAILY));
   item(a,"target","יעדי הלימוד",modes[s.mode(b)]+(s.mode(b)==0?"  ·  "+s.pct(b)+"%":""),()->go(GOALS));
@@ -933,6 +1048,7 @@ public class Main extends AmudViews{
   item(l,"clock","קצב יומי",paceName(s.cfg(b).optInt("rate",2)),()->pacePicker(b,false,s.cfg(b)));
   item(l,"flag","מסלול בין מסכתות",routeInfo(),()->go(ROUTE));
   LinearLayout m=panel();
+  item(m,"info","מדריך פתיחה","היכרות עם המסלולים",()->{step=0;go(GUIDE);});
   item(m,"key","מקשים ועזרה","ניווט, סימון והקלדה",()->go(HELP));
   item(m,"cloud","גיבוי ושחזור","ייצוא, שחזור ואיפוס",()->go(BACKUP));
   item(m,"info","אודות","גרסה ומקורות",()->go(ABOUT));
@@ -1003,7 +1119,7 @@ public class Main extends AmudViews{
   }));
  }
  void about(){
-  head("אודות","גרסה 2.0");
+  head("אודות","גרסה 2.1");
   hero("עמוד יומי","לימוד הש״ס","37 מסכתות  ·  מאגר 4",()->go(LIB));
   LinearLayout l=panel();
   item(l,"lib","תלמוד בבלי ותוספות","מקור הנתונים בספריא. מוצגים דיבורים מתחילים, חלקם מקוצרים. סימוני גמרא ורש״י מיועדים למעקב אישי.",null);
@@ -1011,7 +1127,8 @@ public class Main extends AmudViews{
   item(l,"info","Noto Serif Hebrew","SIL Open Font License 1.1",()->{try{choose("רישיון הגופן",new String[]{read(getAssets().open("font-license.txt"))},i->{});}catch(Exception e){toast("לא ניתן להציג את הרישיון");}});
  }
  void picker(){
-  choose("בחירת דף  ·  "+s.name(b),new String[]{"לפי אותיות","לפי מספר","לפי פרק","לוח העמודים"},i->{
+  choose("בחירת דף  ·  "+s.name(b),new String[]{"לפי אותיות","לפי מספר","לפי פרק","לוח העמודים","לעמוד של היום"},i->{
+   if(i==4){if(currentPlan.enabled)launchPlan(currentPlan,activeTrack,routeOpen);else go(DAILY);return;}
    if(i==1){numericPicker();return;}if(i==2){go(CHAPS);return;}if(i==3){go(BOARD);return;}
    ArrayList<String> names=new ArrayList<>();ArrayList<Integer> pages=new ArrayList<>();
    for(int j=0;j<s.size(b);j++){
@@ -1108,22 +1225,23 @@ public class Main extends AmudViews{
   if(result.optInt("book")==37)put(result,"book",29);
   confirm("להחליף את נתוני הלימוד בגיבוי?",()->{
    if(!pref.edit().putString("previous",s.state.toString()).putString("db",result.toString()).commit()){toast("שמירה נכשלה");return;}
-   activeTrack=-1;routeOpen=false;s.state=result;b=Math.min(N-1,Math.max(0,result.optInt("book",0)));p=s.loc(b);init();jump(p);
+   activeTrack=-1;routeOpen=false;s.state=result;DailyWidget.sync(this,s,-1);b=Math.min(N-1,Math.max(0,result.optInt("book",0)));p=s.loc(b);init();jump(p);
   });
  }catch(Exception e){toast("גיבוי לא מתאים. הנתונים נשארו ללא שינוי");}}
  public void onBackPressed(){
   if(tab==EDIT){confirm("לצאת ללא שמירה?",()->{draft=null;show(DAILY,0);});return;}
+  if(tab==GUIDE){if(step>0){step--;show(GUIDE,0);}else enter(false);return;}
   if(tab==DAILY){finish();return;}
   if(tab==LIB){
    if(filter>0||favoritesOnly||!query.isEmpty()){query="";filter=0;favoritesOnly=false;show(LIB,0);}
-   else if(hasDaily())go(DAILY);else finish();return;
+   else go(DAILY);return;
   }
   switch(tab){
    case ABOUT:case DISPLAY:case BACKUP:case GOALS:case HELP:show(SET,positions[SET]);break;
    case SET:show(menuFrom,positions[menuFrom]);break;
    case ORDERS:go(LIB);break;
    case CHAPS:if(expanded!=-1){expanded=-1;refresh();break;}go(LEARN);break;
-   case LEARN:case ROUTE:case STATS:go(hasDaily()?DAILY:LIB);break;
+   case LEARN:case ROUTE:case STATS:go(DAILY);break;
    default:go(LEARN);
   }
  }
@@ -1177,7 +1295,7 @@ public class Main extends AmudViews{
    }
   }
   if(k==2||k==67){if(e.getAction()==0&&e.getRepeatCount()==0)onBackPressed();return true;}
-  if(tab==EDIT)return super.dispatchKeyEvent(e);
+  if(tab==EDIT||tab==GUIDE)return super.dispatchKeyEvent(e);
   if(!(k>=7&&k<=18||k==82||k==1||k==84||k==92||k==93))return super.dispatchKeyEvent(e);
   if(e.getAction()!=0||e.getRepeatCount()>0)return true;
   boolean studying=tab==LEARN||tab==FOCUS;
@@ -1199,5 +1317,19 @@ public class Main extends AmudViews{
   return true;
  }
  boolean longPress,keyBoard;
- public boolean dispatchTouchEvent(MotionEvent event){keyBoard=false;return super.dispatchTouchEvent(event);}
+ float startX,startY;
+ public boolean dispatchTouchEvent(MotionEvent event){
+  keyBoard=false;
+  if(event.getAction()==MotionEvent.ACTION_DOWN){startX=event.getX();startY=event.getY();}
+  if(event.getAction()==MotionEvent.ACTION_UP&&(tab==LEARN||tab==FOCUS||tab==GUIDE)){
+   float dx=event.getX()-startX,dy=event.getY()-startY;
+   if(Math.abs(dx)>dp(64)&&Math.abs(dx)>Math.abs(dy)*2){
+    MotionEvent cancel=MotionEvent.obtain(event);cancel.setAction(MotionEvent.ACTION_CANCEL);super.dispatchTouchEvent(cancel);cancel.recycle();
+    if(tab==GUIDE){step=Math.max(0,Math.min(2,step+(dx>0?1:-1)));show(GUIDE,0);}
+    else move(dx>0?1:-1);
+    return true;
+   }
+  }
+  return super.dispatchTouchEvent(event);
+ }
 }

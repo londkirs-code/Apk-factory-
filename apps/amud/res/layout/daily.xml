@@ -1,0 +1,12 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/open_daily"
+ android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_card"
+ android:paddingLeft="14dp" android:paddingRight="14dp" android:paddingTop="5dp" android:paddingBottom="5dp"
+ android:gravity="center_vertical" android:orientation="vertical" android:layoutDirection="ltr">
+ <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+  <TextView android:id="@+id/cycle" android:layout_width="wrap_content" android:layout_height="40dp" android:gravity="center" android:minWidth="56dp" android:textSize="14sp" android:textColor="#A3F2D5" android:contentDescription="מעבר למסלול הבא"/>
+  <TextView android:id="@+id/name" android:text="עמוד יומי" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:gravity="right" android:textStyle="bold" android:textSize="17sp" android:singleLine="true" android:ellipsize="end" android:textColor="#FFFFFF"/>
+ </LinearLayout>
+ <TextView android:id="@+id/range" android:text="הלימוד היום" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="right" android:textSize="15sp" android:singleLine="true" android:ellipsize="end" android:textColor="#FFFFFF"/>
+ <ProgressBar android:id="@+id/bar" style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="10dp" android:progressTint="#62E2B6" android:progressBackgroundTint="#526A91" android:rotation="180"/>
+ <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="right" android:textSize="13sp" android:singleLine="true" android:textColor="#B7EADD"/>
+</LinearLayout>

@@ -120,15 +120,15 @@ abstract class AmudViews extends Activity {
  }
  LinearLayout panel(LinearLayout parent){
   LinearLayout l=box();l.setBackgroundDrawable(surface(card,line,tiny?12:19));
-  pad(l,tiny?7:13,spacing);
+  pad(l,tiny?7:11,spacing);
   if(Build.VERSION.SDK_INT>=21)l.setElevation(dp(1));
   full(parent,l);gap(parent,spacing);return l;
  }
  LinearLayout panel(){return panel(body);}
  TextView button(String label,boolean primary,Runnable task){
-  TextView t=center(label,15,primary?WHITE:blue);
-  t.setBackgroundDrawable(surface(primary?ROYAL:tint,0,13));
-  t.setMinimumHeight(dp(tiny?36:46));pad(t,6,5);action(t,task);return t;
+  TextView t=center(label,14,primary?WHITE:blue);
+  t.setBackgroundDrawable(surface(primary?ROYAL:tint,0,11));
+  t.setMinimumHeight(dp(tiny?34:42));pad(t,6,5);action(t,task);return t;
  }
  void section(String label){TextView t=labelView(label,17,ink);pad(t,6,8);full(body,t);}
  LinearLayout lines(String name,String desc){
@@ -137,11 +137,11 @@ abstract class AmudViews extends Activity {
  }
  LinearLayout item(LinearLayout parent,String glyph,String name,String desc,Runnable task){
   if(parent.getChildCount()>0)divider(parent);
-  LinearLayout l=row();pad(l,2,tiny?5:9);l.setMinimumHeight(dp(tiny?38:54));
+  LinearLayout l=row();pad(l,2,tiny?5:7);l.setMinimumHeight(dp(tiny?38:48));
   if(task!=null){l.addView(icon("left",muted,16));gap(l,6);action(l,task);}
   weight(l,lines(name,desc));gap(l,10);
-  ImageView i=icon(glyph,glyph.equals("trash")?red:blue,tiny?28:37);
-  i.setBackgroundDrawable(surface(tint,0,12));pad(i,tiny?6:9,tiny?6:9);l.addView(i);full(parent,l);return l;
+  ImageView i=icon(glyph,glyph.equals("trash")?red:blue,tiny?28:33);
+  i.setBackgroundDrawable(surface(tint,0,12));pad(i,tiny?6:8,tiny?6:8);l.addView(i);full(parent,l);return l;
  }
  LinearLayout hero(String caption,String name,String info,Runnable task){
   LinearLayout l=row();heroColor(l);pad(l,tiny?9:14,spacing+4);
