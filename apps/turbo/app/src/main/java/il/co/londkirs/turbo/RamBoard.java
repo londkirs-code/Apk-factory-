@@ -31,7 +31,8 @@ final class RamBoard {
   return board.need(id,RamProfiles.kind(h,id));
  }
  static void disable(Home h,View v){
-  v.setEnabled(false);v.setClickable(false);v.setFocusable(false);
+  v.setOnClickListener(null);v.setOnLongClickListener(null);v.setOnFocusChangeListener(null);
+  v.setEnabled(false);v.setClickable(false);v.setLongClickable(false);v.setFocusable(false);
   if(v instanceof TextView)((TextView)v).setTextColor(h.muted);
   if(v instanceof ViewGroup){
    ViewGroup group=(ViewGroup)v;
