@@ -192,7 +192,7 @@ public class InterfaceTest {
     }
 
     @Test public void ramBoardInlineAndFooter(){
-        home.ready();home.ramBoard();layout(320,420);
+        home.ready();home.saveInt("method",4);home.ramBoard();layout(320,420);
         assertEquals(1,count(home.page,"יישומי מערכת"));
         assertEquals(1,count(home.page,"יישומי משתמש"));
         assertEquals(1,count(home.page,"פס מצב צף"));
@@ -349,7 +349,7 @@ public class InterfaceTest {
         assertEquals("app.one 1 0\n",ProfileStats.read(new java.io.BufferedReader(new java.io.StringReader(tasks)),true,0));
     }
     @Test public void expandedSelectionHasNoPagination(){
-        home.ready();home.ramBoard();
+        home.ready();home.saveInt("method",4);home.ramBoard();
         RamBoard b=home.board;PlanPicker p=new PlanPicker(home,b.plan);
         for(int i=0;i<21;i++)p.all.add(new PlanPicker.Entry("demo.app"+i,"יישום "+i,false,false,1));
         b.data=p;b.refresh();b.expand(0);
@@ -358,7 +358,7 @@ public class InterfaceTest {
         assertEquals(1,count(home.page,"＋ וידג׳ט"));
     }
     @Test public void inlineProfilesBeforeRun(){
-        home.ready();home.ramBoard();layout(320,420);
+        home.ready();home.saveInt("method",4);home.ramBoard();layout(320,420);
         assertEquals(1,count(home.page,"יום רגיל"));
         assertEquals(1,count(home.page,"לילה וטיסה"));
         assertEquals(1,count(home.page,"צריכת RAM גבוהה"));
@@ -367,10 +367,10 @@ public class InterfaceTest {
         assertEquals(0,count(home.page,"החלפה  ⌄"));
         assertEquals(1,count(home.page,"עריכה"));
         home.board.quick(RamProfiles.DAY);
-        int day=home.defaultPlan();
+        int day=home.board.plan;
         assertEquals(RamProfiles.DAY,RamProfiles.kind(home,day));
         home.board.quick(RamProfiles.NIGHT);home.board.quick(RamProfiles.DAY);
-        assertEquals(day,home.defaultPlan());assertEquals(10,Plans.count(home));
+        assertEquals(day,home.board.plan);assertEquals(10,Plans.count(home));
     }
     @Test public void dependencyLabelsMatchMethod(){
         assertEquals(RamBoard.STATS,RamBoard.requirement(9,3,true,false,false,true,true,33));
@@ -406,5 +406,52 @@ public class InterfaceTest {
         int copy=PlanFile.parse(home,new java.io.ByteArrayInputStream(file.bytes())).insert(home,false);
         assertEquals(RamRules.KEEP,RamRules.local(home,copy,"demo.protected"));
         assertEquals(RamRules.DEFAULT,RamRules.local(home,copy,"demo.private"));
+    }
+    @Test public void dailyShortcutsWrapMidnightAndStopAtEnd(){
+        assertTrue(RamTimes.active(1320,420,1320));
+        assertTrue(RamTimes.active(1320,420,0));
+        assertTrue(RamTimes.active(1320,420,419));
+        assertFalse(RamTimes.active(1320,420,420));
+        assertFalse(RamTimes.active(1320,420,1319));
+        assertTrue(RamTimes.active(480,600,480));
+        assertFalse(RamTimes.active(480,600,600));
+        assertFalse(RamTimes.active(600,600,600));
+        assertFalse(RamTimes.active(-1,-1,60));
+        assertEquals("07:05",RamTimes.clock(425));
+    }
+    @Test public void unavailableProfilesAreInert(){
+        home.ready();home.saveInt("method",2);home.ramBoard();layout(320,420);
+        int last=home.defaultPlan();
+        View item=home.page.findViewWithTag("profile.-9");
+        assertNotNull(item);assertFalse(item.isEnabled());assertFalse(item.isClickable());
+        assertFalse(item.performClick());assertFalse(home.board.run.isEnabled());
+        assertFalse(home.board.run.isClickable());
+        assertFalse(home.board.run.performClick());
+        home.startWithAccess(1,true);
+        assertFalse(home.planning);assertNull(home.stops);assertNull(home.waiting);
+        assertEquals(last,home.defaultPlan());
+    }
+    @Test public void previewDoesNotChangeLastRun(){
+        home.ready();home.saveInt("method",4);
+        home.rememberRun(1);home.ramBoard();
+        assertEquals(1,home.board.plan);
+        View day=home.page.findViewWithTag("profile.-1");
+        assertTrue(day.isEnabled());assertTrue(day.performClick());
+        int selected=home.board.plan;
+        assertEquals(RamProfiles.DAY,RamProfiles.kind(home,selected));
+        assertEquals(1,home.defaultPlan());
+        home.rememberRun(selected);home.rememberRun(-1);home.ramBoard();
+        assertEquals(selected,home.board.plan);
+        assertEquals(selected,Plans.current(home,"widget"));
+        assertEquals(1,count(home.ramFooter,home.planName(selected)));
+    }
+    @Test public void timeWindowIsIndependentAndDoesNotAutoRun(){
+        home.ready();home.saveInt("method",4);
+        int day=RamProfiles.create(home,RamProfiles.DAY,"בוקר");
+        home.saveInt(RamTimes.key(day)+"From",360);home.saveInt(RamTimes.key(day)+"Until",690);
+        assertEquals(360,RamTimes.from(home,day));
+        assertEquals(-1,RamTimes.from(home,0));home.open(0);home.ramBoard();layout(320,420);
+        assertEquals(690,RamTimes.until(home,day));
+        assertFalse(home.planning);assertNull(home.stops);
     }
 }

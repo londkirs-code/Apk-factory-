@@ -183,8 +183,8 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   if(planning||displayRun!=null){t.setVisibility(8);bar.setVisibility(8);}
   work=pool.submit(()->{try{T result=fn.call();runOnUiThread(()->{if(id==epoch){page.removeView(t);page.removeView(bar);ok.accept(result);}});}catch(Exception ex){if(!(ex instanceof CancellationException)&&!Thread.currentThread().isInterrupted())Journal.error(this,msg,ex);runOnUiThread(()->{if(id==epoch){if(planning){closeDisplay();planning=false;Status.clear(this);}bar.setVisibility(8);t.setVisibility(0);((TextView)t).setText("הפעולה הופסקה · "+ex.getClass().getSimpleName());}});}});
  }
- protected void onCreate(Bundle b){super.onCreate(b);AppIndex.warm(this);if(b!=null)exporting=b.getInt("exporting",-1);p=prefs(this);theme();if(num(this,"shortcutBuild",0)!=BuildConfig.VERSION_CODE)Shortcuts.install(this);bind(this);pool.execute(()->expire(this));if(b!=null&&b.getInt("step",-1)>=0){intro(b.getInt("step"));if(b.getBoolean("advanced"))morePermissions();}else if(!on(this,"ready"))intro(0);else if(b!=null){open(b.getInt("tab",0));waiting=b.getBundle("runPermission");if(waiting==null&&b.getBoolean("ramBoard"))ramBoard();}else{dispatch(getIntent());if(num(this,"seen",0)<BuildConfig.VERSION_CODE&&Intent.ACTION_MAIN.equals(getIntent().getAction())){p.edit().putInt("seen",BuildConfig.VERSION_CODE).apply();news();}}}
- protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);b.putInt("exporting",exporting);b.putBoolean("ramBoard",board!=null);if(waiting!=null)b.putBundle("runPermission",waiting);b.putInt("step",step);b.putBoolean("advanced",advanced);b.putInt("tab",tab);}
+ protected void onCreate(Bundle b){super.onCreate(b);AppIndex.warm(this);if(b!=null)exporting=b.getInt("exporting",-1);p=prefs(this);theme();if(num(this,"shortcutBuild",0)!=BuildConfig.VERSION_CODE)Shortcuts.install(this);bind(this);pool.execute(()->expire(this));if(b!=null&&b.getInt("step",-1)>=0){intro(b.getInt("step"));if(b.getBoolean("advanced"))morePermissions();}else if(!on(this,"ready"))intro(0);else if(b!=null){open(b.getInt("tab",0));waiting=b.getBundle("runPermission");if(waiting==null&&b.getBoolean("ramBoard"))ramBoard(b.getInt("preview",defaultPlan()));}else{dispatch(getIntent());if(num(this,"seen",0)<BuildConfig.VERSION_CODE&&Intent.ACTION_MAIN.equals(getIntent().getAction())){p.edit().putInt("seen",BuildConfig.VERSION_CODE).apply();news();}}}
+ protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);b.putInt("exporting",exporting);b.putBoolean("ramBoard",board!=null);if(board!=null)b.putInt("preview",board.plan);if(waiting!=null)b.putBundle("runPermission",waiting);b.putInt("step",step);b.putBoolean("advanced",advanced);b.putInt("tab",tab);}
  protected void onNewIntent(Intent i){super.onNewIntent(i);if(step<0&&stops==null&&!planning&&waiting==null){away=false;dispatch(i);}}
  void dispatch(Intent i){
   String a=i.getAction();boolean local=p.contains("localToken")&&p.getString("localToken","").equals(i.getStringExtra("localToken"));
@@ -207,7 +207,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   if(local&&a.matches("widget:[0-9]{1,9}"))startWithAccess(Widgets.plan(this,Integer.parseInt(a.substring(7))),true);
  }
  protected void onPause(){super.onPause();away=true;if(displayRun!=null&&displayRun.demo)closeDisplay();}
- protected void onResume(){super.onResume();bind(this);if(waiting!=null){away=false;returnedFromPermission(0);return;}if(away&&stops!=null){away=false;stops.returned();return;}if(away&&!planning){if(board!=null)ramBoard();else if(ramPage)ramOptions();else if(step==3||permissionPage)refreshPermissions();else if(removing)removeNext();else if(tab==0&&back==null&&step<0)open(0);}away=false;}
+ protected void onResume(){super.onResume();bind(this);if(waiting!=null){away=false;returnedFromPermission(0);return;}if(away&&stops!=null){away=false;stops.returned();return;}if(away&&!planning){if(board!=null)ramBoard(board.plan);else if(ramPage)ramOptions();else if(step==3||permissionPage)refreshPermissions();else if(removing)removeNext();else if(tab==0&&back==null&&step<0)open(0);}away=false;}
  protected void onDestroy(){closeDisplay();if(planning||stops!=null)Status.clear(this);if(stops!=null){stops.clear();stops=null;}epoch++;generation++;media.cancel();previews.shutdownNow();metadata.shutdownNow();pool.shutdownNow();super.onDestroy();}
  public void onBackPressed(){if(stops!=null){stops.cancel();return;}if(planning){cancelPlan();return;}if(back!=null)back.run();else if(appScreen&&choosing){choosing=false;showApps();}else if(tab!=0)open(0);else super.onBackPressed();}
  public boolean onKeyDown(int k,KeyEvent e){if(step>=0&&step<3&&(k==23||k==66)){if(e.getRepeatCount()==0)page.performClick();return true;}if(getCurrentFocus() instanceof EditText)return super.onKeyDown(k,e);if(step<0&&back==null&&(k==10||k==13)){open((tab+(k==10?4:1))%5);return true;}if(k==9||k==15||k==10||k==13){int dir=k==9?33:k==15?130:k==10?66:17;View v=getCurrentFocus(),n=v==null?page.focusSearch(dir):v.focusSearch(dir);if(n!=null)n.requestFocus();else scroll.arrowScroll(dir);return true;}return super.onKeyDown(k,e);}
@@ -220,7 +220,12 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   LinearLayout l=panel(),top=box(true),texts=box(false);add(l,top,-2,0);share(top,texts);
   add(texts,label("זיכרון RAM פנוי",13,muted,false),-2,0);TextView ramView=label("",on(this,"lite")?20:25,ink,true);add(texts,ramView,-2,0);ramView.setText(size(m.availMem));
   TextView clear=btn("פינוי RAM",true,this::quick);clear.setMinHeight(dp(48));clear.setOnLongClickListener(v->{plans();return true;});top.addView(clear,-2,-2);click(texts,this::ramBoard);meter(l,pct,false);pair(l,"RAM בשימוש "+ltr(pct+"%"),"סה״כ "+size(m.totalMem));
-  TextView state=label(Plans.state(this,m)+"  ·  "+methodText(),12,muted,false);add(l,state,-2,6);click(state,this::ramBoard);
+  int missing=RamBoard.check(this,defaultPlan());
+  if(missing!=RamBoard.OK){
+   clear.setBackground(shape(dark?0xff343b46:0xffe4e7ec,22));clear.setOnClickListener(null);clear.setOnLongClickListener(null);clear.setLongClickable(false);RamBoard.disable(this,clear);
+  }
+  RamTimes.attach(this);
+  TextView state=label(missing==RamBoard.OK?Plans.state(this,m)+"  ·  "+methodText():RamBoard.reasons[missing]+" · בחירת פרופיל",12,muted,false);add(l,state,-2,6);click(state,this::ramBoard);
   LinearLayout stats=box(true);add(page,stats,-2,10);
   for(int i=0;i<2;i++){int j=i;LinearLayout col=box(false);pad(col,6,9);int n=i==0?percent(f.getUsableSpace(),f.getTotalSpace()):level(battery(this));pair(col,i==0?"אחסון":"סוללה",n<0?"—":ltr(n+"%"));meter(col,n,i==1);click(col,()->open(j==0?1:3));share(stats,col);}
   line(page,"apps","בחירת יישומים לפינוי",planName(defaultPlan())+" · משתמש, מערכת והרשאות",null,this::ramBoard);
@@ -308,10 +313,12 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
  }
  void plans(){
   start("תוכניות פינוי",()->open(0));action("יצירה ＋",()->namePlan(Plans.count(this)));
-  note("בחרו תוכנית לשימוש קבוע או להפעלה חד־פעמית.");
+  note("הפרופיל האחרון שהופעל יישמר לפעם הבאה.");
   for(int j=0;j<Plans.count(this);j++){
    int i=j;String k=Plans.key(i);
-   LinearLayout r=line(page,Plans.icons[num(this,k+"icon",i%8)],planName(i),RamProfiles.description(this,i),defaultPlan()==i?"✓ פעילה":null,()->editPlan(i));
+   int why=RamBoard.check(this,i);
+   LinearLayout r=line(page,Plans.icons[num(this,k+"icon",i%8)],planName(i),why==0?RamProfiles.description(this,i):RamBoard.reasons[why],defaultPlan()==i?"✓ אחרון":null,why==0?()->editPlan(i):null);
+   if(why!=0)RamBoard.disable(this,r);
    if(i>=8)r.getChildAt(0).setBackground(shape(0x22000000|(Plans.colors[num(this,k+"color",0)]&0xffffff),8));
   }
   section("אפשרויות");
@@ -335,10 +342,12 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
  }
  void editPlan(int i){
   String k=Plans.key(i);Runnable again=()->editPlan(i);
-  start(planName(i),defaultPlan()==i?this::ramBoard:this::plans);action("הפעלה",()->startWithAccess(i,true));
+  start(planName(i),()->ramBoard(i));
+  int why=RamBoard.check(this,i);
+  if(why==0)action("הפעלה",()->startWithAccess(i,true));else note(RamBoard.reasons[why]);
   row("מוגנים ותמיד לסגור",RamRules.counts(this,i),()->new RamRules(this,i,again).open());
   row("כללים לכל הפרופילים",RamRules.counts(this,-1),()->new RamRules(this,-1,again).open());
-  row(defaultPlan()==i?"✓ תוכנית ברירת המחדל":"הגדרה כברירת מחדל","במסך הבית ובקיצורים שלא הוגדרו בנפרד",()->{saveInt("plan.home",i);Widgets.refresh(this);open(0);});
+  row("קיצור לפי שעות",RamTimes.from(this,i)<0?"הצגת סמל לפינוי בלחיצה אחת":RamTimes.range(this,i),()->RamTimes.edit(this,i,again));
   row("שם התוכנית",planName(i),()->namePlan(i));
   if(i>=8){
    row("צבע",Plans.palette[num(this,k+"color",0)],()->choose("צבע",Plans.palette,j->{saveInt(k+"color",j);again.run();}));
@@ -346,7 +355,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
    if(RamProfiles.kind(this,i)==0&&!on(this,k+"manual"))toggle("כל היישומים","בכפוף להגנות ולהחרגות",k+"all");
   }else if(!on(this,k+"manual"))note(Plans.info[i]);
   if(RamProfiles.kind(this,i)!=0){
-   row("עריכת פרופיל הפינוי",RamProfiles.description(this,i),()->{saveInt("plan.home",i);Widgets.refresh(this);ramBoard();});
+   row("עריכת פרופיל הפינוי",RamProfiles.description(this,i),()->ramBoard(i));
    row("איפוס התאמות","ניקוי הבחירות וההחרגות האישיות",()->confirm("לאפס את ההתאמות?","הכלל המקורי יישמר.",()->{
     SharedPreferences.Editor ed=p.edit();for(String x:p.getAll().keySet())if(x.startsWith(k+"in:")||x.startsWith(k+"out:"))ed.remove(x);
     ed.remove(k+"system").apply();again.run();
@@ -507,7 +516,12 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
  }
  RamBoard board;
  LinearLayout ramFooter;
- void ramBoard(){new RamBoard(this,defaultPlan()).show();}
+ void ramBoard(){ramBoard(defaultPlan());}
+ void ramBoard(int id){new RamBoard(this,id).show();}
+ void rememberRun(int id){
+  if(id<0||id>=Plans.count(this))return;
+  saveInt("plan.home",id);Widgets.refresh(this);
+ }
  Bundle waiting;
  static final int ACCESS=1,FLOATING=2;
  static int permissionNeeded(int method,boolean connected,boolean overlay,boolean granted){
@@ -518,11 +532,11 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   if(i<0||i>=Plans.count(this)||planning||stops!=null||waiting!=null)return;
   if(!local){ramBoard();return;}
   String k=Plans.key(i);
-  if(i==3&&!p.contains(k+"launch")){planApps(i,true);return;}
-  if((i==2||on(this,k+"pressure"))&&!Plans.pressure(this,ram(this))){toast("יש מספיק זיכרון כרגע");return;}
   int type=RamProfiles.kind(this,i);
-  if(RamProfiles.needsUsage(type)&&!usage(this)){usageInfo();return;}
-  if(type>=RamProfiles.CARDS&&!authorized()&&!on(this,"rootEnabled")){toast("הפרופיל דורש חיבור Shizuku או Root");methods();return;}
+  int why=RamBoard.check(this,i);
+  if(why!=RamBoard.OK){
+   ramBoard(i);toast(RamBoard.reasons[why]);return;
+  }
   List<String> snapshot=type==0&&board!=null&&board.plan==i&&board.data!=null?new ArrayList<>(board.data.selection):null;
   beginRamRun();
   async("בודק הגנות…",()->{
@@ -537,7 +551,8 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   },ids->{
    planning=false;
    if(away){ramBoard();return;}
-   if(ids.isEmpty()){ramBoard();toast(type>=RamProfiles.CARDS?"אין התאמות או שהמכשיר לא מספק את הנתונים":"אין יישומים לפינוי. אפשר לבחור ידנית או להפעיל נתוני שימוש");return;}
+   if(ids.isEmpty()){ramBoard(i);toast(type>=RamProfiles.CARDS?"אין התאמות או שהמכשיר לא מספק את הנתונים":"אין יישומים לפינוי. אפשר לבחור ידנית או להפעיל נתוני שימוש");return;}
+   if(RamBoard.check(this,i)!=RamBoard.OK){ramBoard(i);return;}
    int route=Plans.route(this,i);
    if(route==3&&Guide.active!=null&&(!p.getBoolean("ramOverlay",true)||RamDisplay.ready(this))){
     prepareGuided(ids,i);return;
@@ -596,7 +611,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   planning=true;
  }
  void executePlan(int i,int method,List<String> ids){
-  beginRamRun();Status.owner=new java.lang.ref.WeakReference<>(this);planStart=SystemClock.elapsedRealtime();
+  rememberRun(i);beginRamRun();Status.owner=new java.lang.ref.WeakReference<>(this);planStart=SystemClock.elapsedRealtime();
   displayRun=new RamDisplay(this,false,false,ram(this).availMem,ids.size());displayRun.attach();
   int token=epoch;
   async("בודק את זיכרון ה־RAM…",()->Engine.execute(this,ids,method!=4,on(this,"cacheBoost")&&Plans.shizuku(),false,planName(i),method==1,Plans.recent(this,i),(index,id)->{
@@ -743,7 +758,8 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   async("בודק הגנות…",()->new StopSession(this,ids,plan),session->{
    planning=false;
    if(away||isFinishing()){note("הפעולה הופסקה.");return;}
-   Status.owner=new java.lang.ref.WeakReference<>(this);stops=session;session.next();
+   if(plan>=0&&RamBoard.check(this,plan)!=RamBoard.OK){ramBoard(plan);return;}
+   rememberRun(plan);Status.owner=new java.lang.ref.WeakReference<>(this);stops=session;session.next();
   });
  }
  void runBoost(int mode){
@@ -910,7 +926,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
  }
 
  void profiles(){start("פרופילים",this::options);
-  row("ביצועים","בחירת יישומים לבוסט חזק",()->{saveInt("plan.home",6);open(2);});
+  row("ביצועים","בחירת יישומים לבוסט חזק",()->ramBoard(6));
   row("חיסכון","התאמה אישית וחיסכון בסוללה",this::saver);row("משחקים","בוסט ופתיחה",this::games);
   row("לילה","הפעלת בדיקה שקטה בטעינה בלילה",()->{set(this,"night",true);automate();});
   row("ניקיון","סריקת האחסון עכשיו",()->{tab=1;scanNow();});
@@ -1453,7 +1469,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   section("אבחון");small("ייצוא דוח",this::exportReport);small("יומן תקלות",this::errors);
  }
  void news(){
-  sheet("חדש בטורבו "+BuildConfig.VERSION_NAME,l->{ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.logo);mark.setBackground(shape(soft,16));mark.setClipToOutline(true);l.addView(mark,dp(64),dp(64));add(l,label("כל הפרופילים מופיעים ישירות במסך פינוי RAM עם סימון זמינות וההרשאות החסרות. אפשר להגן על יישומים או לכלול אותם תמיד בפרופיל אחד או בכולם.",15,ink,false),-2,12);
+  sheet("חדש בטורבו "+BuildConfig.VERSION_NAME,l->{ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.logo);mark.setBackground(shape(soft,16));mark.setClipToOutline(true);l.addView(mark,dp(64),dp(64));add(l,label("הפרופיל האחרון שהפעלתם נשמר אוטומטית. פרופילים חסרי הרשאה מוצגים באפור. בחרו קיצור לפי שעות להפעלה בלחיצה אחת מהבית או ממסך הפינוי.",15,ink,false),-2,12);
    line(l,"bolt","הגדרות פינוי RAM","בדיקת תצוגה והרשאות",null,()->{((Dialog)l.getTag()).dismiss();ramBoard();});
    l.addView(btn("הבנתי",true,()->((Dialog)l.getTag()).dismiss()),-2,-2);
   });

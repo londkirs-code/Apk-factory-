@@ -24,13 +24,29 @@ final class RamBoard {
  int expanded=-1;
  RamBoard(Home h,int plan){this.h=h;this.plan=plan;}
  void activate(int i){
-  h.saveInt("plan.home",i);Widgets.refresh(h);h.ramBoard();
+  if(check(h,i)==OK)h.ramBoard(i);
  }
+ static int check(Home h,int id){
+  RamBoard board=new RamBoard(h,id);board.readState();
+  return board.need(id,RamProfiles.kind(h,id));
+ }
+ static void disable(Home h,View v){
+  v.setEnabled(false);v.setClickable(false);v.setFocusable(false);
+  if(v instanceof TextView)((TextView)v).setTextColor(h.muted);
+  if(v instanceof ViewGroup){
+   ViewGroup group=(ViewGroup)v;
+   for(int i=0;i<group.getChildCount();i++)disable(h,group.getChildAt(i));
+  }
+ }
+ void reload(){h.ramBoard(plan);}
  void templates(){
+  readState();
   h.sheet("איך לבחור יישומים?",l->{
    for(int i=1;i<RamProfiles.names.length;i++){
     int t=i;
     String note=RamProfiles.details[t]+(t>=RamProfiles.CARDS?" · נדרש Shizuku או Root":RamProfiles.needsUsage(t)?" · נדרשים נתוני שימוש":"");
+    int unavailable=need(-t,t);
+    if(unavailable!=OK){disable(h,h.line(l,"safe",RamProfiles.names[t],reasons[unavailable],null,null));continue;}
     h.line(l,t==2?"moon":t==1?"safe":"apps",RamProfiles.names[t],note,null,()->{
      ((android.app.Dialog)l.getTag()).dismiss();
      h.sheet("שם הפרופיל",form->{
@@ -48,6 +64,7 @@ final class RamBoard {
   });
  }
  void quick(int type){
+  readState();if(need(-type,type)!=OK)return;
   for(int i=8;i<Plans.count(h);i++)if(RamProfiles.kind(h,i)==type){activate(i);return;}
   activate(RamProfiles.create(h,type,RamProfiles.names[type]));
  }
@@ -99,13 +116,18 @@ final class RamBoard {
   else if(reason==OK&&id>=0&&id<5&&id!=1&&!hasUsage&&!on(h,Plans.key(id)+"manual")&&!on(h,Plans.key(id)+"pickedOnly"))detail="חלקי · בלי נתוני שימוש";
   else if(reason==OK&&(t==RamProfiles.ONLY||id==6)&&!hasSelection(id))detail="לבחירת יישומים";
   LinearLayout item=h.box(false);h.pad(item,9,5);item.setMinimumHeight(h.dp(51));item.setGravity(Gravity.CENTER_VERTICAL);
-  if(selected)item.setBackground(h.shape(h.soft,13));
-  TextView title=h.label((selected?"●  ":"")+name,14,selected?h.blue:h.ink,true);
+  if(reason!=OK)item.setBackground(h.shape(h.dark?0xff242b36:0xfff0f2f5,12));
+  else if(selected){
+   android.graphics.drawable.GradientDrawable shape=h.shape(h.soft,13);shape.setStroke(h.dp(2),h.blue);item.setBackground(shape);
+  }
+  TextView title=h.label((selected&&reason==OK?"✓  ":"")+name,14,selected?h.blue:h.ink,true);
   title.setMaxLines(2);title.setEllipsize(TextUtils.TruncateAt.END);h.add(item,title,-2,0);
   int tint=reason==OK&&detail.equals(reasons[OK])?h.green:h.dark?0xffffc576:0xff935000;
   h.add(item,h.label((reason==OK?"":"!  ")+detail,12,tint,false),-2,1);
   item.setSelected(selected);item.setContentDescription(name+" · "+detail+(selected?" · נבחר":""));
-  h.click(item,()->{if(selected){if(reason!=OK)configure(reason);else h.editPlan(plan);}else if(id<0)quick(t);else activate(id);});
+  item.setTag("profile."+id);
+  if(reason!=OK)disable(h,item);
+  else h.click(item,()->{if(selected)return;if(id<0)quick(t);else activate(id);});
   h.share(row,item);
  }
  boolean hasSelection(int id){
@@ -119,19 +141,37 @@ final class RamBoard {
   LinearLayout strip=h.box(true);h.add(h.page,strip,-2,2);
   h.share(strip,h.label("פרופיל פינוי",15,h.ink,true));
   strip.addView(h.btn("＋ חדש",false,this::templates));
-  strip.addView(h.btn("עריכה",false,()->h.editPlan(plan)));
-  h.line(h.page,Plans.icons[num(h,Plans.key(plan)+"icon",plan%8)],h.planName(plan),RamProfiles.description(h,plan),null,null);
-  if(reason!=OK)h.line(h.page,"safe",reasons[reason],reason==STATS?"ללא גישה אפשר לבחור לפי זמן שימוש":"",reason==PRESSURE||reason==OS?"מידע":"הגדרה",()->configure(reason));
+  TextView edit=h.btn("עריכה",false,()->h.editPlan(plan));strip.addView(edit);
+  if(reason!=OK)disable(h,edit);
+  boolean available=reason==OK;
+  LinearLayout hero=h.box(false);h.pad(hero,14,10);h.add(h.page,hero,-2,0);
+  hero.setBackground(h.shape(available?h.accent:h.dark?0xff242b36:0xffedf0f4,18));
+  int fg=available?0xffffffff:h.muted;
+  LinearLayout head=h.box(true);h.add(hero,head,-2,0);
+  head.addView(h.new Glyph(Plans.icons[num(h,Plans.key(plan)+"icon",plan%8)],fg),h.dp(31),h.dp(31));
+  LinearLayout title=h.box(false);h.pad(title,10,0);h.share(head,title);
+  h.add(title,h.label(available?"הפרופיל הנבחר":"הפרופיל אינו זמין",12,fg,false),-2,0);
+  h.add(title,h.label(h.planName(plan),22,fg,true),-2,0);
+  h.add(hero,h.label(available?RamProfiles.description(h,plan):reasons[reason],13,fg,false),-2,6);
+  if(available){
+   String hours=RamTimes.from(h,plan)<0?"קיצור לפי שעות":RamTimes.range(h,plan);
+   TextView time=h.btn(hours,false,()->RamTimes.edit(h,plan,this::reload));time.setTextColor(fg);time.setTextSize(13);
+   time.setMaxWidth(h.dp(115));time.setBackground(h.shape(0x24ffffff,13));head.addView(time);
+  }else{
+   disable(h,hero);
+   if(reason!=PRESSURE&&reason!=OS)h.line(h.page,"safe","השלמת הגדרה",reasons[reason],"הגדרה",()->configure(reason));
+  }
+  RamTimes.attach(h);
   LinearLayout choices=h.box(true);h.add(h.page,choices,-2,0);
   for(int scope:new int[]{plan,-1}){
    LinearLayout link=h.box(false);h.pad(link,4,5);link.setMinimumHeight(h.dp(48));h.share(choices,link);
    h.add(link,h.label(scope<0?"כל הפרופילים  ‹":"בפרופיל הזה  ‹",13,h.blue,true),-2,0);
    h.add(link,h.label(RamRules.counts(h,scope),11,h.muted,false),-2,2);
-   h.click(link,()->new RamRules(h,scope,h::ramBoard).open());
+   if(scope<0||available)h.click(link,()->new RamRules(h,scope,this::reload).open());else disable(h,link);
   }
-  if(RamProfiles.adjustable(t)){
+  if(available&&RamProfiles.adjustable(t)){
    boolean time=RamProfiles.hours(t);
-   h.selectNumber(t==RamProfiles.AGE?"גיל תהליך מינימלי":t==RamProfiles.RECENT?"נפתחו במהלך":t==RamProfiles.IDLE?"ללא שימוש לפחות":"מספר יישומים מובילים",Plans.key(plan)+"amount",RamProfiles.amount(h,plan),time?new int[]{1,2,3,6,12,24,48,72}:new int[]{3,5,10,15,20,30},time?" שעות":" יישומים",h::ramBoard);
+   h.selectNumber(t==RamProfiles.AGE?"גיל תהליך מינימלי":t==RamProfiles.RECENT?"נפתחו במהלך":t==RamProfiles.IDLE?"ללא שימוש לפחות":"מספר יישומים מובילים",Plans.key(plan)+"amount",RamProfiles.amount(h,plan),time?new int[]{1,2,3,6,12,24,48,72}:new int[]{3,5,10,15,20,30},time?" שעות":" יישומים",this::reload);
   }
   h.add(h.page,h.label("בחירה בלחיצה",12,h.muted,true),-2,5);
   ArrayList<Integer> ids=new ArrayList<>();
@@ -142,6 +182,7 @@ final class RamBoard {
    if(!found)ids.add(-type);
   }
   for(int i=0;i<8;i++)ids.add(i);
+  ids.sort(Comparator.comparingInt(id->need(id,id<0?-id:RamProfiles.kind(h,id))==OK?0:1));
   int cols=h.getResources().getConfiguration().fontScale>1.45f||num(h,"font",100)>140?1:2;
   for(int i=0;i<ids.size();i+=cols){
    LinearLayout row=h.box(true);h.add(h.page,row,-2,2);
@@ -150,11 +191,13 @@ final class RamBoard {
     int id=ids.get(j);cell(row,id,id<0?-id:RamProfiles.kind(h,id));
    }
   }
+  if(need(3,0)==GAME&&plan!=3)h.line(h.page,"box","הגדרת פרופיל משחק","","בחירת משחק",()->h.planApps(3,true));
   if(!hasUsage)h.line(h.page,"chart","נתוני שימוש","להמלצות ולהגנה על שימוש אחרון","הפעלה",h::usageInfo);
  }
  void show(){
   h.start("פינוי RAM",()->h.open(0));h.board=this;
-  h.action("＋ וידג׳ט",()->Widgets.pin(h,plan));
+  boolean available=check(h,plan)==OK;
+  TextView pin=h.btn("＋ וידג׳ט",false,()->Widgets.pin(h,plan));h.header.addView(pin);if(!available)disable(h,pin);
   ActivityManager.MemoryInfo m=ram(h);int pct=percent(m.availMem,m.totalMem);
   LinearLayout card=h.box(false),top=h.box(true);
   card.setBackground(h.shape(h.soft,15));h.pad(card,14,7);h.add(h.page,card,-2,2);h.add(card,top,-2,0);
@@ -163,6 +206,7 @@ final class RamBoard {
   h.add(words,h.label(h.size(m.availMem),18,h.ink,true),-2,0);
   top.addView(h.label(h.ltr(pct+"%")+" בשימוש",13,h.ink,true));h.meter(card,pct,false);
   profile();
+  if(available){
   section("יישומים לפינוי","שמירה וייצוא",()->h.filesMenu(plan));
   for(int n=0;n<2;n++){
    int i=n;String title=i==0?"יישומי משתמש":"יישומי מערכת";
@@ -177,6 +221,7 @@ final class RamBoard {
    sw.setOnCheckedChangeListener((v,on)->{if(!refreshing&&data!=null)toggle(i,on);});
    slots[i]=h.box(false);h.add(h.page,slots[i],-2,0);
   }
+  }
   section("בזמן הפינוי","בדיקת תצוגה",this::test);
   int route=Plans.route(h,plan);
   if(route==0||route==3)h.line(h.page,"safe","שירות נגישות","",Guide.active==null?"הפעלה":"✓ פעיל",Guide.active==null?h::accessPrompt:h::methods);
@@ -186,7 +231,7 @@ final class RamBoard {
   LinearLayout line=h.line(h.page,"eye","פס מצב צף",status,"",h::ramOptions);
   Switch overlay=new Switch(h);overlay.setContentDescription("פס מצב צף");h.styleSwitch(overlay);overlay.setChecked(on);line.addView(overlay);
   overlay.setOnCheckedChangeListener((v,b)->{
-   set(h,"ramOverlay",b);h.ramBoard();
+   set(h,"ramOverlay",b);reload();
    if(b&&!RamDisplay.ready(h))h.displayPermission();
   });
   h.row("שיטה, הגנות והרשאות","בחירת מנוע פינוי ובדיקת הרשאות",h::methods);
@@ -196,14 +241,17 @@ final class RamBoard {
   LinearLayout foot=h.box(true);h.pad(foot,16,7);foot.setBackgroundColor(h.bg);foot.setElevation(h.dp(5));
   h.body.addView(foot,1,new LinearLayout.LayoutParams(-1,-2));h.ramFooter=foot;
   LinearLayout info=h.box(false);h.share(foot,info);count=h.label("בודק יישומים…",14,h.ink,true);h.add(info,count,-2,0);
-  h.add(info,h.label("רכיבים חיוניים מוגנים",12,h.muted,false),-2,0);
-  run=h.btn("ϟ  פינוי RAM",true,()->{
-   int why=need(plan,RamProfiles.kind(h,plan));
-   if(why!=OK&&why!=ACCESS&&why!=OVERLAY)configure(why);else h.startWithAccess(plan,true);
-  });run.setMinHeight(h.dp(46));foot.addView(run);
-  run.setEnabled(false);
+  h.add(info,h.label(h.planName(plan),16,available?h.blue:h.muted,true),-2,0);
+  run=h.btn("ϟ  פינוי RAM",true,()->h.startWithAccess(plan,true));
+  run.setMinHeight(h.dp(46));foot.addView(run);run.setEnabled(false);
+  if(!available){
+   count.setText(reasons[need(plan,RamProfiles.kind(h,plan))]);run.setText("לא זמין");
+   run.setBackground(h.shape(h.dark?0xff343b46:0xffe4e7ec,22));disable(h,run);
+   if(authorized()&&!hasShell)h.page.postDelayed(()->{if(h.board==this&&Plans.shizuku()&&!h.planning&&h.stops==null)reload();},1200);
+   return;
+  }
   h.async("בודק בחירות והגנות…",()->new PlanPicker(h,plan).scan(true),p->{
-   if(hasShell!=Plans.shizuku()||hasGuide!=(Guide.active!=null)){h.ramBoard();return;}
+   if(hasShell!=Plans.shizuku()||hasGuide!=(Guide.active!=null)){reload();return;}
    data=p;refresh();
   });
  }
@@ -236,8 +284,8 @@ final class RamBoard {
   int why=need(plan,type);
   boolean missing=why!=OK;
   count.setText(missing?reasons[why]:data.selection.isEmpty()?type==RamProfiles.ONLY?"בחרו יישומים":type>=RamProfiles.CARDS?"אין נתונים או התאמות":"אין התאמות":data.selection.size()+" יישומים");
-  run.setText(missing?why==PRESSURE||why==OS?"לא זמין":why==GAME?"בחירת משחק":why==ACCESS||why==OVERLAY?"הגדרה ופינוי":"הגדרה":"ϟ  פינוי RAM");
-  run.setEnabled(missing?why!=PRESSURE&&why!=OS&&((why!=ACCESS&&why!=OVERLAY)||!data.selection.isEmpty()):!data.selection.isEmpty());run.setAlpha(run.isEnabled()?1f:.52f);refreshing=false;
+  run.setText(missing?"לא זמין":"ϟ  פינוי RAM");
+  run.setEnabled(!missing&&!data.selection.isEmpty());run.setAlpha(run.isEnabled()?1f:.52f);refreshing=false;
  }
  void persist(){
   data.system=false;
@@ -296,7 +344,7 @@ final class RamBoard {
     int scope=RamRules.local(h,-1,e.id)!=0?-1:plan;
     boolean fixed=data.fixed.contains(e.id);
     row.addView(h.label(data.forced.contains(e.id)?"תמיד לסגור":fixed?"מוגן ✓":"מוגן",12,fixed?h.blue:h.muted,false));
-    if(fixed)h.click(row,()->new RamRules(h,scope,h::ramBoard).open());
+    if(fixed)h.click(row,()->new RamRules(h,scope,this::reload).open());
     continue;
    }
    RadioButton cb=new RadioButton(h){public void toggle(){setChecked(!isChecked());}};cb.setButtonTintList(android.content.res.ColorStateList.valueOf(h.blue));cb.setChecked(data.selection.contains(e.id));cb.setContentDescription(e.name);row.addView(cb);
