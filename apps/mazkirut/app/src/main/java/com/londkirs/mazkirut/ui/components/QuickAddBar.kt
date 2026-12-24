@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.PlaylistAdd
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material3.FilledIconButton
@@ -86,9 +87,9 @@ fun QuickAddBar(
                         .focusRequester(focusRequester)
                         .submitOnEnter(onSubmit),
                 )
-                if (onAddGeneral != null) {
-                    androidx.compose.material3.TextButton(onClick = onAddGeneral, enabled = text.isNotBlank()) {
-                        Text("גם לכלליות")
+                if (onAddGeneral != null && text.isNotBlank()) {
+                    IconButton(onClick = onAddGeneral) {
+                        Icon(Icons.Outlined.PlaylistAdd, contentDescription = "שמירה גם במשימות הכלליות")
                     }
                 }
                 FilledIconButton(

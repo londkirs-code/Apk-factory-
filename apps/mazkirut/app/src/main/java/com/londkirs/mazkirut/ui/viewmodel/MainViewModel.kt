@@ -43,9 +43,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setDailyDone(id: Long, done: Boolean) = viewModelScope.launch { dailyDao.setDone(id, done) }
 
-    suspend fun addDaily(title: String, alsoGeneral: Boolean) {
+    suspend fun addDaily(title: String, alsoGeneral: Boolean, selectedDay: Long? = null) {
         val now = LocalDateTime.now()
-        val day = DayClock.logicalToday(now, settings.value.dayEndsHour).toEpochDay()
+        val day = selectedDay ?: DayClock.logicalToday(now, settings.value.dayEndsHour).toEpochDay()
         val entry = DailyEntry(day = day, createdAt = System.currentTimeMillis(), title = title.trim())
         val saved = database.withTransaction {
             dailyDao.insert(entry)

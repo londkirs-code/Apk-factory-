@@ -54,6 +54,7 @@ class ListWidget : AppWidgetProvider() {
             if (ids.isEmpty()) return@withLock
             val all = context.catalog().associateBy { it.key }
             val manager = AppWidgetManager.getInstance(context)
+            val tones = context.app.database.listColorsDao().assignments().first().associate { it.listKey to it.tone }
             for (id in ids) {
                 val prefs = context.config()
                 val key = prefs.getString("key$id", null)
@@ -61,6 +62,7 @@ class ListWidget : AppWidgetProvider() {
                     SavedChecklist("day/$day", dailyTitle(day), emptyList())
                 }
                 val views = RemoteViews(context.packageName, R.layout.widget_list)
+                if (key != null) views.setInt(R.id.list_widget_root, "setBackgroundResource", listTone(key, tones).shape)
                 fun click(action: String, value: String = ""): PendingIntent {
                     val intent = Intent(context, ListWidgetAction::class.java).setAction(action)
                         .setData(Uri.Builder().scheme("mazkirut").authority("widget").appendPath(id.toString())

@@ -486,7 +486,8 @@ private fun DailyChecklist(day: Long, entries: List<DailyEntry>, today: Boolean,
     val context = androidx.compose.ui.platform.LocalContext.current
     var expanded by rememberSaveable(day, today) { mutableStateOf(today) }
     val date = HebrewCalendar.format(HebrewCalendar.fromGregorian(LocalDate.ofEpochDay(day)))
-    Card(Modifier.fillMaxWidth()) {
+    val tone = com.londkirs.mazkirut.data.local.listTone("day/$day", LocalListColors.current)
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = androidx.compose.ui.res.colorResource(tone.background))) {
         Column(Modifier.padding(12.dp)) {
             TextButton(onClick = { expanded = !expanded }) {
                 Text((if (today) "הרשימה להיום · " else "") + date + " (${entries.size}) " + if (expanded) "▴" else "▾")

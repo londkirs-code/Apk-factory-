@@ -39,7 +39,7 @@ class MazkirutApp : Application() {
         repository.onDone = { task -> share.onDone(task) }
         sync.init()
         scope.launch {
-            combine(database.taskDao().observeTasks(), database.taskDao().observeLists(), database.dailyDao().observe()) { _, _, _ -> Unit }
+            combine(database.taskDao().observeTasks(), database.taskDao().observeLists(), database.dailyDao().observe(), database.listColorsDao().assignments()) { _, _, _, _ -> Unit }
                 .debounce(150).collect { com.londkirs.mazkirut.widget.ListWidget.refresh(this@MazkirutApp) }
         }
         // Home-screen widgets follow every change while the app is alive.

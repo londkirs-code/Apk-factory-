@@ -35,6 +35,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -45,6 +47,14 @@ import com.londkirs.mazkirut.data.model.Task
 import com.londkirs.mazkirut.data.model.TaskList
 import com.londkirs.mazkirut.ui.components.EmptyState
 import com.londkirs.mazkirut.ui.components.SectionHeader
+import androidx.compose.material.icons.outlined.Today
+import androidx.compose.material.icons.outlined.Archive
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.colorResource
+import com.londkirs.mazkirut.data.local.*
 import java.time.LocalDateTime
 
 /** Id used for the built-in "המשימות שלי" list (tasks that belong to no list). */
@@ -67,16 +77,31 @@ fun ListsScreen(
     onOpen: (Long) -> Unit,
     onNewList: () -> Unit,
     onArchive: () -> Unit,
+    catalog: List<SavedChecklist>,
+    names: Map<String,String>,
+    archiveCount: Int,
+    onDay: (Long) -> Unit,
+    onColor: (String) -> Unit,
+    onNewTask: () -> Unit,
     series: List<com.londkirs.mazkirut.data.model.Series>,
     callbacks: TaskRowCallbacks,
     contentPadding: PaddingValues,
 ) {
     val listMap = lists.associateBy { it.id }
     val q = query.trim()
-    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = contentPadding) {
-        item(key = "archive") {
-            OutlinedButton(onClick = onArchive, modifier = Modifier.fillMaxWidth()) { Text("ארכיון הרשימות") }
+    val colors = LocalListColors.current
+    val prefs = LocalContext.current.getSharedPreferences("list_overview", 0)
+    var group by remember { mutableStateOf(prefs.getBoolean("groupByColor", false)) }
+    var filter by rememberSaveable { mutableStateOf<String?>(null) }
+    var menu by remember { mutableStateOf(false) }
+    fun open(key: String) {
+        when {
+            key == "inbox" -> onOpen(INBOX_LIST)
+            key.startsWith("day/") -> onDay(key.substringAfter('/').toLong())
+            else -> onOpen(key.substringAfter('/').toLong())
         }
+    }
+    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = contentPadding) {
         item(key = "search") {
             OutlinedTextField(
                 value = query,
@@ -93,66 +118,63 @@ fun ListsScreen(
             )
         }
 
+        item("actions") {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onNewList) { Text("＋ רשימה") }
+                TextButton(onClick = onNewTask) { Text("＋ משימה") }
+                Spacer(Modifier.weight(1f))
+                Box {
+                    TextButton(onClick = { menu = true }) { Text(filter?.let { names[it] ?: ListTone.valueOf(it).label } ?: "צבעים") }
+                    DropdownMenu(menu, { menu = false }) {
+                        DropdownMenuItem(text = { Text(if (group) "✓ קיבוץ לפי צבע" else "קיבוץ לפי צבע") }, onClick = {
+                            group = !group; prefs.edit().putBoolean("groupByColor", group).apply(); menu = false
+                        })
+                        DropdownMenuItem(text = { Text("כל הצבעים") }, onClick = { filter = null; menu = false })
+                        for (tone in ListTone.entries) DropdownMenuItem(leadingIcon = { ToneDot(tone) },
+                            text = { Text(names[tone.name] ?: tone.label) }, onClick = { filter = tone.name; menu = false })
+                    }
+                }
+            }
+        }
+        item("archive") {
+            OutlinedButton(onClick = onArchive, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                Icon(Icons.Outlined.Archive, null); Spacer(Modifier.width(8.dp)); Text("ארכיון הרשימות · $archiveCount")
+            }
+        }
+        val visible = catalog.filter { list ->
+            (filter == null || listTone(list.key, colors).name == filter) &&
+                (q.isEmpty() || (list.key.startsWith("day/") && "משימה יומית".contains(q, true)) || list.title.contains(q, true) || list.items.any { it.title.contains(q, true) })
+        }
+        val sections = if (group) visible.groupBy { listTone(it.key, colors).ordinal }.toSortedMap() else mapOf(-1 to visible)
+        for ((index, section) in sections) {
+            if (index >= 0) item("section/$index") {
+                val tone = ListTone.entries[index]
+                SectionHeader(names[tone.name] ?: tone.label)
+            }
+            items(section, key = { it.key }) { list ->
+                val day = list.key.startsWith("day/")
+                val tone = listTone(list.key, colors)
+                ListCard(icon = if (day) Icons.Outlined.Today else listIcon(if (list.shopping) ListKind.SHOPPING else if (list.key == "inbox") null else ListKind.LIST),
+                    name = if (day) "משימה יומית · ${list.title}" else list.title, open = list.items.count { !it.done },
+                    done = list.items.count { it.done }, kind = if (list.shopping) ListKind.SHOPPING else ListKind.LIST,
+                    tone = tone, category = names[tone.name] ?: tone.label, onColor = { onColor(list.key) }, onClick = { open(list.key) })
+            }
+        }
+        if (visible.isEmpty()) item { Text("אין רשימות מתאימות", Modifier.padding(12.dp)) }
         if (q.isNotEmpty()) {
-            val found = tasks.filter { it.title.contains(q, true) || it.note.contains(q, true) }
-                .sortedWith(compareBy<Task> { it.done }.then(taskOrder))
-            if (found.isEmpty()) {
-                item(key = "none") { EmptyState(Icons.Outlined.Search, "לא נמצאו משימות", "נסו מילה אחרת.") }
-            } else {
-                item(key = "h-found") { SectionHeader("נמצאו ${found.size}") }
+            val found = tasks.filter {
+                (filter == null || listTone(it.listId?.let { id -> "list/$id" } ?: "inbox", colors).name == filter) &&
+                    (it.title.contains(q, true) || it.note.contains(q, true))
+            }.sortedWith(compareBy<Task> { it.done }.then(taskOrder))
+            if (found.isNotEmpty()) {
+                item { SectionHeader("משימות שנמצאו") }
                 taskItems(found, listMap, now, callbacks)
             }
-            return@LazyColumn
+        }
+        if (q.isEmpty() && filter == null) item("series") {
+            RepeatCard(series.count { !it.stopped }) { onOpen(SERIES_LIST) }
         }
 
-        val inbox = tasks.filter { it.listId == null || it.listId !in listMap }
-        item(key = "inbox") {
-            ListCard(
-                icon = listIcon(null),
-                name = "המשימות שלי",
-                open = inbox.count { !it.done },
-                done = inbox.count { it.done },
-                kind = null,
-                onClick = { onOpen(INBOX_LIST) },
-            )
-        }
-        item(key = "series") {
-            val active = series.count { !it.stopped }
-            RepeatCard(
-                count = active,
-                onClick = { onOpen(SERIES_LIST) },
-            )
-        }
-        if (lists.isNotEmpty()) item(key = "h-lists") { SectionHeader("רשימות") }
-        items(lists, key = { "list-${it.id}" }) { list ->
-            val items = tasks.filter { it.listId == list.id }
-            ListCard(
-                icon = listIcon(list.listKind),
-                name = list.name,
-                open = items.count { !it.done },
-                done = items.count { it.done },
-                kind = list.listKind,
-                onClick = { onOpen(list.id) },
-            )
-        }
-        item(key = "new") {
-            OutlinedButton(
-                onClick = onNewList,
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 56.dp),
-            ) {
-                Icon(Icons.Outlined.Add, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text("רשימה חדשה", style = MaterialTheme.typography.titleSmall)
-            }
-            if (lists.isEmpty()) {
-                Text(
-                    "רשימה היא צ'קליסט: כותבים פריט, לוחצים אנטר, וממשיכים ישר לבא. יש גם רשימת קניות שמסדרת את הפריטים לפי מחלקות בסופר.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 12.dp, start = 4.dp, end = 4.dp),
-                )
-            }
-        }
     }
 }
 
@@ -163,6 +185,9 @@ private fun ListCard(
     open: Int,
     done: Int,
     kind: ListKind?,
+    tone: ListTone,
+    category: String,
+    onColor: () -> Unit,
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -177,14 +202,14 @@ private fun ListCard(
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLowest),
+        colors = CardDefaults.cardColors(containerColor = colorResource(tone.background)),
         border = BorderStroke(1.dp, colors.outlineVariant),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Surface(shape = CircleShape, color = colors.primaryContainer, modifier = Modifier.size(44.dp)) {
+            Surface(shape = CircleShape, color = colors.surface.copy(alpha = 0.65f), modifier = Modifier.size(44.dp)) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(icon, contentDescription = null, tint = colors.onPrimaryContainer)
                 }
@@ -202,6 +227,9 @@ private fun ListCard(
                         trackColor = colors.surfaceVariant,
                     )
                 }
+            }
+            IconButton(onClick = onColor) {
+                Box(Modifier.size(18.dp).semantics { contentDescription = "שינוי קטגוריה · $category" }, contentAlignment = Alignment.Center) { ToneDot(tone) }
             }
         }
     }

@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 internal fun ListArchiveScreen(archived: List<SavedChecklist>, places: Map<String,String>, folders: List<String>,
-    dao: ArchiveDao, now: Long, onClose: () -> Unit, onMark: (SavedChecklist, ChecklistItem) -> Unit) {
+    onColor: (String) -> Unit, dao: ArchiveDao, now: Long, onClose: () -> Unit, onMark: (SavedChecklist, ChecklistItem) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var folder by rememberSaveable { mutableStateOf<String?>(null) }
@@ -26,6 +26,8 @@ internal fun ListArchiveScreen(archived: List<SavedChecklist>, places: Map<Strin
     var expanded by rememberSaveable { mutableStateOf<String?>(null) }
     var move by rememberSaveable { mutableStateOf<String?>(null) }
     var plan by remember { mutableStateOf<Map<String,String>?>(null) }
+    var sortColors by rememberSaveable { mutableStateOf(false) }
+    val colors = LocalListColors.current
     fun back() { if (folder != null) { folder = null; expanded = null } else onClose() }
     Dialog(onDismissRequest = ::back, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize()) {
@@ -35,6 +37,7 @@ internal fun ListArchiveScreen(archived: List<SavedChecklist>, places: Map<Strin
                         TextButton(onClick = ::back) { Text("חזרה") }
                         Text(folder ?: "ארכיון הרשימות", Modifier.padding(8.dp), style = MaterialTheme.typography.titleLarge)
                     }
+                    TextButton(onClick = { sortColors = !sortColors }) { Text(if (sortColors) "✓ מיון לפי צבע" else "מיון לפי צבע") }
                     if (folder == null) Row {
                         TextButton(onClick = { name = ""; create = true }) { Text("תיקייה חדשה") }
                         TextButton(onClick = { plan = suggestFolders(archived, places, folders) }) { Text("ארגון אוטומטי") }
@@ -47,8 +50,9 @@ internal fun ListArchiveScreen(archived: List<SavedChecklist>, places: Map<Strin
                 }
                 val visible = archived.filter { places[it.key].orEmpty() == folder.orEmpty() }
                 if (visible.isEmpty()) item { Text(if (folder != null) "התיקייה ריקה" else "אין רשימות מחוץ לתיקיות") }
-                items(visible, key = { it.key }) { list ->
-                    Card(Modifier.fillMaxWidth()) {
+                items(if (sortColors) visible.sortedBy { listTone(it.key, colors).ordinal } else visible, key = { it.key }) { list ->
+                    val tone = listTone(list.key, LocalListColors.current)
+                    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = androidx.compose.ui.res.colorResource(tone.background))) {
                         Column(Modifier.padding(10.dp)) {
                             TextButton(onClick = { expanded = if (expanded == list.key) null else list.key }) {
                                 Text("${if (expanded == list.key) "▾" else "▸"}  ${list.title}  (${list.items.size})")
@@ -58,7 +62,10 @@ internal fun ListArchiveScreen(archived: List<SavedChecklist>, places: Map<Strin
                                     Checkbox(entry.done, { onMark(list, entry) })
                                     Text(entry.title)
                                 }
-                                TextButton(onClick = { ListWidget.pin(context, list.key) }) { Text("הוספה כווידג׳ט") }
+                                Row {
+                                    TextButton(onClick = { ListWidget.pin(context, list.key) }) { Text("הוספה כווידג׳ט") }
+                                    TextButton(onClick = { onColor(list.key) }) { Text("שינוי קטגוריה") }
+                                }
                             }
                             Row {
                                 TextButton(onClick = { move = list.key }) { Text("העברה לתיקייה") }

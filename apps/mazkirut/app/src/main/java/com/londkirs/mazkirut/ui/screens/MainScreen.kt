@@ -4,6 +4,8 @@ import com.londkirs.mazkirut.data.local.*
 import com.londkirs.mazkirut.widget.ListWidget
 import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material.icons.outlined.Archive
+import androidx.compose.ui.res.colorResource
+import androidx.compose.runtime.CompositionLocalProvider
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
@@ -123,6 +125,15 @@ private enum class Tab(val label: String, val icon: ImageVector) {
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun MainScreen(vm: MainViewModel) {
+    val colorsDao = LocalContext.current.app.database.listColorsDao()
+    val assignments by remember(colorsDao) { colorsDao.assignments() }.collectAsStateWithLifecycle(emptyList())
+    val colors = remember(assignments) { assignments.associate { it.listKey to it.tone } }
+    CompositionLocalProvider(LocalListColors provides colors) { MainContent(vm, colorsDao) }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun MainContent(vm: MainViewModel, colorsDao: ListColorsDao) {
     val context = LocalContext.current
     val view = LocalView.current
     val tasks by vm.tasks.collectAsStateWithLifecycle()
@@ -179,15 +190,38 @@ fun MainScreen(vm: MainViewModel) {
     val folders by remember(dao) { dao.folders() }.collectAsStateWithLifecycle(emptyList())
     val places = remember(placementRows) { placementRows.associate { it.listKey to it.folder } }
     val daily by vm.dailyEntries.collectAsStateWithLifecycle()
+    val nameRows by remember(colorsDao) { colorsDao.names() }.collectAsStateWithLifecycle(emptyList())
+    val names = remember(nameRows) { nameRows.associate { it.tone to it.label } }
+    val colors = LocalListColors.current
+    var coloring by rememberSaveable { mutableStateOf<String?>(null) }
+    val todayDay = com.londkirs.mazkirut.util.DayClock.logicalToday(now, settings.dayEndsHour).toEpochDay()
+    val todayKey = "day/$todayDay"
+    var selectedDay by rememberSaveable { mutableStateOf(todayDay) }
+    val isDaily = tab == Tab.TASKS && openList == -3L
+    val catalog = remember(lists, tasks, daily) { checklistCatalog(lists, tasks, daily) }
+    val millis = now.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+    val archived = catalog.filter { it.key in places || it.expired(millis) }
+    val archivedKeys = archived.mapTo(hashSetOf()) { it.key }
+    val active = catalog.filterNot { it.key in archivedKeys }.toMutableList()
+    if (todayKey !in places && catalog.none { it.key == todayKey }) active.add(0, SavedChecklist(todayKey, dailyTitle(todayDay), emptyList()))
+    active.sortBy { when { it.key == todayKey -> 0; it.key == "inbox" -> 1; it.key.startsWith("day/") -> 2; else -> 3 } }
     var showArchive by rememberSaveable { mutableStateOf(false) }
     if (showArchive && tab == Tab.TASKS) {
-        val catalog = remember(lists, tasks, daily) { checklistCatalog(lists, tasks, daily) }
-        val millis = now.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
-        ListArchiveScreen(catalog.filter { it.key in places || it.expired(millis) }, places, folders.map { it.name },
-            dao, millis, { showArchive = false }, { list, item ->
+        ListArchiveScreen(archived, places, folders.map { it.name },
+            { coloring = it }, dao, millis, { showArchive = false }, { list, item ->
                 if (list.key.startsWith("day/")) vm.setDailyDone(item.id, !item.done)
                 else tasks.firstOrNull { it.id == item.id }?.let { vm.setDone(it, !item.done) }
             })
+    }
+
+    coloring?.let { key ->
+        ListColorPicker(listTone(key, colors), names, { coloring = null }) { tone, label ->
+            scope.launch {
+                colorsDao.assign(ListColor(key, tone.name))
+                if (label != (names[tone.name] ?: tone.label)) colorsDao.rename(CategoryName(tone.name, label))
+            }
+            coloring = null
+        }
     }
 
     // A notification or the "אני תקוע" screen asked to open a task.
@@ -215,7 +249,7 @@ fun MainScreen(vm: MainViewModel) {
     val isSeries = openList == SERIES_LIST
     val isInbox = openList == INBOX_LIST
     /** Real list id of the open list, or null for "המשימות שלי" / no list open. */
-    val openListId: Long? = openList?.takeIf { it != INBOX_LIST && it != SERIES_LIST }
+    val openListId: Long? = openList?.takeIf { it > 0L }
     val currentList: TaskList? = openListId?.let { id -> lists.firstOrNull { it.id == id } }
     val inDetail = tab == Tab.TASKS && openList != null
     val kind = currentList?.listKind ?: ListKind.LIST
@@ -236,15 +270,15 @@ fun MainScreen(vm: MainViewModel) {
 
     var savingDaily by remember { mutableStateOf(false) }
     fun submitQuickAdd(alsoGeneral: Boolean = false) {
-        if (tab == Tab.TODAY) {
+        if (tab == Tab.TODAY || isDaily) {
             val input = quickText
             if (input.isBlank() || savingDaily) return
             savingDaily = true
             scope.launch {
                 try {
-                    vm.addDaily(input, alsoGeneral)
+                    vm.addDaily(input, alsoGeneral, if (isDaily) selectedDay else null)
                     if (quickText == input) quickText = ""
-                    val day = com.londkirs.mazkirut.util.DayClock.logicalToday(LocalDateTime.now(), settings.dayEndsHour).toEpochDay()
+                    val day = if (isDaily) selectedDay else com.londkirs.mazkirut.util.DayClock.logicalToday(LocalDateTime.now(), settings.dayEndsHour).toEpochDay()
                     val location = if ("day/$day" in places) "ברשימה היומית שבארכיון" else "ברשימה היומית"
                     toast("נשמר $location" + if (alsoGeneral) " ובמשימות הכלליות" else "")
                 } catch (e: android.database.sqlite.SQLiteException) {
@@ -354,8 +388,11 @@ fun MainScreen(vm: MainViewModel) {
         )
     } else {
         val imeVisible = WindowInsets.isImeVisible
-        val showQuickAdd = tab == Tab.TODAY || (tab == Tab.TASKS && !isSeries) || (tab == Tab.DRAWER && drawerSection != null)
+        val showQuickAdd = tab == Tab.TODAY || (inDetail && !isSeries) || (tab == Tab.DRAWER && drawerSection != null)
+        val detailKey = if (isDaily) "day/$selectedDay" else openListId?.let { "list/$it" } ?: "inbox"
+        val detailBackground = if (inDetail && !isSeries) colorResource(listTone(detailKey, colors).background) else MaterialTheme.colorScheme.background
         Scaffold(
+            containerColor = detailBackground,
             topBar = {
                 TopAppBar(
                     title = {
@@ -363,6 +400,7 @@ fun MainScreen(vm: MainViewModel) {
                             when {
                                 searching -> "חיפוש"
                                 inRoom -> goalsRoom?.title ?: ""
+                                isDaily -> "משימה יומית"
                                 inDetail && isSeries -> "תזכורות חוזרות"
                                 inDetail -> currentList?.name ?: if (isInbox) "המשימות שלי" else ""
                                 else -> tab.label
@@ -404,14 +442,14 @@ fun MainScreen(vm: MainViewModel) {
                             }
                         }
                         if (inDetail && !isSeries) {
-                            val key = openListId?.let { "list/$it" } ?: "inbox"
+                            val key = detailKey
                             IconButton(onClick = { ListWidget.pin(context, key) }) {
                                 Icon(Icons.Outlined.Widgets, contentDescription = "הוספת הרשימה כווידג׳ט")
                             }
-                            if (openListId != null && key !in places) IconButton(onClick = {
+                            if ((openListId != null || isDaily && daily.any { it.day == selectedDay }) && key !in places) IconButton(onClick = {
                                 scope.launch { dao.put(ArchivePlace(key, "")); openList = null; toast("הרשימה הועברה לארכיון") }
                             }) { Icon(Icons.Outlined.Archive, contentDescription = "העברה לארכיון") }
-                            IconButton(onClick = { shareList(context, currentList?.name ?: "המשימות שלי", kind, openItems) }) {
+                            if (!isDaily) IconButton(onClick = { shareList(context, currentList?.name ?: "המשימות שלי", kind, openItems) }) {
                                 Icon(Icons.Outlined.Share, contentDescription = "שליחת הרשימה כטקסט (למשל בוואטסאפ)")
                             }
                             if (currentList != null) {
@@ -420,6 +458,7 @@ fun MainScreen(vm: MainViewModel) {
                                     Icon(Icons.Outlined.MoreVert, contentDescription = "עוד אפשרויות לרשימה")
                                 }
                                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                    DropdownMenuItem(text = { Text("צבע וקטגוריה") }, onClick = { menu = false; coloring = detailKey })
                                     DropdownMenuItem(text = { Text("שינוי שם") }, onClick = { menu = false; renaming = currentList })
                                     if (user != null) DropdownMenuItem(
                                         text = { Text(if (currentList?.shared == true) "להוסיף אנשים" else "שיתוף עם אנשים") },
@@ -433,7 +472,7 @@ fun MainScreen(vm: MainViewModel) {
                             }
                         }
                     },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = detailBackground),
                 )
             },
             bottomBar = {
@@ -443,6 +482,7 @@ fun MainScreen(vm: MainViewModel) {
                             text = quickText,
                             onText = { quickText = it },
                             placeholder = when {
+                                isDaily -> "פריט לרשימה היומית…"
                                 tab == Tab.TODAY -> "מה צריך לעשות היום?"
                                 tab == Tab.DRAWER -> when (drawerSection) {
                                     com.londkirs.mazkirut.data.model.DrawerSection.PEOPLE -> "להגיד למשה על…"
@@ -455,8 +495,8 @@ fun MainScreen(vm: MainViewModel) {
                                 openListId != null -> "פריט חדש…"
                                 else -> "משימה חדשה…"
                             },
-                            hint = if (tab == Tab.TODAY) null else quickHint(quickText, kind, now),
-                            onAddGeneral = if (tab == Tab.TODAY) ({ submitQuickAdd(true) }) else null,
+                            hint = if (tab == Tab.TODAY || isDaily) null else quickHint(quickText, kind, now),
+                            onAddGeneral = if (tab == Tab.TODAY || isDaily) ({ submitQuickAdd(true) }) else null,
                             onSubmit = { submitQuickAdd() },
                             onMic = { voiceOpen = true },
                             focusRequester = quickFocus,
@@ -484,7 +524,7 @@ fun MainScreen(vm: MainViewModel) {
             },
             floatingActionButton = {
                 // Screens without the quick-add bar still get ➕ and 🎤.
-                if (!showQuickAdd) {
+                if (!showQuickAdd && tab != Tab.TASKS) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         SmallFloatingActionButton(
                             onClick = { tabIndex = Tab.TODAY.ordinal; voiceOpen = true },
@@ -505,7 +545,7 @@ fun MainScreen(vm: MainViewModel) {
                 start = inner.calculateStartPadding(dir) + 16.dp,
                 end = inner.calculateEndPadding(dir) + 16.dp,
                 top = inner.calculateTopPadding(),
-                bottom = inner.calculateBottomPadding() + if (showQuickAdd) 16.dp else 140.dp,
+                bottom = inner.calculateBottomPadding() + if (showQuickAdd || tab == Tab.TASKS) 16.dp else 140.dp,
             )
             if (searching) {
                 SearchScreen(
@@ -621,13 +661,31 @@ fun MainScreen(vm: MainViewModel) {
                 Tab.TASKS -> if (openList == null) {
                     ListsScreen(
                         tasks = tasks.filter { "list/${it.listId}" !in places }, lists = lists.filter { "list/${it.id}" !in places }, now = now,
-                        onArchive = { showArchive = true },
+                        onArchive = { showArchive = true }, catalog = active, names = names, archiveCount = archived.size,
+                        onDay = { selectedDay = it; openList = -3L }, onColor = { coloring = it },
+                        onNewTask = { openList = INBOX_LIST; focusQuickAdd++ },
                         query = query, onQuery = { query = it },
                         onOpen = { openList = it },
                         onNewList = { newListDialog = true },
                         series = seriesList,
                         callbacks = callbacks, contentPadding = padding,
                     )
+                } else if (isDaily) {
+                    androidx.compose.foundation.lazy.LazyColumn(contentPadding = padding) {
+                        item {
+                            Text(dailyTitle(selectedDay), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(vertical = 12.dp))
+                            TextButton(onClick = { coloring = detailKey }) { ToneDot(listTone(detailKey, colors)); Text("  שינוי קטגוריה") }
+                        }
+                        val entries = daily.filter { it.day == selectedDay }
+                        if (entries.isEmpty()) item { Text("הרשימה ריקה. אפשר להוסיף פריט בשדה למטה.") }
+                        items(entries.size, key = { entries[it].id }) { index ->
+                            val entry = entries[index]
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                androidx.compose.material3.Checkbox(entry.done, { vm.setDailyDone(entry.id, it) })
+                                Text(entry.title)
+                            }
+                        }
+                    }
                 } else if (isSeries) {
                     SeriesScreen(
                         series = seriesList, tasks = tasks,
