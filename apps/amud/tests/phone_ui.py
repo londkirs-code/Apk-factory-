@@ -37,7 +37,7 @@ def screen(name, expected):
 
 adb("shell", "wm", "size", "720x1600")
 adb("shell", "wm", "density", "320")
-adb("install", "-r", "Amud-v2.1.apk")
+adb("install", "-r", "Amud-v2.2.apk")
 adb("shell", "am", "start", "-W", "-n", "il.co.londkirs.amud/.Main")
 screen("welcome", ["בית המדרש שלך"])
 tap("המשך")

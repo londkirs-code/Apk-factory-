@@ -48,7 +48,9 @@ jobs:
           printf %s "$KEY_DATA" | base64 -d > "$AMUD_KEYSTORE"
           printf %s "$STORE_PASSWORD" > "$AMUD_PASSWORD_FILE"
           bash build-sdk.sh
-          mv Amud.apk Amud-v2.1.apk
+          mkdir -p previews
+          cp res/drawable/icon.png previews/icon.png
+          mv Amud.apk Amud-v2.2.apk
       - name: Enable KVM for the phone emulator
         run: |
           sudo chmod a+rw /dev/kvm
@@ -74,7 +76,7 @@ jobs:
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" "$apk" previews/*.png --clobber
           else
-            gh release create "$tag" "$apk" previews/*.png --target "$GITHUB_SHA" --title "עמוד יומי $version" --notes "מסך מסלולים יומי • ויג׳ט התקדמות • מדריך פתיחה • ניווט בדפדוף ובמקשים"
+            gh release create "$tag" "$apk" previews/*.png --target "$GITHUB_SHA" --title "עמוד יומי $version" --notes "אייקון חדש לעמוד יומי • ספר פתוח עם סימנייה זהובה"
           fi
           url=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" | jq -er --arg apk "$apk" '.assets[] | select(.name == $apk and .state == "uploaded" and .size > 0) | .browser_download_url')
           printf 'url=%s\nversion=%s\n' "$url" "$version" >> "$GITHUB_OUTPUT"

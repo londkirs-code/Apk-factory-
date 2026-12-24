@@ -1039,7 +1039,7 @@ public class Main extends AmudViews{
  boolean useKeypad(){return s.state.optBoolean("keypad",!getPackageManager().hasSystemFeature("android.hardware.touchscreen"));}
  void prefChange(String key,Object value){put(s.state,key,value);save();init();refresh();}
  void settings(){
-  head("הגדרות","עמוד יומי  ·  2.1");
+  head("הגדרות","עמוד יומי  ·  2.2");
   LinearLayout a=panel();
   item(a,"cal","הלימוד היום","ניהול מסלולים מקבילים",()->go(DAILY));
   item(a,"target","יעדי הלימוד",modes[s.mode(b)]+(s.mode(b)==0?"  ·  "+s.pct(b)+"%":""),()->go(GOALS));
@@ -1121,7 +1121,7 @@ public class Main extends AmudViews{
   }));
  }
  void about(){
-  head("אודות","גרסה 2.1");
+  head("אודות","גרסה 2.2");
   hero("עמוד יומי","לימוד הש״ס","37 מסכתות  ·  מאגר 4",()->go(LIB));
   LinearLayout l=panel();
   item(l,"lib","תלמוד בבלי ותוספות","מקור הנתונים בספריא. מוצגים דיבורים מתחילים, חלקם מקוצרים. סימוני גמרא ורש״י מיועדים למעקב אישי.",null);
