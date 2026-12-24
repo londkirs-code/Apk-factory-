@@ -162,7 +162,7 @@ public class Main extends AmudViews{
    LinearLayout summary=row();
    TextView add=labelView("＋ הוספת מסלול",15,blue);pad(add,5,10);action(add,()->editTrack(-1));summary.addView(add);
    weight(summary,labelView(active==0?"אין לימוד להיום":"היום  ·  "+completed+" מתוך "+active,15,ink));full(body,summary);gap(body,6);
-   int cols=tiny||scale>0||width<350||list.size()==1?1:width>690?3:2;
+   int cols=tiny||scale>0||width<320||list.size()==1?1:width>690?3:2;
    for(int i=0;i<list.size();i+=cols){
     LinearLayout line=row();line.setGravity(Gravity.TOP);
     for(int j=cols-1;j>=0;j--){
@@ -397,7 +397,8 @@ public class Main extends AmudViews{
   remember();
   if(screen==SET&&tab!=SET)menuFrom=tab;
   if(screen==BOARD&&tab==BOARD){centerPage();return;}
-  if(screen==tab){scroll.smoothScrollTo(0,0);return;}
+  if(screen==DAILY){show(DAILY,0);return;}
+  if(screen==tab){scroll.scrollTo(0,0);return;}
   show(screen,positions[screen]);
  }
  void centerPage(){
@@ -426,11 +427,12 @@ public class Main extends AmudViews{
    header.addView(tool("gear","הגדרות",ink,()->go(SET)));
    header.addView(tool("lib","ספריית מסכתות",ink,()->go(LIB)));
   }
-  if(screen!=GUIDE&&screen!=EDIT)header.addView(tool("more","פעולות מהירות",muted,this::menu));
+  if(screen==DAILY){header.addView(tool("grid","תצוגת הוויג׳ט",blue,this::widgetPreview));}
+  else if(screen!=GUIDE&&screen!=EDIT)header.addView(tool("more","פעולות מהירות",muted,this::menu));
   LinearLayout heading=box();
   title=serif("",tiny?19:22,ink);sub=detail("");full(heading,title);full(heading,sub);weight(header,heading);
   if(main){
-   if(screen!=DAILY){action(title,this::switchBook);action(sub,this::picker);}
+   if(screen!=DAILY){action(title,this::switchBook);action(sub,this::picker);}else action(title,this::menu);
    gap(header,7);TextView badge=center(screen==DAILY?"+":s.name(b).substring(0,1),19,WHITE);
    heroColor(badge);badge.setContentDescription(screen==DAILY?"מסלול חדש":"הלימוד היום והמסלולים");action(badge,()->{if(screen==DAILY)editTrack(-1);else go(DAILY);});
    header.addView(badge,dp(tiny?32:41),dp(tiny?32:41));
