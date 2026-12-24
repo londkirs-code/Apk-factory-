@@ -1,5 +1,16 @@
 package com.londkirs.mazkirut.ui.screens
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.NotificationsOff
+import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import com.londkirs.mazkirut.alarm.Ritual
+import com.londkirs.mazkirut.data.model.Tool
+import com.londkirs.mazkirut.util.Encourage
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,7 +43,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -307,88 +317,116 @@ fun TodayScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Header(now: LocalDateTime, today: java.time.LocalDate, extras: HomeExtras, nextUp: Task?, callbacks: TaskRowCallbacks) {
+private fun Header(now: LocalDateTime, today: LocalDate, extras: HomeExtras, nextUp: Task?, callbacks: TaskRowCallbacks) {
     val colors = MaterialTheme.colorScheme
+    val settings = extras.settings
+    val zone = ZoneId.systemDefault()
+    val nowMs = System.currentTimeMillis()
+    val hasFrame = settings.frameEnd > nowMs
+    val quiet = settings.has(Tool.QUIET) && !hasFrame
+    val times = settings.has(Tool.ZMANIM)
+    val ritual = settings.has(Tool.RITUALS)
+    var showFrame by remember { mutableStateOf(false) }
+    var showZmanim by remember { mutableStateOf(false) }
+    val secondary = colors.onPrimaryContainer.copy(alpha = .79f)
+    val compact = MaterialTheme.typography.bodyMedium.copy(lineHeight = 18.sp)
+
     Card(
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
         colors = CardDefaults.cardColors(containerColor = colors.primaryContainer, contentColor = colors.onPrimaryContainer),
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = MaterialTheme.shapes.large,
     ) {
-        Column(Modifier.padding(20.dp)) {
-            Text(Format.longDate(today), style = MaterialTheme.typography.titleMedium)
-            var showZmanim by remember { mutableStateOf(false) }
-            if (extras.hebrewDates) {
-                val hebrewDay = Zmanim.hebrewDayOf(now, extras.place, ZoneId.systemDefault())
-                val after = hebrewDay != now.toLocalDate()
-                Text(
-                    (if (after) "אור ל" else "") + Format.hebrewDate(hebrewDay),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-            }
-            if (extras.settings.encouragement) {
-                Text(
-                    com.londkirs.mazkirut.util.Encourage.ofDay(today),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
-                    modifier = Modifier.padding(top = 6.dp),
-                )
-            }
-            var showFrame by remember { mutableStateOf(false) }
-            val s = extras.settings
-            if (s.frameEnd > System.currentTimeMillis()) {
-                val end = java.time.Instant.ofEpochMilli(s.frameEnd).atZone(ZoneId.systemDefault()).toLocalTime()
-                val active = s.inFrame()
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        (if (active) "🤫 שקט עד " else "🤫 שקט מתוכנן, עד ") + Format.time(end.hour * 60 + end.minute) + (if (s.frameTitle.isNotBlank()) " · ${s.frameTitle}" else ""),
-                        style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f),
-                    )
-                    TextButton(onClick = extras.onEndFrame, modifier = Modifier.heightIn(min = 48.dp)) { Text(if (active) "סיים" else "בטל") }
-                }
-            } else if (s.has(com.londkirs.mazkirut.data.model.Tool.QUIET)) {
-                TextButton(onClick = { showFrame = true }, modifier = Modifier.heightIn(min = 48.dp)) { Text("🤫 צריך שקט?") }
-            }
-            if (showFrame) QuietFrameDialog(
-                tasks = emptyList<Task>().plus(extras.allTasks),
-                onStart = { t, a, b -> extras.onStartFrame(t, a, b); showFrame = false },
-                onRemindBefore = extras.onRemindBefore,
-                onDismiss = { showFrame = false },
-            )
-            if (s.has(com.londkirs.mazkirut.data.model.Tool.ZMANIM)) TextButton(onClick = { showZmanim = true }, modifier = Modifier.heightIn(min = 48.dp)) {
-                val sunset = Zmanim.sunset(today, extras.place, ZoneId.systemDefault())
-                Text("🕯️ זמני היום" + (sunset?.let { " · שקיעה " + Format.time(it.hour * 60 + it.minute) } ?: ""))
-            }
-            if (extras.meatUntil > System.currentTimeMillis()) {
-                val until = java.time.Instant.ofEpochMilli(extras.meatUntil).atZone(ZoneId.systemDefault()).toLocalTime()
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("🍖 בשרי עד ${Format.time(until.hour * 60 + until.minute)}", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                    TextButton(onClick = extras.onCancelMeat, modifier = Modifier.heightIn(min = 48.dp)) { Text("ביטול") }
+        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp).padding(top = 9.dp, bottom = if (quiet || times || ritual) 0.dp else 10.dp)) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(Format.longDate(today), style = compact, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(end = 8.dp))
+                if (extras.hebrewDates) {
+                    val day = Zmanim.hebrewDayOf(now, extras.place, zone)
+                    val prefix = if (day != now.toLocalDate()) "אור ל" else ""
+                    Text(prefix + Format.hebrewDate(day), style = compact, color = secondary)
                 }
             }
-            if (showZmanim) ZmanimDialog(extras.place, extras.abroad, now) { showZmanim = false }
-            Spacer(Modifier.height(16.dp))
-            if (nextUp != null) {
-                Text("הבאה בתור", style = MaterialTheme.typography.labelLarge, modifier = Modifier.semantics { heading() })
-                Text(nextUp.title, style = MaterialTheme.typography.headlineSmall)
-                val due = Format.dueLabel(nextUp, today)
-                if (due.isNotEmpty()) Text(if (TaskTime.isOverdue(nextUp, now)) "באיחור · $due" else due, style = MaterialTheme.typography.bodyLarge)
-                Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { callbacks.onToggleDone(nextUp, true) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("בוצע") }
-                    OutlinedButton(onClick = { callbacks.onActions(nextUp) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("לדחות או לשנות") }
+            if (nextUp == null) {
+                FlowRow(Modifier.fillMaxWidth().padding(top = 3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("אין משימות דחופות", style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+                    Text("אפשר לפרוק מחשבות או לתכנן צעד קטן", style = compact,
+                        modifier = Modifier.padding(top = 3.dp), color = secondary)
                 }
             } else {
-                Text("אין משימות דחופות", style = MaterialTheme.typography.headlineSmall)
-                Text("זה זמן טוב לפרוק מחשבות, או לתכנן משהו קטן.", style = MaterialTheme.typography.bodyLarge)
+                val due = Format.dueLabel(nextUp, today)
+                val status = if (TaskTime.isOverdue(nextUp, now)) "באיחור" else "הבאה בתור"
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
+                        Text(listOf(status, due).filter { it.isNotBlank() }.joinToString(" · "),
+                            style = compact, color = colors.primary)
+                        Text(nextUp.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.semantics { heading() })
+                    }
+                    IconButton(onClick = { callbacks.onActions(nextUp) }) {
+                        Icon(Icons.Outlined.MoreVert, "לדחות או לשנות")
+                    }
+                    Button(onClick = { callbacks.onToggleDone(nextUp, true) },
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)) { Text("בוצע") }
+                }
             }
-            val evening = now.hour >= 17
-            if (extras.settings.has(com.londkirs.mazkirut.data.model.Tool.RITUALS)) TextButton(
-                onClick = { extras.onRitual(if (evening) com.londkirs.mazkirut.alarm.Ritual.EVENING else com.londkirs.mazkirut.alarm.Ritual.MORNING) },
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) { Text(if (evening) "סגירת היום" else "לסדר את היום") }
+            if (settings.encouragement) {
+                Text(Encourage.ofDay(today), style = compact, color = secondary,
+                    fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
+            }
+            if (hasFrame) {
+                val end = Instant.ofEpochMilli(settings.frameEnd).atZone(zone).toLocalTime()
+                val active = settings.inFrame()
+                val label = if (active) "שקט עד" else "שקט מתוכנן עד"
+                val title = settings.frameTitle.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("$label ${Format.time(end.hour * 60 + end.minute)}$title", style = compact, modifier = Modifier.weight(1f))
+                    TextButton(onClick = extras.onEndFrame) { Text(if (active) "סיים" else "בטל") }
+                }
+            }
+            if (extras.meatUntil > nowMs) {
+                val until = Instant.ofEpochMilli(extras.meatUntil).atZone(zone).toLocalTime()
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("בשרי עד ${Format.time(until.hour * 60 + until.minute)}", style = compact, modifier = Modifier.weight(1f))
+                    TextButton(onClick = extras.onCancelMeat) { Text("ביטול") }
+                }
+            }
+            if (quiet || times || ritual) {
+                HorizontalDivider(Modifier.padding(top = 5.dp), color = colors.onPrimaryContainer.copy(alpha = .12f))
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    val inset = PaddingValues(horizontal = 5.dp, vertical = 4.dp)
+                    if (quiet) TextButton(onClick = { showFrame = true }, contentPadding = inset) {
+                        Icon(Icons.Outlined.NotificationsOff, null, Modifier.size(17.dp))
+                        Text("שקט", Modifier.padding(start = 5.dp))
+                    }
+                    if (times) TextButton(onClick = { showZmanim = true }, contentPadding = inset) {
+                        val sunset = Zmanim.sunset(today, extras.place, zone)
+                        Icon(Icons.Outlined.WbSunny, "זמני היום", Modifier.size(17.dp))
+                        Text(sunset?.let { "שקיעה ${Format.time(it.hour * 60 + it.minute)}" } ?: "זמני היום",
+                            Modifier.padding(start = 5.dp))
+                    }
+                    if (ritual) {
+                        val evening = now.hour >= 17
+                        TextButton(onClick = { extras.onRitual(if (evening) Ritual.EVENING else Ritual.MORNING) },
+                            contentPadding = inset) {
+                            Icon(Icons.Outlined.TaskAlt, null, Modifier.size(17.dp))
+                            Text(if (evening) "סגירת היום" else "לסדר את היום", Modifier.padding(start = 5.dp))
+                        }
+                    }
+                }
+            }
         }
     }
+    if (showFrame) QuietFrameDialog(
+        tasks = extras.allTasks,
+        onStart = { title, start, end -> extras.onStartFrame(title, start, end); showFrame = false },
+        onRemindBefore = extras.onRemindBefore,
+        onDismiss = { showFrame = false },
+    )
+    if (showZmanim) ZmanimDialog(extras.place, extras.abroad, now) { showZmanim = false }
 }
 
 @Composable
