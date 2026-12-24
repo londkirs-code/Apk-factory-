@@ -390,7 +390,7 @@ private fun MainContent(vm: MainViewModel, colorsDao: ListColorsDao) {
         val imeVisible = WindowInsets.isImeVisible
         val showQuickAdd = tab == Tab.TODAY || (inDetail && !isSeries) || (tab == Tab.DRAWER && drawerSection != null)
         val detailKey = if (isDaily) "day/$selectedDay" else openListId?.let { "list/$it" } ?: "inbox"
-        val detailBackground = if (inDetail && !isSeries) colorResource(listTone(detailKey, colors).background) else MaterialTheme.colorScheme.background
+        val detailBackground = if (isDaily) MaterialTheme.colorScheme.surfaceContainerLow else if (inDetail && !isSeries) colorResource(listTone(detailKey, colors).background) else MaterialTheme.colorScheme.background
         Scaffold(
             containerColor = detailBackground,
             topBar = {
@@ -400,7 +400,7 @@ private fun MainContent(vm: MainViewModel, colorsDao: ListColorsDao) {
                             when {
                                 searching -> "חיפוש"
                                 inRoom -> goalsRoom?.title ?: ""
-                                isDaily -> "משימה יומית"
+                                isDaily -> if (selectedDay == todayDay) "משימות היום" else "משימה יומית"
                                 inDetail && isSeries -> "תזכורות חוזרות"
                                 inDetail -> currentList?.name ?: if (isInbox) "המשימות שלי" else ""
                                 else -> tab.label
@@ -671,21 +671,12 @@ private fun MainContent(vm: MainViewModel, colorsDao: ListColorsDao) {
                         callbacks = callbacks, contentPadding = padding,
                     )
                 } else if (isDaily) {
-                    androidx.compose.foundation.lazy.LazyColumn(contentPadding = padding) {
-                        item {
-                            Text(dailyTitle(selectedDay), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(vertical = 12.dp))
-                            TextButton(onClick = { coloring = detailKey }) { ToneDot(listTone(detailKey, colors)); Text("  שינוי קטגוריה") }
-                        }
-                        val entries = daily.filter { it.day == selectedDay }
-                        if (entries.isEmpty()) item { Text("הרשימה ריקה. אפשר להוסיף פריט בשדה למטה.") }
-                        items(entries.size, key = { entries[it].id }) { index ->
-                            val entry = entries[index]
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                androidx.compose.material3.Checkbox(entry.done, { vm.setDailyDone(entry.id, it) })
-                                Text(entry.title)
-                            }
-                        }
-                    }
+                    val tone = listTone(detailKey, colors)
+                    DailyListScreen(
+                        day = selectedDay, entries = daily.filter { it.day == selectedDay },
+                        category = names[tone.name] ?: tone.label, padding = padding,
+                        onColor = { coloring = detailKey }, onDone = { id, done -> vm.setDailyDone(id, done) },
+                    )
                 } else if (isSeries) {
                     SeriesScreen(
                         series = seriesList, tasks = tasks,

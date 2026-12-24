@@ -47,7 +47,7 @@ fun QuickAddBar(
     modifier: Modifier = Modifier,
     onAddGeneral: (() -> Unit)? = null,
 ) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = modifier.fillMaxWidth()) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
             if (hint != null) {
                 Text(
@@ -60,11 +60,14 @@ fun QuickAddBar(
                 )
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onMic) {
-                    Icon(Icons.Outlined.Mic, contentDescription = "הוספה בדיבור")
-                }
+
                 TextField(
                     value = text,
+                    leadingIcon = {
+                        IconButton(onClick = onMic) {
+                            Icon(Icons.Outlined.Mic, contentDescription = "הוספה בדיבור")
+                        }
+                    },
                     onValueChange = { updateChecklistInput(it, onText, onSubmit) },
                     placeholder = { Text(placeholder) },
                     singleLine = true,
@@ -95,7 +98,7 @@ fun QuickAddBar(
                 FilledIconButton(
                     onClick = onSubmit,
                     enabled = text.isNotBlank(),
-                    modifier = Modifier.padding(start = 4.dp),
+                    modifier = Modifier.padding(start = 6.dp),
                 ) {
                     Icon(Icons.Outlined.Add, contentDescription = if (onAddGeneral == null) "הוספה" else "הוספה לרשימה היומית")
                 }

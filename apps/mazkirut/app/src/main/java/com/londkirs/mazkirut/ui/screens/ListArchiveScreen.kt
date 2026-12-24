@@ -58,9 +58,8 @@ internal fun ListArchiveScreen(archived: List<SavedChecklist>, places: Map<Strin
                                 Text("${if (expanded == list.key) "▾" else "▸"}  ${list.title}  (${list.items.size})")
                             }
                             if (expanded == list.key) {
-                                for (entry in list.items) Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                                    Checkbox(entry.done, { onMark(list, entry) })
-                                    Text(entry.title)
+                                for (entry in list.items) DailyTaskRow(entry.title, entry.done, androidx.compose.ui.res.colorResource(tone.accent)) {
+                                    onMark(list, entry)
                                 }
                                 Row {
                                     TextButton(onClick = { ListWidget.pin(context, list.key) }) { Text("הוספה כווידג׳ט") }

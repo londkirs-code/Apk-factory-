@@ -1,0 +1,12 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/check_row" android:layout_width="match_parent"
+    android:layout_height="wrap_content" android:minHeight="48dp"
+    android:orientation="horizontal" android:layoutDirection="rtl"
+    android:gravity="center_vertical" android:paddingHorizontal="10dp" android:paddingVertical="8dp">
+    <ImageView android:id="@+id/check_mark" android:layout_width="22dp"
+        android:layout_height="22dp" android:layout_marginEnd="10dp" />
+    <TextView android:id="@+id/check_text" android:layout_width="0dp"
+        android:layout_weight="1" android:layout_height="wrap_content"
+        android:gravity="start" android:textDirection="firstStrong" android:textSize="16sp"
+        android:textColor="@color/widget_text"/>
+</LinearLayout>

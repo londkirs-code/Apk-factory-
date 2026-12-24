@@ -17,6 +17,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Archive
+import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ExpandLess
@@ -488,19 +490,27 @@ private fun DailyChecklist(day: Long, entries: List<DailyEntry>, today: Boolean,
     val date = HebrewCalendar.format(HebrewCalendar.fromGregorian(LocalDate.ofEpochDay(day)))
     val tone = com.londkirs.mazkirut.data.local.listTone("day/$day", LocalListColors.current)
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = androidx.compose.ui.res.colorResource(tone.background))) {
-        Column(Modifier.padding(12.dp)) {
-            TextButton(onClick = { expanded = !expanded }) {
-                Text((if (today) "הרשימה להיום · " else "") + date + " (${entries.size}) " + if (expanded) "▴" else "▾")
+        Column(Modifier.fillMaxWidth().padding(8.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { expanded = !expanded }, modifier = Modifier.weight(1f)) {
+                    Text((if (today) "היום · " else "") + date, Modifier.weight(1f), textAlign = TextAlign.Start)
+                    Icon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, "פתיחה וסגירה")
+                }
+                IconButton(onClick = { com.londkirs.mazkirut.widget.ListWidget.pin(context, "day/$day") }) {
+                    Icon(Icons.Outlined.Widgets, "הוספה כווידג׳ט")
+                }
+                if (entries.isNotEmpty()) IconButton(onClick = { archiveDay(day) }) {
+                    Icon(Icons.Outlined.Archive, "העברה לארכיון")
+                }
             }
-            if (expanded) Row {
-                TextButton(onClick = { com.londkirs.mazkirut.widget.ListWidget.pin(context, "day/$day") }) { Text("הוספה כווידג׳ט") }
-                if (entries.isNotEmpty()) TextButton(onClick = { archiveDay(day) }) { Text("לארכיון") }
-            }
-            if (expanded && entries.isEmpty()) Text("הוסיפו פריט בשדה למטה")
-            if (expanded) for (entry in entries) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    androidx.compose.material3.Checkbox(checked = entry.done, onCheckedChange = { onDone(entry.id, it) })
-                    Text(entry.title)
+            if (expanded && entries.isEmpty()) Text("הוסיפו פריט בשדה למטה", Modifier.padding(12.dp))
+            if (expanded && entries.isNotEmpty()) {
+                androidx.compose.material3.Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLowest) {
+                    Column {
+                        for (entry in entries) DailyTaskRow(entry.title, entry.done, androidx.compose.ui.res.colorResource(tone.accent)) {
+                            onDone(entry.id, it)
+                        }
+                    }
                 }
             }
         }

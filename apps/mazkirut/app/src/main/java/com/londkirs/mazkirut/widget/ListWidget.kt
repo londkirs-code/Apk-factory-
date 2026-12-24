@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.widget.RemoteViews
+import android.widget.RemoteViewsService
 import android.widget.Toast
 import com.londkirs.mazkirut.R
 import com.londkirs.mazkirut.app
@@ -77,24 +78,24 @@ class ListWidget : AppWidgetProvider() {
                 views.setTextViewText(R.id.list_title, if (list == null) title else "${if (expanded) "▾" else "▸"}  $title")
                 views.setOnClickPendingIntent(R.id.list_title, if (list == null) choose else click("fold", expanded.toString()))
                 val rows = list?.items.orEmpty()
-                val slots = intArrayOf(R.id.list_row1, R.id.list_row2, R.id.list_row3)
-                val last = maxOf(0, (rows.size - 1) / slots.size)
-                val page = prefs.getInt("page$id", 0).coerceIn(0, last)
-                for ((i, slot) in slots.withIndex()) {
-                    val entry = rows.getOrNull(page * slots.size + i)
-                    views.setViewVisibility(slot, if (expanded && entry != null) View.VISIBLE else View.GONE)
-                    if (entry != null) {
-                        views.setTextViewText(slot, "${if (entry.done) "☑" else "☐"}  ${entry.title}")
-                        views.setContentDescription(slot, "${entry.title}, ${if (entry.done) "בוצע, ביטול סימון" else "סימון כבוצע"}")
-                        views.setOnClickPendingIntent(slot, click("mark", "${entry.id}/${!entry.done}"))
-                    }
-                }
+                val showRows = expanded && rows.isNotEmpty()
+                views.setTextViewText(R.id.list_count, if (list == null) "" else "${rows.count { it.done }} מתוך ${rows.size}")
+                views.setViewVisibility(R.id.list_items, if (showRows) View.VISIBLE else View.GONE)
                 views.setViewVisibility(R.id.list_empty, if (expanded && list != null && rows.isEmpty()) View.VISIBLE else View.GONE)
-                views.setViewVisibility(R.id.list_pages, if (expanded && last > 0) View.VISIBLE else View.GONE)
-                views.setTextViewText(R.id.list_count, "${page + 1} / ${last + 1}")
-                views.setOnClickPendingIntent(R.id.list_prev, click("page", (page - 1).coerceAtLeast(0).toString()))
-                views.setOnClickPendingIntent(R.id.list_next, click("page", (page + 1).coerceAtMost(last).toString()))
+                if (list != null) {
+                    val uri = Uri.Builder().scheme("mazkirut").authority("checklist")
+                        .appendPath(id.toString()).appendPath(list.key).build()
+                    val adapter = Intent(context, ChecklistService::class.java).setData(uri)
+                        .putExtra(ID, id).putExtra("key", list.key)
+                    views.setRemoteAdapter(R.id.list_items, adapter)
+                    val mark = Intent(context, ListWidgetAction::class.java).setAction("mark").setData(uri)
+                        .putExtra(ID, id).putExtra("key", list.key)
+                    val mutable = if (android.os.Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
+                    views.setPendingIntentTemplate(R.id.list_items, PendingIntent.getBroadcast(
+                        context, id, mark, PendingIntent.FLAG_UPDATE_CURRENT or mutable))
+                }
                 manager.updateAppWidget(id, views)
+                if (showRows) manager.notifyAppWidgetViewDataChanged(id, R.id.list_items)
             }
         }
     }
@@ -115,7 +116,6 @@ class ListWidgetAction : BroadcastReceiver() {
                     when (intent.action) {
                         "pin" -> prefs.edit().putString("key$id", key).apply()
                         "fold" -> prefs.edit().putBoolean("fold$id", value == "true").apply()
-                        "page" -> prefs.edit().putInt("page$id", value.toIntOrNull() ?: 0).apply()
                         "mark" -> {
                             val entryId = value.substringBefore('/').toLongOrNull() ?: return@withLock
                             val done = value.substringAfter('/') == "true"
@@ -142,11 +142,46 @@ class ListWidgetPicker : Activity() {
             val lists = catalog()
             AlertDialog.Builder(this@ListWidgetPicker).setTitle("איזו רשימה להציג?")
                 .setItems(lists.map { it.title }.toTypedArray()) { _, i ->
-                    config().edit().putString("key$id", lists[i].key).putInt("page$id", 0).putBoolean("fold$id", false).apply()
+                    config().edit().putString("key$id", lists[i].key).putBoolean("fold$id", false).apply()
                     app.scope.launch { ListWidget.refresh(applicationContext) }
                     finish()
                 }.setOnCancelListener { finish() }.show()
         }
     }
     override fun onDestroy() { scope.cancel(); super.onDestroy() }
+}
+
+class ChecklistService : RemoteViewsService() {
+    override fun onGetViewFactory(intent: Intent): RemoteViewsFactory {
+        val id = intent.getIntExtra(ID, -1)
+        val key = intent.getStringExtra("key")
+        return object : RemoteViewsFactory {
+            private var rows = emptyList<ChecklistItem>()
+            override fun onCreate() = Unit
+            override fun onDestroy() { rows = emptyList() }
+            override fun onDataSetChanged() {
+                rows = if (key == null || config().getString("key$id", null) != key) emptyList()
+                else runBlocking(Dispatchers.IO) {
+                    catalog().firstOrNull { it.key == key }?.items.orEmpty()
+                }
+            }
+            override fun getCount() = rows.size
+            override fun getItemId(position: Int) = rows.getOrNull(position)?.id ?: -1L
+            override fun hasStableIds() = true
+            override fun getViewTypeCount() = 1
+            override fun getLoadingView(): RemoteViews? = null
+            override fun getViewAt(position: Int): RemoteViews? {
+                val entry = rows.getOrNull(position) ?: return null
+                return RemoteViews(packageName, R.layout.widget_check_item).apply {
+                    setImageViewResource(R.id.check_mark, if (entry.done) R.drawable.list_done else R.drawable.list_open)
+                    val label = android.text.SpannableString(entry.title)
+                    if (entry.done) label.setSpan(android.text.style.StrikethroughSpan(), 0, label.length, 33)
+                    setTextViewText(R.id.check_text, label)
+                    setTextColor(R.id.check_text, getColor(if (entry.done) R.color.widget_sub else R.color.widget_text))
+                    setContentDescription(R.id.check_row, "${entry.title}, ${if (entry.done) "ביטול סימון" else "סימון כבוצע"}")
+                    setOnClickFillInIntent(R.id.check_row, Intent().putExtra("value", "${entry.id}/${!entry.done}"))
+                }
+            }
+        }
+    }
 }

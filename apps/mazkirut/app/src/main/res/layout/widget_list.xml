@@ -1,14 +1,24 @@
-<?xml version="1.0" ?>
-<LinearLayout android:id="@+id/list_widget_root" xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:layoutDirection="rtl" android:padding="8dp" android:background="@drawable/widget_bg">
-
-    <TextView android:id="@+id/list_title" android:text="בחירת רשימה" android:textSize="17sp" android:layout_width="match_parent" android:layout_height="40dp" android:gravity="center_vertical|start" android:maxLines="2" android:ellipsize="end" android:textColor="@color/widget_text"/>
-    <TextView android:id="@+id/list_empty" android:text="הרשימה ריקה" android:textSize="16sp" android:layout_width="match_parent" android:layout_height="40dp" android:gravity="center_vertical|start" android:maxLines="2" android:ellipsize="end" android:textColor="@color/widget_text"/>
-    <TextView android:id="@+id/list_row1" android:text="" android:textSize="16sp" android:layout_width="match_parent" android:layout_height="44dp" android:gravity="center_vertical|start" android:maxLines="2" android:ellipsize="end" android:textColor="@color/widget_text"/>
-    <TextView android:id="@+id/list_row2" android:text="" android:textSize="16sp" android:layout_width="match_parent" android:layout_height="44dp" android:gravity="center_vertical|start" android:maxLines="2" android:ellipsize="end" android:textColor="@color/widget_text"/>
-    <TextView android:id="@+id/list_row3" android:text="" android:textSize="16sp" android:layout_width="match_parent" android:layout_height="44dp" android:gravity="center_vertical|start" android:maxLines="2" android:ellipsize="end" android:textColor="@color/widget_text"/>
-    <LinearLayout android:id="@+id/list_pages" android:layout_width="match_parent" android:layout_height="40dp" android:gravity="center" android:orientation="horizontal">
-        <TextView android:id="@+id/list_prev" android:text="הקודם" android:textSize="14sp" android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp" android:gravity="center" android:maxLines="2" android:ellipsize="end" android:textColor="@color/widget_text"/>
-        <TextView android:id="@+id/list_count" android:text="" android:textSize="14sp" android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp" android:gravity="center" android:maxLines="2" android:ellipsize="end" android:textColor="@color/widget_text"/>
-        <TextView android:id="@+id/list_next" android:text="הבא" android:textSize="14sp" android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp" android:gravity="center" android:maxLines="2" android:ellipsize="end" android:textColor="@color/widget_text"/>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/list_widget_root"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:layoutDirection="rtl"
+    android:padding="10dp" android:background="@drawable/widget_bg">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center_vertical" android:orientation="horizontal">
+        <TextView android:id="@+id/list_title" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:minHeight="44dp"
+            android:gravity="start|center_vertical" android:text="בחירת רשימה"
+            android:textSize="17sp" android:textStyle="bold" android:textColor="@color/widget_text"
+            android:maxLines="2" android:ellipsize="end" />
+        <TextView android:id="@+id/list_count" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:paddingHorizontal="8dp"
+            android:textSize="13sp" android:textColor="@color/widget_sub" />
     </LinearLayout>
+    <ListView android:id="@+id/list_items" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="1" android:scrollbars="vertical"
+        android:divider="#20888888" android:dividerHeight="1dp"
+        android:background="@drawable/list_panel" android:visibility="gone" />
+    <TextView android:id="@+id/list_empty" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:padding="12dp" android:gravity="center"
+        android:text="הרשימה ריקה" android:textColor="@color/widget_sub" android:visibility="gone"/>
 </LinearLayout>
