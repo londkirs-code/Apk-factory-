@@ -1,18 +1,45 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Original Mazkirut icon: a note card with a check mark. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M38,32h32a6,6 0,0 1,6 6v32a6,6 0,0 1,-6 6h-32a6,6 0,0 1,-6 -6v-32a6,6 0,0 1,6 -6z" />
-    <path
-        android:strokeColor="#2E6378"
-        android:strokeWidth="5"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:fillColor="#00000000"
-        android:pathData="M43,55l7,7l15,-16" />
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- The front faces run beyond the mask so the staircase meets the launcher edge. -->
+    <path android:pathData="M32,78H47V70H60V62H73V54H108V108H32Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="45" android:startY="64" android:endX="64" android:endY="91"
+                android:startColor="#1272A9" android:endColor="#002B52"/>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M35,76L46,74L54,75L47,78H27Z M47,70L54,67L66,66L60,70Z M60,62L66,59L80,58L73,62Z M73,54L80,51H108V54Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="39" android:startY="78" android:endX="84" android:endY="51"
+                android:startColor="#15ADD5" android:centerColor="#49DFF8" android:endColor="#CEFDFF"/>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M47,70H60V80L47,83Z M60,62H73V76L60,80Z M73,54H95V69L73,76Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="66" android:startY="58" android:endX="73" android:endY="76"
+                android:startColor="#1478B5" android:endColor="#043460"/>
+        </aapt:attr>
+    </path>
+    <!-- Two climbers, staggered by one step. -->
+    <path android:fillColor="#FFFFFF" android:pathData="M37.5,44.4a3.45,3.45 0,1 0,0,6.9a3.45,3.45 0,1 0,0,-6.9Z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M35.3,52.4Q37.7,51.3 39.3,53L42.1,56.2L46,54.4Q48,53.7 48.4,55.6Q48.7,56.9 47.3,57.7L42.4,60Q41.1,60.6 40.1,59.6L38,57.5L36.4,62L41.6,61.8Q43.8,61.7 44,64L44.3,70.8Q44.3,72.8 42.3,72.8Q40.3,72.8 40.2,70.8L39.9,65.9L35,66.2L30.7,72Q29.5,73.7 27.9,72.5Q26.5,71.5 27.4,69.9L31.7,62.8L33.5,56.9L31.4,58.1L29.5,62.2Q28.8,63.8 27.2,63.2Q25.8,62.6 26.4,61L28.4,55.9Q28.7,55.2 29.6,54.9Z"/>
+    <path android:fillColor="#ACF5FF" android:pathData="M52.7,36.5a3.5,3.5 0,1 0,0,7a3.5,3.5 0,1 0,0,-7Z"/>
+    <path android:pathData="M50.4,44.6Q52.3,43.7 54,45.1L57.8,48.5L61.9,46.4Q63.6,45.7 64.3,47.2Q65,48.8 63.4,49.7L58.2,52.5Q57,53 55.8,52L53.1,49.8L51.9,54.7L57.2,54.2Q59.3,54 59.4,56.2L59.7,62.3Q59.8,64.4 57.7,64.5Q55.8,64.6 55.6,62.5L55.3,58.5L50.4,58.9L46.1,65.5Q44.9,67.2 43.3,66.1Q41.8,65.2 42.7,63.4L47,55.8L48.5,49.7L45.8,51L43.9,54.8Q43.2,56.4 41.6,55.6Q40.2,54.9 41,53.3L43.1,48.5Q43.5,47.7 44.4,47.3Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="51" android:startY="44" android:endX="51" android:endY="67"
+                android:startColor="#CCFAFF" android:endColor="#3DD6F9"/>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M62,39L67,44L76,33" android:strokeWidth="5.2"
+        android:strokeLineJoin="round" android:strokeLineCap="round" android:strokeColor="#043D50"/>
+    <path android:pathData="M62,38.3L67,43.3L76,32.3" android:strokeWidth="4.8"
+        android:strokeLineJoin="round" android:strokeLineCap="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:startX="71" android:startY="30" android:endX="71" android:endY="45"
+                android:startColor="#DFFF35" android:endColor="#77C916"/>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M59.5,32.7L56.6,29.8 M63.5,30.7L62.6,26.7 M67.8,30.2L68.9,27"
+        android:strokeColor="#FFDE51" android:strokeWidth="1.25" android:strokeLineCap="round"/>
 </vector>
