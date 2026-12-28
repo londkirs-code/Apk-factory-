@@ -1,3 +1,3 @@
-APK for turbo, versionName 3.8, versionCode 17, built from commit c10a8f718e1f29f769cbd96f5e98f7454e9f22c2.
+APK for turbo, versionName 3.9, versionCode 19, built from commit 75437c88718d39e6283b8af865698ab7ce2433fb.
 
-[הורדת טורבו 3.8.apk](<./טורבו 3.8.apk?raw=1>)
+[הורדת טורבו 3.9.apk](<./טורבו 3.9.apk?raw=1>)
