@@ -107,12 +107,12 @@ final class PlanFile {
   if(kind!=0)h.note("פרופיל דינמי · "+RamProfiles.names[kind]+" · "+RamProfiles.details[kind]+". הרשימה תחושב מחדש במכשיר זה.");
   h.pair(card,kind==0?"זמינים לבחירה":"תוספות ידניות",String.valueOf(included.size()));h.pair(card,"חסרים במכשיר",String.valueOf(missing));h.pair(card,"מוגנים או מוחרגים",String.valueOf(blocked));
   if(!keep.isEmpty()||!force.isEmpty())h.note("מוגנים בפרופיל "+keep.size()+" · תמיד לסגור "+force.size()+" · כללים כלליים אינם משתנים");
-  for(String id:force)h.row(Engine.name(h,id),"תמיד לסגור בפרופיל",null);
+  for(String id:force)h.appRow(Engine.name(h,id),"תמיד לסגור בפרופיל",id,null);
   h.note("ייבוא יוצר עותק נפרד. לא יופעל פינוי ולא יועברו הרשאות או אישור להפעלה מהירה.");
   if(!launch.isEmpty())h.note("יישום לפתיחה בסיום · "+Engine.name(h,launch));
   Switch sw=new Switch(h);h.styleSwitch(sw);sw.setTextColor(h.ink);sw.setText("כולל "+systemCount+" יישומי מערכת אופציונליים");
   if(systemCount>0)h.add(h.page,sw,48,0);
   h.button("שמירת עותק",()->h.editPlan(insert(h,sw.isChecked())));
-  h.paginate(new ArrayList<>(included),id->h.row(Engine.name(h,id),id,null));
+  h.paginate(new ArrayList<>(included),id->h.appRow(Engine.name(h,id),id,id,null));
  }
 }
