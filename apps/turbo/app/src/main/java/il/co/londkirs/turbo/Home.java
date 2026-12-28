@@ -131,6 +131,23 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   s.setTrackTintList(new ColorStateList(states,new int[]{dark?0xff476ba4:0xffadc7ff,dark?0xff506079:0xffdbe2ed}));
  }
  Switch toggle(String title,String detail,String key){LinearLayout l=row(title,detail,null);Switch s=new Switch(this);s.setContentDescription(title);s.setChecked(on(this,key));styleSwitch(s);s.setOnCheckedChangeListener((v,b)->{set(this,key,b);if(key.equals("watch")||key.equals("float"))monitor();});l.addView(s);click(l,s::toggle);return s;}
+  void appIcon(View target,String id){
+   if(!(target instanceof LinearLayout)||id==null||id.isEmpty())return;
+   LinearLayout l=(LinearLayout)target;
+   if(l.getChildCount()>0&&l.getChildAt(0) instanceof Glyph)l.removeViewAt(0);
+   ImageView image=new ImageView(this);image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+   l.addView(image,0,new LinearLayout.LayoutParams(dp(31),dp(31)));AppIndex.bind(image,id);
+  }
+  LinearLayout appRow(String title,String detail,String id,Runnable run){
+   LinearLayout l=line(page,null,title,detail,null,run);appIcon(l,id);return l;
+  }
+  Switch appToggle(String title,String detail,String id,String key){
+   Switch s=toggle(title,detail,key);appIcon((View)s.getParent(),id);return s;
+  }
+  LinearLayout appResultRow(String[] result){
+   LinearLayout l=line(page,"apps",result[0],result[1],"",null);
+   if(result.length>2)appIcon(l,result[2]);return l;
+  }
  void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
  AlertDialog.Builder dialog(String s){AlertDialog.Builder b=new AlertDialog.Builder(this,dark?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert);return b.setTitle(s);}
 
@@ -390,9 +407,9 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
    for(ApplicationInfo a:pm.getInstalledApplications(0))if(launch?!a.packageName.equals(getPackageName())&&pm.getLaunchIntentForPackage(a.packageName)!=null:!locked(this,a.packageName))list.add(a.packageName);
    list.sort(String.CASE_INSENSITIVE_ORDER);return list;
   },ids->paginate(ids,id->{
-   if(launch){row(Engine.name(this,id),id,()->{p.edit().putString(k+"launch",id).apply();editPlan(i);});return;}
+   if(launch){appRow(Engine.name(this,id),id,id,()->{p.edit().putString(k+"launch",id).apply();editPlan(i);});return;}
    String[] values={"לפי התוכנית","לכלול","להחריג"};
-   String name=Engine.name(this,id);LinearLayout item=line(page,"apps",name,id,values[on(this,k+"out:"+id)?2:on(this,k+"in:"+id)?1:0],null);
+   String name=Engine.name(this,id);LinearLayout item=line(page,null,name,id,values[on(this,k+"out:"+id)?2:on(this,k+"in:"+id)?1:0],null);appIcon(item,id);
    TextView status=(TextView)item.getChildAt(2);click(item,()->choose(name,values,j->{p.edit().putBoolean(k+"in:"+id,j==1).putBoolean(k+"out:"+id,j==2).apply();status.setText(values[j]);}));
   }));
  }
@@ -661,7 +678,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   pair(l,"משך הפעולה",String.format(Locale.US,"%.1f שניות",(SystemClock.elapsedRealtime()-since)/1000.0));
   note(incomplete?"חלק מהפעולות לא הושלמו. ניתן לבדוק את הפירוט.":"כמות הזיכרון משתנה גם עקב פעילות של המערכת.");
   if(!failures.isEmpty())line(page,"clock","ניסיון חוזר לנכשלים בלבד",failures.size()+" יישומים",null,()->requestRun(i,failures,method));
-  button("סיום",()->open(0));paginate(rows,r->line(page,"apps",r[0],r[1],"",null));
+  button("סיום",()->open(0));paginate(rows,this::appResultRow);
   if(!incomplete&&!away){
    if(on(this,Plans.key(i)+"cards")&&Guide.active!=null)confirm("סגירת כרטיסים אחרונים?","גם כרטיסים של יישומים מוגנים עשויים להיסגר.",()->{if(Guide.active!=null)Guide.active.clearRecentCards();});
    else if(p.contains(Plans.key(i)+"launch")||on(this,Plans.key(i)+"return"))openTarget(i);
@@ -784,7 +801,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
     if(SDK_INT>=34&&!hard&&!only)note("מערכת זו מגבילה בקשות פינוי של יישומים אחרים.");
     if(cache&&(!authorized()||shell==null))row("ניקוי המטמון לא זמין","נדרש Shizuku",this::morePermissions);
     if(after!=null)after.run();
-    small("תוכניות פינוי",this::plans);paginate(report.details,r->line(page,"apps",r[0],r[1],"",null));Widgets.refresh(this);
+    small("תוכניות פינוי",this::plans);paginate(report.details,this::appResultRow);Widgets.refresh(this);
    });
   };
   if(only)confirm("ניקוי מטמון בלבד?",ids.size()+" מועמדים · יישומים מוגנים יוחרגו. ייתכן שיידרש להוריד תוכן מחדש.",execute);else execute.run();
@@ -805,7 +822,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   note("יישומים שנפתחו בשבוע האחרון, למעט שימוש טרי ופעילות מוגנת. אין ודאות שהם עדיין רצים. סימון משמש גם לאוטומציות.");
   async("מחשב המלצות…",()->Guard.suggest(this),ids->{
    if(ids.isEmpty())empty("safe","אין המלצות כרגע","לא נמצאו מועמדים מתאימים");
-   paginate(ids,id->toggle(Engine.name(this,id),id,"pick:"+id));
+   paginate(ids,id->appToggle(Engine.name(this,id),id,id,"pick:"+id));
   });
  }
  void lists(){
@@ -813,14 +830,14 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   row("ניהול דרך היישומים","נגיעה ביישום פותחת את אפשרויות ההגנה",()->open(2));
   for(String k:new String[]{"lock:","always:","pick:"}){
    section(k.equals("lock:")?"מוגנים ידנית":k.equals("always:")?"קבועים בבוסט":"מסומנים");int n=0;
-   for(String key:p.getAll().keySet())if(key.startsWith(k)&&on(this,key)){String id=key.substring(k.length());n++;line(page,"apps",Engine.name(this,id),"","הסרה",()->{set(this,key,false);lists();});}
+   for(String key:p.getAll().keySet())if(key.startsWith(k)&&on(this,key)){String id=key.substring(k.length());n++;appRow(Engine.name(this,id),"",id,()->{set(this,key,false);lists();});}
    if(n==0)note("הרשימה ריקה");
   }
   note("הגנות המערכת והפעילות קודמות גם לבחירות קבועות.");
  }
  void games(){
   start("מצב משחק",this::boostTools);note("בחירה תפעיל בוסט עדין למסומנים ואז תפתח את המשחק. המשחק עצמו מוחרג.");
-  async("מחפש יישומים…",()->{List<String> out=new ArrayList<>();for(ApplicationInfo a:getPackageManager().getInstalledApplications(0))if(!a.packageName.equals(getPackageName())&&(a.flags&1)==0&&getPackageManager().getLaunchIntentForPackage(a.packageName)!=null)out.add(a.packageName);return out;},ids->paginate(ids,id->row(Engine.name(this,id),"",()->{
+  async("מחפש יישומים…",()->{List<String> out=new ArrayList<>();for(ApplicationInfo a:getPackageManager().getInstalledApplications(0))if(!a.packageName.equals(getPackageName())&&(a.flags&1)==0&&getPackageManager().getLaunchIntentForPackage(a.packageName)!=null)out.add(a.packageName);return out;},ids->paginate(ids,id->appRow(Engine.name(this,id),"",id,()->{
    List<String> list=Engine.targets(this,false);list.remove(id);perform(list,false,false,false,"מצב משחק",()->{Intent launch=getPackageManager().getLaunchIntentForPackage(id);if(launch!=null)go(launch);});
   })));
  }
@@ -853,7 +870,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   if(dark){v.setBackground(shape(Color.WHITE,side));v.setClipToOutline(true);}
   middle.addView(v,dp(side),dp(side));
   if(i==1&&motion()){android.animation.ObjectAnimator a=android.animation.ObjectAnimator.ofFloat(v,"translationY",0,-dp(5),0);a.setDuration(1600);a.setRepeatCount(3);a.start();}
-  if(i==2){TextView protect=btn("בחירת יישומים מוגנים",false,()->{start("יישומים מוגנים",()->intro(2));async("טוען יישומים…",()->getPackageManager().getInstalledApplications(0),all->paginate(all,a->{if(!locked(this,a.packageName)||on(this,"lock:"+a.packageName))toggle(Engine.name(this,a.packageName),a.packageName,"lock:"+a.packageName);}));});middle.addView(protect,-2,-2);}
+  if(i==2){TextView protect=btn("בחירת יישומים מוגנים",false,()->{start("יישומים מוגנים",()->intro(2));async("טוען יישומים…",()->getPackageManager().getInstalledApplications(0),all->paginate(all,a->{if(!locked(this,a.packageName)||on(this,"lock:"+a.packageName))appToggle(Engine.name(this,a.packageName),a.packageName,a.packageName,"lock:"+a.packageName);}));});middle.addView(protect,-2,-2);}
 
   add(middle,centered(new String[]{"פינוי RAM בלחיצה","מכל מקום במכשיר","מה נשאר פתוח?"}[i],25,ink,true),-2,14);
   add(middle,centered(new String[]{"בחרו יישומים ולחצו על פינוי RAM.\nבסיום תראו כמה זיכרון זמין כעת.","לחיצה ארוכה על הסמל, אריח או וידג׳ט.\nלכל קיצור אפשר לבחור תוכנית משלו.","יישומי מערכת חיוניים מוגנים תמיד.\nאפשר להוסיף הגנות במסך היישומים."}[i],15,muted,false),-2,10);
@@ -1062,7 +1079,7 @@ case "box": return "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22";
   LinearLayout l=panel();pair(l,"מעבד",SDK_INT>=31?Build.SOC_MODEL:Build.HARDWARE);pair(l,"ליבות זמינות",""+Runtime.getRuntime().availableProcessors());pair(l,"ארכיטקטורה",Build.SUPPORTED_ABIS[0]);
   if(!usage(this)){row("גישה לנתוני שימוש","להצגת זמני פעילות",this::permissions);return;}
   section("שימוש ביממה האחרונה");note("זמני מסך ושירותים קדמיים לפי Android. זמן שירות אינו מדד CPU או הוכחה שהיישום עדיין פועל.");
-  async("קורא פעילות…",()->{List<UsageStats> list=new ArrayList<>(Guard.history(this,Journal.DAY).values());list.removeIf(u->u.getTotalTimeInForeground()==0&&(SDK_INT<29||u.getTotalTimeForegroundServiceUsed()==0));list.sort((a,b)->Long.compare(b.getTotalTimeInForeground(),a.getTotalTimeInForeground()));return list;},list->paginate(list,u->line(page,"apps",Engine.name(this,u.getPackageName()),"מסך "+u.getTotalTimeInForeground()/60000+" דק׳"+(SDK_INT>=29?" · שירות "+u.getTotalTimeForegroundServiceUsed()/60000+" דק׳":""),"",null)));
+  async("קורא פעילות…",()->{List<UsageStats> list=new ArrayList<>(Guard.history(this,Journal.DAY).values());list.removeIf(u->u.getTotalTimeInForeground()==0&&(SDK_INT<29||u.getTotalTimeForegroundServiceUsed()==0));list.sort((a,b)->Long.compare(b.getTotalTimeInForeground(),a.getTotalTimeInForeground()));return list;},list->paginate(list,u->{LinearLayout l=line(page,null,Engine.name(this,u.getPackageName()),"מסך "+u.getTotalTimeInForeground()/60000+" דק׳"+(SDK_INT>=29?" · שירות "+u.getTotalTimeForegroundServiceUsed()/60000+" דק׳":""),"",null);appIcon(l,u.getPackageName());}));
  }
  void activityLog(){
   start("יומן וסטטיסטיקה",()->open(tab));action("ייצוא",this::exportReport);
