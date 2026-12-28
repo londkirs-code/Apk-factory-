@@ -108,15 +108,25 @@ final class AppIndex {
   AppIndex idx=current;String key=idx==null?null:idx.keys.get(id);
   Bitmap hit=key==null?null:memory.get(key);
   if(hit!=null){v.setImageBitmap(hit);return;}
-  v.setImageResource(R.drawable.logo);
+  // Never show Turbo branding as a substitute for an app icon.
+  v.setImageDrawable(null);
   WeakReference<ImageView> ref=new WeakReference<>(v);
   images.execute(()->{
    if(ref.get()==null)return;
    try{
-    String k=get(c).keys.get(id);if(k==null)return;
-    Bitmap b=read(c,id,k);if(b==null)return;
-    ui.post(()->{ImageView view=ref.get();if(view!=null&&id.equals(view.getTag()))view.setImageBitmap(b);});
-   }catch(RuntimeException ignored){}
+    PackageManager pm=c.getPackageManager();
+    ApplicationInfo info=pm.getApplicationInfo(id,0);
+    String k=get(c).keys.get(id);
+    if(k==null)k=token(id,pm.getPackageInfo(id,0).lastUpdateTime,language(c));
+    Bitmap b=read(c,id,k);
+    if(b==null){
+     Drawable d=pm.getApplicationIcon(info);
+     b=Bitmap.createBitmap(SIDE,SIDE,Bitmap.Config.ARGB_8888);
+     d.setBounds(0,0,SIDE,SIDE);d.draw(new Canvas(b));memory.put(k,b);
+    }
+    final Bitmap result=b;
+    ui.post(()->{ImageView view=ref.get();if(view!=null&&id.equals(view.getTag()))view.setImageBitmap(result);});
+   }catch(Exception ignored){}
   });
  }
 }
