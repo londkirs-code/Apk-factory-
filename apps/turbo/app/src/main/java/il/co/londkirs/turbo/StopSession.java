@@ -254,6 +254,6 @@ final class StopSession {
   h.pair(h.page,"זיכרון RAM פנוי לפני",size(before));h.pair(h.page,"זיכרון RAM פנוי כעת",size(ram(h).availMem));
   if(on(h,"cacheBoost"))h.note("ניקוי מטמון דורש Shizuku ולא בוצע.");
   if(!queue.failed.isEmpty())h.small("ניסיון חוזר לנכשלים בלבד",()->h.requestRun(-1,queue.failed,3));
-  h.paginate(result,r->{LinearLayout row=h.line(h.page,null,r[0],r[1],"",null);if(r.length>2)h.appIcon(row,r[2]);});Widgets.refresh(h);
+  h.paginate(result,r->{android.widget.LinearLayout appLine=h.line(h.page,null,r[0],r[1],"",null);if(r.length>2)h.appIcon(appLine,r[2]);});Widgets.refresh(h);
  }
 }
