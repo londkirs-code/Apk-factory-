@@ -99,6 +99,7 @@ import com.londkirs.mazkirut.data.model.Series
 import com.londkirs.mazkirut.data.model.Task
 import com.londkirs.mazkirut.data.model.TaskList
 import com.londkirs.mazkirut.ui.components.QuickAddBar
+import com.londkirs.mazkirut.ui.screens.AlarmClocksScreen
 import com.londkirs.mazkirut.ui.dialogs.PermissionPrompt
 import com.londkirs.mazkirut.ui.dialogs.TaskActionsSheet
 import com.londkirs.mazkirut.ui.dialogs.openSettings
@@ -660,6 +661,7 @@ private fun MainContent(vm: MainViewModel, colorsDao: ListColorsDao) {
                         contentPadding = padding,
                     )
                     GoalsRoom.PROGRESS -> ProgressScreen(tasks, habits, habitLogs, events, padding)
+                    GoalsRoom.ALARMS -> AlarmClocksScreen(padding)
                     GoalsRoom.COACH -> CoachScreen(settings, { vm.updateSettings(it) }, padding)
                     GoalsRoom.SCHEDULE -> ScheduleScreen(
                         blocks = blocks, tasks = tasks, now = now,
