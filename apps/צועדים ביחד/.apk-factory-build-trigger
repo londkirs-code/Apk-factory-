@@ -1,0 +1,3 @@
+This file is a deliberate build trigger for the APK Factory push workflow.
+The workflow maps changes under this app folder to this app only.
+To request another build, update this file with a new request marker.
