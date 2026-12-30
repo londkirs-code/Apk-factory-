@@ -68,7 +68,7 @@ jobs:
           APPS=()
           if [[ "$EVENT_NAME" == "workflow_dispatch" && "$REQUESTED_APP" != "all" ]]; then
             # App folder names may contain Hebrew and spaces; reject only path traversal.
-            [[ -n "$REQUESTED_APP" && "$REQUESTED_APP" != */* && "$REQUESTED_APP" != *\\\\* && "$REQUESTED_APP" != "." && "$REQUESTED_APP" != ".." ]] || { echo "::error::Invalid app folder name"; exit 1; }
+            [[ -n "$REQUESTED_APP" && "$REQUESTED_APP" != */* && "$REQUESTED_APP" != "." && "$REQUESTED_APP" != ".." ]] || { echo "::error::Invalid app folder name"; exit 1; }
             [[ "$REQUESTED_APP" != "mishnat-pickup" ]] || { echo "::error::Mishnat Pickup uses its dedicated signed build workflow."; exit 1; }
             [[ -f "apps/$REQUESTED_APP/app/build.gradle" ]] || { echo "::error::App not found: $REQUESTED_APP"; exit 1; }
             APPS=("$REQUESTED_APP")
