@@ -770,8 +770,8 @@ private fun ColumnScope.AboutSection(onReplayGuide: () -> Unit) {
         style = MaterialTheme.typography.bodyLarge,
     )
     TextButton(onClick = { onReplayGuide() }, modifier = Modifier.heightIn(min = 48.dp)) { Text("להציג שוב את המדריך") }
-    SectionHeader("בקרוב")
-    Hint("לשונית \"לפרוק\", המאמן, תכנון פרויקט עם Gemini, ושיתוף עם אנשים קרובים.")
+    SectionHeader("מה חדש בעדכון הזה")
+    Hint("בשורת ההוספה בבית: לחיצה רגילה על כפתור הרשימה מוסיפה גם למשימות הכלליות וגם לרשימה היומית. לחיצה ארוכה מוסיפה רק למשימות הכלליות, בלי ליצור פריט ברשימה היומית.")
 }
 
 // ---------------- small building blocks ----------------
