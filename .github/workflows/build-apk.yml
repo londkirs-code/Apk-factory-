@@ -146,7 +146,7 @@ jobs:
 
       # Report the exact detected change set and intended version/output updates before mutating build files.
       - name: Report detected changes and planned updates
-        if: steps.scope.outputs.build_required == 'true'
+        if: always() && steps.scope.outcome == 'success'
         shell: bash
         env:
           APPS_TO_BUILD: ${{ steps.scope.outputs.apps }}
@@ -222,6 +222,8 @@ jobs:
                   if len(items) > 40:
                       lines.append(f"  - ועוד {len(items)-40} קבצים שלא פורטו.")
           lines.extend(["", "### מה תהליך הבנייה יעדכן"])
+          if not apps:
+              lines.append("- לא תתבצע בניית APK ולא ישתנו מספרי גרסאות, משום שלא זוהה שינוי באפליקציה שדורש בנייה.")
           for app in apps:
               build_file = Path("apps") / app / "app" / "build.gradle"
               text = build_file.read_text(encoding="utf-8")
