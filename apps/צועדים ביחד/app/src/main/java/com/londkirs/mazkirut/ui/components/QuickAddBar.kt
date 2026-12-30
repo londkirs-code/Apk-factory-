@@ -1,5 +1,6 @@
 package com.londkirs.mazkirut.ui.components
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +40,7 @@ import androidx.compose.ui.unit.dp
  * The keyboard stays open, so the next item can be typed right away (a checklist in seconds).
  * Details (note, priority, alert type...) are edited later by tapping the item.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun QuickAddBar(
     text: String,
