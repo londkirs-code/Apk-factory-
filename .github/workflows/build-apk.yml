@@ -143,6 +143,107 @@ jobs:
           echo "Selected apps: ${APPS[*]:-(none)}"
           echo "build_mishnat=$BUILD_MISHNAT"
 
+      # Report the exact detected change set and intended version/output updates before mutating build files.
+      - name: Report detected changes and planned updates
+        if: steps.scope.outputs.build_required == 'true'
+        shell: bash
+        env:
+          APPS_TO_BUILD: ${{ steps.scope.outputs.apps }}
+          BUILD_REQUIRED: ${{ steps.scope.outputs.build_required }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          python3 <<'PY'
+          import os
+          import re
+          import subprocess
+          from pathlib import Path
+
+          event = os.environ.get("EVENT_NAME", "")
+          base = os.environ.get("EVENT_BEFORE", "")
+          target = os.environ.get("GITHUB_SHA", "HEAD")
+          if event == "push" and base and not set(base) <= {"0"}:
+              try:
+                  raw = subprocess.check_output(["git", "diff", "--name-only", "-z", base, target])
+                  paths = [p.decode("utf-8", "replace") for p in raw.split(b"\\0") if p]
+                  range_label = f"`{base[:8]}..{target[:8]}`"
+              except subprocess.CalledProcessError:
+                  paths = []
+                  range_label = "לא ניתן היה לחשב טווח מדויק"
+          else:
+              raw = subprocess.check_output(["git", "show", "--pretty=format:", "--name-only", "HEAD"])
+              paths = [p for p in raw.decode("utf-8", "replace").splitlines() if p]
+              range_label = "קובצי הקומיט האחרון (הפעלה ידנית)"
+
+          apps = [x for x in os.environ.get("APPS_TO_BUILD", "").splitlines() if x.strip()]
+          groups = {
+              "קוד, משאבים ונכסי אפליקציה": [],
+              "הגדרות אפליקציה ותיעוד": [],
+              "תשתית בנייה משותפת": [],
+              "תהליכי GitHub Actions": [],
+              "קובצי APK והורדות": [],
+              "אחר": [],
+          }
+          for path in paths:
+              if path.startswith(".github/"):
+                  groups["תהליכי GitHub Actions"].append(path)
+              elif path.startswith(("templates/", "scripts/", "gradle/", "buildSrc/")) or path in {
+                  "build.gradle", "settings.gradle", "gradle.properties"
+              }:
+                  groups["תשתית בנייה משותפת"].append(path)
+              elif path.startswith("downloads/"):
+                  groups["קובצי APK והורדות"].append(path)
+              elif path.startswith("apps/"):
+                  parts = path.split("/")
+                  if len(parts) >= 4 and parts[2] == "app" and parts[3] in {"src", "libs"}:
+                      groups["קוד, משאבים ונכסי אפליקציה"].append(path)
+                  else:
+                      groups["הגדרות אפליקציה ותיעוד"].append(path)
+              else:
+                  groups["אחר"].append(path)
+
+          lines = [
+              "## זיהוי שינויים ותוכנית עדכון",
+              "",
+              f"- **טווח שנבדק:** {range_label}",
+              f"- **אופן הפעלה:** {'דחיפת שינויים' if event == 'push' else 'הפעלה ידנית'}",
+              f"- **אפליקציות שנבחרו לבנייה:** {', '.join(apps) if apps else 'אין'}",
+              "",
+              "### מה זוהה בשינויים",
+          ]
+          if not paths:
+              lines.append("- לא נמצאו קבצים שהשתנו בטווח שנבדק.")
+          for title, items in groups.items():
+              if items:
+                  lines.append(f"- **{title} ({len(items)}):**")
+                  lines.extend(f"  - `{p}`" for p in items[:40])
+                  if len(items) > 40:
+                      lines.append(f"  - ועוד {len(items)-40} קבצים שלא פורטו.")
+          lines.extend(["", "### מה תהליך הבנייה יעדכן"])
+          for app in apps:
+              build_file = Path("apps") / app / "app" / "build.gradle"
+              text = build_file.read_text(encoding="utf-8")
+              match = re.search(r"^\s*versionCode\s+(\d+)", text, re.M)
+              name_match = re.search(r"^\s*versionName\s+['\"]([^'\"]+)['\"]", text, re.M)
+              if not match:
+                  raise SystemExit(f"Cannot report planned versionCode for {app}: missing value")
+              old_code = int(match.group(1))
+              version = name_match.group(1) if name_match else "לא זוהתה"
+              lines.append(f"- **{app}:** versionCode {old_code} → {old_code + 1}; versionName {version}" +
+                           (" (יתעדכן גם לפי מנגנון הגרסאות הייעודי)" if app == "mishnat-yosef" else " (ללא שינוי)."))
+          lines.extend([
+              "- ייבנה APK מסוג Release, תיבדק החתימה וזהות הגרסה, ורק לאחר אימות יפורסם ב-`downloads/<app>/`.",
+              "- יישמר עותק היסטורי של ה-APK; לאחר מכן יועלה Artifact ותישלח הודעת הצלחה.",
+          ])
+          report = "\\n".join(lines) + "\\n"
+          print(report)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write(report)
+          PY
+
+      - name: Prepare persistent signing key
+
       - name: Prepare persistent signing key
         if: steps.scope.outputs.build_required == 'true'
         env:
@@ -404,16 +505,27 @@ jobs:
             # Reuse setup-gradle's dependency cache and enable Gradle task-output caching.
             GRADLE_START=$(date +%s)
             (cd "apps/$app" && gradle --build-cache assembleRelease -x lintVitalRelease)
+            # Remove generated Kotlin compiler diagnostic dumps after Gradle as well.
+            find "apps/$app" -type d -path '*/.kotlin/errors' -prune -exec rm -rf -- {} +
             GRADLE_SECONDS=$(( $(date +%s) - GRADLE_START ))
             echo "- **$app** Gradle release build: ${GRADLE_SECONDS}s" >> "$GITHUB_STEP_SUMMARY"
-            APK_PATH="apps/$app/app/build/outputs/apk/release/"*.apk
+            APK_DIR="apps/$app/app/build/outputs/apk/release"
             shopt -s nullglob
-            APK_FILES=( $APK_PATH )
+            # Keep the directory quoted so app folder names containing spaces/Unicode remain one path.
+            APK_FILES=( "$APK_DIR/"*.apk )
             if [[ ${#APK_FILES[@]} -ne 1 || ! -s "${APK_FILES[0]}" ]]; then
-              echo "::error::Expected exactly one non-empty release APK for $app"
+              echo "::error::Expected exactly one non-empty release APK for $app; found ${#APK_FILES[@]}."
+              echo "APK files currently present under the release output directory:"
+              if [[ -d "$APK_DIR" ]]; then
+                find "$APK_DIR" -maxdepth 5 -type f -print -exec ls -lh -- {} \\;
+              else
+                echo "Release output directory does not exist: $APK_DIR"
+                find "apps/$app/app/build/outputs" -maxdepth 6 -type f -print 2>/dev/null || true
+              fi
               exit 1
             fi
             APK_PATH="${APK_FILES[0]}"
+            echo "Release APK detected: $APK_PATH ($(stat -c%s "$APK_PATH") bytes)"
 
             VERSION_NAME=$(sed -nE "s/^[[:space:]]*versionName[[:space:]]+'([^']+)'.*$/\\1/p" "$BUILD_FILE" | head -n1)
             # Verify embedded APK version and signing identity before publishing.
