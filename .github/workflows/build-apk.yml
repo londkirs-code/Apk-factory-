@@ -20,6 +20,7 @@ on:
       - "build.gradle"
       - "settings.gradle"
       - "gradle.properties"
+      - ".github/workflows/build-apk.yml"
 
 permissions:
   contents: write
@@ -241,8 +242,6 @@ jobs:
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
               summary.write(report)
           PY
-
-      - name: Prepare persistent signing key
 
       - name: Prepare persistent signing key
         if: steps.scope.outputs.build_required == 'true'
