@@ -2,5 +2,5 @@ This file is a deliberate build trigger for the APK Factory push workflow.
 The workflow maps changes under this app folder to this app only.
 To request another build, update this file with a new request marker.
 
-Build request: targeted release build for the relocated app directory on main.
-Request marker: 2026-12-30T20:40:00+02:00
+Build request: long-press general-only quick-add behavior on the home screen; targeted release build on main.
+Request marker: 2026-12-30T21:05:00+02:00
