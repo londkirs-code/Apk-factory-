@@ -23,7 +23,7 @@
 Kotlin, Jetpack Compose, Material 3, Room (מסד בגרסה 8). מזהה חבילה `com.londkirs.mazkirut`, minSdk 26, targetSdk 35. Gemini נקרא ישירות ב-HTTPS עם המפתח של המשתמש, שנשמר בקובץ נפרד מחוץ לגיבוי.
 
 ## בנייה
-דרך APK Factory: הפעלת `.github/workflows/build-apk.yml` עם `app=mazkirut`. ה־workflow מעלה את `versionCode`, חותם במפתח הקיים ומפרסם את הקובץ ל־`downloads/mazkirut/app.apk`.
+דרך APK Factory: הפעלת `.github/workflows/build-apk.yml` עם `app=צועדים ביחד` (שם התיקייה המדויק תחת `apps/`). בבנייה בעקבות שינוי בקבצים, ה־workflow מזהה את האפליקציה לפי הנתיב החדש `apps/צועדים ביחד/`, מעלה את `versionCode`, חותם במפתח APK Factory הקיים ומפרסם את הקובץ ל־`downloads/צועדים ביחד/app.apk` וגם שומר עותק היסטורי.
 
 ## קוד
 מעקב לפי דרישות ומה הלאה: [WORK_PROGRESS.txt](WORK_PROGRESS.txt).
