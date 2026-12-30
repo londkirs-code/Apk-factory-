@@ -1,9 +1,12 @@
 package com.londkirs.mazkirut.ui.components
 
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.PlaylistAdd
@@ -19,6 +22,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -46,6 +50,7 @@ fun QuickAddBar(
     focusRequester: FocusRequester,
     modifier: Modifier = Modifier,
     onAddGeneral: (() -> Unit)? = null,
+    onAddGeneralLongPress: (() -> Unit)? = null,
 ) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
@@ -91,8 +96,21 @@ fun QuickAddBar(
                         .submitOnEnter(onSubmit),
                 )
                 if (onAddGeneral != null && text.isNotBlank()) {
-                    IconButton(onClick = onAddGeneral) {
-                        Icon(Icons.Outlined.PlaylistAdd, contentDescription = "שמירה גם במשימות הכלליות")
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .combinedClickable(
+                                role = Role.Button,
+                                onClick = onAddGeneral,
+                                onLongClick = { onAddGeneralLongPress?.invoke() },
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Outlined.PlaylistAdd,
+                            contentDescription = "שמירה גם במשימות הכלליות; לחיצה ארוכה: שמירה רק במשימות הכלליות",
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
                     }
                 }
                 FilledIconButton(
