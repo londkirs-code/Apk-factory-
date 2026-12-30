@@ -166,7 +166,7 @@ jobs:
           if event == "push" and base and not set(base) <= {"0"}:
               try:
                   raw = subprocess.check_output(["git", "diff", "--name-only", "-z", base, target])
-                  paths = [p.decode("utf-8", "replace") for p in raw.split(b"\\0") if p]
+                  paths = [p.decode("utf-8", "replace") for p in raw.split(b"\0") if p]
                   range_label = f"`{base[:8]}..{target[:8]}`"
               except subprocess.CalledProcessError:
                   paths = []
@@ -236,7 +236,7 @@ jobs:
               "- ייבנה APK מסוג Release, תיבדק החתימה וזהות הגרסה, ורק לאחר אימות יפורסם ב-`downloads/<app>/`.",
               "- יישמר עותק היסטורי של ה-APK; לאחר מכן יועלה Artifact ותישלח הודעת הצלחה.",
           ])
-          report = "\\n".join(lines) + "\\n"
+          report = "\n".join(lines) + "\n"
           print(report)
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
               summary.write(report)
