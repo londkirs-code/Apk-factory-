@@ -20,7 +20,6 @@ on:
       - "build.gradle"
       - "settings.gradle"
       - "gradle.properties"
-      - ".github/workflows/build-apk.yml"
 
 permissions:
   contents: write
@@ -68,45 +67,52 @@ jobs:
 
           APPS=()
           if [[ "$EVENT_NAME" == "workflow_dispatch" && "$REQUESTED_APP" != "all" ]]; then
-            [[ "$REQUESTED_APP" =~ ^[a-zA-Z0-9_-]+$ ]] || { echo "::error::Invalid app id"; exit 1; }
+            # App folder names may contain Hebrew and spaces; reject only path traversal.
+            [[ -n "$REQUESTED_APP" && "$REQUESTED_APP" != */* && "$REQUESTED_APP" != "." && "$REQUESTED_APP" != ".." ]] || { echo "::error::Invalid app folder name"; exit 1; }
             [[ "$REQUESTED_APP" != "mishnat-pickup" ]] || { echo "::error::Mishnat Pickup uses its dedicated signed build workflow."; exit 1; }
             [[ -f "apps/$REQUESTED_APP/app/build.gradle" ]] || { echo "::error::App not found: $REQUESTED_APP"; exit 1; }
             APPS=("$REQUESTED_APP")
           elif [[ "$EVENT_NAME" == "push" ]]; then
             BASE="$EVENT_BEFORE"
-            if [[ -z "$BASE" || "$BASE" =~ ^0+$ ]] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-              BASE="$(git rev-parse HEAD^ 2>/dev/null || true)"
-            fi
+            TARGET="$GITHUB_SHA"
             SHARED_CHANGE=false
             declare -A TOUCHED_APPS=()
-            if [[ -n "$BASE" ]] && git cat-file -e "$BASE^{commit}" 2>/dev/null && git merge-base --is-ancestor "$BASE" "$GITHUB_SHA"; then
-              while IFS= read -r path; do
+            if [[ -n "$BASE" && ! "$BASE" =~ ^0+$ ]] && git cat-file -e "$BASE^{commit}" 2>/dev/null && git cat-file -e "$TARGET^{commit}" 2>/dev/null && git merge-base --is-ancestor "$BASE" "$TARGET"; then
+              # NUL-delimited paths preserve spaces, Unicode, and unusual filenames.
+              while IFS= read -r -d '' path; do
                 [[ -z "$path" ]] && continue
                 case "$path" in
-                  templates/*|scripts/*|gradle/*|buildSrc/*|build.gradle|settings.gradle|gradle.properties|.github/workflows/*)
+                  templates/*|scripts/*|gradle/*|buildSrc/*|build.gradle|settings.gradle|gradle.properties)
                     SHARED_CHANGE=true
                     ;;
-                  apps/*/*)
-                    app="${path#apps/}"
-                    app="${app%%/*}"
-                    TOUCHED_APPS["$app"]=1
+                  apps/*)
+                    rest="${path#apps/}"
+                    app="${rest%%/*}"
+                    [[ -n "$app" && "$app" != "mishnat-pickup" ]] && TOUCHED_APPS["$app"]=1
                     ;;
                 esac
-              done < <(git diff --name-only "$BASE" "$GITHUB_SHA")
+              done < <(git diff --name-only -z "$BASE" "$TARGET")
             else
-              echo "::warning::Could not determine changed files safely; building all apps."
+              echo "::warning::Push base/target history is unavailable or unrelated; building all apps as a safe fallback."
               SHARED_CHANGE=true
             fi
-            if [[ "$SHARED_CHANGE" == true || "${#TOUCHED_APPS[@]}" -eq 0 ]]; then
+
+            if [[ "$SHARED_CHANGE" == true ]]; then
               APPS=("${ALL_APPS[@]}")
             else
               while IFS= read -r app; do
-                [[ "$app" == "mishnat-pickup" ]] && continue
+                [[ -n "$app" && -f "apps/$app/app/build.gradle" ]] || continue
                 APPS+=("$app")
               done < <(printf '%s\n' "${!TOUCHED_APPS[@]}" | sort)
             fi
           else
             APPS=("${ALL_APPS[@]}")
+          fi
+
+          BUILD_REQUIRED=true
+          if [[ "${#APPS[@]}" -eq 0 ]]; then
+            BUILD_REQUIRED=false
+            echo "::notice::No remaining Android app needs a build for this change (for example, an app folder was deleted)."
           fi
 
           BUILD_MISHNAT=false
@@ -133,10 +139,12 @@ jobs:
             fi
           done
           echo "build_mishnat=$BUILD_MISHNAT" >> "$GITHUB_OUTPUT"
-          echo "Selected apps: ${APPS[*]}"
+          echo "build_required=$BUILD_REQUIRED" >> "$GITHUB_OUTPUT"
+          echo "Selected apps: ${APPS[*]:-(none)}"
           echo "build_mishnat=$BUILD_MISHNAT"
 
       - name: Prepare persistent signing key
+        if: steps.scope.outputs.build_required == 'true'
         env:
           APK_SIGNING_KEY_BASE64: ${{ secrets.APK_SIGNING_KEY_BASE64 }}
           APK_SIGNING_STORE_PASSWORD: ${{ secrets.APK_SIGNING_STORE_PASSWORD }}
@@ -342,6 +350,7 @@ jobs:
         run: bash scripts/preflight-repository.sh
 
       - name: Build selected app or all apps
+        if: steps.scope.outputs.build_required == 'true'
         id: build_apps
         shell: bash
         env:
@@ -542,6 +551,7 @@ jobs:
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
       - name: Upload APKs as artifact
+        if: steps.scope.outputs.build_required == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.build_apps.outputs.apps == 'turbo' && steps.build_apps.outputs.turbo_name || 'android-apks' }}
@@ -549,6 +559,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Commit APKs and version updates
+        if: steps.scope.outputs.build_required == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -578,7 +589,7 @@ jobs:
           fi
 
       - name: Notify the triggering GitHub account
-        if: success()
+        if: success() && steps.scope.outputs.build_required == 'true'
         uses: actions/github-script@v7
         env:
           BUILT_APPS: ${{ steps.build_apps.outputs.apps }}
