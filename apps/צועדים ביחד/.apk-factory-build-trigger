@@ -4,3 +4,4 @@ To request another build, update this file with a new request marker.
 
 Build request: long-press general-only quick-add behavior on the home screen; targeted release build on main.
 Request marker: 2026-12-30T21:05:00+02:00
+Native Android Clock integration: create and manage alarms through the system Clock app.
