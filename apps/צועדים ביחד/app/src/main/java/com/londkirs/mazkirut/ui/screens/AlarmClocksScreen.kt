@@ -6,12 +6,12 @@ import android.provider.AlarmClock
 import android.widget.TimePicker
 import android.app.TimePickerDialog
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -50,6 +50,7 @@ private val alarmDays = listOf(
     Calendar.SATURDAY to "ש׳",
 )
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AlarmClocksScreen(contentPadding: androidx.compose.foundation.layout.PaddingValues) {
     val context = LocalContext.current
@@ -97,7 +98,7 @@ fun AlarmClocksScreen(contentPadding: androidx.compose.foundation.layout.Padding
                     singleLine = true,
                 )
                 Text("חזרה בימים קבועים", style = MaterialTheme.typography.titleSmall)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     alarmDays.forEach { (day, short) ->
                         FilterChip(
                             selected = day in selectedDays,
