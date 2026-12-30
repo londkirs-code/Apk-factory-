@@ -2,7 +2,27 @@
 set -euo pipefail
 
 # Mandatory repository guardrails before spending time on an Android release build.
-git diff --check HEAD^ HEAD
+# Remove only Gradle/Kotlin-generated compiler diagnostic dumps. These are temporary cache data,
+# not project source, and must never be committed or make whitespace checks fail.
+python3 <<'PY'
+import shutil
+from pathlib import Path
+
+removed = 0
+for root in (Path("apps"), Path("templates")):
+    if not root.exists():
+        continue
+    for current in root.rglob(".kotlin"):
+        errors = current / "errors"
+        if errors.is_dir():
+            shutil.rmtree(errors)
+            removed += 1
+            print(f"Removed generated Kotlin diagnostics: {errors}")
+print(f"Kotlin diagnostic cleanup complete ({removed} directories removed).")
+PY
+
+# Exclude this generated-only path from historical whitespace checks.
+git diff --check HEAD^ HEAD -- . ':(exclude)**/.kotlin/errors/**'
 test -s AI_WORKFLOW.md || { echo "::error::Missing required AI_WORKFLOW.md development checklist."; exit 1; }
 test -s apps/mishnat-yosef/RELEASE_NOTES.md || { echo "::error::Missing release notes."; exit 1; }
 test -s apps/mishnat-yosef/CHANGELOG.md || { echo "::error::Missing changelog."; exit 1; }
