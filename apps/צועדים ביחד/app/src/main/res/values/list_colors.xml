@@ -1,0 +1,14 @@
+<resources>
+    <color name="list_blue">#E7EFFB</color>
+    <color name="dot_blue">#386596</color>
+    <color name="list_green">#E8F1DE</color>
+    <color name="dot_green">#4A702D</color>
+    <color name="list_amber">#FAEED5</color>
+    <color name="dot_amber">#876320</color>
+    <color name="list_rose">#F9E5E9</color>
+    <color name="dot_rose">#A04962</color>
+    <color name="list_purple">#EEE7FA</color>
+    <color name="dot_purple">#775196</color>
+    <color name="list_teal">#E0F1EC</color>
+    <color name="dot_teal">#346F63</color>
+</resources>

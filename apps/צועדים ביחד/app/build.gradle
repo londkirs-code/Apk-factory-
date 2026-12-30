@@ -1,0 +1,81 @@
+plugins {
+    alias(libs.plugins.google.services)
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.google.devtools.ksp)
+}
+
+android {
+    namespace 'com.londkirs.mazkirut'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.londkirs.mazkirut'
+        minSdk 26
+        targetSdk 35
+        versionCode 30
+        versionName '0.22.2'
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+    buildFeatures { compose true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = '17' }
+}
+
+dependencies {
+    implementation platform(libs.firebase.bom)
+    implementation libs.firebase.messaging
+    implementation libs.firebase.auth
+    implementation libs.firebase.firestore
+    implementation libs.androidx.credentials
+    implementation libs.androidx.credentials.play
+    implementation libs.googleid
+    implementation libs.kotlinx.coroutines.play.services
+    implementation platform(libs.androidx.compose.bom)
+    implementation libs.androidx.activity.compose
+    implementation libs.androidx.core.ktx
+    implementation libs.androidx.compose.ui
+    implementation libs.androidx.compose.foundation
+    implementation libs.androidx.compose.material3
+    implementation libs.androidx.compose.material.icons.extended
+    implementation libs.androidx.lifecycle.runtime.ktx
+    implementation libs.androidx.lifecycle.runtime.compose
+    implementation libs.androidx.lifecycle.viewmodel.compose
+    implementation libs.kotlinx.coroutines.android
+    implementation libs.androidx.room.runtime
+    implementation libs.androidx.room.ktx
+    ksp libs.androidx.room.compiler
+    testImplementation libs.junit
+    // org.json is part of Android, but not of plain JVM unit tests.
+    testImplementation 'org.json:json:20240303'
+}
+
+// The APK Factory workflow only runs assembleRelease. Run the unit tests as part of it,
+// so a failing test stops the APK from being published.
+tasks.matching { it.name == 'assembleRelease' }.configureEach {
+    dependsOn 'testReleaseUnitTest'
+}
+
+// Same persistent APK Factory key used by the other apps in this repository.
+if (System.getenv('APK_SIGNING_STORE_FILE')) {
+    android {
+        signingConfigs {
+            release {
+                storeFile file(System.getenv('APK_SIGNING_STORE_FILE'))
+                storePassword System.getenv('APK_SIGNING_STORE_PASSWORD')
+                keyAlias System.getenv('APK_SIGNING_KEY_ALIAS')
+                keyPassword System.getenv('APK_SIGNING_KEY_PASSWORD')
+            }
+        }
+        buildTypes { release { signingConfig signingConfigs.release } }
+    }
+}

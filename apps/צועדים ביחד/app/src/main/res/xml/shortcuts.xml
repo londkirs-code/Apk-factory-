@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long-press the app icon: "אני בשרי" starts the meat-to-dairy countdown. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="meat"
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher_foreground"
+        android:shortcutShortLabel="@string/shortcut_meat"
+        android:shortcutLongLabel="@string/shortcut_meat_long">
+        <intent
+            android:action="com.londkirs.mazkirut.MEAT"
+            android:targetPackage="com.londkirs.mazkirut"
+            android:targetClass="com.londkirs.mazkirut.ui.MainActivity" />
+    </shortcut>
+</shortcuts>
