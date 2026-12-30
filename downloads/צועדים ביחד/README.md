@@ -1,1 +1,1 @@
-APK for צועדים ביחד, versionName 0.22.2, versionCode 31, built from commit 8622ab361550b85e489027c1228b0aefc7c003a5.
+APK for צועדים ביחד, versionName 0.22.2, versionCode 32, built from commit 8ab78d82fe448f1ff80715f17083a425861c5e4a.
