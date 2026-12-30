@@ -103,7 +103,7 @@ jobs:
               while IFS= read -r app; do
                 [[ -n "$app" && -f "apps/$app/app/build.gradle" ]] || continue
                 APPS+=("$app")
-              done < <(printf '%s\\n' "${!TOUCHED_APPS[@]}" | sort)
+              done < <(printf '%s\n' "${!TOUCHED_APPS[@]}" | sort)
             fi
           else
             APPS=("${ALL_APPS[@]}")
