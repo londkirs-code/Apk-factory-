@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Forum
+import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.Landscape
 import androidx.compose.material.icons.outlined.Schedule
@@ -34,7 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 
-enum class GoalsRoom(val title: String) { HABITS("הרגלים"), SCHEDULE("סדר יום"), PROJECTS("פרויקטים"), PROGRESS("התקדמות"), COACH("המאמן") }
+enum class GoalsRoom(val title: String) { HABITS("הרגלים"), SCHEDULE("סדר יום"), PROJECTS("פרויקטים"), PROGRESS("התקדמות"), ALARMS("שעונים מעוררים"), COACH("המאמן") }
 
 /** "יעדים": where the bigger things live. */
 @Composable
@@ -56,6 +57,7 @@ fun GoalsHub(tools: Set<String>, habitsSummary: String, scheduleSummary: String,
         if ("SCHEDULE" in tools) RoomCard(Icons.Outlined.Schedule, "סדר יום", scheduleSummary.ifEmpty { "שאלות קצרות, ואז מבנה ליום ושיבוץ משימות בזמן הפנוי" }) { onOpen(GoalsRoom.SCHEDULE) }
         if ("PROJECTS" in tools) RoomCard(Icons.Outlined.Landscape, "פרויקטים", projectsSummary.ifEmpty { "מטרות גדולות, צעד אחד בכל פעם" }) { onOpen(GoalsRoom.PROJECTS) }
         if ("PROGRESS" in tools) RoomCard(Icons.Outlined.Insights, "התקדמות", "מה הצלחת השבוע, ומה עובד לך עם תזכורות") { onOpen(GoalsRoom.PROGRESS) }
+        RoomCard(Icons.Outlined.Alarm, "שעונים מעוררים", "יצירה וניהול דרך אפליקציית השעון של המכשיר") { onOpen(GoalsRoom.ALARMS) }
         RoomCard(Icons.Outlined.Forum, "המאמן", "שיחה קצרה על הרגלים וצעדים קטנים, ותשובות מהירות: מה היום, מה לקנות, מי חייב לי") { onOpen(GoalsRoom.COACH) }
     }
 }
