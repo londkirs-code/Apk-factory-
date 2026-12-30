@@ -269,6 +269,19 @@ private fun MainContent(vm: MainViewModel, colorsDao: ListColorsDao) {
     }
 
     var savingDaily by remember { mutableStateOf(false) }
+
+    // Long-pressing the general-list button creates a normal task only.
+    // It deliberately bypasses addDaily(), so no DailyEntry is created.
+    fun submitGeneralOnly() {
+        val input = quickText
+        if (input.isBlank()) return
+        val added = vm.quickAdd(input, null, ListKind.LIST, dueTodayByDefault = false) ?: return
+        if (quickText == input) quickText = ""
+        @Suppress("DEPRECATION")
+        view.announceForAccessibility("נוסף למשימות הכלליות בלבד: $added")
+        toast("נשמר במשימות הכלליות בלבד")
+    }
+
     fun submitQuickAdd(alsoGeneral: Boolean = false) {
         if (tab == Tab.TODAY || isDaily) {
             val input = quickText
@@ -497,6 +510,7 @@ private fun MainContent(vm: MainViewModel, colorsDao: ListColorsDao) {
                             },
                             hint = if (tab == Tab.TODAY || isDaily) null else quickHint(quickText, kind, now),
                             onAddGeneral = if (tab == Tab.TODAY || isDaily) ({ submitQuickAdd(true) }) else null,
+                            onAddGeneralLongPress = if (tab == Tab.TODAY || isDaily) ({ submitGeneralOnly() }) else null,
                             onSubmit = { submitQuickAdd() },
                             onMic = { voiceOpen = true },
                             focusRequester = quickFocus,
