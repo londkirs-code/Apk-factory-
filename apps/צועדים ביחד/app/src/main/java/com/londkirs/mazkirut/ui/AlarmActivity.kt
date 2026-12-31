@@ -78,7 +78,8 @@ private enum class Mode { MAIN, SNOOZE, PICK_TIME, STUCK, SMALL_STEP, NOT_IMPORT
  */
 class AlarmActivity : ComponentActivity() {
     private var task by mutableStateOf<Task?>(null)
-    private var taskId = -1L\n    private var userAlarmId = -1L
+    private var taskId = -1L
+    private var userAlarmId = -1L
     private var fallbackTitle by mutableStateOf("")
     private var type by mutableStateOf(AlertType.FULL_SCREEN)
     private var mode by mutableStateOf(Mode.MAIN)
@@ -150,7 +151,8 @@ class AlarmActivity : ComponentActivity() {
     }
 
     private fun readIntent(intent: Intent) {
-        taskId = intent.getLongExtra(ReminderScheduler.EXTRA_TASK_ID, -1L)\n        userAlarmId = intent.getLongExtra("userAlarmId", -1L)
+        taskId = intent.getLongExtra(ReminderScheduler.EXTRA_TASK_ID, -1L)
+        userAlarmId = intent.getLongExtra("userAlarmId", -1L)
         fallbackTitle = intent.getStringExtra(EXTRA_TITLE).orEmpty()
         type = AlertType.from(intent.getStringExtra(EXTRA_TYPE))
         mode = if (intent.getBooleanExtra(EXTRA_STUCK, false)) Mode.STUCK else Mode.MAIN
@@ -197,7 +199,8 @@ class AlarmActivity : ComponentActivity() {
             modifier = Modifier.semantics { heading() },
         )
         val details = when {
-            userAlarmId > 0 -> "הגיע הזמן. השעון נוצר ונשמר בצועדים ביחד."\n            isTest -> "זו התראת בדיקה. כך ייראו תזכורות מהסוג הזה."
+            userAlarmId > 0 -> "הגיע הזמן. השעון נוצר ונשמר בצועדים ביחד."
+            isTest -> "זו התראת בדיקה. כך ייראו תזכורות מהסוג הזה."
             t == null -> ""
             else -> listOfNotNull(
                 Format.dueLabel(t).takeIf { it.isNotBlank() },
