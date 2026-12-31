@@ -72,7 +72,7 @@ class UserAlarmScheduler(private val context: Context) {
                 try {
                     manager.setAlarmClock(AlarmManager.AlarmClockInfo(at, show), operation)
                 } catch (_: SecurityException) {
-                    manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, operation)
+                    manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, operation)
                 }
             }
         }
