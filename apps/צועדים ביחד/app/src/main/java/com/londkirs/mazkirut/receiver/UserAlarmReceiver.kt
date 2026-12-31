@@ -14,7 +14,8 @@ import androidx.core.app.NotificationManagerCompat
 import com.londkirs.mazkirut.R
 import com.londkirs.mazkirut.alarm.AlarmRinger
 import com.londkirs.mazkirut.alarm.UserAlarmStore
-import com.londkirs.mazkirut.alarm.UserAlarmScheduler\nimport com.londkirs.mazkirut.alarm.openOverApps
+import com.londkirs.mazkirut.alarm.UserAlarmScheduler
+import com.londkirs.mazkirut.alarm.openOverApps
 import com.londkirs.mazkirut.alarm.ReminderScheduler
 import com.londkirs.mazkirut.app
 import com.londkirs.mazkirut.ui.AlarmActivity
@@ -32,7 +33,8 @@ class UserAlarmReceiver : BroadcastReceiver() {
         val activity = Intent(context, AlarmActivity::class.java)
             .putExtra(ReminderScheduler.EXTRA_TASK_ID, -1L)
             .putExtra("title", title)
-            .putExtra("type", "ALARM")\n            .putExtra(EXTRA_ID, id)
+            .putExtra("type", "ALARM")
+            .putExtra(EXTRA_ID, id
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val fullScreen = PendingIntent.getActivity(
             context, id.toInt(), activity,
