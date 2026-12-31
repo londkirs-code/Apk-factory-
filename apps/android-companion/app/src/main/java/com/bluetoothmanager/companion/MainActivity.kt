@@ -106,6 +106,14 @@ class MainActivity : ComponentActivity() {
     ) { result ->
         awaitingProjectionConsent = false
         if (result.resultCode == Activity.RESULT_OK && result.data != null) {
+            // Consent can return after the PC has revoked View or the session has ended.
+            // Never start capture unless View is still active for the current host session.
+            if (sessionManager.role != SessionRole.HOST ||
+                !RemotePermission.hasView(sessionManager.activePermissions)
+            ) {
+                appendLog("Projection consent returned after View permission/session ended; ignored")
+                return@registerForActivityResult
+            }
             val svcIntent = Intent(this, ScreenCaptureService::class.java).apply {
                 action = ScreenCaptureService.ACTION_START
                 putExtra(ScreenCaptureService.EXTRA_RESULT_CODE, result.resultCode)
@@ -309,6 +317,18 @@ class MainActivity : ComponentActivity() {
         ScreenCaptureService.onStopRequested = {
             appendLog("User pressed Stop on ScreenCapture notification")
             sessionManager.stopSession("נעצר מהתראת אנדרואיד")
+        }
+        ScreenCaptureService.onProjectionStopped = {
+            appendLog("Android stopped MediaProjection; revoking View while preserving Control")
+            lifecycleScope.launch {
+                if (sessionManager.role == SessionRole.HOST &&
+                    RemotePermission.hasView(sessionManager.activePermissions)
+                ) {
+                    sessionManager.updatePermissions(
+                        sessionManager.activePermissions and RemotePermission.VIEW.inv()
+                    )
+                }
+            }
         }
 
         sessionManager.onLog = { line -> appendLog(line) }
