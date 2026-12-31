@@ -680,6 +680,14 @@ class MainActivity : ComponentActivity() {
         var showKeyboardBar by remember { mutableStateOf(false) }
         var textToSend by remember { mutableStateOf("") }
         var lastMoveMs by remember { mutableStateOf(0L) }
+        var lastDragPosition by remember { mutableStateOf(Offset.Zero) }
+
+        fun normalizedPosition(pos: Offset): Offset {
+            if (viewSize.width <= 0 || viewSize.height <= 0) return Offset.Zero
+            val nx = ((pos.x - offset.x - viewSize.width / 2f) / scale + viewSize.width / 2f) / viewSize.width
+            val ny = ((pos.y - offset.y - viewSize.height / 2f) / scale + viewSize.height / 2f) / viewSize.height
+            return Offset(nx.coerceIn(0f, 1f), ny.coerceIn(0f, 1f))
+        }
 
         fun sendKeyTap(vk: Int) {
             lifecycleScope.launch {
@@ -785,18 +793,56 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                     .pointerInput(permissions, scale, offset, viewSize) {
-                        detectDragGestures { change, _ ->
-                            if (scale > 1f || !RemotePermission.hasControl(permissions)) return@detectDragGestures
-                            val now = System.currentTimeMillis()
-                            if (now - lastMoveMs < 35) return@detectDragGestures
-                            lastMoveMs = now
-                            change.consume()
-                            val nx = (change.position.x / viewSize.width.coerceAtLeast(1)).coerceIn(0f, 1f).toDouble()
-                            val ny = (change.position.y / viewSize.height.coerceAtLeast(1)).coerceIn(0f, 1f).toDouble()
-                            lifecycleScope.launch {
-                                sessionManager.sendInputEvent(RemoteInputEvent(RemoteInputKind.MOUSE_MOVE, nx, ny, 0))
+                        detectDragGestures(
+                            onDragStart = { position ->
+                                if (RemotePermission.hasControl(permissions) && viewSize.width > 0 && viewSize.height > 0) {
+                                    val point = normalizedPosition(position)
+                                    lastDragPosition = point
+                                    lifecycleScope.launch {
+                                        sessionManager.sendInputEvent(
+                                            RemoteInputEvent(RemoteInputKind.MOUSE_DOWN, point.x.toDouble(), point.y.toDouble(), 0)
+                                        )
+                                    }
+                                }
+                            },
+                            onDrag = { change, _ ->
+                                if (!RemotePermission.hasControl(permissions) || viewSize.width <= 0 || viewSize.height <= 0) {
+                                    return@detectDragGestures
+                                }
+                                val now = System.currentTimeMillis()
+                                if (now - lastMoveMs >= 35) {
+                                    lastMoveMs = now
+                                    change.consume()
+                                    val point = normalizedPosition(change.position)
+                                    lastDragPosition = point
+                                    lifecycleScope.launch {
+                                        sessionManager.sendInputEvent(
+                                            RemoteInputEvent(RemoteInputKind.MOUSE_MOVE, point.x.toDouble(), point.y.toDouble(), 0)
+                                        )
+                                    }
+                                }
+                            },
+                            onDragEnd = {
+                                if (RemotePermission.hasControl(permissions)) {
+                                    val point = lastDragPosition
+                                    lifecycleScope.launch {
+                                        sessionManager.sendInputEvent(
+                                            RemoteInputEvent(RemoteInputKind.MOUSE_UP, point.x.toDouble(), point.y.toDouble(), 0)
+                                        )
+                                    }
+                                }
+                            },
+                            onDragCancel = {
+                                if (RemotePermission.hasControl(permissions)) {
+                                    val point = lastDragPosition
+                                    lifecycleScope.launch {
+                                        sessionManager.sendInputEvent(
+                                            RemoteInputEvent(RemoteInputKind.MOUSE_UP, point.x.toDouble(), point.y.toDouble(), 0)
+                                        )
+                                    }
+                                }
                             }
-                        }
+                        )
                     },
                 contentAlignment = Alignment.Center
             ) {
