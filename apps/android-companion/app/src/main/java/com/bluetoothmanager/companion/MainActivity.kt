@@ -2,37 +2,58 @@ package com.bluetoothmanager.companion
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
+import android.content.ContentValues
+import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
+import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
+import android.provider.MediaStore
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Keyboard
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.bluetoothmanager.companion.bluetooth.RemoteSessionManager
+import com.bluetoothmanager.companion.bluetooth.SessionRole
 import com.bluetoothmanager.companion.model.RemoteInputEvent
 import com.bluetoothmanager.companion.model.RemoteInputKind
 import com.bluetoothmanager.companion.model.RemotePermission
@@ -41,19 +62,45 @@ import com.bluetoothmanager.companion.service.ScreenCaptureService
 import com.bluetoothmanager.companion.ui.CompanionTheme
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
+import java.io.File
+import java.io.FileOutputStream
 
 class MainActivity : ComponentActivity() {
 
     private lateinit var sessionManager: RemoteSessionManager
+    private val prefs by lazy { getSharedPreferences("bt_companion_prefs", Context.MODE_PRIVATE) }
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) {
-        pairedDevices.value = sessionManager.getPairedDevices()
+        refreshPairedDevices()
         sessionManager.startListening()
     }
 
+    // Launches Android's mandatory system consent dialog when the PC requests View on the phone
+    private val mediaProjectionLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK && result.data != null) {
+            val svcIntent = Intent(this, ScreenCaptureService::class.java).apply {
+                action = ScreenCaptureService.ACTION_START
+                putExtra(ScreenCaptureService.EXTRA_RESULT_CODE, result.resultCode)
+                putExtra(ScreenCaptureService.EXTRA_RESULT_DATA, result.data)
+            }
+            ContextCompat.startForegroundService(this, svcIntent)
+        } else {
+            // User cancelled Android screen share prompt -> revoke View permission
+            lifecycleScope.launch {
+                sessionManager.updatePermissions(
+                    sessionManager.activePermissions and RemotePermission.VIEW.inv()
+                )
+            }
+        }
+    }
+
     private val pairedDevices = mutableStateOf<List<BluetoothDevice>>(emptyList())
+    private val favoriteAddresses = mutableStateOf<Set<String>>(emptySet())
+    private val lastUsedMap = mutableStateOf<Map<String, Long>>(emptyMap())
     private val statusText = mutableStateOf("מוכן לחיבור בלוטוס")
     private val activePermissions = mutableStateOf(RemotePermission.NONE)
     private val activePeerName = mutableStateOf("")
@@ -69,6 +116,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        loadDevicePrefs()
 
         val btManager = getSystemService(BLUETOOTH_SERVICE) as BluetoothManager
         sessionManager = RemoteSessionManager(btManager.adapter)
@@ -109,6 +157,15 @@ class MainActivity : ComponentActivity() {
             runOnUiThread {
                 activePermissions.value = perms
                 statusText.value = "מצב: ${RemotePermission.formatHebrew(perms)}"
+
+                // If phone is HOST and PC wants to VIEW the phone screen, request MediaProjection
+                if (sessionManager.role == SessionRole.HOST) {
+                    if (RemotePermission.hasView(perms)) {
+                        requestScreenCaptureConsent()
+                    } else {
+                        stopScreenCaptureService()
+                    }
+                }
             }
         }
 
@@ -118,6 +175,7 @@ class MainActivity : ComponentActivity() {
                 activePermissions.value = RemotePermission.NONE
                 currentFrameBytes.value = null
                 statusText.value = reason
+                stopScreenCaptureService()
             }
         }
 
@@ -147,6 +205,84 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun requestScreenCaptureConsent() {
+        val mpm = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+        mediaProjectionLauncher.launch(mpm.createScreenCaptureIntent())
+    }
+
+    private fun stopScreenCaptureService() {
+        val intent = Intent(this, ScreenCaptureService::class.java).apply {
+            action = ScreenCaptureService.ACTION_STOP
+        }
+        try { startService(intent) } catch (_: Exception) {}
+    }
+
+    private fun loadDevicePrefs() {
+        favoriteAddresses.value = prefs.getStringSet("favorites", emptySet()).orEmpty().toSet()
+        val rawLast = prefs.getStringSet("last_used", emptySet()).orEmpty()
+        val parsed = mutableMapOf<String, Long>()
+        for (entry in rawLast) {
+            val parts = entry.split("|")
+            if (parts.size == 2) {
+                parts[1].toLongOrNull()?.let { parsed[parts[0]] = it }
+            }
+        }
+        lastUsedMap.value = parsed
+    }
+
+    private fun toggleFavorite(address: String) {
+        val next = favoriteAddresses.value.toMutableSet()
+        if (!next.add(address)) next.remove(address)
+        favoriteAddresses.value = next
+        prefs.edit().putStringSet("favorites", next).apply()
+        refreshPairedDevices()
+    }
+
+    private fun markDeviceUsed(address: String) {
+        val next = lastUsedMap.value.toMutableMap()
+        next[address] = System.currentTimeMillis()
+        lastUsedMap.value = next
+        val encoded = next.entries.map { "${it.key}|${it.value}" }.toSet()
+        prefs.edit().putStringSet("last_used", encoded).apply()
+        refreshPairedDevices()
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun refreshPairedDevices() {
+        val favs = favoriteAddresses.value
+        val used = lastUsedMap.value
+        val list = sessionManager.getPairedDevices()
+        pairedDevices.value = list.sortedWith(
+            compareByDescending<BluetoothDevice> { favs.contains(it.address) }
+                .thenByDescending { used[it.address] ?: 0L }
+                .thenBy { it.name ?: it.address }
+        )
+    }
+
+    private fun saveScreenshot(jpegBytes: ByteArray) {
+        val fileName = "BT_PC_${System.currentTimeMillis()}.jpg"
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val values = ContentValues().apply {
+                    put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
+                    put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                    put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/BluetoothManager")
+                }
+                val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+                if (uri != null) {
+                    contentResolver.openOutputStream(uri)?.use { it.write(jpegBytes) }
+                }
+            } else {
+                val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "BluetoothManager")
+                dir.mkdirs()
+                FileOutputStream(File(dir, fileName)).use { it.write(jpegBytes) }
+            }
+            Toast.makeText(this, "צילום המסך נשמר בגלריה", Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) {
+            Toast.makeText(this, "שגיאה בשמירת צילום המסך: ${e.message}", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     private fun requestRequiredPermissions() {
         val perms = buildList {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -160,7 +296,7 @@ class MainActivity : ComponentActivity() {
         if (perms.isNotEmpty()) {
             permissionLauncher.launch(perms.toTypedArray())
         } else {
-            pairedDevices.value = sessionManager.getPairedDevices()
+            refreshPairedDevices()
             sessionManager.startListening()
         }
     }
@@ -169,6 +305,7 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun MainScreen() {
         val devices by pairedDevices
+        val favs by favoriteAddresses
         val status by statusText
         val isActive by inSession
         val perms by activePermissions
@@ -216,19 +353,17 @@ class MainActivity : ComponentActivity() {
                     Text(status, style = MaterialTheme.typography.bodyMedium)
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = {
-                            pairedDevices.value = sessionManager.getPairedDevices()
-                        }) { Text("רענן התקנים") }
-
+                        OutlinedButton(onClick = { refreshPairedDevices() }) { Text("רענן") }
                         OutlinedButton(onClick = {
                             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                         }) { Text("הרשאת נגישות") }
                     }
 
-                    Text("בחר מחשב משויך:", style = MaterialTheme.typography.titleMedium)
+                    Text("מחשבים משויכים (מועדפים ושימוש אחרון למעלה):", style = MaterialTheme.typography.titleMedium)
 
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(devices) { device ->
+                        items(devices, key = { it.address }) { device ->
+                            val isFav = favs.contains(device.address)
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(12.dp)
@@ -237,28 +372,47 @@ class MainActivity : ComponentActivity() {
                                     modifier = Modifier.padding(12.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Text(
-                                        text = device.name ?: device.address,
-                                        style = MaterialTheme.typography.titleMedium
-                                    )
-                                    Text(
-                                        text = device.address,
-                                        style = MaterialTheme.typography.bodySmall
-                                    )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = device.name ?: device.address,
+                                                style = MaterialTheme.typography.titleMedium
+                                            )
+                                            Text(
+                                                text = device.address,
+                                                style = MaterialTheme.typography.bodySmall
+                                            )
+                                        }
+                                        IconButton(onClick = { toggleFavorite(device.address) }) {
+                                            Icon(
+                                                imageVector = if (isFav) Icons.Filled.Star else Icons.Outlined.StarBorder,
+                                                contentDescription = "מועדף",
+                                                tint = if (isFav) Color(0xFFF59E0B) else MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+
                                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                         Button(onClick = {
+                                            markDeviceUsed(device.address)
                                             lifecycleScope.launch {
                                                 sessionManager.requestSession(device, RemotePermission.VIEW)
                                             }
                                         }) { Text("צפייה") }
 
                                         OutlinedButton(onClick = {
+                                            markDeviceUsed(device.address)
                                             lifecycleScope.launch {
                                                 sessionManager.requestSession(device, RemotePermission.CONTROL)
                                             }
                                         }) { Text("שליטה") }
 
                                         OutlinedButton(onClick = {
+                                            markDeviceUsed(device.address)
                                             lifecycleScope.launch {
                                                 sessionManager.requestSession(device, RemotePermission.VIEW_AND_CONTROL)
                                             }
@@ -279,12 +433,27 @@ class MainActivity : ComponentActivity() {
         permissions: Int,
         frameBytes: ByteArray?
     ) {
+        var scale by remember { mutableStateOf(1f) }
+        var offset by remember { mutableStateOf(Offset.Zero) }
+        var viewSize by remember { mutableStateOf(IntSize.Zero) }
+        var showKeyboardBar by remember { mutableStateOf(false) }
+        var textToSend by remember { mutableStateOf("") }
+        var lastMoveMs by remember { mutableStateOf(0L) }
+
+        fun sendKeyTap(vk: Int) {
+            lifecycleScope.launch {
+                sessionManager.sendInputEvent(RemoteInputEvent(RemoteInputKind.KEY_DOWN, virtualKey = vk))
+                sessionManager.sendInputEvent(RemoteInputEvent(RemoteInputKind.KEY_UP, virtualKey = vk))
+            }
+        }
+
         Column(modifier = Modifier.fillMaxSize().background(Color(0xFF0B0F19))) {
+            // Top bar
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(Color(0xFF1F2937))
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -297,7 +466,17 @@ class MainActivity : ComponentActivity() {
                     )
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (frameBytes != null) {
+                        IconButton(onClick = { saveScreenshot(frameBytes) }) {
+                            Icon(Icons.Filled.CameraAlt, contentDescription = "צילום מסך", tint = Color.White)
+                        }
+                    }
+                    if (RemotePermission.hasControl(permissions)) {
+                        IconButton(onClick = { showKeyboardBar = !showKeyboardBar }) {
+                            Icon(Icons.Filled.Keyboard, contentDescription = "מקלדת", tint = Color.White)
+                        }
+                    }
                     if (!RemotePermission.hasControl(permissions)) {
                         Button(onClick = {
                             lifecycleScope.launch {
@@ -305,7 +484,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }) { Text("בקש שליטה") }
                     } else {
-                        OutlinedButton(onClick = {
+                        TextButton(onClick = {
                             lifecycleScope.launch {
                                 sessionManager.updatePermissions(permissions and RemotePermission.CONTROL.inv())
                             }
@@ -315,26 +494,66 @@ class MainActivity : ComponentActivity() {
                     Button(
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626)),
                         onClick = { sessionManager.stopSession("נעצר מהטלפון") }
-                    ) { Text("עצור הכל") }
+                    ) { Text("עצור") }
                 }
             }
 
+            // Live remote screen with Pinch-to-Zoom, Pan & smooth mouse control
             Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .pointerInput(permissions) {
-                        detectTapGestures { offset ->
-                            if (RemotePermission.hasControl(permissions) && size.width > 0 && size.height > 0) {
-                                val nx = (offset.x / size.width).toDouble().coerceIn(0.0, 1.0)
-                                val ny = (offset.y / size.height).toDouble().coerceIn(0.0, 1.0)
-                                lifecycleScope.launch {
-                                    sessionManager.sendInputEvent(
-                                        RemoteInputEvent(RemoteInputKind.MOUSE_DOWN, nx, ny, 0)
-                                    )
-                                    sessionManager.sendInputEvent(
-                                        RemoteInputEvent(RemoteInputKind.MOUSE_UP, nx, ny, 0)
-                                    )
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .onSizeChanged { viewSize = it }
+                    .pointerInput(Unit) {
+                        detectTransformGestures { _, pan, zoom, _ ->
+                            val newScale = (scale * zoom).coerceIn(1f, 4f)
+                            scale = newScale
+                            offset = if (newScale > 1f) offset + pan else Offset.Zero
+                        }
+                    }
+                    .pointerInput(permissions, scale, offset, viewSize) {
+                        detectTapGestures(
+                            onTap = { pos ->
+                                if (RemotePermission.hasControl(permissions) && viewSize.width > 0 && viewSize.height > 0) {
+                                    val nx = ((pos.x - offset.x - viewSize.width / 2f) / scale + viewSize.width / 2f) / viewSize.width
+                                    val ny = ((pos.y - offset.y - viewSize.height / 2f) / scale + viewSize.height / 2f) / viewSize.height
+                                    lifecycleScope.launch {
+                                        sessionManager.sendInputEvent(
+                                            RemoteInputEvent(RemoteInputKind.MOUSE_DOWN, nx.coerceIn(0f, 1f).toDouble(), ny.coerceIn(0f, 1f).toDouble(), 0)
+                                        )
+                                        sessionManager.sendInputEvent(
+                                            RemoteInputEvent(RemoteInputKind.MOUSE_UP, nx.coerceIn(0f, 1f).toDouble(), ny.coerceIn(0f, 1f).toDouble(), 0)
+                                        )
+                                    }
                                 }
+                            },
+                            onLongPress = { pos ->
+                                if (RemotePermission.hasControl(permissions) && viewSize.width > 0 && viewSize.height > 0) {
+                                    val nx = ((pos.x - offset.x - viewSize.width / 2f) / scale + viewSize.width / 2f) / viewSize.width
+                                    val ny = ((pos.y - offset.y - viewSize.height / 2f) / scale + viewSize.height / 2f) / viewSize.height
+                                    lifecycleScope.launch {
+                                        sessionManager.sendInputEvent(
+                                            RemoteInputEvent(RemoteInputKind.MOUSE_DOWN, nx.coerceIn(0f, 1f).toDouble(), ny.coerceIn(0f, 1f).toDouble(), 1)
+                                        )
+                                        sessionManager.sendInputEvent(
+                                            RemoteInputEvent(RemoteInputKind.MOUSE_UP, nx.coerceIn(0f, 1f).toDouble(), ny.coerceIn(0f, 1f).toDouble(), 1)
+                                        )
+                                    }
+                                }
+                            }
+                        )
+                    }
+                    .pointerInput(permissions, scale, offset, viewSize) {
+                        detectDragGestures { change, _ ->
+                            if (scale > 1f || !RemotePermission.hasControl(permissions)) return@detectDragGestures
+                            val now = System.currentTimeMillis()
+                            if (now - lastMoveMs < 35) return@detectDragGestures
+                            lastMoveMs = now
+                            change.consume()
+                            val nx = (change.position.x / viewSize.width.coerceAtLeast(1)).coerceIn(0f, 1f).toDouble()
+                            val ny = (change.position.y / viewSize.height.coerceAtLeast(1)).coerceIn(0f, 1f).toDouble()
+                            lifecycleScope.launch {
+                                sessionManager.sendInputEvent(RemoteInputEvent(RemoteInputKind.MOUSE_MOVE, nx, ny, 0))
                             }
                         }
                     },
@@ -348,7 +567,14 @@ class MainActivity : ComponentActivity() {
                         Image(
                             bitmap = bmp,
                             contentDescription = "מסך מרוחק",
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer(
+                                    scaleX = scale,
+                                    scaleY = scale,
+                                    translationX = offset.x,
+                                    translationY = offset.y
+                                ),
                             contentScale = ContentScale.Fit
                         )
                     }
@@ -359,10 +585,62 @@ class MainActivity : ComponentActivity() {
                     )
                 }
             }
+
+            // Compact keyboard & special keys bar
+            if (showKeyboardBar && RemotePermission.hasControl(permissions)) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Color(0xFF1F2937))
+                        .padding(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = textToSend,
+                            onValueChange = { textToSend = it },
+                            placeholder = { Text("הקלד טקסט לשליחה...") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Button(onClick = {
+                            val toType = textToSend
+                            textToSend = ""
+                            lifecycleScope.launch {
+                                for (ch in toType) {
+                                    val vk = ch.uppercaseChar().code
+                                    sessionManager.sendInputEvent(RemoteInputEvent(RemoteInputKind.KEY_DOWN, virtualKey = vk))
+                                    sessionManager.sendInputEvent(RemoteInputEvent(RemoteInputKind.KEY_UP, virtualKey = vk))
+                                }
+                            }
+                        }) { Text("שלח") }
+                    }
+
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        OutlinedButton(onClick = { sendKeyTap(0x0D) }) { Text("Enter", color = Color.White) }
+                        OutlinedButton(onClick = { sendKeyTap(0x08) }) { Text("⌫", color = Color.White) }
+                        OutlinedButton(onClick = { sendKeyTap(0x1B) }) { Text("Esc", color = Color.White) }
+                        OutlinedButton(onClick = { sendKeyTap(0x09) }) { Text("Tab", color = Color.White) }
+                        OutlinedButton(onClick = { sendKeyTap(0x20) }) { Text("Space", color = Color.White) }
+                        OutlinedButton(onClick = { sendKeyTap(0x26) }) { Text("↑", color = Color.White) }
+                        OutlinedButton(onClick = { sendKeyTap(0x28) }) { Text("↓", color = Color.White) }
+                        OutlinedButton(onClick = { sendKeyTap(0x25) }) { Text("←", color = Color.White) }
+                        OutlinedButton(onClick = { sendKeyTap(0x27) }) { Text("→", color = Color.White) }
+                    }
+                }
+            }
         }
     }
 
     override fun onDestroy() {
+        stopScreenCaptureService()
         sessionManager.release()
         super.onDestroy()
     }
