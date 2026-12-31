@@ -1,1 +1,1 @@
-Apply and deeply review Android Companion source update 122753, then build, sign, verify and publish if all checks pass.
+Build Android Companion 1.0.1 after deep review: projection lifecycle, stale consent guard, accessibility drag/text, zoom-aware client gestures, and version increment.
