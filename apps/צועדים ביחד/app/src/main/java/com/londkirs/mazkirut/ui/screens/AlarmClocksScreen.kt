@@ -44,6 +44,7 @@ private val alarmDays = listOf(
     Calendar.SATURDAY to "ש׳",
 )
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AlarmClocksScreen(contentPadding: androidx.compose.foundation.layout.PaddingValues) {
     val context = LocalContext.current
