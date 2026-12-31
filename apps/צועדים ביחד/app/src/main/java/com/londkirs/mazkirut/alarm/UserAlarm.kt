@@ -43,7 +43,7 @@ object UserAlarmStore {
         val array = JSONArray()
         alarms.forEach { alarm ->
             val days = JSONArray()
-            alarm.days.sorted().forEach(days::put)
+            alarm.days.sorted().forEach { day -> days.put(day) }
             array.put(JSONObject().put("id", alarm.id).put("hour", alarm.hour).put("minute", alarm.minute)
                 .put("label", alarm.label).put("days", days).put("enabled", alarm.enabled))
         }
