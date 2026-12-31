@@ -21,7 +21,7 @@ class BootReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
-                context.app.repository.rescheduleAll()
+                com.londkirs.mazkirut.alarm.UserAlarmScheduler(context).scheduleAll()\n                context.app.repository.rescheduleAll()
                 context.app.goals.rescheduleAll()
                 com.londkirs.mazkirut.alarm.RitualScheduler(context).scheduleAll(context.app.settings.value)
                 ZmanReceiver.schedule(context, context.app.settings.value)
