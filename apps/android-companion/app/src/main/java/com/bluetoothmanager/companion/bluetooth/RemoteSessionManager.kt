@@ -69,6 +69,12 @@ class RemoteSessionManager(
     var onFrameReceived: ((ByteArray) -> Unit)? = null
     var onInputReceived: ((RemoteInputEvent) -> Unit)? = null
     var onError: ((String) -> Unit)? = null
+    var onLog: ((String) -> Unit)? = null
+
+    private fun log(msg: String) {
+        android.util.Log.d("BtRemoteSession", msg)
+        onLog?.invoke(msg)
+    }
 
     @SuppressLint("MissingPermission")
     fun getPairedDevices(): List<BluetoothDevice> {
@@ -77,22 +83,47 @@ class RemoteSessionManager(
 
     @SuppressLint("MissingPermission")
     fun startListening() {
-        if (acceptJob != null || adapter == null) return
+        if (acceptJob?.isActive == true) {
+            return
+        }
+        if (adapter == null) {
+            val err = "אין מתאם בלוטוס במכשיר"
+            log("startListening FAILED: adapter is null")
+            onError?.invoke(err)
+            return
+        }
+        if (!adapter.isEnabled) {
+            val err = "הבלוטוס כבוי באנדרואיד"
+            log("startListening FAILED: adapter disabled")
+            onError?.invoke(err)
+            return
+        }
         try {
+            stopListening()
             serverSocket = adapter.listenUsingRfcommWithServiceRecord("BluetoothManagerRemote", uuid)
+            log("Listening started (UUID=$uuid)")
             acceptJob = scope.launch {
-                while (isActive) {
-                    try {
-                        val socket = serverSocket?.accept() ?: break
-                        launch { handleIncomingSocket(socket) }
-                    } catch (e: Exception) {
-                        if (isActive) onError?.invoke(e.message ?: "שגיאה בקבלת חיבור")
-                        break
+                try {
+                    while (isActive) {
+                        val srv = serverSocket ?: break
+                        try {
+                            val socket = srv.accept() ?: continue
+                            launch { handleIncomingSocket(socket) }
+                        } catch (e: Exception) {
+                            if (!isActive) break
+                            log("accept() error: ${e.javaClass.simpleName}: ${e.message}")
+                            kotlinx.coroutines.delay(500)
+                        }
                     }
+                } finally {
+                    acceptJob = null
+                    log("Listening loop ended")
                 }
             }
         } catch (e: Exception) {
-            onError?.invoke(e.message ?: "לא ניתן להאזין לבלוטוס")
+            val err = "לא ניתן להאזין לבלוטוס: ${e.message}"
+            log("startListening EXCEPTION: ${e.javaClass.simpleName}: ${e.message}")
+            onError?.invoke(err)
         }
     }
 
@@ -213,24 +244,44 @@ class RemoteSessionManager(
     private suspend fun handleIncomingSocket(socket: BluetoothSocket) {
         try {
             val remoteDevice = socket.remoteDevice
-            val isPaired = getPairedDevices().any { it.address.equals(remoteDevice.address, ignoreCase = true) }
-            if (!isPaired || hasActiveSession) {
+            val addr = remoteDevice.address
+            val isPaired = getPairedDevices().any { it.address.equals(addr, ignoreCase = true) }
+            log("Incoming RFCOMM from $addr (${remoteDevice.name}), isPaired=$isPaired, hasActive=$hasActiveSession")
+
+            if (!isPaired) {
+                log("Rejected incoming: device not in bondedDevices")
+                onError?.invoke("נדחה חיבור ממכשיר לא משויך: $addr")
+                socket.close()
+                return
+            }
+            if (hasActiveSession) {
+                log("Rejected incoming: session already active")
+                onError?.invoke("נדחה חיבור כי כבר יש סשן פעיל")
                 socket.close()
                 return
             }
 
             val input = socket.inputStream
             val output = socket.outputStream
-            val first = readPacket(input) ?: run { socket.close(); return }
+            log("Waiting for SessionRequest packet...")
+            val first = readPacket(input) ?: run {
+                log("Incoming closed before SessionRequest")
+                socket.close()
+                return
+            }
+            log("First packet received: ${first.first} (${first.second.size} bytes)")
             if (first.first != RemoteMessageType.SESSION_REQUEST) {
+                log("Rejected incoming: expected SESSION_REQUEST, got ${first.first}")
                 socket.close()
                 return
             }
 
             val req = RemoteControlMessage.fromJsonBytes(first.second)
-            val senderName = remoteDevice.name ?: req.deviceName ?: remoteDevice.address
-            val approved = onSessionRequested?.invoke(senderName, remoteDevice.address, req.permissions)
+            val senderName = remoteDevice.name ?: req.deviceName ?: addr
+            log("Requesting user approval for $senderName perms=${req.permissions}")
+            val approved = onSessionRequested?.invoke(senderName, addr, req.permissions)
                 ?: RemotePermission.NONE
+            log("User approval result: $approved")
 
             if (approved == RemotePermission.NONE) {
                 writePacketRaw(

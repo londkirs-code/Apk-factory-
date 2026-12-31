@@ -32,18 +32,35 @@ class ScreenCaptureService : Service() {
         const val CHANNEL_ID = "bt_screen_share_channel"
         const val NOTIFICATION_ID = 1001
         const val ACTION_START = "com.bluetoothmanager.companion.ACTION_START_CAPTURE"
-        const val ACTION_STOP = "com.bluetoothmanager.companion.ACTION_STOP_CAPTURE"
+        /** Sent only when the user taps "עצור שיתוף" in the persistent notification. */
+        const val ACTION_STOP_USER = "com.bluetoothmanager.companion.ACTION_STOP_USER"
+        /** Sent internally when only View permission is revoked (keeps Bluetooth session & Control alive). */
+        const val ACTION_STOP_INTERNAL = "com.bluetoothmanager.companion.ACTION_STOP_INTERNAL"
         const val EXTRA_RESULT_CODE = "result_code"
         const val EXTRA_RESULT_DATA = "result_data"
+
+        @Volatile
+        var isRunning: Boolean = false
+            private set
 
         @Volatile
         var onFrameCaptured: ((ByteArray) -> Unit)? = null
 
         @Volatile
         var onStopRequested: (() -> Unit)? = null
+
+        @Volatile
+        var onCaptureStateChanged: ((Boolean) -> Unit)? = null
+
+        @Volatile
+        var onError: ((String) -> Unit)? = null
+
+        @Volatile
+        var onLog: ((String) -> Unit)? = null
     }
 
     private var projection: MediaProjection? = null
+    private var projectionCallback: MediaProjection.Callback? = null
     private var virtualDisplay: VirtualDisplay? = null
     private var imageReader: ImageReader? = null
     private var captureThread: HandlerThread? = null
@@ -60,8 +77,13 @@ class ScreenCaptureService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_STOP -> {
+            ACTION_STOP_USER -> {
+                stopCapture()
                 onStopRequested?.invoke()
+                stopSelf()
+                return START_NOT_STICKY
+            }
+            ACTION_STOP_INTERNAL -> {
                 stopCapture()
                 stopSelf()
                 return START_NOT_STICKY
@@ -88,10 +110,25 @@ class ScreenCaptureService : Service() {
 
     private fun startCapture(resultCode: Int, data: Intent) {
         val mpm = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-        projection = mpm.getMediaProjection(resultCode, data) ?: return
+        projection = mpm.getMediaProjection(resultCode, data) ?: run {
+            onError?.invoke("getMediaProjection החזיר null")
+            stopSelf()
+            return
+        }
+        onLog?.invoke("MediaProjection obtained, registering callback...")
 
         captureThread = HandlerThread("BtScreenCapture").apply { start() }
         captureHandler = Handler(captureThread!!.looper)
+
+        // Required on Android 14+ (API 34+): register MediaProjection.Callback BEFORE createVirtualDisplay
+        val callback = object : MediaProjection.Callback() {
+            override fun onStop() {
+                stopCapture()
+                stopSelf()
+            }
+        }
+        projectionCallback = callback
+        projection?.registerCallback(callback, captureHandler)
 
         val density = resources.displayMetrics.densityDpi
         imageReader = ImageReader.newInstance(captureWidth, captureHeight, PixelFormat.RGBA_8888, 2)
@@ -130,6 +167,8 @@ class ScreenCaptureService : Service() {
                     lastSentMs = now
                     onFrameCaptured?.invoke(jpeg)
                 }
+            } catch (e: Exception) {
+                onError?.invoke("שגיאה בלכידת מסך אנדרואיד: ${e.javaClass.simpleName}: ${e.message}")
             } finally {
                 image.close()
             }
@@ -145,24 +184,43 @@ class ScreenCaptureService : Service() {
             null,
             captureHandler
         )
+        isRunning = true
+        onCaptureStateChanged?.invoke(true)
     }
 
     private fun stopCapture() {
+        val wasRunning = isRunning
+        isRunning = false
+
         virtualDisplay?.release()
         virtualDisplay = null
         imageReader?.close()
         imageReader = null
-        projection?.stop()
+
+        val proj = projection
+        val cb = projectionCallback
         projection = null
+        projectionCallback = null
+        if (proj != null) {
+            if (cb != null) {
+                try { proj.unregisterCallback(cb) } catch (_: Exception) {}
+            }
+            try { proj.stop() } catch (_: Exception) {}
+        }
+
         captureThread?.quitSafely()
         captureThread = null
         captureHandler = null
         lastHash = null
+
+        if (wasRunning) {
+            onCaptureStateChanged?.invoke(false)
+        }
     }
 
     private fun buildNotification(): Notification {
         val stopIntent = Intent(this, ScreenCaptureService::class.java).apply {
-            action = ACTION_STOP
+            action = ACTION_STOP_USER
         }
         val stopPending = PendingIntent.getService(
             this,

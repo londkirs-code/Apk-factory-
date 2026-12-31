@@ -3,11 +3,17 @@ package com.bluetoothmanager.companion
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.media.projection.MediaProjectionManager
 import android.os.Build
@@ -19,6 +25,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -50,6 +57,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.bluetoothmanager.companion.bluetooth.RemoteSessionManager
@@ -77,10 +85,26 @@ class MainActivity : ComponentActivity() {
         sessionManager.startListening()
     }
 
+    private var awaitingProjectionConsent = false
+    private var pendingScreenshotBytes: ByteArray? = null
+
+    private val storagePermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val pending = pendingScreenshotBytes
+        pendingScreenshotBytes = null
+        if (granted && pending != null) {
+            writeScreenshotLegacy(pending)
+        } else if (!granted) {
+            Toast.makeText(this, "נדרשת הרשאת אחסון לשמירת צילום המסך", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     // Launches Android's mandatory system consent dialog when the PC requests View on the phone
     private val mediaProjectionLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
+        awaitingProjectionConsent = false
         if (result.resultCode == Activity.RESULT_OK && result.data != null) {
             val svcIntent = Intent(this, ScreenCaptureService::class.java).apply {
                 action = ScreenCaptureService.ACTION_START
@@ -89,7 +113,7 @@ class MainActivity : ComponentActivity() {
             }
             ContextCompat.startForegroundService(this, svcIntent)
         } else {
-            // User cancelled Android screen share prompt -> revoke View permission
+            // User cancelled Android screen share prompt -> revoke View permission (keep Control if active)
             lifecycleScope.launch {
                 sessionManager.updatePermissions(
                     sessionManager.activePermissions and RemotePermission.VIEW.inv()
@@ -107,6 +131,17 @@ class MainActivity : ComponentActivity() {
     private val inSession = mutableStateOf(false)
     private val currentFrameBytes = mutableStateOf<ByteArray?>(null)
     private val pendingApproval = mutableStateOf<PendingApproval?>(null)
+    private val debugLogs = mutableStateListOf<String>()
+
+    private fun appendLog(line: String) {
+        runOnUiThread {
+            val time = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date())
+            debugLogs.add("[$time] $line")
+            if (debugLogs.size > 60) {
+                debugLogs.removeAt(0)
+            }
+        }
+    }
 
     private data class PendingApproval(
         val title: String,
@@ -114,35 +149,94 @@ class MainActivity : ComponentActivity() {
         val result: CompletableDeferred<Boolean>
     )
 
+    private val requestChannelId = "bt_incoming_request_channel"
+    private val requestNotificationId = 2001
+
+    private fun ensureRequestNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                requestChannelId,
+                "בקשות חיבור בלוטוס",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "מתריע כשמחשב מבקש לצפות במסך או לשלוט במכשיר"
+            }
+            getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
+        }
+    }
+
+    private fun showIncomingRequestNotification(title: String, message: String) {
+        ensureRequestNotificationChannel()
+        val openIntent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val pending = PendingIntent.getActivity(
+            this,
+            0,
+            openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification = NotificationCompat.Builder(this, requestChannelId)
+            .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
+            .setContentTitle(title)
+            .setContentText(message)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_CALL)
+            .setAutoCancel(true)
+            .setContentIntent(pending)
+            .build()
+
+        try {
+            getSystemService(NotificationManager::class.java)?.notify(requestNotificationId, notification)
+        } catch (e: Exception) {
+            appendLog("NOTIFICATION ERROR: ${e.message}")
+        }
+    }
+
+    private fun cancelIncomingRequestNotification() {
+        try {
+            getSystemService(NotificationManager::class.java)?.cancel(requestNotificationId)
+        } catch (_: Exception) {}
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         loadDevicePrefs()
+        ensureRequestNotificationChannel()
 
         val btManager = getSystemService(BLUETOOTH_SERVICE) as BluetoothManager
         sessionManager = RemoteSessionManager(btManager.adapter)
 
         sessionManager.onSessionRequested = { sender, _, requested ->
             val deferred = CompletableDeferred<Boolean>()
+            val msg = "המחשב \"$sender\" מבקש: ${RemotePermission.formatHebrew(requested)}. לאשר?"
             runOnUiThread {
+                showIncomingRequestNotification("בקשת חיבור בבלוטוס", msg)
                 pendingApproval.value = PendingApproval(
                     title = "בקשת שיתוף מסך / שליטה",
-                    message = "המחשב \"$sender\" מבקש: ${RemotePermission.formatHebrew(requested)}. לאשר?",
+                    message = msg,
                     result = deferred
                 )
             }
-            if (deferred.await()) requested else RemotePermission.NONE
+            val approved = deferred.await()
+            runOnUiThread { cancelIncomingRequestNotification() }
+            if (approved) requested else RemotePermission.NONE
         }
 
         sessionManager.onPermissionEscalationRequested = { peer, requested ->
             val deferred = CompletableDeferred<Boolean>()
+            val msg = "המחשב \"$peer\" מבקש להוסיף: ${RemotePermission.formatHebrew(requested)}. לאשר?"
             runOnUiThread {
+                showIncomingRequestNotification("בקשה להוספת הרשאה", msg)
                 pendingApproval.value = PendingApproval(
                     title = "בקשה להוספת הרשאה",
-                    message = "המחשב \"$peer\" מבקש להוסיף: ${RemotePermission.formatHebrew(requested)}. לאשר?",
+                    message = msg,
                     result = deferred
                 )
             }
-            deferred.await()
+            val approved = deferred.await()
+            runOnUiThread { cancelIncomingRequestNotification() }
+            approved
         }
 
         sessionManager.onSessionStarted = {
@@ -159,9 +253,12 @@ class MainActivity : ComponentActivity() {
                 statusText.value = "מצב: ${RemotePermission.formatHebrew(perms)}"
 
                 // If phone is HOST and PC wants to VIEW the phone screen, request MediaProjection
+                // ONLY if capture isn't already running or awaiting consent (avoids re-prompting).
                 if (sessionManager.role == SessionRole.HOST) {
                     if (RemotePermission.hasView(perms)) {
-                        requestScreenCaptureConsent()
+                        if (!ScreenCaptureService.isRunning && !awaitingProjectionConsent) {
+                            requestScreenCaptureConsent()
+                        }
                     } else {
                         stopScreenCaptureService()
                     }
@@ -184,14 +281,40 @@ class MainActivity : ComponentActivity() {
         }
 
         sessionManager.onInputReceived = { evt ->
-            RemoteControlAccessibilityService.instance?.applyInput(evt)
+            val svc = RemoteControlAccessibilityService.instance
+            if (svc == null) {
+                appendLog("CONTROL ERROR: AccessibilityService is NOT enabled")
+                runOnUiThread {
+                    statusText.value = "שגיאת שליטה: יש להפעיל הרשאת נגישות באנדרואיד"
+                }
+            } else {
+                svc.applyInput(evt)
+            }
         }
 
+        RemoteControlAccessibilityService.onLog = { line -> appendLog("ACC: $line") }
+        RemoteControlAccessibilityService.onError = { err ->
+            appendLog("ACC ERROR: $err")
+            runOnUiThread { statusText.value = err }
+        }
+
+        ScreenCaptureService.onLog = { line -> appendLog("CAP: $line") }
+        ScreenCaptureService.onError = { err ->
+            appendLog("CAP ERROR: $err")
+            runOnUiThread { statusText.value = err }
+        }
         ScreenCaptureService.onFrameCaptured = { jpeg ->
             lifecycleScope.launch { sessionManager.sendScreenFrame(jpeg) }
         }
         ScreenCaptureService.onStopRequested = {
+            appendLog("User pressed Stop on ScreenCapture notification")
             sessionManager.stopSession("נעצר מהתראת אנדרואיד")
+        }
+
+        sessionManager.onLog = { line -> appendLog(line) }
+        sessionManager.onError = { err ->
+            appendLog("ERROR: $err")
+            runOnUiThread { statusText.value = "שגיאה: $err" }
         }
 
         requestRequiredPermissions()
@@ -206,13 +329,16 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun requestScreenCaptureConsent() {
+        awaitingProjectionConsent = true
         val mpm = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
         mediaProjectionLauncher.launch(mpm.createScreenCaptureIntent())
     }
 
     private fun stopScreenCaptureService() {
+        awaitingProjectionConsent = false
+        if (!ScreenCaptureService.isRunning) return
         val intent = Intent(this, ScreenCaptureService::class.java).apply {
-            action = ScreenCaptureService.ACTION_STOP
+            action = ScreenCaptureService.ACTION_STOP_INTERNAL
         }
         try { startService(intent) } catch (_: Exception) {}
     }
@@ -273,13 +399,34 @@ class MainActivity : ComponentActivity() {
                     contentResolver.openOutputStream(uri)?.use { it.write(jpegBytes) }
                 }
             } else {
-                val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "BluetoothManager")
-                dir.mkdirs()
-                FileOutputStream(File(dir, fileName)).use { it.write(jpegBytes) }
+                // Android 7-9 (API 24-28): check WRITE_EXTERNAL_STORAGE runtime permission
+                if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                    != PackageManager.PERMISSION_GRANTED
+                ) {
+                    pendingScreenshotBytes = jpegBytes
+                    storagePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                    return
+                }
+                writeScreenshotLegacy(jpegBytes)
+                return
             }
             Toast.makeText(this, "צילום המסך נשמר בגלריה", Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
             Toast.makeText(this, "שגיאה בשמירת צילום המסך: ${e.message}", Toast.LENGTH_SHORT).show()
+            appendLog("SCREENSHOT ERROR: ${e.javaClass.simpleName}: ${e.message}")
+        }
+    }
+
+    private fun writeScreenshotLegacy(jpegBytes: ByteArray) {
+        val fileName = "BT_PC_${System.currentTimeMillis()}.jpg"
+        try {
+            val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "BluetoothManager")
+            dir.mkdirs()
+            FileOutputStream(File(dir, fileName)).use { it.write(jpegBytes) }
+            Toast.makeText(this, "צילום המסך נשמר בגלריה", Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) {
+            Toast.makeText(this, "שגיאה בשמירת צילום המסך: ${e.message}", Toast.LENGTH_SHORT).show()
+            appendLog("SCREENSHOT ERROR: ${e.javaClass.simpleName}: ${e.message}")
         }
     }
 
@@ -350,27 +497,65 @@ class MainActivity : ComponentActivity() {
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text("מנהל בלוטוס - נלווה", style = MaterialTheme.typography.headlineSmall)
-                    Text(status, style = MaterialTheme.typography.bodyMedium)
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    ) {
+                        Text(
+                            status,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { refreshPairedDevices() }) { Text("רענן") }
-                        OutlinedButton(onClick = {
-                            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-                        }) { Text("הרשאת נגישות") }
+                        FilledTonalButton(
+                            shape = RoundedCornerShape(14.dp),
+                            onClick = {
+                                refreshPairedDevices()
+                                sessionManager.startListening()
+                            }
+                        ) { Text("רענן") }
+                        FilledTonalButton(
+                            shape = RoundedCornerShape(14.dp),
+                            onClick = {
+                                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                            }
+                        ) { Text("הרשאת נגישות") }
+                        FilledTonalButton(
+                            shape = RoundedCornerShape(14.dp),
+                            onClick = {
+                                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                val text = debugLogs.joinToString("\n").ifEmpty { "(אין עדיין רשומות)" }
+                                cm.setPrimaryClip(ClipData.newPlainText("bt_debug_log", text))
+                                Toast.makeText(this@MainActivity, "הלוג הועתק ללוח", Toast.LENGTH_SHORT).show()
+                            }
+                        ) { Text("העתק לוג") }
                     }
 
                     Text("מחשבים משויכים (מועדפים ושימוש אחרון למעלה):", style = MaterialTheme.typography.titleMedium)
 
-                    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LazyColumn(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         items(devices, key = { it.address }) { device ->
                             val isFav = favs.contains(device.address)
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(12.dp)
+                                shape = RoundedCornerShape(16.dp),
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (isFav) Color(0xFFF59E0B).copy(alpha = 0.55f)
+                                    else MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+                                ),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                             ) {
                                 Column(
-                                    modifier = Modifier.padding(12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    modifier = Modifier.padding(14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
@@ -384,7 +569,8 @@ class MainActivity : ComponentActivity() {
                                             )
                                             Text(
                                                 text = device.address,
-                                                style = MaterialTheme.typography.bodySmall
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                         }
                                         IconButton(onClick = { toggleFavorite(device.address) }) {
@@ -396,28 +582,63 @@ class MainActivity : ComponentActivity() {
                                         }
                                     }
 
-                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Button(onClick = {
-                                            markDeviceUsed(device.address)
-                                            lifecycleScope.launch {
-                                                sessionManager.requestSession(device, RemotePermission.VIEW)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(
+                                            shape = RoundedCornerShape(14.dp),
+                                            onClick = {
+                                                markDeviceUsed(device.address)
+                                                lifecycleScope.launch {
+                                                    val ok = sessionManager.requestSession(device, RemotePermission.VIEW)
+                                                    if (!ok) {
+                                                        Toast.makeText(this@MainActivity, "בקשת הצפייה נכשלה — ראה לוג חיבור", Toast.LENGTH_LONG).show()
+                                                    }
+                                                }
                                             }
-                                        }) { Text("צפייה") }
+                                        ) { Text("צפייה") }
 
-                                        OutlinedButton(onClick = {
-                                            markDeviceUsed(device.address)
-                                            lifecycleScope.launch {
-                                                sessionManager.requestSession(device, RemotePermission.CONTROL)
+                                        FilledTonalButton(
+                                            shape = RoundedCornerShape(14.dp),
+                                            onClick = {
+                                                markDeviceUsed(device.address)
+                                                lifecycleScope.launch {
+                                                    val ok = sessionManager.requestSession(device, RemotePermission.CONTROL)
+                                                    if (!ok) {
+                                                        Toast.makeText(this@MainActivity, "בקשת השליטה נכשלה — ראה לוג חיבור", Toast.LENGTH_LONG).show()
+                                                    }
+                                                }
                                             }
-                                        }) { Text("שליטה") }
+                                        ) { Text("שליטה") }
 
-                                        OutlinedButton(onClick = {
-                                            markDeviceUsed(device.address)
-                                            lifecycleScope.launch {
-                                                sessionManager.requestSession(device, RemotePermission.VIEW_AND_CONTROL)
+                                        OutlinedButton(
+                                            shape = RoundedCornerShape(14.dp),
+                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
+                                            onClick = {
+                                                markDeviceUsed(device.address)
+                                                lifecycleScope.launch {
+                                                    val ok = sessionManager.requestSession(device, RemotePermission.VIEW_AND_CONTROL)
+                                                    if (!ok) {
+                                                        Toast.makeText(this@MainActivity, "החיבור נכשל — ראה לוג חיבור", Toast.LENGTH_LONG).show()
+                                                    }
+                                                }
                                             }
-                                        }) { Text("שניהם") }
+                                        ) { Text("שניהם") }
                                     }
+                                }
+                            }
+                        }
+                    }
+
+                    // Compact live diagnostic log panel
+                    if (debugLogs.isNotEmpty()) {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(8.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                        ) {
+                            Column(modifier = Modifier.padding(8.dp)) {
+                                Text("לוג חיבור (אחרון):", style = MaterialTheme.typography.labelSmall)
+                                debugLogs.takeLast(5).forEach { entry ->
+                                    Text(entry, style = MaterialTheme.typography.bodySmall)
                                 }
                             }
                         }
@@ -610,11 +831,11 @@ class MainActivity : ComponentActivity() {
                         Button(onClick = {
                             val toType = textToSend
                             textToSend = ""
-                            lifecycleScope.launch {
-                                for (ch in toType) {
-                                    val vk = ch.uppercaseChar().code
-                                    sessionManager.sendInputEvent(RemoteInputEvent(RemoteInputKind.KEY_DOWN, virtualKey = vk))
-                                    sessionManager.sendInputEvent(RemoteInputEvent(RemoteInputKind.KEY_UP, virtualKey = vk))
+                            if (toType.isNotEmpty()) {
+                                lifecycleScope.launch {
+                                    sessionManager.sendInputEvent(
+                                        RemoteInputEvent(RemoteInputKind.TEXT_INPUT, text = toType)
+                                    )
                                 }
                             }
                         }) { Text("שלח") }
@@ -636,6 +857,16 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val hasBtConnect = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+            ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
+        if (hasBtConnect && !sessionManager.hasActiveSession) {
+            refreshPairedDevices()
+            sessionManager.startListening()
         }
     }
 

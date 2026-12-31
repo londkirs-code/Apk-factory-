@@ -17,11 +17,18 @@ class RemoteControlAccessibilityService : AccessibilityService() {
         @Volatile
         var instance: RemoteControlAccessibilityService? = null
             private set
+
+        @Volatile
+        var onError: ((String) -> Unit)? = null
+
+        @Volatile
+        var onLog: ((String) -> Unit)? = null
     }
 
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
+        onLog?.invoke("AccessibilityService connected")
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
@@ -34,27 +41,38 @@ class RemoteControlAccessibilityService : AccessibilityService() {
     }
 
     fun applyInput(event: RemoteInputEvent) {
-        val metrics = resources.displayMetrics
-        val px = (event.x.coerceIn(0.0, 1.0) * metrics.widthPixels).toFloat()
-        val py = (event.y.coerceIn(0.0, 1.0) * metrics.heightPixels).toFloat()
+        try {
+            val metrics = resources.displayMetrics
+            val px = (event.x.coerceIn(0.0, 1.0) * metrics.widthPixels).toFloat()
+            val py = (event.y.coerceIn(0.0, 1.0) * metrics.heightPixels).toFloat()
 
-        when (event.kind) {
-            RemoteInputKind.MOUSE_DOWN -> performTap(px, py)
-            RemoteInputKind.MOUSE_WHEEL -> {
-                val dy = if (event.buttonOrDelta > 0) -300f else 300f
-                val startY = metrics.heightPixels / 2f
-                val endY = (startY + dy).coerceIn(100f, metrics.heightPixels - 100f)
-                val centerX = metrics.widthPixels / 2f
-                performSwipe(centerX, startY, centerX, endY)
-            }
-            RemoteInputKind.KEY_DOWN -> {
-                when (event.virtualKey) {
-                    0x1B -> performGlobalAction(GLOBAL_ACTION_BACK)     // Esc -> Back
-                    0x24 -> performGlobalAction(GLOBAL_ACTION_HOME)     // Home -> Home
-                    0x09 -> performGlobalAction(GLOBAL_ACTION_RECENTS)  // Tab -> Recents
+            when (event.kind) {
+                RemoteInputKind.MOUSE_DOWN -> performTap(px, py)
+                RemoteInputKind.MOUSE_WHEEL -> {
+                    val dy = if (event.buttonOrDelta > 0) -300f else 300f
+                    val startY = metrics.heightPixels / 2f
+                    val endY = (startY + dy).coerceIn(100f, metrics.heightPixels - 100f)
+                    val centerX = metrics.widthPixels / 2f
+                    performSwipe(centerX, startY, centerX, endY)
                 }
+                RemoteInputKind.KEY_DOWN -> {
+                    val action = when (event.virtualKey) {
+                        0x1B -> GLOBAL_ACTION_BACK     // Esc -> Back
+                        0x24 -> GLOBAL_ACTION_HOME     // Home -> Home
+                        0x09 -> GLOBAL_ACTION_RECENTS  // Tab -> Recents
+                        else -> null
+                    }
+                    if (action != null && !performGlobalAction(action)) {
+                        onError?.invoke("פעולת נגישות נכשלה (action=$action)")
+                    }
+                }
+                RemoteInputKind.TEXT_INPUT -> {
+                    onError?.invoke("הזרקת טקסט לא נתמכת ישירות על ידי שירות הנגישות הנוכחי")
+                }
+                else -> Unit
             }
-            else -> Unit
+        } catch (e: Exception) {
+            onError?.invoke("שגיאת שליטה (Accessibility): ${e.javaClass.simpleName}: ${e.message}")
         }
     }
 
@@ -63,7 +81,9 @@ class RemoteControlAccessibilityService : AccessibilityService() {
         val gesture = GestureDescription.Builder()
             .addStroke(GestureDescription.StrokeDescription(path, 0, 60))
             .build()
-        dispatchGesture(gesture, null, null)
+        if (!dispatchGesture(gesture, null, null)) {
+            onError?.invoke("dispatchGesture(tap) נכשל בנקודה (${x.toInt()}, ${y.toInt()})")
+        }
     }
 
     private fun performSwipe(startX: Float, startY: Float, endX: Float, endY: Float) {
@@ -74,6 +94,8 @@ class RemoteControlAccessibilityService : AccessibilityService() {
         val gesture = GestureDescription.Builder()
             .addStroke(GestureDescription.StrokeDescription(path, 0, 220))
             .build()
-        dispatchGesture(gesture, null, null)
+        if (!dispatchGesture(gesture, null, null)) {
+            onError?.invoke("dispatchGesture(swipe) נכשל")
+        }
     }
 }

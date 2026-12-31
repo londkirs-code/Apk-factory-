@@ -47,7 +47,8 @@ enum class RemoteInputKind(val jsonValue: Int) {
     MOUSE_UP(2),
     MOUSE_WHEEL(3),
     KEY_DOWN(4),
-    KEY_UP(5);
+    KEY_UP(5),
+    TEXT_INPUT(6);
 
     companion object {
         fun fromJsonValue(value: Int): RemoteInputKind =
@@ -88,7 +89,8 @@ data class RemoteInputEvent(
     val x: Double = 0.0,
     val y: Double = 0.0,
     val buttonOrDelta: Int = 0,
-    val virtualKey: Int = 0
+    val virtualKey: Int = 0,
+    val text: String? = null
 ) {
     fun toJsonBytes(): ByteArray {
         val obj = JSONObject()
@@ -97,6 +99,7 @@ data class RemoteInputEvent(
         obj.put("Y", y)
         obj.put("ButtonOrDelta", buttonOrDelta)
         obj.put("VirtualKey", virtualKey)
+        if (text != null) obj.put("Text", text)
         return obj.toString().toByteArray(Charsets.UTF_8)
     }
 
@@ -108,7 +111,8 @@ data class RemoteInputEvent(
                 x = obj.optDouble("X", 0.0),
                 y = obj.optDouble("Y", 0.0),
                 buttonOrDelta = obj.optInt("ButtonOrDelta", 0),
-                virtualKey = obj.optInt("VirtualKey", 0)
+                virtualKey = obj.optInt("VirtualKey", 0),
+                text = if (obj.isNull("Text")) null else obj.optString("Text")
             )
         }
     }
