@@ -6,7 +6,7 @@ on:
     branches: [main]
     paths:
       - 'apps/android-companion/BUILD_TRIGGER'
-      - 'AndroidCompanion_Update_113359.zip'
+      - 'AndroidCompanion_Update_122753.zip'
   issue_comment:
     types: [created]
 
@@ -63,7 +63,7 @@ jobs:
         run: |
           set -euo pipefail
           APP_DIR="apps/android-companion"
-          ARCHIVE="AndroidCompanion_Update_113359.zip"
+          ARCHIVE="AndroidCompanion_Update_122753.zip"
           STAGING="$(mktemp -d)"
           trap 'rm -rf "$STAGING"' EXIT
           test -s "$ARCHIVE"
@@ -71,6 +71,8 @@ jobs:
           import os, sys, zipfile
           archive, target = sys.argv[1], sys.argv[2]
           with zipfile.ZipFile(archive) as z:
+              print("Archive entries:")
+              for item in z.infolist(): print(f" - {item.filename} ({item.file_size} bytes)")
               for info in z.infolist():
                   name = info.filename.replace("\\", "/")
                   if not name or name.endswith("/"):
