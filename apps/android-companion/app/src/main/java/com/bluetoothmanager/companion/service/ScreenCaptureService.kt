@@ -53,6 +53,9 @@ class ScreenCaptureService : Service() {
         var onCaptureStateChanged: ((Boolean) -> Unit)? = null
 
         @Volatile
+        var onProjectionStopped: (() -> Unit)? = null
+
+        @Volatile
         var onError: ((String) -> Unit)? = null
 
         @Volatile
@@ -123,7 +126,9 @@ class ScreenCaptureService : Service() {
         // Required on Android 14+ (API 34+): register MediaProjection.Callback BEFORE createVirtualDisplay
         val callback = object : MediaProjection.Callback() {
             override fun onStop() {
+                onLog?.invoke("MediaProjection stopped by Android/system")
                 stopCapture()
+                onProjectionStopped?.invoke()
                 stopSelf()
             }
         }
@@ -184,6 +189,12 @@ class ScreenCaptureService : Service() {
             null,
             captureHandler
         )
+        if (virtualDisplay == null) {
+            onError?.invoke("Android לא הצליח ליצור תצוגה וירטואלית ללכידת המסך")
+            stopCapture()
+            stopSelf()
+            return
+        }
         isRunning = true
         onCaptureStateChanged?.invoke(true)
     }
