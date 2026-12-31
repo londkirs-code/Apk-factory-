@@ -14,7 +14,7 @@ import androidx.core.app.NotificationManagerCompat
 import com.londkirs.mazkirut.R
 import com.londkirs.mazkirut.alarm.AlarmRinger
 import com.londkirs.mazkirut.alarm.UserAlarmStore
-import com.londkirs.mazkirut.alarm.UserAlarmScheduler
+import com.londkirs.mazkirut.alarm.UserAlarmScheduler\nimport com.londkirs.mazkirut.alarm.openOverApps
 import com.londkirs.mazkirut.alarm.ReminderScheduler
 import com.londkirs.mazkirut.app
 import com.londkirs.mazkirut.ui.AlarmActivity
