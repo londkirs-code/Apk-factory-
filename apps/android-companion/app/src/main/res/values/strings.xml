@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">מנהל בלוטוס - נלווה</string>
+    <string name="accessibility_service_description">מאפשר שליטה מרחוק במכשיר ממחשב Windows משויך רק לאחר אישור מפורש שלך בכל סשן.</string>
+</resources>
