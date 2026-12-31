@@ -249,7 +249,7 @@ jobs:
               `SHA-256: ${process.env.SHA}`,
               'הורדת APK: https://raw.githubusercontent.com/londkirs-code/Apk-factory-/main/downloads/android-companion/app.apk',
               `[יומן הבנייה](${process.env.RUN_URL})`
-            ].join('\\n');
+            ].join('\n');
             await github.rest.issues.createComment({
               owner: context.repo.owner,
               repo: context.repo.repo,
