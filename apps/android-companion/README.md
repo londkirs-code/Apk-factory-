@@ -31,15 +31,16 @@ This is a complete Kotlin + Jetpack Compose (Material 3, RTL Hebrew) foundation 
 ## Project Structure
 - `app/src/main/java/com/bluetoothmanager/companion/model/RemoteSessionModels.kt` — Protocol enums & JSON serialization helpers (`org.json`, zero extra deps).
 - `app/src/main/java/com/bluetoothmanager/companion/bluetooth/RemoteSessionManager.kt` — RFCOMM client (connect to PC) & server (accept PC), framing, approval callbacks, dynamic permission update/request, immediate stop.
-- `app/src/main/java/com/bluetoothmanager/companion/service/ScreenCaptureService.kt` — `MediaProjection` foreground service with persistent notification & **"עצור שיתוף"** kill-switch action, JPEG compression (adaptive for Bluetooth), SHA-256 skip-identical-frame check.
-- `app/src/main/java/com/bluetoothmanager/companion/service/RemoteControlAccessibilityService.kt` — `AccessibilityService` translating normalized `RemoteInputEvent` into `dispatchGesture` taps/swipes and Back/Home/Recents actions.
+- `app/src/main/java/com/bluetoothmanager/companion/service/ScreenCaptureService.kt` — `MediaProjection` foreground service with callback lifecycle handling, persistent stop action, JPEG compression and SHA-256 duplicate-frame suppression.
+- `app/src/main/java/com/bluetoothmanager/companion/service/RemoteControlAccessibilityService.kt` — `AccessibilityService` translating normalized remote input into taps, completed drag/swipe gestures, focused-field text insertion and Back/Home/Recents actions.
 - `app/src/main/java/com/bluetoothmanager/companion/ui/Theme.kt` — Material 3 light/dark theme aligned with Windows Fluent blue accent (`#0078D7`).
-- `app/src/main/java/com/bluetoothmanager/companion/MainActivity.kt` — RTL Hebrew UI: paired PC selector, **צפייה במסך** / **שליטה בלבד** / **צפייה + שליטה** buttons, live JPEG viewer with touch-to-input, approval dialogs, floating session bar (**בקש שליטה**, **כבה שליטה**, **עצור הכל**), and runtime permission buttons.
+- `app/src/main/java/com/bluetoothmanager/companion/MainActivity.kt` — RTL Hebrew UI with paired-device favorites and recent-use sorting, live screen viewer, zoom/pan-aware mouse input, screenshot saving, keyboard/special-key bar, session approval and permission controls.
+- The screen-share consent result is checked against the still-active session permission before capture starts. If Android ends a projection, only View is revoked; an existing Control permission is preserved.
+- Screenshot saving uses MediaStore on Android 10+ and requests legacy storage permission on Android 7–9.
+- The accessibility service can retrieve the currently focused editable field to insert incoming text. This requires the user to explicitly enable the app's accessibility service.
 
-## Build & Finishing Checklist for the Android Agent
-1. Open `AndroidCompanion/` in Android Studio (AGP 8.7.3, Kotlin 2.0.21, JDK 17) and sync Gradle (generates `gradlew` if missing).
-2. Add launcher icon assets under `res/mipmap-*` (Bluetooth circle `#0078D7` matching the Windows app).
-3. Wire `MediaProjectionManager.createScreenCaptureIntent()` launcher in `MainActivity` to start `ScreenCaptureService` when the PC requests `View` permission on the phone.
-4. Add `MouseDown` → `MouseUp` drag/swipe buffering in `RemoteControlAccessibilityService` if smoother dragging is desired (basic tap & swipe are already implemented).
-5. Test on a real Android device paired with the Windows `BluetoothManager` app over Bluetooth.
-6. Build release/debug APK (`./gradlew assembleDebug`).
+## Remaining integration and validation
+1. The Android project currently builds with Gradle 8.9, AGP 8.7.3, Kotlin 2.0.21 and JDK 17. The repository's dedicated GitHub Actions workflow builds, signs and publishes a standalone APK.
+2. The Windows `BluetoothManager` counterpart is not included in this Android source archive. Its protocol implementation must recognize `RemoteInputKind.TEXT_INPUT = 6` and the optional `Text` JSON field before the Android keyboard's free-text Send button can be considered end-to-end compatible.
+3. Validate the complete RFCOMM session, permission escalation/revocation, MediaProjection start/stop, screenshot saving, accessibility taps/drags/text and install-over-update on real Android devices. CI compilation and APK signature verification do not replace real-device testing.
+4. The accessibility service requests window-content access only to locate the focused editable field for text insertion. Users must explicitly enable this capability in Android Settings.
