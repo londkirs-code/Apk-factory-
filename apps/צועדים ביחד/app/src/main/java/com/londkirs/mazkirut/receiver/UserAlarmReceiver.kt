@@ -32,7 +32,7 @@ class UserAlarmReceiver : BroadcastReceiver() {
         val activity = Intent(context, AlarmActivity::class.java)
             .putExtra(ReminderScheduler.EXTRA_TASK_ID, -1L)
             .putExtra("title", title)
-            .putExtra("type", "ALARM")
+            .putExtra("type", "ALARM")\n            .putExtra(EXTRA_ID, id)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val fullScreen = PendingIntent.getActivity(
             context, id.toInt(), activity,
