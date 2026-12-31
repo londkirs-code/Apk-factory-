@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - 'apps/android-companion/BUILD_TRIGGER'
+      - 'AndroidCompanion_111339.zip'
   issue_comment:
     types: [created]
 
@@ -57,21 +58,21 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extract uploaded archive once into the permanent app workspace
+      - name: Refresh permanent source workspace from the newly uploaded archive
         shell: bash
         run: |
           set -euo pipefail
           APP_DIR="apps/android-companion"
-          if [[ ! -s "$APP_DIR/app/build.gradle.kts" ]]; then
-            ARCHIVE="AndroidCompanion_111339.zip"
-            test -s "$ARCHIVE"
-            python3 - "$ARCHIVE" "$APP_DIR" <<'PY'
+          ARCHIVE="AndroidCompanion_111339.zip"
+          STAGING="$(mktemp -d)"
+          trap 'rm -rf "$STAGING"' EXIT
+          test -s "$ARCHIVE"
+          python3 - "$ARCHIVE" "$STAGING" <<'PY'
           import os, sys, zipfile
           archive, target = sys.argv[1], sys.argv[2]
-          os.makedirs(target, exist_ok=True)
           with zipfile.ZipFile(archive) as z:
               for info in z.infolist():
-                  name = info.filename.replace("\\", "/")
+                  name = info.filename.replace("\\\\", "/")
                   if not name or name.endswith("/"):
                       continue
                   if name.startswith("AndroidCompanion/"):
@@ -84,22 +85,30 @@ jobs:
                   with z.open(info) as src, open(out, "wb") as dst:
                       dst.write(src.read())
           PY
-            test -s "$APP_DIR/app/src/main/AndroidManifest.xml"
-            test -s "$APP_DIR/app/src/main/java/com/bluetoothmanager/companion/MainActivity.kt"
-            if [[ ! -e "$APP_DIR/app/proguard-rules.pro" ]]; then
-              : > "$APP_DIR/app/proguard-rules.pro"
-            fi
-            if [[ -s "$APP_DIR/README_FOR_AGENT.md" && ! -e "$APP_DIR/README.md" ]]; then
-              cp "$APP_DIR/README_FOR_AGENT.md" "$APP_DIR/README.md"
-            fi
+          test -s "$STAGING/app/build.gradle.kts"
+          test -s "$STAGING/settings.gradle.kts"
+          test -s "$STAGING/app/src/main/AndroidManifest.xml"
+          test -s "$STAGING/app/src/main/java/com/bluetoothmanager/companion/MainActivity.kt"
+          if [[ ! -e "$STAGING/app/proguard-rules.pro" ]]; then
+            : > "$STAGING/app/proguard-rules.pro"
+          fi
+          if [[ -s "$STAGING/README_FOR_AGENT.md" && ! -e "$STAGING/README.md" ]]; then
+            cp "$STAGING/README_FOR_AGENT.md" "$STAGING/README.md"
+          fi
+          rm -rf "$APP_DIR"
+          mkdir -p "$(dirname "$APP_DIR")"
+          mv "$STAGING" "$APP_DIR"
+          trap - EXIT
+          git diff --check
+          if ! git diff --quiet -- "$APP_DIR"; then
             git config user.name 'github-actions[bot]'
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
             git add "$APP_DIR"
-            git commit -m "Add Android Companion permanent source workspace"
+            git commit -m "Update Android Companion source from uploaded archive"
             git push origin HEAD:main
-            echo "Extracted and committed the source workspace. Future builds use these files, not the ZIP."
+            echo "Updated and committed the permanent source workspace from the latest uploaded ZIP."
           else
-            echo "Permanent Android Companion source workspace already exists; archive will not be extracted."
+            echo "Uploaded ZIP matches the permanent source workspace; no source commit needed."
           fi
 
       - name: Verify isolated Android Companion source
