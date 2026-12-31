@@ -1,0 +1,8 @@
+app=android-companion
+version_code=1
+version_name=1.0.0
+source_sha=5eef61a6e0ee30aae8480dce03e8d595e9423219
+published_utc=2026-12-31T09:22:46Z
+sha256=f0ff390abdde8674dd10b8c562e404b8e52a95975fbbee7da16b6efa4a0bf2db
+signing_certificate_sha256=5c5356162c0240e5c8b33c53d249dedec33c25aef17bdeee011c2c3f836ee871
+apk_path=downloads/android-companion/app.apk
