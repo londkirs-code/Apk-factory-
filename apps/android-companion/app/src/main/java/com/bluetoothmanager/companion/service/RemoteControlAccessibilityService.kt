@@ -3,7 +3,10 @@ package com.bluetoothmanager.companion.service
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.graphics.Path
+import android.graphics.PointF
+import android.os.Bundle
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
 import com.bluetoothmanager.companion.model.RemoteInputEvent
 import com.bluetoothmanager.companion.model.RemoteInputKind
 
@@ -12,6 +15,9 @@ import com.bluetoothmanager.companion.model.RemoteInputKind
  * into Android gestures (API 24+ dispatchGesture) and global actions.
  */
 class RemoteControlAccessibilityService : AccessibilityService() {
+
+    private var dragStart: PointF? = null
+    private var dragEnd: PointF? = null
 
     companion object {
         @Volatile
@@ -47,7 +53,27 @@ class RemoteControlAccessibilityService : AccessibilityService() {
             val py = (event.y.coerceIn(0.0, 1.0) * metrics.heightPixels).toFloat()
 
             when (event.kind) {
-                RemoteInputKind.MOUSE_DOWN -> performTap(px, py)
+                RemoteInputKind.MOUSE_DOWN -> {
+                    dragStart = PointF(px, py)
+                    dragEnd = PointF(px, py)
+                }
+                RemoteInputKind.MOUSE_MOVE -> {
+                    if (dragStart != null) dragEnd = PointF(px, py)
+                }
+                RemoteInputKind.MOUSE_UP -> {
+                    val start = dragStart
+                    val end = dragEnd ?: PointF(px, py)
+                    dragStart = null
+                    dragEnd = null
+                    if (start != null) {
+                        val distance = kotlin.math.hypot(
+                            (end.x - start.x).toDouble(),
+                            (end.y - start.y).toDouble()
+                        )
+                        if (distance < 12.0) performTap(start.x, start.y)
+                        else performSwipe(start.x, start.y, end.x, end.y)
+                    }
+                }
                 RemoteInputKind.MOUSE_WHEEL -> {
                     val dy = if (event.buttonOrDelta > 0) -300f else 300f
                     val startY = metrics.heightPixels / 2f
@@ -67,7 +93,24 @@ class RemoteControlAccessibilityService : AccessibilityService() {
                     }
                 }
                 RemoteInputKind.TEXT_INPUT -> {
-                    onError?.invoke("הזרקת טקסט לא נתמכת ישירות על ידי שירות הנגישות הנוכחי")
+                    val text = event.text.orEmpty()
+                    if (text.isNotEmpty()) {
+                        val focused = rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
+                        if (focused == null || !focused.isEditable || !focused.isEnabled) {
+                            onError?.invoke("אין שדה טקסט פעיל שאפשר להקליד אליו")
+                        } else {
+                            val args = Bundle().apply {
+                                putCharSequence(
+                                    AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,
+                                    text
+                                )
+                            }
+                            if (!focused.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)) {
+                                onError?.invoke("Android דחה הכנסת טקסט לשדה הפעיל")
+                            }
+                            focused.recycle()
+                        }
+                    }
                 }
                 else -> Unit
             }
