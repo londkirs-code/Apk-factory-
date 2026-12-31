@@ -1,0 +1,258 @@
+name: Build Android Companion APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/android-companion/BUILD_TRIGGER'
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: build-android-companion-main
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event_name == 'push' ||
+      (github.event_name == 'issue_comment' &&
+       github.event.issue.number == 1 &&
+       github.event.comment.user.login == 'londkirs-code' &&
+       github.event.comment.body == '/build-android-companion')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout latest APK Factory main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Ensure Android SDK 35 is installed
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager 2>/dev/null | sort -V | tail -n1)"
+          if [[ ! -d "$ANDROID_HOME/platforms/android-35" || ! -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" ]]; then
+            test -x "$SDKMANAGER"
+            yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null || true
+            "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+          fi
+          test -d "$ANDROID_HOME/platforms/android-35"
+          test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Extract uploaded archive once into the permanent app workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP_DIR="apps/android-companion"
+          if [[ ! -s "$APP_DIR/app/build.gradle.kts" ]]; then
+            ARCHIVE="AndroidCompanion_111339.zip"
+            test -s "$ARCHIVE"
+            python3 - "$ARCHIVE" "$APP_DIR" <<'PY'
+          import os, sys, zipfile
+          archive, target = sys.argv[1], sys.argv[2]
+          os.makedirs(target, exist_ok=True)
+          with zipfile.ZipFile(archive) as z:
+              for info in z.infolist():
+                  name = info.filename.replace("\\", "/")
+                  if not name or name.endswith("/"):
+                      continue
+                  if name.startswith("AndroidCompanion/"):
+                      name = name[len("AndroidCompanion/"):]
+                  name = os.path.normpath(name)
+                  if name in ("", ".") or name.startswith("../") or os.path.isabs(name):
+                      raise SystemExit("Unsafe archive path: " + info.filename)
+                  out = os.path.join(target, name)
+                  os.makedirs(os.path.dirname(out), exist_ok=True)
+                  with z.open(info) as src, open(out, "wb") as dst:
+                      dst.write(src.read())
+          PY
+            test -s "$APP_DIR/app/src/main/AndroidManifest.xml"
+            test -s "$APP_DIR/app/src/main/java/com/bluetoothmanager/companion/MainActivity.kt"
+            if [[ ! -e "$APP_DIR/app/proguard-rules.pro" ]]; then
+              : > "$APP_DIR/app/proguard-rules.pro"
+            fi
+            if [[ -s "$APP_DIR/README_FOR_AGENT.md" && ! -e "$APP_DIR/README.md" ]]; then
+              cp "$APP_DIR/README_FOR_AGENT.md" "$APP_DIR/README.md"
+            fi
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add "$APP_DIR"
+            git commit -m "Add Android Companion permanent source workspace"
+            git push origin HEAD:main
+            echo "Extracted and committed the source workspace. Future builds use these files, not the ZIP."
+          else
+            echo "Permanent Android Companion source workspace already exists; archive will not be extracted."
+          fi
+
+      - name: Verify isolated Android Companion source
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP_DIR="apps/android-companion"
+          test -s "$APP_DIR/build.gradle.kts"
+          test -s "$APP_DIR/settings.gradle.kts"
+          test -s "$APP_DIR/app/build.gradle.kts"
+          test -s "$APP_DIR/app/src/main/AndroidManifest.xml"
+          test -s "$APP_DIR/app/src/main/java/com/bluetoothmanager/companion/MainActivity.kt"
+          grep -q 'com.bluetoothmanager.companion' "$APP_DIR/app/build.gradle.kts"
+          grep -q 'compileSdk = 35' "$APP_DIR/app/build.gradle.kts"
+          grep -q 'minSdk = 24' "$APP_DIR/app/build.gradle.kts"
+          git diff --check
+          echo "Android Companion source verified; no other app directory is included in this build."
+
+      - name: Validate existing APK Factory signing key
+        env:
+          APK_SIGNING_KEY_BASE64: ${{ secrets.APK_SIGNING_KEY_BASE64 }}
+          APK_SIGNING_STORE_PASSWORD: ${{ secrets.APK_SIGNING_STORE_PASSWORD }}
+          APK_SIGNING_KEY_ALIAS: ${{ secrets.APK_SIGNING_KEY_ALIAS }}
+          APK_SIGNING_KEY_PASSWORD: ${{ secrets.APK_SIGNING_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          missing=()
+          [[ -n "$APK_SIGNING_KEY_BASE64" ]] || missing+=("APK_SIGNING_KEY_BASE64")
+          [[ -n "$APK_SIGNING_STORE_PASSWORD" ]] || missing+=("APK_SIGNING_STORE_PASSWORD")
+          [[ -n "$APK_SIGNING_KEY_ALIAS" ]] || missing+=("APK_SIGNING_KEY_ALIAS")
+          [[ -n "$APK_SIGNING_KEY_PASSWORD" ]] || missing+=("APK_SIGNING_KEY_PASSWORD")
+          if [[ ${#missing[@]} -gt 0 ]]; then
+            printf '::error::Missing existing APK Factory signing secret(s): %s. No replacement key will be generated.\n' "${missing[*]}"
+            exit 1
+          fi
+          mkdir -p "$HOME/.android"
+          printf '%s' "$APK_SIGNING_KEY_BASE64" | base64 --decode > "$HOME/.android/apk-factory-release.jks"
+          test -s "$HOME/.android/apk-factory-release.jks"
+          APK_SIGNING_KEY_ALIAS="$(printf '%s' "$APK_SIGNING_KEY_ALIAS" | tr -d '[:space:]')"
+          {
+            echo "APK_SIGNING_STORE_FILE=$HOME/.android/apk-factory-release.jks"
+            echo "APK_SIGNING_STORE_PASSWORD=$APK_SIGNING_STORE_PASSWORD"
+            echo "APK_SIGNING_KEY_ALIAS=$APK_SIGNING_KEY_ALIAS"
+            echo "APK_SIGNING_KEY_PASSWORD=$APK_SIGNING_KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+          keytool -list -keystore "$HOME/.android/apk-factory-release.jks" -storepass "$APK_SIGNING_STORE_PASSWORD" -alias "$APK_SIGNING_KEY_ALIAS" >/dev/null
+          keytool -certreq -alias "$APK_SIGNING_KEY_ALIAS" -keystore "$HOME/.android/apk-factory-release.jks" \
+            -storepass "$APK_SIGNING_STORE_PASSWORD" -keypass "$APK_SIGNING_KEY_PASSWORD" \
+            -file "$RUNNER_TEMP/apk-factory-signing-preflight.csr" -noprompt >/dev/null
+          rm -f "$RUNNER_TEMP/apk-factory-signing-preflight.csr"
+          echo "Existing APK Factory keystore and private-key password validated."
+
+      - name: Build Release APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd apps/android-companion
+          gradle --no-daemon --console=plain --stacktrace :app:assembleRelease
+
+      - name: Sign and verify standalone APK
+        id: verify
+        shell: bash
+        run: |
+          set -euo pipefail
+          UNSIGNED="apps/android-companion/app/build/outputs/apk/release/app-release-unsigned.apk"
+          if [[ ! -s "$UNSIGNED" ]]; then
+            UNSIGNED="apps/android-companion/app/build/outputs/apk/release/app-release.apk"
+          fi
+          test -s "$UNSIGNED"
+          ANALYZER="$(find "$ANDROID_HOME" -type f -name apkanalyzer 2>/dev/null | sort -V | tail -n1)"
+          SIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          test -n "$ANALYZER" && test -x "$SIGNER"
+          PACKAGE="$("$ANALYZER" manifest application-id "$UNSIGNED")"
+          CODE="$("$ANALYZER" manifest version-code "$UNSIGNED")"
+          NAME="$("$ANALYZER" manifest version-name "$UNSIGNED")"
+          [[ "$PACKAGE" == 'com.bluetoothmanager.companion' ]]
+          mkdir -p "$RUNNER_TEMP/signed"
+          "$SIGNER" sign --ks "$APK_SIGNING_STORE_FILE" --ks-key-alias "$APK_SIGNING_KEY_ALIAS" \
+            --ks-pass env:APK_SIGNING_STORE_PASSWORD --key-pass env:APK_SIGNING_KEY_PASSWORD \
+            --out "$RUNNER_TEMP/signed/android-companion.apk" "$UNSIGNED"
+          "$SIGNER" verify --verbose --print-certs "$RUNNER_TEMP/signed/android-companion.apk"
+          CERT="$(keytool -list -v -keystore "$APK_SIGNING_STORE_FILE" -storepass "$APK_SIGNING_STORE_PASSWORD" -alias "$APK_SIGNING_KEY_ALIAS" | sed -n 's/^[[:space:]]*SHA256:[[:space:]]*//p' | head -n1 | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          [[ "$CERT" =~ ^[0-9a-f]{64}$ ]]
+          {
+            echo "version_code=$CODE"
+            echo "version_name=$NAME"
+            echo "certificate=$CERT"
+          } >> "$GITHUB_OUTPUT"
+          echo "Standalone APK package, version and signature verified."
+
+      - name: Publish APK and build metadata to main
+        id: publish
+        env:
+          VERSION_CODE: ${{ steps.verify.outputs.version_code }}
+          VERSION_NAME: ${{ steps.verify.outputs.version_name }}
+          CERT: ${{ steps.verify.outputs.certificate }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p downloads/android-companion/history
+          cp "$RUNNER_TEMP/signed/android-companion.apk" downloads/android-companion/app.apk
+          cp downloads/android-companion/app.apk "downloads/android-companion/history/android-companion-v${VERSION_NAME}-code${VERSION_CODE}.apk"
+          SHA="$(sha256sum downloads/android-companion/app.apk | cut -d ' ' -f1)"
+          cat > downloads/android-companion/build-info.txt <<INFO
+          app=android-companion
+          version_code=${VERSION_CODE}
+          version_name=${VERSION_NAME}
+          source_sha=$(git rev-parse HEAD)
+          published_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          sha256=${SHA}
+          signing_certificate_sha256=${CERT}
+          apk_path=downloads/android-companion/app.apk
+          INFO
+          echo "sha256=$SHA" >> "$GITHUB_OUTPUT"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add downloads/android-companion/
+          git commit -m "release: publish signed Android Companion APK ${VERSION_NAME}"
+          git fetch origin main
+          git rebase origin/main
+          git push origin HEAD:main
+
+      - name: Upload signed APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Android-Companion-signed-APK
+          path: downloads/android-companion/app.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Notify APK Factory subscribers
+        if: success()
+        uses: actions/github-script@v7
+        env:
+          ACTOR: ${{ github.actor }}
+          VERSION_CODE: ${{ steps.verify.outputs.version_code }}
+          VERSION_NAME: ${{ steps.verify.outputs.version_name }}
+          SHA: ${{ steps.publish.outputs.sha256 }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        with:
+          script: |
+            const body = [
+              `✅ @${process.env.ACTOR} — Android Companion נבנתה ונחתמה בהצלחה.`,
+              '',
+              `גרסה: ${process.env.VERSION_NAME} (${process.env.VERSION_CODE})`,
+              `SHA-256: ${process.env.SHA}`,
+              'הורדת APK: https://raw.githubusercontent.com/londkirs-code/Apk-factory-/main/downloads/android-companion/app.apk',
+              `[יומן הבנייה](${process.env.RUN_URL})`
+            ].join('\\n');
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: 1,
+              body
+            });
