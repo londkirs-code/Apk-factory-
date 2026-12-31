@@ -1,14 +1,10 @@
 package com.londkirs.mazkirut.ui.screens
 
-import android.content.ActivityNotFoundException
-import android.content.Intent
-import android.provider.AlarmClock
-import android.widget.TimePicker
 import android.app.TimePickerDialog
+import android.widget.TimePicker
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,8 +18,9 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableIntStateOf
@@ -37,136 +34,120 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.londkirs.mazkirut.alarm.UserAlarm
+import com.londkirs.mazkirut.alarm.UserAlarmStore
 import java.util.Calendar
-import java.util.ArrayList
 
 private val alarmDays = listOf(
-    Calendar.SUNDAY to "א׳",
-    Calendar.MONDAY to "ב׳",
-    Calendar.TUESDAY to "ג׳",
-    Calendar.WEDNESDAY to "ד׳",
-    Calendar.THURSDAY to "ה׳",
-    Calendar.FRIDAY to "ו׳",
+    Calendar.SUNDAY to "א׳", Calendar.MONDAY to "ב׳", Calendar.TUESDAY to "ג׳",
+    Calendar.WEDNESDAY to "ד׳", Calendar.THURSDAY to "ה׳", Calendar.FRIDAY to "ו׳",
     Calendar.SATURDAY to "ש׳",
 )
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AlarmClocksScreen(contentPadding: androidx.compose.foundation.layout.PaddingValues) {
     val context = LocalContext.current
+    var alarms by remember { mutableStateOf(UserAlarmStore.all(context)) }
     var hour by rememberSaveable { mutableIntStateOf(7) }
     var minute by rememberSaveable { mutableIntStateOf(0) }
     var label by rememberSaveable { mutableStateOf("") }
-    var vibrate by rememberSaveable { mutableStateOf(true) }
     val selectedDays = remember { mutableStateListOf<Int>() }
+    var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
     var status by remember { mutableStateOf<String?>(null) }
 
+    fun persist(items: List<UserAlarm>) {
+        UserAlarmStore.save(context, items)
+        alarms = items
+    }
+    fun resetForm() {
+        editingId = null
+        hour = 7
+        minute = 0
+        label = ""
+        selectedDays.clear()
+    }
+
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding).padding(bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding).padding(bottom = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        ) {
-            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     androidx.compose.material3.Icon(Icons.Outlined.Alarm, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    Text("שעון חדש", style = MaterialTheme.typography.titleLarge)
+                    Text(if (editingId == null) "שעון מעורר חדש" else "עריכת שעון", style = MaterialTheme.typography.titleLarge)
                 }
-                Text(
-                    "השעון ייווצר באפליקציית השעון של המכשיר. משם מערכת Android תנהל את הצלצול.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Text("השעון מתוזמן ישירות מול Android. אין צורך לפתוח את אפליקציית השעון.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 OutlinedButton(
                     onClick = {
-                        TimePickerDialog(context, { _: TimePicker, h: Int, m: Int ->
-                            hour = h
-                            minute = m
-                        }, hour, minute, true).show()
+                        TimePickerDialog(context, { _: TimePicker, h: Int, m: Int -> hour = h; minute = m }, hour, minute, true).show()
                     },
                     modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text("שעה: %02d:%02d".format(hour, minute), style = MaterialTheme.typography.titleMedium)
-                }
-                OutlinedTextField(
-                    value = label,
-                    onValueChange = { label = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("שם השעון (לא חובה)") },
-                    singleLine = true,
-                )
-                Text("חזרה בימים קבועים", style = MaterialTheme.typography.titleSmall)
-                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                ) { Text("שעה: %02d:%02d".format(hour, minute), style = MaterialTheme.typography.titleMedium) }
+                OutlinedTextField(label, { label = it }, Modifier.fillMaxWidth(), label = { Text("שם השעון") }, singleLine = true)
+                Text("חזרה בימים", style = MaterialTheme.typography.titleSmall)
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     alarmDays.forEach { (day, short) ->
-                        FilterChip(
-                            selected = day in selectedDays,
-                            onClick = {
-                                if (day in selectedDays) selectedDays.remove(day) else selectedDays.add(day)
-                                status = null
-                            },
-                            label = { Text(short) },
-                        )
+                        FilterChip(day in selectedDays, { if (day in selectedDays) selectedDays.remove(day) else selectedDays.add(day) }, label = { Text(short) })
                     }
                 }
-                FilterChip(
-                    selected = vibrate,
-                    onClick = { vibrate = !vibrate },
-                    label = { Text(if (vibrate) "רטט מופעל" else "רטט כבוי") },
-                )
+                Text("אם לא נבחר יום, השעון יצלצל פעם אחת במועד הבא.")
                 Button(
                     onClick = {
-                        val intent = Intent(AlarmClock.ACTION_SET_ALARM).apply {
-                            putExtra(AlarmClock.EXTRA_HOUR, hour)
-                            putExtra(AlarmClock.EXTRA_MINUTES, minute)
-                            putExtra(AlarmClock.EXTRA_MESSAGE, label.trim().ifEmpty { "צועדים ביחד" })
-                            putExtra(AlarmClock.EXTRA_VIBRATE, vibrate)
-                            if (selectedDays.isNotEmpty()) {
-                                putIntegerArrayListExtra(AlarmClock.EXTRA_DAYS, ArrayList(selectedDays.sorted()))
-                            }
-                        }
-                        try {
-                            context.startActivity(intent)
-                            status = "הועברה בקשה לאפליקציית השעון. אשר שם את יצירת השעון ובחר צליל אם צריך."
-                        } catch (_: ActivityNotFoundException) {
-                            status = "לא נמצאה במכשיר אפליקציית שעון שתומכת ביצירת שעון דרך Android."
-                        }
+                        val id = editingId ?: System.currentTimeMillis()
+                        val item = UserAlarm(id, hour, minute, label.trim(), selectedDays.toSet(), true)
+                        persist((alarms.filterNot { it.id == id } + item).sortedBy { it.hour * 60 + it.minute })
+                        status = "השעון נשמר ותוזמן ב-Android."
+                        resetForm()
                     },
                     modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text("יצירת שעון באפליקציית השעון")
-                }
+                ) { Text(if (editingId == null) "שמירת שעון" else "שמירת שינויים") }
+                if (editingId != null) OutlinedButton(onClick = { resetForm() }, modifier = Modifier.fillMaxWidth()) { Text("ביטול עריכה") }
             }
         }
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        ) {
-            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("ניהול השעונים", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    "כדי לראות את כל השעונים, להפעיל או לכבות אותם, לערוך או למחוק — נפתח את רשימת השעונים המקורית של המכשיר.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                OutlinedButton(
-                    onClick = {
-                        try {
-                            context.startActivity(Intent(AlarmClock.ACTION_SHOW_ALARMS))
-                        } catch (_: ActivityNotFoundException) {
-                            status = "לא נמצאה אפליקציית שעון שמאפשרת להציג את רשימת השעונים."
+        Text("השעונים שלי", style = MaterialTheme.typography.titleLarge)
+        if (alarms.isEmpty()) {
+            Text("עדיין לא הוגדרו שעונים. אפשר ליצור שעון חדש למעלה.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        alarms.forEach { alarm ->
+            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("%02d:%02d".format(alarm.hour, alarm.minute), style = MaterialTheme.typography.headlineMedium)
+                            Text(alarm.label.ifBlank { "שעון מעורר" }, style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                if (alarm.days.isEmpty()) "חד־פעמי" else alarmDays.filter { it.first in alarm.days }.joinToString(" · ") { it.second },
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text("פתיחת השעונים שלי")
+                        Switch(checked = alarm.enabled, onCheckedChange = { enabled ->
+                            persist(alarms.map { if (it.id == alarm.id) it.copy(enabled = enabled) else it })
+                        })
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = {
+                            editingId = alarm.id
+                            hour = alarm.hour
+                            minute = alarm.minute
+                            label = alarm.label
+                            selectedDays.clear()
+                            selectedDays.addAll(alarm.days)
+                        }) { Text("עריכה") }
+                        OutlinedButton(onClick = {
+                            persist(alarms.filterNot { it.id == alarm.id })
+                            if (editingId == alarm.id) resetForm()
+                        }) { Text("מחיקה") }
+                    }
                 }
             }
         }
-        status?.let {
-            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
-        }
+        status?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
+        Text(
+            "הערה: השעונים נשמרים ומתוזמנים על ידי Android וימשיכו לפעול כשהאפליקציה סגורה. לאחר הפעלה מחדש של הטלפון הם יתוזמנו מחדש. עצירה כפויה של האפליקציה דרך הגדרות Android עשויה לעצור שעונים עד לפתיחתה מחדש.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
